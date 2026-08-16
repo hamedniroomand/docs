@@ -1,0 +1,146 @@
+# Site settings
+site.title: مستندات Astro
+# Left Sidebar
+leftSidebar.sponsoredBy: حمایت‌شده توسط
+# Footer
+footer.community: جامعه
+footer.contribute: مشارکت
+footer.translatePage: ترجمه این صفحه
+footer.sponsor: حامی
+# Used in `<Since>`: Added in: v0.24.0 [NEW]
+since.addedIn: 'اضافه شده در:'
+since.new: جدید
+since.beta: بتا
+# Installation Guide
+install.autoTab: نصب خودکار با CLI
+install.manualTab: نصب دستی
+# `<DeployGuidesNav>` vocabulary
+deploy.sectionTitle: راهنماهای استقرار
+deploy.altSectionTitle: راهنماهای استقرار بیشتر
+deploy.ssrTag: به‌درخواست
+deploy.staticTag: ایستا
+# CMS Guides vocabulary
+cms.navTitle: راهنماهای CMS بیشتر
+cms.featuredSubheading: شرکای منتخب CMS
+cms.allSubheading: همه راهنماهای CMS
+# Media Guides vocabulary
+media.navTitle: راهنماهای میزبانی رسانه بیشتر
+# Migration Guides vocabulary
+migration.navTitle: راهنماهای مهاجرت بیشتر
+# `<RecipeLinks>` vocabulary
+recipesLink.singular: 'دستورالعمل مرتبط:'
+recipesLink.plural: دستورالعمل‌های مرتبط
+# 404 Page
+404.title: پیدا نشد
+404.content: این صفحه در منظومه شمسی ما نیست.
+404.linkText: مرا به خانه ببر.
+# Integrations vocabulary
+integrations.changelog: تغییرات
+integrations.footerTitle: یکپارچه‌سازی‌های بیشتر
+integrations.renderers: فریم‌ورک‌های فرانت‌اند
+integrations.adapters: آداپتورها
+integrations.others: سایر یکپارچه‌سازی‌ها
+integrations.more: یکپارچه‌سازی‌های بیشتر
+# Checklist component
+checklist.or: یا
+# Multiple Choice component
+multipleChoice.defaultCorrect: درست!
+multipleChoice.defaultIncorrect: دوباره تلاش کنید!
+multipleChoice.submitLabel: ارسال
+# Tutorial Progress
+progress.todo: در انتظار
+progress.done: انجام‌شده
+# Tutorial Navigation
+tutorial.trackerLabel: پیگیری آموزش
+tutorial.unit: واحد
+tutorial.title.prefix: 'آموزش ساخت وبلاگ: {{title}}'
+# Tutorial
+tutorial.getReady: آماده شوید برای…
+# Code snippet vocabulary
+expressiveCode.terminalWindowFallbackTitle: پنجره ترمینال
+expressiveCode.copyButtonTooltip: کپی در کلیپ‌بورد
+expressiveCode.copyButtonCopied: کپی شد!
+# Backend Guides vocabulary
+backend.navTitle: راهنماهای سرویس بک‌اند بیشتر
+# Starlight banner
+starlight.title: می‌خواهید مستندات خودتان را بسازید؟
+starlight.description: این قالب را بردارید و شروع کنید.
+# `<StudioHeading>` component
+studioHeading.label: قابلیت Studio
+# Upgrade guide
+upgrade.implementationPR: 'PR پیاده‌سازی: '
+
+# DocSearch component strings
+docsearch.button: جستجو
+docsearch.shortcutLabel: برای جستجو / را فشار دهید
+docsearch.placeholder: جستجو در مستندات
+# SEARCH BOX
+docsearch.modal.searchBox.resetButtonTitle: پاک کردن جستجو
+docsearch.modal.searchBox.resetButtonAriaLabel: پاک کردن جستجو
+docsearch.modal.searchBox.cancelButtonText: لغو
+docsearch.modal.searchBox.cancelButtonAriaLabel: لغو
+docsearch.modal.searchBox.searchInputLabel: جستجو
+# START SCREEN
+docsearch.modal.startScreen.recentSearchesTitle: جستجوهای اخیر
+docsearch.modal.startScreen.noRecentSearchesText: جستجوی اخیری وجود ندارد
+docsearch.modal.startScreen.saveRecentSearchButtonTitle: ذخیره این جستجو
+docsearch.modal.startScreen.removeRecentSearchButtonTitle: حذف این جستجو از تاریخچه
+docsearch.modal.startScreen.favoriteSearchesTitle: علاقه‌مندی‌ها
+docsearch.modal.startScreen.removeFavoriteSearchButtonTitle: حذف این جستجو از علاقه‌مندی‌ها
+# ERROR SCREEN
+docsearch.modal.errorScreen.titleText: خطا در دریافت نتایج
+docsearch.modal.errorScreen.helpText: لطفاً اتصال اینترنت خود را بررسی کنید.
+# FOOTER
+docsearch.modal.footer.selectText: برای انتخاب
+docsearch.modal.footer.selectKeyAriaLabel: کلید Enter
+docsearch.modal.footer.navigateText: برای پیمایش
+docsearch.modal.footer.navigateUpKeyAriaLabel: کلید جهت بالا
+docsearch.modal.footer.navigateDownKeyAriaLabel: کلید جهت پایین
+docsearch.modal.footer.closeText: برای بستن
+docsearch.modal.footer.closeKeyAriaLabel: کلید Escape
+docsearch.modal.footer.searchByText: جستجو با
+# NO RESULTS SCREEN
+docsearch.modal.noResultsScreen.noResultsText: نتیجه‌ای یافت نشد برای
+docsearch.modal.noResultsScreen.suggestedQueryText: این را جستجو کنید
+docsearch.modal.noResultsScreen.reportMissingResultsText: فکر می‌کنید این جستجو باید نتیجه‌ای داشته باشد؟
+docsearch.modal.noResultsScreen.reportMissingResultsLinkText: به ما بگویید.
+
+# Starlight UI (not bundled for fa)
+skipLink.label: رفتن به محتوا
+search.label: جستجو
+search.ctrlKey: Ctrl
+search.cancelLabel: لغو
+search.devWarning: جستجو فقط در نسخهٔ production در دسترس است. برای آزمایش محلی، سایت را بسازید و پیش‌نمایش کنید.
+themeSelect.accessibleLabel: انتخاب پوسته
+themeSelect.dark: تیره
+themeSelect.light: روشن
+themeSelect.auto: خودکار
+languageSelect.accessibleLabel: انتخاب زبان
+menuButton.accessibleLabel: منو
+sidebarNav.accessibleLabel: اصلی
+tableOfContents.onThisPage: در این صفحه
+tableOfContents.overview: نمای کلی
+i18n.untranslatedContent: این محتوا هنوز به زبان شما موجود نیست.
+page.editLink: ویرایش صفحه
+page.lastUpdated: 'آخرین به‌روزرسانی:'
+page.previousLink: قبلی
+page.nextLink: بعدی
+page.draft: این محتوا پیش‌نویس است و در نسخهٔ production گنجانده نمی‌شود.
+404.text: صفحه پیدا نشد. نشانی را بررسی کنید یا از نوار جستجو استفاده کنید.
+aside.note: نکته
+aside.tip: راهنمایی
+aside.caution: احتیاط
+aside.danger: خطر
+fileTree.directory: پوشه
+builtWithStarlight.label: ساخته‌شده با Starlight
+heading.anchorLabel: بخش «{{title}}»
+pagefind.clear_search: پاک کردن
+pagefind.load_more: بارگذاری نتایج بیشتر
+pagefind.search_label: جستجو در این سایت
+pagefind.filters_label: فیلترها
+pagefind.zero_results: 'نتیجه‌ای برای [SEARCH_TERM] یافت نشد'
+pagefind.many_results: '[COUNT] نتیجه برای [SEARCH_TERM]'
+pagefind.one_result: '[COUNT] نتیجه برای [SEARCH_TERM]'
+pagefind.alt_search: 'نتیجه‌ای برای [SEARCH_TERM] یافت نشد. به‌جای آن نتایج [DIFFERENT_TERM] نمایش داده می‌شود'
+pagefind.search_suggestion: 'نتیجه‌ای برای [SEARCH_TERM] یافت نشد. یکی از این جستجوها را امتحان کنید:'
+pagefind.searching: 'در حال جستجوی [SEARCH_TERM]…'
