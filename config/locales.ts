@@ -14,6 +14,7 @@ export const localesConfig = {
 	fr: { label: 'Français', lang: 'fr', dir: 'ltr' },
 	hi: { label: 'हिन्दी', lang: 'hi', dir: 'ltr' },
 	ar: { label: 'العربية', lang: 'ar', dir: 'rtl' },
+	fa: { label: 'فارسی', lang: 'fa', dir: 'rtl' },
 	ja: { label: '日本語', lang: 'ja', dir: 'ltr' },
 	ko: { label: '한국어', lang: 'ko', dir: 'ltr' },
 	pl: { label: 'Polski', lang: 'pl', dir: 'ltr' },

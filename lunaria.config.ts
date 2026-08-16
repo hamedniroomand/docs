@@ -103,6 +103,13 @@ export default defineConfig({
 				tag: 'zh-TW',
 			},
 		},
+		{
+			label: 'فارسی',
+			lang: 'fa',
+			parameters: {
+				tag: 'fa',
+			},
+		},
 	],
 	files: [
 		{
