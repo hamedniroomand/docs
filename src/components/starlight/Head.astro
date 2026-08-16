@@ -1,0 +1,15 @@
+---
+import Default from '@astrojs/starlight/components/Head.astro';
+import { Font } from 'astro:assets';
+
+const { locale } = Astro.locals.starlightRoute;
+const useVazirmatn = ['ar', 'fa'].includes(locale ?? '');
+---
+
+<Default><slot /></Default>
+{useVazirmatn && <Font cssVariable="--font-vazirmatn" preload />}
+<style is:global>
+	:root:is([lang='ar'], [lang='fa']) {
+		--sl-font: var(--font-vazirmatn);
+	}
+</style>

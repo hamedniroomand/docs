@@ -1,7 +1,7 @@
 import starlight from '@astrojs/starlight';
 import { satteri } from '@astrojs/markdown-satteri';
 import { pluginCollapsibleSections } from '@expressive-code/plugin-collapsible-sections';
-import { defineConfig, sharpImageService } from 'astro/config';
+import { defineConfig, fontProviders, sharpImageService } from 'astro/config';
 import { sidebar } from './astro.sidebar';
 import { devServerFileWatcher } from './config/integrations/dev-server-file-watcher';
 import { sitemap } from './config/integrations/sitemap';
@@ -44,6 +44,7 @@ export default defineConfig({
 				Sidebar: './src/components/starlight/Sidebar.astro',
 				MobileMenuFooter: './src/components/starlight/MobileMenuFooter.astro',
 				PageTitle: './src/components/starlight/PageTitle.astro',
+				Head: './src/components/starlight/Head.astro',
 			},
 			routeMiddleware: './src/routeData.ts',
 			editLink: {
@@ -56,6 +57,7 @@ export default defineConfig({
 				{ icon: 'github', label: 'GitHub', href: 'https://github.com/withastro/astro' },
 				{ icon: 'discord', label: 'Discord', href: 'https://astro.build/chat' },
 			],
+			customCss: ['./src/styles/rtl-code.css'],
 			pagefind: false,
 			head: [
 				// Add ICO favicon fallback for Safari.
@@ -91,4 +93,15 @@ export default defineConfig({
 		domains: ['avatars.githubusercontent.com'],
 		service: sharpImageService(),
 	},
+	fonts: [
+		{
+			provider: fontProviders.fontsource(),
+			name: 'Vazirmatn',
+			cssVariable: '--font-vazirmatn',
+			styles: ['normal'],
+			weights: ['100 900'],
+			subsets: ['arabic'],
+			fallbacks: ['sans-serif'],
+		},
+	],
 });

@@ -1,0 +1,10 @@
+/*
+ * Keep source-code UI LTR on RTL locales. File trees, fenced examples, and
+ * terminals are not translated; inheriting dir=rtl flips titles, indent, and
+ * copy controls.
+ */
+[dir='rtl'] :is(starlight-file-tree, .expressive-code, .sl-markdown-content pre) {
+	direction: ltr;
+	unicode-bidi: isolate;
+	text-align: left;
+}
