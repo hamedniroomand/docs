@@ -20,6 +20,7 @@ General information about the translation process can by found in our contributi
 - [Italian / Italiano](./italiano.md)
 - [Japanese / 日本語](./日本語.md)
 - [Korean / 한국어](./한국어.md)
+- [Persian / فارسی](./فارسی.md)
 - Polish / Polski
 - [Brazilian Portuguese / Português do Brasil](./português-do-brasil.md)
 - [Russian / Русский](./russian.md)
