@@ -1,0 +1,561 @@
+---
+title: Drupal و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Drupal به‌عنوان CMS
+sidebar:
+  label: Drupal
+type: cms
+logo: drupal
+i18nReady: true
+stub: true
+---
+import { FileTree, Steps, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+[Drupal](https://www.drupal.org/) یک ابزار متن‌باز مدیریت محتوا است.
+
+## پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) خیلی سریع شما را راه می‌اندازد.
+
+2. **یک سایت Drupal** - اگر هنوز سایت Drupal راه‌اندازی نکرده‌اید، می‌توانید دستورالعمل رسمی [Installing Drupal](https://www.drupal.org/docs/getting-started/installing-drupal) را دنبال کنید.
+
+## یکپارچه‌سازی Drupal با Astro
+
+### نصب ماژول JSON:API در Drupal
+
+برای دریافت محتوا از Drupal باید [ماژول JSON:API در Drupal](https://www.drupal.org/docs/core-modules-and-themes/core-modules/jsonapi-module) را فعال کنید.
+
+1. از منوی مدیریتی Manage به صفحهٔ Extend در مسیر `admin/modules` بروید
+2. ماژول JSON:API را پیدا کنید و کادر کنار آن را علامت بزنید
+3. برای نصب ماژول جدید روی Install کلیک کنید
+
+حالا می‌توانید درخواست‌های `GET` را از طریق JSON:API به اپلیکیشن Drupal بفرستید.
+
+### افزودن URL مربوط به Drupal در `.env`
+
+برای افزودن URL مربوط به Drupal به Astro، فایل `.env` را در ریشهٔ پروژه بسازید (اگر از قبل وجود ندارد) و متغیر زیر را اضافه کنید:
+
+```ini title=".env"
+DRUPAL_BASE_URL="https://drupal.ddev.site/"
+```
+
+سرور توسعه را از نو راه‌اندازی کنید تا این متغیر محیطی در پروژه Astro به‌کار برود.
+
+### تنظیم اعتبارنامه‌ها
+
+به‌طور پیش‌فرض، نقطهٔ پایانی JSON:API در Drupal برای درخواست‌های خارجی واکشی داده بدون نیاز به احراز هویت در دسترس است. این کار به شما امکان می‌دهد داده را بدون اعتبارنامه برای پروژه Astro واکشی کنید، اما به کاربران اجازه نمی‌دهد داده یا تنظیمات سایت را تغییر دهند.
+
+با این حال، اگر می‌خواهید دسترسی را محدود کنید و احراز هویت الزامی باشد، Drupal [چند روش احراز هویت](https://www.drupal.org/docs/contributed-modules/api-authentication) ارائه می‌دهد از جمله:
+
+- [Basic Authentication](https://www.drupal.org/docs/contributed-modules/api-authentication/setup-basic-authentication)
+- [API Key-based authentication](https://www.drupal.org/docs/contributed-modules/api-authentication/api-key-authentication)
+- [Access Token/OAuth-based authentication](https://www.drupal.org/docs/contributed-modules/api-authentication/setup-access-token-oauth-based-authentication)
+- [JWT Token-based authentication](https://www.drupal.org/docs/contributed-modules/api-authentication/jwt-authentication)
+- [Third-Party Provider token authentication](https://www.drupal.org/docs/contributed-modules/api-authentication/rest-api-authentication-using-external-identity-provider)
+
+می‌توانید اعتبارنامه‌ها را به فایل `.env` اضافه کنید.
+
+```ini title=".env"
+DRUPAL_BASIC_USERNAME="editor"
+DRUPAL_BASIC_PASSWORD="editor"
+DRUPAL_JWT_TOKEN="abc123"
+...
+```
+
+<ReadMore>دربارهٔ [استفاده از متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بخوانید.</ReadMore>
+
+دایرکتوری ریشهٔ شما حالا باید این فایل جدید را شامل شود:
+
+<FileTree title="Project Structure">
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### نصب وابستگی‌ها
+
+درخواست‌ها و پاسخ‌های JSON:API اغلب پیچیده و تودرتو هستند. برای ساده‌تر کردن کار با آن‌ها، می‌توانید از دو بستهٔ npm استفاده کنید که هم درخواست‌ها و هم پردازش پاسخ‌ها را روان‌تر می‌کنند:
+- [`JSONA`](https://www.npmjs.com/package/jsona): سریالایزر و دی‌سریالایزر مشخصات JSON API v1.0 برای استفاده روی سرور و در مرورگر.
+- [`Drupal JSON-API Params`](https://www.npmjs.com/package/drupal-jsonapi-params): این ماژول یک Class کمکی برای ساخت کوئری لازم فراهم می‌کند. در همین حال تلاش می‌کند هر جا ممکن باشد با استفاده از فرم کوتاه، کوئری را بهینه کند.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install jsona drupal-jsonapi-params
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add jsona drupal-jsonapi-params
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add jsona drupal-jsonapi-params
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+## واکشی داده از Drupal
+
+محتوای شما از یک URL مربوط به JSON:API واکشی می‌شود.
+
+### ساختار URL در JSON:API در Drupal
+
+ساختار پایهٔ URL این است: `/jsonapi/{entity_type_id}/{bundle_id}`
+
+URL همیشه با پیشوند `jsonapi` شروع می‌شود.
+- مقدار `entity_type_id` به Entity Type اشاره دارد، مثل node، block، user و غیره.
+- مقدار `bundle_id` به Entity Bundleها اشاره دارد. در مورد Entity Type از نوع Node، bundle می‌تواند article باشد.
+- در این حالت، برای دریافت فهرست همهٔ مقاله‌ها، URL برابر `[DRUPAL_BASE_URL]/jsonapi/node/article` خواهد بود.
+
+برای دریافت یک entity تکی، ساختار URL برابر `/jsonapi/{entity_type_id}/{bundle_id}/{uuid}` است که uuid همان UUID مربوط به entity است. برای مثال URL دریافت یک مقالهٔ مشخص به شکل `/jsonapi/node/article/2ee9f0ef-1b25-4bbe-a00f-8649c68b1f7e` خواهد بود.
+
+#### واکشی فقط برخی فیلدها
+
+با افزودن فیلد Query String به درخواست، فقط برخی فیلدها را دریافت کنید.
+
+GET: `/jsonapi/{entity_type_id}/{bundle_id}?field[entity_type]=field_list`
+
+مثال‌ها:
+- `/jsonapi/node/article?fields[node--article]=title,created`
+- `/jsonapi/node/article/2ee9f0ef-1b25-4bbe-a00f-8649c68b1f7e?fields[node--article]=title,created,body`
+
+#### فیلتر کردن
+
+با افزودن Query String مربوط به filter، فیلتر را به درخواست اضافه کنید.
+
+ساده‌ترین و رایج‌ترین فیلتر، فیلتر کلید-مقدار است:
+
+GET: `/jsonapi/{entity_type_id}/{bundle_id}?filter[field_name]=value&filter[field_other]=value`
+
+مثال‌ها:
+- `/jsonapi/node/article?filter[title]=Testing JSON:API&filter[status]=1`
+- `/jsonapi/node/article/2ee9f0ef-1b25-4bbe-a00f-8649c68b1f7e?fields[node--article]=title&filter[title]=Testing JSON:API`
+
+گزینه‌های بیشتر کوئری را در [مستندات JSON:API](https://www.drupal.org/docs/core-modules-and-themes/core-modules/jsonapi-module) پیدا می‌کنید.
+
+### ساخت کوئری Drupal
+
+کامپوننت‌های Astro می‌توانند با استفاده از بستهٔ `drupal-jsonapi-params` برای ساخت کوئری، داده را از سایت Drupal واکشی کنند.
+
+مثال زیر کامپوننتی را نشان می‌دهد با کوئری برای نوع محتوای "article" که یک فیلد متنی برای عنوان و یک فیلد متن غنی برای محتوا دارد:
+
+```astro
+---
+import {Jsona} from "jsona";
+import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+// دریافت URL پایهٔ Drupal
+export const baseUrl: string = import.meta.env.DRUPAL_BASE_URL;
+
+// ساخت کوئری JSON:API. دریافت title و body همهٔ مقاله‌های منتشرشده.
+const params: DrupalJsonApiParams = new DrupalJsonApiParams();
+params.addFields("node--article", [
+        "title",
+        "body",
+    ])
+    .addFilter("status", "1");
+// ساخت رشتهٔ کوئری.
+const path: string = params.getQueryString();
+const url: string = baseUrl + '/jsonapi/node/article?' + path;
+
+// دریافت مقاله‌ها
+const request: Response = await fetch(url);
+const json: string | TJsonApiBody = await request.json();
+// راه‌اندازی Jsona.
+const dataFormatter: Jsona = new Jsona();
+// deserialize کردن پاسخ.
+const articles = dataFormatter.deserialize(json);
+---
+<body>
+ {articles?.length ? articles.map((article: any) => (
+    <section>
+      <h2>{article.title}</h2>
+      <article set:html={article.body.value}></article>
+    </section>
+ )): <div><h1>No Content found</h1></div> }
+</body>
+```
+
+گزینه‌های بیشتر کوئری را در [مستندات JSON:API در Drupal](https://www.drupal.org/docs/core-modules-and-themes/core-modules/jsonapi-module/jsonapi) پیدا می‌کنید.
+
+## ساخت وبلاگ با Astro و Drupal
+
+با راه‌اندازی بالا، حالا می‌توانید وبلاگی بسازید که از Drupal به‌عنوان CMS استفاده می‌کند.
+
+### پیش‌نیازها
+
+1. **یک پروژه Astro** با [`JSONA`](https://www.npmjs.com/package/jsona) و [`Drupal JSON-API Params`](https://www.npmjs.com/package/drupal-jsonapi-params) نصب‌شده.
+
+2. **یک سایت Drupal با حداقل یک ورودی** - برای این آموزش پیشنهاد می‌کنیم با یک سایت Drupal جدید و نصب Standard شروع کنید.
+
+    در بخش **Content** سایت Drupal، با کلیک روی دکمهٔ **Add** یک ورودی جدید بسازید. سپس Article را انتخاب کنید و فیلدها را پر کنید:
+
+    - **Title:** `My first article for Astro!`
+    - **Alias:** `/articles/first-article-for astro`
+    - **Description:** `This is my first Astro article! Let's see what it will look like!`
+
+    برای ساخت اولین Article روی **Save** کلیک کنید. هر تعداد مقاله که می‌خواهید اضافه کنید.
+
+### نمایش فهرست مقاله‌ها
+
+<Steps>
+
+1. اگر `src/types.ts` وجود ندارد آن را بسازید و دو interface جدید به نام `DrupalNode` و `Path` را با کد زیر اضافه کنید. این interfaceها با فیلدهای نوع محتوای article در Drupal و فیلدهای Path مطابقت دارند. از آن‌ها برای تایپ کردن پاسخ ورودی‌های مقاله استفاده می‌کنید.
+
+    ```ts title="src/types.ts"
+
+    export interface Path {
+        alias: string
+        pid: number
+        langcode: string
+    }
+
+    export interface DrupalNode extends Record<string, any> {
+        id: string
+        type: string
+        langcode: string
+        status: boolean
+        drupal_internal__nid: number
+        drupal_internal__vid: number
+        changed: string
+        created: string
+        title: string
+        default_langcode: boolean
+        sticky: boolean
+        path: Path
+    }
+    ```
+
+    پوشهٔ src حالا باید فایل جدید را شامل شود:
+
+    <FileTree title="Project Structure">
+    - .env
+    - astro.config.mjs
+    - package.json
+    - src/
+      - **types.ts**
+    </FileTree>
+
+2. فایل جدیدی به نام `drupal.ts` زیر `src/api` بسازید و کد زیر را اضافه کنید:
+
+    ```ts title="src/api/drupal.ts"
+    import {Jsona} from "jsona";
+    import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+    import type {DrupalNode} from "../types.ts";
+    import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+    // دریافت Drupal Base Url.
+    export const baseUrl: string = import.meta.env.DRUPAL_BASE_URL;
+    ```
+
+    این کار کتابخانه‌های لازم مثل `Jsona` برای deserialize کردن پاسخ، `DrupalJsonApiParams` برای قالب‌بندی url درخواست و typeهای Node و Jsona را درون‌برد می‌کند. همچنین `baseUrl` را از فایل `.env` می‌گیرد.
+
+    پوشهٔ src/api حالا باید فایل جدید را شامل شود:
+
+    <FileTree title="Project Structure">
+    - .env
+    - astro.config.mjs
+    - package.json
+    - src/
+      - api/
+        - **drupal.ts**
+      - types.ts
+    </FileTree>
+
+3. در همان فایل، تابع `fetchUrl` را بسازید تا درخواست واکشی را انجام دهد و پاسخ را deserialize کند.
+
+    ```ts title="src/api/drupal.ts" ins={9-23}
+    import {Jsona} from "jsona";
+    import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+    import type {DrupalNode} from "../types.ts";
+    import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+    // دریافت Drupal Base Url.
+    export const baseUrl: string = import.meta.env.DRUPAL_BASE_URL;
+
+    /**
+     * واکشی url از Drupal.
+     *
+     * @param url
+     *
+     * @return Promise<TJsonaModel | TJsonaModel[]> as Promise<any>
+     */
+    export const fetchUrl = async (url: string): Promise<any> => {
+        const request: Response = await fetch(url);
+        const json: string | TJsonApiBody = await request.json();
+        const dataFormatter: Jsona = new Jsona();
+        return dataFormatter.deserialize(json);
+    }
+    ```
+
+4. تابع `getArticles()` را بسازید تا همهٔ مقاله‌های منتشرشده را بگیرد.
+
+    ```ts title="src/api/drupal.ts" ins={23-40}
+    import {Jsona} from "jsona";
+    import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+    import type {DrupalNode} from "../types.ts";
+    import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+    // دریافت Drupal Base Url.
+    export const baseUrl: string = import.meta.env.DRUPAL_BASE_URL;
+
+    /**
+     * واکشی url از Drupal.
+     *
+     * @param url
+     *
+     * @return Promise<TJsonaModel | TJsonaModel[]> as Promise<any>
+     */
+    export const fetchUrl = async (url: string): Promise<any> => {
+        const request: Response = await fetch(url);
+        const json: string | TJsonApiBody = await request.json();
+        const dataFormatter: Jsona = new Jsona();
+        return dataFormatter.deserialize(json);
+    }
+
+    /**
+     * دریافت همهٔ مقاله‌های منتشرشده.
+     *
+     * @return Promise<DrupalNode[]>
+     */
+    export const getArticles = async (): Promise<DrupalNode[]> => {
+        const params: DrupalJsonApiParams = new DrupalJsonApiParams();
+        params
+            .addFields("node--article", [
+                "title",
+                "path",
+                "body",
+                "created",
+            ])
+            .addFilter("status", "1");
+        const path: string = params.getQueryString();
+        return await fetchUrl(baseUrl + '/jsonapi/node/article?' + path);
+    }
+    ```
+
+    حالا می‌توانید تابع `getArticles()` را در یک کامپوننت `.astro` به‌کار ببرید تا همهٔ مقاله‌های منتشرشده را با دادهٔ title، body، path و تاریخ ساخت هر کدام بگیرید.
+
+5. به صفحهٔ Astro بروید که داده را از Drupal واکشی می‌کند. مثال زیر یک صفحهٔ فرود مقاله‌ها در `src/pages/articles/index.astro` می‌سازد.
+
+    وابستگی‌های لازم را درون‌برد کنید و همهٔ ورودی‌ها را از Drupal با نوع محتوای `article` با استفاده از `getArticles()` واکشی کنید و همزمان interface مربوط به `DrupalNode` را برای تایپ پاسخ پاس دهید.
+
+    ```astro title="src/pages/articles/index.astro"
+    ---
+    import {Jsona} from "jsona";
+    import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+    import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+    import type { DrupalNode } from "../../types";
+    import {getArticles} from "../../api/drupal";
+
+    // دریافت همهٔ مقاله‌های منتشرشده.
+    const articles = await getArticles();
+    ---
+    ```
+
+    این فراخوانی واکشی با getArticles() آرایه‌ای تایپ‌شده از ورودی‌ها برمی‌گرداند که می‌توانید در قالب صفحه به‌کار ببرید.
+
+    اگر از همان فایل صفحه استفاده کردید، پوشهٔ `src/pages/` حالا باید فایل جدید را شامل شود:
+    <FileTree title="Project Structure">
+    - .env
+    - astro.config.mjs
+    - package.json
+    - src/
+      - api/
+        - drupal.ts
+      - pages/
+        - articles/
+          - **index.astro**
+      - types.ts
+    </FileTree>
+
+6. محتوایی مثل عنوان به صفحه اضافه کنید. از `articles.map()` استفاده کنید تا ورودی‌های Drupal را به‌صورت آیتم‌های فهرست نشان دهید.
+
+    ```astro title="src/pages/articles/index.astro" ins={12-29}
+    ---
+    import {Jsona} from "jsona";
+    import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+    import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+    import type { DrupalNode } from "../types";
+    import {getArticles} from "../api/drupal";
+
+    // دریافت همهٔ مقاله‌های منتشرشده.
+    const articles = await getArticles();
+    ---
+    <html lang="en">
+      <head>
+        <title>My news site</title>
+      </head>
+      <body>
+        <h1>My news site</h1>
+        <ul>
+          {articles.map((article: DrupalNode) => (
+            <li>
+              <a href={article.path.alias.replace("internal:en/", "")}>
+                <h2>{article.title}</h2>
+                <p>Published on {article.created}</p>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </body>
+    </html>
+    ```
+
+</Steps>
+
+### تولید پست‌های جداگانهٔ وبلاگ
+
+از همان روش بالا برای واکشی داده از Drupal استفاده کنید، اما این بار در صفحه‌ای که برای هر مقاله یک مسیر یکتا می‌سازد.
+
+این مثال از حالت ایستای پیش‌فرض Astro استفاده می‌کند و [فایل صفحهٔ مسیریابی پویا](/fa/guides/routing/#dynamic-routes) را با تابع `getStaticPaths()` می‌سازد. این تابع در زمان بیلد فراخوانی می‌شود تا فهرست مسیرهایی را بسازد که به صفحه تبدیل می‌شوند.
+
+<Steps>
+
+1. فایل جدید `src/pages/articles/[path].astro` را بسازید و interface مربوط به `DrupalNode` و `getArticle()` را از `src/api/drupal.ts` درون‌برد کنید. داده را داخل تابع `getStaticPaths()` واکشی کنید تا مسیرهای وبلاگ ساخته شوند.
+
+    ```astro title="src/pages/articles/[path].astro"
+    ---
+    import {Jsona} from "jsona";
+    import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+    import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+    import type { DrupalNode } from "../../types";
+    import {getArticles} from "../../api/drupal";
+
+    // دریافت همهٔ مقاله‌های منتشرشده.
+    export async function getStaticPaths() {
+      const articles = await getArticles();
+    }
+    ---
+    ```
+
+    پوشهٔ src/pages/articles حالا باید فایل جدید را شامل شود:
+    <FileTree title="Project Structure">
+    - .env
+    - astro.config.mjs
+    - package.json
+    - src/
+      - api/
+        - drupal.ts
+      - pages/
+        - articles/
+          - index.astro
+          - **[path].astro**
+      - types.ts
+    </FileTree>
+
+2. در همان فایل، هر ورودی Drupal را به شیئی با ویژگی `params` و `props` نگاشت کنید. ویژگی `params` برای ساخت URL صفحه به‌کار می‌رود و مقادیر `props` به‌عنوان props به کامپوننت صفحه پاس داده می‌شوند.
+
+    ```astro title="src/pages/articles/[path].astro" ins={12-33}
+    ---
+    import {Jsona} from "jsona";
+    import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+    import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+    import type { DrupalNode } from "../../types";
+    import {getArticles} from "../../api/drupal";
+
+    // دریافت همهٔ مقاله‌های منتشرشده.
+    export async function getStaticPaths() {
+        const articles = await getArticles();
+        return articles.map((article: DrupalNode) => {
+            return {
+                params: {
+                    // مقدار `path` را انتخاب کنید تا با مقدار مسیریابی `[path]` مطابقت داشته باشد
+                    path: article.path.alias.split('/')[2]
+                },
+                props: {
+                    title: article.title,
+                    body: article.body,
+                    date: new Date(article.created).toLocaleDateString('en-EN', {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric"
+                    })
+                }
+            }
+        });
+    }
+    ---
+    ```
+
+    ویژگی داخل `params` باید با نام مسیر پویا مطابقت داشته باشد. چون نام فایل `[path].astro` است، نام ویژگی پاس‌داده‌شده به `params` باید `path` باشد.
+
+    در این مثال، شیء `props` سه ویژگی به صفحه پاس می‌دهد:
+    - `title`: یک رشته که عنوان پست را نشان می‌دهد.
+    - `body`: یک رشته که محتوای ورودی را نشان می‌دهد.
+    - `date`: یک timestamp بر اساس تاریخ ساخت فایل.
+
+3. از `props` صفحه برای نمایش پست وبلاگ استفاده کنید.
+
+    ```astro title="src/pages/articles/[path].astro" ins={30, 32-42}
+    ---
+    import {Jsona} from "jsona";
+    import {DrupalJsonApiParams} from "drupal-jsonapi-params";
+    import type {TJsonApiBody} from "jsona/lib/JsonaTypes";
+
+    import type { DrupalNode } from "../../types";
+    import {getArticles} from "../../api/drupal";
+
+    // دریافت همهٔ مقاله‌های منتشرشده.
+    export async function getStaticPaths() {
+        const articles = await getArticles();
+        return articles.map((article: DrupalNode) => {
+            return {
+                params: {
+                    path: article.path.alias.split('/')[2]
+                },
+                props: {
+                    title: article.title,
+                    body: article.body,
+                    date: new Date(article.created).toLocaleDateString('en-EN', {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric"
+                    })
+                }
+            }
+        });
+    }
+
+    const {title, date, body} = Astro.props;
+    ---
+    <html lang="en">
+      <head>
+        <title>{title}</title>
+      </head>
+      <body>
+        <h1>{title}</h1>
+        <time>{date}</time>
+        <article set:html={body.value} />
+      </body>
+    </html>
+    ```
+
+4. به پیش‌نمایش سرور توسعه بروید و روی یکی از پست‌ها کلیک کنید تا مطمئن شوید مسیر پویا کار می‌کند.
+
+</Steps>
+
+### انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل ارائه‌دهندهٔ میزبانی دلخواهتان را دنبال کنید.
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="Create a web application with Astro and Drupal" href="https://www.linkedin.com/pulse/create-web-application-astrojs-website-generator-using-gambino-kx6cf"/>
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدئو یا پست وبلاگ مفیدی دربارهٔ استفاده از Drupal با Astro پیدا کردید (یا خودتان ساختید)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/fa/guides/cms/drupal.mdx)!
+:::

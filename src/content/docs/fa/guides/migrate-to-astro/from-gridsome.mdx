@@ -1,0 +1,83 @@
+---
+title: مهاجرت از Gridsome
+description: نکاتی برای مهاجرت یک پروژهٔ موجود Gridsome به Astro
+sidebar:
+  label: Gridsome
+type: migration
+stub: true
+framework: Gridsome
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+[Gridsome](https://gridsome.org) یک مولد سایت ایستای متن‌باز است که روی Vue و GraphQL ساخته شده.
+
+## شباهت‌های کلیدی بین Gridsome و Astro
+
+Gridsome و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- هم Gridsome و هم Astro مولدهای سایت ایستای مدرن JavaScript با [ساختار فایل پروژه](/fa/basics/project-structure/#directories-and-files) مشابه هستند.
+
+- هم Gridsome و هم Astro از یک پوشهٔ `src/` برای فایل‌های پروژه و یک [پوشهٔ ویژهٔ `src/pages/` برای مسیریابی مبتنی بر فایل](/fa/basics/astro-pages/) استفاده می‌کنند. ایجاد و مدیریت صفحات سایت باید آشنا به نظر برسد.
+
+- Astro [یک یکپارچه‌سازی رسمی برای استفاده از کامپوننت‌های Vue](/fa/guides/integrations-guide/vue/) دارد و از [نصب بسته‌های NPM](/fa/guides/imports/#npm-packages)، از جمله چندین بسته برای Vue، پشتیبانی می‌کند. می‌توانید کامپوننت‌های رابط کاربری Vue بنویسید و ممکن است بتوانید بعضی یا همهٔ کامپوننت‌ها و وابستگی‌های Vue موجود Gridsome را نگه دارید.
+
+- Astro و Gridsome هر دو به شما امکان می‌دهند از [CMS بدون رابط، APIها یا فایل‌های Markdown برای داده](/fa/guides/data-fetching/) استفاده کنید. می‌توانید سیستم نگارش محتوای ترجیحی خود را ادامه دهید و محتوای موجود خود را نگه دارید.
+
+## تفاوت‌های کلیدی بین Gridsome و Astro
+
+وقتی سایت Gridsome خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- Gridsome یک برنامهٔ تک‌صفحه‌ای (SPA) مبتنی بر Vue است. سایت‌های Astro برنامه‌های چندصفحه‌ای هستند که با [کامپوننت‌های `.astro`](/fa/basics/astro-components/) ساخته می‌شوند، اما می‌توانند از [React، Preact، Vue.js، Svelte، SolidJS، AlpineJS](/fa/guides/framework-components/) و قالب‌بندی HTML خام هم پشتیبانی کنند.
+
+- به‌عنوان یک SPA، Gridsome از `vue-router` برای مسیریابی SPA و از `vue-meta` برای مدیریت `<head>` استفاده می‌کند. در Astro، صفحات HTML جداگانه می‌سازید و `<head>` صفحه را مستقیماً، یا در یک [کامپوننت لایه](/fa/basics/layouts/)، کنترل می‌کنید.
+
+- [دادهٔ فایل محلی](/fa/guides/imports/): Gridsome از GraphQL برای بازیابی داده از فایل‌های پروژه استفاده می‌کند. Astro از درون‌بردهای ESM و [`import.meta.glob()`](/fa/guides/imports/#importmetaglob) برای درون‌برد داده از فایل‌های محلی پروژه استفاده می‌کند. منابع راه دور را می‌توان با API استاندارد `fetch()` بارگذاری کرد. GraphQL را می‌توان به‌صورت اختیاری به پروژه اضافه کرد، اما به‌طور پیش‌فرض گنجانده نشده است.
+
+## مهاجرت از Gridsome به Astro
+
+برای تبدیل یک وبلاگ Gridsome به Astro، با قالب شروع تم وبلاگ ما شروع کنید، یا تم‌های وبلاگ جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes/) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template blog
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template blog
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template blog
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+فایل‌های Markdown موجود (یا MDX، با یکپارچه‌سازی اختیاری ما) را به‌عنوان محتوا بیاورید تا [صفحات Markdown یا MDX بسازید](/fa/guides/markdown-content/).
+
+از آنجا که ساختار پروژهٔ Gridsome شبیه Astro است، ممکن است بتوانید چند فایل موجود را از پروژه به همان محل در پروژهٔ جدید Astro کپی کنید. با این حال، دو ساختار پروژه یکسان نیستند. ممکن است بخواهید [ساختار پروژهٔ Astro](/fa/basics/project-structure/) را بررسی کنید تا تفاوت‌ها را ببینید.
+
+از آنجا که Astro فایل‌های محلی را متفاوت از Gridsome پرس‌وجو و درون‌برد می‌کند، ممکن است بخواهید دربارهٔ نحوهٔ بارگذاری فایل‌ها با [`import.meta.glob()`](/fa/guides/imports/#importmetaglob) بخوانید تا بفهمید چگونه با فایل‌های محلی کار کنید.
+
+برای تبدیل انواع دیگر سایت‌ها، مثل نمونه‌کار یا سایت مستندات، قالب‌های شروع رسمی بیشتری را در [astro.new](https://astro.new) ببینید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="Migration from Gridsome to Astro" href="https://fyodor.io/migration-from-gridsome-to-astro/"/>
+
+  <LinkCard title="Hello Astro!" href="https://thamas.hu/astro-hello"/>
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت Gridsome به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-gridsome.mdx)!
+:::

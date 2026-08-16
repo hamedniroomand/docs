@@ -1,0 +1,67 @@
+---
+title: شروع کار
+description: راهنماها، منابع و مراجع API برای ساخت با Astro — فریم‌ورک وب برای سایت‌های محتوا‌محور.
+i18nReady: true
+tableOfContents: false
+editUrl: false
+next: false
+banner:
+  content: |
+    Astro نسخه ۷ آمد! <a href="/fa/guides/upgrade-to/v7/">نحوه ارتقای سایت را ببینید</a>
+hero:
+  title: مستندات Astro
+  tagline: راهنماها، منابع و مراجع API برای ساخت با Astro.
+  actions:
+    - text: نصب Astro
+      icon: rocket
+      link: /fa/install-and-setup/
+    - text: آشنایی با قابلیت‌های Astro
+      icon: right-arrow
+      variant: minimal
+      link: /fa/concepts/why-astro/
+  facepile:
+    tagline: قدرت‌گرفته از Astro و مشارکت‌کنندگان متن‌باز ما.
+    linkText: به ما بپیوندید!
+    link: /fa/contribute/
+---
+
+import { CardGrid } from '@astrojs/starlight/components'
+import Card from '~/components/Landing/Card.astro'
+import ListCard from '~/components/Landing/ListCard.astro'
+import SplitCard from '~/components/Landing/SplitCard.astro'
+import Discord from '~/components/Landing/Discord.astro'
+
+<CardGrid>
+  <Card title="با Astro چه چیزی می‌سازید؟" icon="laptop">
+    [قالب‌های آماده Astro](https://astro.build/themes/) را برای وبلاگ، نمونه کار، مستندات، صفحه فرود، SaaS، بازاریابی، فروشگاه و موارد دیگر ببینید!
+  </Card>
+
+  <Card title="یک تور راهنما ببینید" icon="star">
+    [آموزش ساخت وبلاگ](/fa/tutorial/0-introduction/) را کامل کنید تا اصول را یاد بگیرید و اولین سایت Astro خود را بسازید.
+  </Card>
+
+  <SplitCard title="شروع یک پروژه جدید" icon="rocket">
+    ```sh
+    # ایجاد پروژه جدید با npm
+    npm create astro@latest
+    ```
+    
+    [راهنمای نصب](/fa/install-and-setup/) دستورالعمل گام‌به‌گام نصب Astro با جادوگر CLI، ساخت پروژه از یک مخزن GitHub موجود، و نصب دستی را دارد.
+  </SplitCard>
+
+  <ListCard title="یادگیری" icon="open-book">
+    - [قابلیت‌های اصلی Astro](/fa/concepts/why-astro/)
+    - [معماری جزایر](/fa/concepts/islands/)
+    - [کامپوننت‌های Astro](/fa/basics/astro-components/)
+    - [نحو قالب Astro](/fa/reference/astro-syntax/)
+  </ListCard>
+
+  <ListCard title="گسترش" icon="puzzle">
+    - [افزودن یکپارچه‌سازی‌هایی مثل React و Partytown](/fa/guides/integrations/)
+    - [ساخت مجموعه‌های محتوای type-safe](/fa/guides/content-collections/)
+    - [بهبود ناوبری با view transitions](/fa/guides/view-transitions/)
+    - [اتصال یک CMS بدون رابط به پروژه](/fa/guides/cms/)
+  </ListCard>
+</CardGrid>
+
+<Discord title="سؤال دارید یا می‌خواهید مشارکت کنید؟" cta="به Discord ما بپیوندید"/>

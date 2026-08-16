@@ -1,0 +1,13 @@
+---
+title: Collection contains entries of a different type.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **ContentCollectionTypeMismatchError**: COLLECTION contains EXPECTED_TYPE entries, but is configured as a ACTUAL_TYPE collection.
+
+## چه مشکلی رخ داده است؟
+مجموعه‌های محتوای قدیمی باید شامل ورودی‌هایی از نوع پیکربندی‌شده باشند. مجموعه‌ها به‌صورت پیش‌فرض `type: 'content'` هستند. برای مجموعه‌های داده، `type: 'data'` را به پیکربندی مجموعه اضافه کنید.
+
+**مطالعه بیشتر:**
+-  [مجموعه‌های محتوای قدیمی](/fa/guides/upgrade-to/v5/#updating-existing-collections)

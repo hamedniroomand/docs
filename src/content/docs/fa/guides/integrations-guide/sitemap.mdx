@@ -1,0 +1,754 @@
+---
+type: integration
+title: '@astrojs/sitemap'
+description: بیاموزید چگونه از یکپارچه‌سازی @astrojs/sitemap در پروژه Astro خود استفاده کنید.
+sidebar:
+  label: Sitemap
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/sitemap/'
+category: other
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import Since from '~/components/Since.astro';
+
+این **[یکپارچه‌سازی Astro][astro-integration]** هنگام بیلد پروژه Astro شما یک نقشهٔ سایت بر اساس صفحاتتان تولید می‌کند.
+
+## چرا Astro Sitemap
+
+نقشهٔ سایت یک فایل XML است که همهٔ صفحات، ویدیوها و فایل‌های سایت شما را مشخص می‌کند. موتورهای جستجو مانند Google این فایل را می‌خوانند تا سایت شما را کارآمدتر خزش کنند. برای یادگیری بیشتر [توصیهٔ خود Google دربارهٔ نقشه‌های سایت](https://developers.google.com/search/docs/advanced/sitemaps/overview) را ببینید.
+
+یک فایل نقشهٔ سایت برای سایت‌های چندصفحه‌ای بزرگ توصیه می‌شود. اگر از نقشهٔ سایت استفاده نکنید، بیشتر موتورهای جستجو همچنان می‌توانند صفحات سایت شما را فهرست کنند، اما نقشهٔ سایت راه خوبی است تا مطمئن شوید سایت شما تا حد ممکن برای موتورهای جستجو دوستانه است.
+
+با Astro Sitemap، لازم نیست نگران ساخت این فایل XML باشید: یکپارچه‌سازی Astro Sitemap مسیرهای تولیدشده به‌صورت ایستا را خزش می‌کند و فایل نقشهٔ سایت را می‌سازد، از جمله [مسیرهای پویا](/fa/guides/routing/#dynamic-routes) مانند `[...slug]` یا `src/pages/[lang]/[version]/info.astro` که توسط `getStaticPaths()` تولید می‌شوند.
+
+این یکپارچه‌سازی نمی‌تواند ورودی‌های نقشهٔ سایت را برای مسیرهای پویا در [حالت SSR](/fa/guides/on-demand-rendering/) تولید کند.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+یکی از دستورهای زیر را در یک پنجرهٔ ترمینال جدید اجرا کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add sitemap
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add sitemap
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add sitemap
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر با مشکلی مواجه شدید، [می‌توانید آن را در GitHub به ما گزارش دهید](https://github.com/withastro/astro/issues) و مراحل نصب دستی زیر را امتحان کنید.
+
+### نصب دستی
+
+ابتدا بستهٔ `@astrojs/sitemap` را با مدیر بستهٔ خود نصب کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/sitemap
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/sitemap
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/sitemap
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را با ویژگی `integrations` در فایل `astro.config.*` اعمال کنید:
+
+```js ins={2} ins="sitemap()"
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  // ...
+  integrations: [sitemap()],
+});
+```
+
+## استفاده
+
+`@astrojs/sitemap` برای تولید نقشهٔ سایت باید URL استقرارشدهٔ سایت شما را بداند.
+
+URL سایت خود را به‌عنوان گزینهٔ [`site`](/fa/reference/configuration-reference/#site) در `astro.config.mjs` اضافه کنید. این مقدار باید با `http://` یا `https://` شروع شود.
+
+```js title="astro.config.mjs" {5}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [sitemap()],
+  // ...
+});
+```
+
+با پیکربندی یکپارچه‌سازی sitemap، هنگام بیلد سایت فایل‌های `sitemap-index.xml` و `sitemap-0.xml` به پوشهٔ خروجی شما اضافه می‌شوند.
+
+`sitemap-index.xml` به همهٔ فایل‌های شماره‌دار نقشهٔ سایت لینک می‌دهد.
+`sitemap-0.xml` صفحات سایت شما را فهرست می‌کند.
+برای سایت‌های بسیار بزرگ، ممکن است فایل‌های شماره‌دار اضافی مانند `sitemap-1.xml` و `sitemap-2.xml` نیز وجود داشته باشد.
+
+<details>
+<summary>نمونهٔ فایل‌های تولیدشده برای یک وب‌سایت دو صفحه‌ای</summary>
+
+```xml title="sitemap-index.xml"
+<?xml version="1.0" encoding="UTF-8"?>
+  <sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <sitemap>
+    <loc>https://example.com/sitemap-0.xml</loc>
+  </sitemap>
+</sitemapindex>
+```
+
+```xml title="sitemap-0.xml"
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:news="http://www.google.com/schemas/sitemap-news/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1" xmlns:video="http://www.google.com/schemas/sitemap-video/1.1">
+  <url>
+    <loc>https://example.com/</loc>
+  </url>
+  <url>
+    <loc>https://example.com/second-page/</loc>
+  </url>
+</urlset>
+```
+</details>
+
+### کشف نقشهٔ سایت
+
+می‌توانید پیدا کردن نقشهٔ سایت را برای خزنده‌ها با لینک‌هایی در `<head>` سایت و فایل `robots.txt` آسان‌تر کنید.
+
+#### لینک نقشهٔ سایت در `<head>`
+
+یک عنصر `<link rel="sitemap">` به `<head>` سایت خود اضافه کنید که به فایل فهرست نقشهٔ سایت اشاره کند:
+
+```html title="src/layouts/Layout.astro" ins={2}
+<head>
+  <link rel="sitemap" href="/sitemap-index.xml" />
+</head>
+```
+
+#### لینک نقشهٔ سایت در `robots.txt`
+
+اگر برای وب‌سایت خود یک `robots.txt` دارید، می‌توانید URL فهرست نقشهٔ سایت را اضافه کنید تا به خزنده‌ها کمک کند:
+
+```txt ins={5}
+# public/robots.txt
+User-agent: *
+Allow: /
+
+Sitemap: https://<YOUR SITE>/sitemap-index.xml
+```
+
+اگر می‌خواهید مقدار `site` را از `astro.config.mjs` دوباره استفاده کنید، می‌توانید `robots.txt` را نیز به‌صورت پویا تولید کنید.
+به‌جای استفاده از یک فایل ایستا در پوشهٔ `public/`، یک فایل `src/pages/robots.txt.ts` بسازید و کد زیر را اضافه کنید:
+
+```ts title="src/pages/robots.txt.ts"
+import type { APIRoute } from 'astro';
+
+const getRobotsTxt = (sitemapURL: URL) => `\
+User-agent: *
+Allow: /
+
+Sitemap: ${sitemapURL.href}
+`;
+
+export const GET: APIRoute = ({ site }) => {
+  const sitemapURL = new URL('sitemap-index.xml', site);
+  return new Response(getRobotsTxt(sitemapURL));
+};
+```
+
+## پیکربندی
+
+برای پیکربندی این یکپارچه‌سازی، یک شیء را به تابع `sitemap()` در `astro.config.mjs` پاس دهید.
+
+```js title="astro.config.mjs" {6-8}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  integrations: [
+    sitemap({
+      // گزینه‌های پیکربندی
+    }),
+  ],
+});
+```
+
+### `filter()`
+
+<p>
+
+**Type:** `(page: string) => boolean`
+</p>
+
+به‌طور پیش‌فرض همهٔ صفحات در نقشهٔ سایت شما گنجانده می‌شوند. با افزودن یک تابع سفارشی `filter()` می‌توانید صفحات گنجانده‌شده را بر اساس URL فیلتر کنید.
+
+```js title="astro.config.mjs" ins={8}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      filter: (page) => page !== 'https://example.com/secret-vip-lounge/',
+    }),
+  ],
+});
+```
+
+این تابع برای هر صفحه در سایت شما فراخوانی می‌شود. پارامتر تابع `page` URL کامل صفحه‌ای است که در حال بررسی است، از جمله دامنهٔ `site` شما. برای گنجاندن صفحه در نقشهٔ سایت `true` و برای کنار گذاشتن آن `false` برگردانید.
+
+برای فیلتر کردن چند صفحه، آرگومان‌هایی با URLهای هدف اضافه کنید.
+
+```js title="astro.config.mjs" {8-12}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      filter: (page) =>
+        page !== 'https://example.com/secret-vip-lounge-1/' &&
+        page !== 'https://example.com/secret-vip-lounge-2/' &&
+        page !== 'https://example.com/secret-vip-lounge-3/' &&
+        page !== 'https://example.com/secret-vip-lounge-4/',
+    }),
+  ],
+});
+```
+
+### `customPages`
+
+<p>
+
+**Type:** `string[]`
+</p>
+
+آرایه‌ای از صفحات تولیدشده در خارج که باید در فایل نقشهٔ سایت تولیدشده گنجانده شوند.
+
+از این گزینه برای گنجاندن صفحاتی در نقشهٔ سایت استفاده کنید که بخشی از سایت استقرارشدهٔ شما هستند اما توسط Astro ساخته نشده‌اند.
+
+```js title="astro.config.mjs" ins={8}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      customPages: ['https://example.com/external-page1', 'https://example.com/external-page2'],
+    }),
+  ],
+});
+```
+
+### `customSitemaps`
+
+<p>
+
+**Type:** `string[]`<br />
+**Default:** `[]`<br />
+<Since v="3.5.0" pkg="@astrojs/sitemap" />
+</p>
+
+آرایه‌ای از نقشه‌های سایت تولیدشده در خارج که باید همراه با ورودی‌های نقشهٔ سایت تولیدشده در فایل `sitemap-index.xml` گنجانده شوند.
+
+از این گزینه برای گنجاندن نقشه‌های سایت خارجی در فایل `sitemap-index.xml` ساخته‌شده توسط Astro برای بخش‌هایی از سایت استقرارشدهٔ خود استفاده کنید که نقشهٔ سایت خودشان را دارند و توسط Astro ساخته نشده‌اند. این کار وقتی چند سرویس را زیر یک دامنه میزبانی می‌کنید مفید است.
+
+```js title="astro.config.mjs" ins={8}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      customSitemaps: ['https://example.com/blog/sitemap.xml', 'https://example.com/shop/sitemap.xml'],
+    }),
+  ],
+});
+```
+
+### `entryLimit`
+
+<p>
+
+**Type:** `number`<br />
+**Default:** `45000`
+</p>
+
+حداکثر تعداد ورودی در هر فایل نقشهٔ سایت. مقدار پیش‌فرض ۴۵۰۰۰ است. اگر ورودی‌های بیشتری داشته باشید یک فهرست نقشهٔ سایت و چند نقشهٔ سایت ساخته می‌شود. این [توضیح دربارهٔ تقسیم یک نقشهٔ سایت بزرگ](https://developers.google.com/search/docs/advanced/sitemaps/large-sitemaps) را ببینید.
+
+```js title="astro.config.mjs" ins={8}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      entryLimit: 10000,
+    }),
+  ],
+});
+```
+
+### `changefreq`، `lastmod` و `priority`
+
+<p>
+
+**Type:** <code>\{ changefreq?: <a href="#changefreq">ChangeFreq</a>; lastmod?: Date; priority?: number; \}</code>
+<Since v="0.2.0" pkg="@astrojs/sitemap" />
+</p>
+
+این گزینه‌ها با تگ‌های `<changefreq>`، `<lastmod>` و `<priority>` در [مشخصات XML نقشهٔ سایت](https://www.sitemaps.org/protocol.html) مطابقت دارند.
+
+توجه کنید که `changefreq` و `priority` توسط Google نادیده گرفته می‌شوند.
+
+:::note
+به‌دلیل محدودیت‌های [Integration API](/fa/reference/integrations-reference/) در Astro، این یکپارچه‌سازی نمی‌تواند کد منبع یک صفحهٔ مشخص را تحلیل کند. این گزینهٔ پیکربندی می‌تواند `changefreq`، `lastmod` و `priority` را در سطح *کل سایت* تنظیم کند؛ گزینهٔ بعدی **serialize** را ببینید تا بدانید چگونه این مقادیر را به‌ازای هر صفحه تنظیم کنید.
+:::
+
+```js title="astro.config.mjs" ins={8-10}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      changefreq: 'weekly',
+      priority: 0.7,
+      lastmod: new Date('2022-02-24'),
+    }),
+  ],
+});
+```
+
+### `serialize()`
+
+<p>
+
+**Type:** <code>(item: <a href="#sitemapitem">SitemapItem</a>) => SitemapItem | Promise\<SitemapItem | undefined\> | undefined</code>
+</p>
+
+قبل از برگرداندن یک [`SitemapItem`](#sitemapitem) یا `undefined` برای حذف آن از نقشهٔ سایت، یک نمایش قابل‌ویرایش از هر ورودی نقشهٔ سایت تولید می‌کند. این تابع می‌تواند ناهمگام باشد و درست قبل از نوشتن روی دیسک برای هر ورودی نقشهٔ سایت فراخوانی می‌شود.
+
+مثال زیر یک صفحه را از نقشهٔ سایت فیلتر می‌کند و یک ورودی خاص را برای تغییر ویژگی‌های `changefreq`، `lastmod` و `priority` به‌روز می‌کند:
+
+```js title="astro.config.mjs" ins={8-18}
+import { defineConfig } from 'astro/config';
+import sitemap, { ChangeFreqEnum } from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      serialize(item) {
+        if (/exclude-from-sitemap/.test(item.url)) {
+          return undefined;
+        }
+        if (/your-special-page/.test(item.url)) {
+          item.changefreq = ChangeFreqEnum.DAILY;
+          item.lastmod = new Date().toISOString();
+          item.priority = 0.9;
+        }
+        return item;
+      },
+    }),
+  ],
+});
+```
+
+### `chunks`
+
+<p>
+
+**Type:** <code>Record\<string, (item: <a href="#sitemapitem">SitemapItem</a>) => SitemapItem | undefined\></code>
+<Since v="3.7.0" pkg="@astrojs/sitemap" />
+</p>
+
+نگاشتی از توابع که به شما امکان می‌دهد نقشهٔ سایت را بر اساس منطق سفارشی به چند فایل تقسیم کنید. هر کلید در شیء نام یک فایل جداگانهٔ نقشهٔ سایت می‌شود و تابع متناظر آن تعیین می‌کند کدام URLها در آن قطعه گنجانده شوند. این کار برای مثال می‌تواند مفید باشد اگر بخشی از وب‌سایت شما خیلی زیاد تغییر می‌کند و می‌خواهید بسامد تغییر متفاوتی برای ورودی‌های آن مشخص کنید.
+
+هر تابع قطعه یک [`SitemapItem`](#sitemapitem) دریافت می‌کند و برای هر مورد یکی از این‌ها را برمی‌گرداند:
+* `SitemapItem` تغییر یافته، اگر URL باید در این قطعه گنجانده شود
+* `undefined`، اگر URL نباید در این قطعه گنجانده شود
+
+مثال زیر نشان می‌دهد چگونه URLها را بر اساس مسیرشان به فایل‌های مختلف نقشهٔ سایت تقسیم کنید:
+
+```js title="astro.config.mjs" ins={8-25}
+import { defineConfig } from 'astro/config';
+import sitemap, { ChangeFreqEnum } from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      chunks: {
+        'blog': (item) => {
+          if (/blog/.test(item.url)) {
+            item.changefreq = ChangeFreqEnum.WEEKLY;
+            item.lastmod = new Date().toISOString();
+            item.priority = 0.9;
+            return item;
+          }
+        },
+        'glossary': (item) => {
+          if (/glossary/.test(item.url)) {
+            item.changefreq = ChangeFreqEnum.MONTHLY;
+            item.lastmod = new Date().toISOString();
+            item.priority = 0.7;
+            return item;
+          }
+        }
+      },
+    }),
+  ],
+});
+```
+
+این پیکربندی فایل‌های زیر را تولید می‌کند:
+
+- `sitemap-blog-0.xml`
+- `sitemap-glossary-0.xml`
+
+URLهایی که با هیچ قطعه‌ای مطابقت ندارند در فایل پیش‌فرض `sitemap-pages-0.xml` قرار می‌گیرند.
+
+### `i18n`
+
+<p>
+
+**Type:** `{ defaultLocale: string; locales: Record<string, string>; }`
+</p>
+
+برای [محلی‌سازی یک نقشهٔ سایت](https://developers.google.com/search/docs/advanced/crawling/localized-versions#all-method-guidelines)، یک شیء به این گزینهٔ `i18n` پاس دهید.
+
+این شیء دو ویژگی الزامی دارد:
+
+* `defaultLocale`: مقدار آن باید به‌عنوان یکی از کلیدهای `locales` وجود داشته باشد.
+* `locales`: جفت‌های کلید/مقدار. کلید برای پیدا کردن بخش locale در مسیر صفحه استفاده می‌شود. مقدار یک [ویژگی زبان](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes/lang) است؛ فقط الفبای انگلیسی و خط تیره مجاز است.
+
+```js title="astro.config.mjs" ins={8-15}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      i18n: {
+        defaultLocale: 'en', // همهٔ URLهایی که پس از `https://example.com/` شامل `es` یا `fr` نباشند به‌عنوان locale پیش‌فرض یعنی `en` در نظر گرفته می‌شوند
+        locales: {
+          en: 'en-US', // مقدار `defaultLocale` باید در کلیدهای `locales` وجود داشته باشد
+          es: 'es-ES',
+          fr: 'fr-CA',
+        },
+      },
+    }),
+  ],
+});
+```
+
+نقشهٔ سایت حاصل این‌گونه به نظر می‌رسد:
+
+```xml title="sitemap-0.xml"
+...
+  <url>
+    <loc>https://example.com/</loc>
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://example.com/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://example.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr-CA" href="https://example.com/fr/"/>
+  </url>
+  <url>
+    <loc>https://example.com/es/</loc>
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://example.com/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://example.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr-CA" href="https://example.com/fr/"/>
+  </url>
+  <url>
+    <loc>https://example.com/fr/</loc>
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://example.com/"/>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://example.com/es/"/>
+    <xhtml:link rel="alternate" hreflang="fr-CA" href="https://example.com/fr/"/>
+  </url>
+  <url>
+    <loc>https://example.com/es/second-page/</loc>
+    <xhtml:link rel="alternate" hreflang="es-ES" href="https://example.com/es/second-page/"/>
+    <xhtml:link rel="alternate" hreflang="fr-CA" href="https://example.com/fr/second-page/"/>
+    <xhtml:link rel="alternate" hreflang="en-US" href="https://example.com/second-page/"/>
+  </url>
+...
+```
+
+### `xslURL`
+
+<p>
+
+**Type:** `string`<br />
+<Since v="3.2.0" pkg="@astrojs/sitemap" />
+</p>
+
+URL یک stylesheet از نوع XSL برای استایل‌دهی و زیباتر کردن نقشهٔ سایت شما.
+
+مقدار تنظیم‌شده می‌تواند یک مسیر نسبی به URL پیکربندی‌شدهٔ `site` برای یک stylesheet محلی باشد، یا یک لینک URL مطلق به یک stylesheet خارجی.
+
+```js title="astro.config.mjs" ins={8}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      xslURL: '/sitemap.xsl'
+    }),
+  ],
+});
+```
+
+### `filenameBase`
+
+<p>
+
+**Type:** `string`<br />
+**Default:** `sitemap`<br />
+<Since v="3.4.0" pkg="@astrojs/sitemap" />
+</p>
+
+رشتهٔ پیشوند نام که هنگام تولید فایل‌های XML نقشهٔ سایت استفاده می‌شود. مقدار پیش‌فرض `sitemap` است.
+
+این گزینه ممکن است وقتی یک سایت Astro را در دامنه‌ای با فایل‌های نقشهٔ سایت از پیش موجود یکپارچه می‌کنید مفید باشد.
+
+```js title="astro.config.mjs" ins={8}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      filenameBase: 'astronomy-sitemap'
+    }),
+  ],
+});
+```
+
+پیکربندی داده‌شده فایل‌های نقشهٔ سایت را در `https://example.com/astronomy-sitemap-0.xml` و `https://example.com/astronomy-sitemap-index.xml` تولید می‌کند.
+
+### `namespaces`
+
+<p>
+
+**Type:** `{ news?: boolean; xhtml?: boolean; image?: boolean; video?: boolean; }` <br />
+**Default:** `{ news: true, xhtml: true, image: true, video: true }` <br />
+<Since v="3.6.0" pkg="@astrojs/sitemap" />
+</p>
+
+شیئی از فضای نام‌های XML برای مستثنی کردن از نقشهٔ سایت تولیدشده.
+
+مستثنی کردن فضای نام‌های استفاده‌نشده می‌تواند به ساخت نقشه‌های سایت متمرکزتر کمک کند که موتورهای جستجو سریع‌تر آن‌ها را تجزیه کنند و پهنای باند کمتری مصرف کنند. برای مثال، اگر سایت شما محتوای خبری، ویدیو یا چند زبان ندارد، می‌توانید آن فضای نام‌ها را مستثنی کنید تا حجم XML کاهش یابد.
+
+به‌طور پیش‌فرض، همهٔ فضای نام‌های قابل پیکربندی (`news`، `xhtml`، `image` و `video`) در XML نقشهٔ سایت تولیدشده گنجانده می‌شوند. برای مستثنی کردن یک یا چند مورد از این فضای نام‌ها از تولید نقشهٔ سایت، یک شیء پیکربندی `namespaces` اضافه کنید و گزینه‌های جداگانه را روی `false` تنظیم کنید:
+
+```js title="astro.config.mjs" ins={8-11}
+import { defineConfig } from 'astro/config';
+import sitemap from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      namespaces: {
+        news: false,
+        xhtml: false, 
+      }
+    })
+  ]
+});
+```
+
+## مرجع ابزارهای کمکی Astro Sitemap
+
+```ts
+import {
+  ChangeFreqEnum,
+} from "@astrojs/sitemap";
+```
+
+### `ChangeFreqEnum`
+
+<p>
+
+<Since pkg="@astrojs/sitemap" v="1.3.2" />
+</p>
+
+یک [شمارش TypeScript](https://www.typescriptlang.org/docs/handbook/enums.html) که در آن هر کلید نسخهٔ حروف بزرگ یک مقدار معتبر تعریف‌شده در [مشخصات `<changefreq>`](https://www.sitemaps.org/protocol.html#changefreqdef) است.
+
+مثال زیر از `serialize()` برای به‌روزرسانی [`changefreq`](#sitemapitemchangefreq) فهرست وبلاگ استفاده می‌کند:
+
+```js title="astro.config.mjs" {10} "ChangeFreqEnum"
+import { defineConfig } from 'astro/config';
+import sitemap, { ChangeFreqEnum } from '@astrojs/sitemap';
+
+export default defineConfig({
+  site: 'https://example.com',
+  integrations: [
+    sitemap({
+      serialize(item) {
+        if (/blog/.test(item.url)) {
+          item.changefreq = ChangeFreqEnum.DAILY;
+        }
+
+        return item;
+      },
+    }),
+  ],
+});
+```
+
+## مرجع نوع‌های Astro Sitemap
+
+```ts
+import type {
+  ChangeFreq,
+  LinkItem,
+  SitemapItem,
+  SitemapOptions,
+} from "@astrojs/sitemap";
+```
+
+### `ChangeFreq`
+
+<p>
+
+**Type:** `"daily" | "monthly" | "always" | "hourly" | "weekly" | "yearly" | "never"`
+</p>
+
+اجتماعی از مقادیر معتبر برای مشخص کردن بسامد به‌روزرسانی یک ورودی.
+
+### `LinkItem`
+
+<p>
+
+**Type:** `{ lang: string; hreflang?: string; url: string; }`
+</p>
+
+URL یک صفحه را توصیف می‌کند. این می‌تواند نسخهٔ پیش‌فرض سند یا یکی از ترجمه‌های آن باشد.
+
+#### `LinkItem.lang`
+
+<p>
+
+**Type:** `string`
+</p>
+
+کد زبان پشتیبانی‌شده توسط این نسخه از صفحه را مشخص می‌کند. وقتی مقداری تنظیم شود، نیازی به تنظیم [`hreflang`](#linkitemhreflang) نیست.
+
+#### `LinkItem.hreflang`
+
+<p>
+
+**Type:** `string`
+</p>
+
+کد زبان پشتیبانی‌شده توسط این نسخه از صفحه را مشخص می‌کند. وقتی مقداری تنظیم شود، نیازی به تنظیم [`lang`](#linkitemlang) نیست.
+
+#### `LinkItem.url`
+
+<p>
+
+**Type:** `string`
+</p>
+
+URL مطلق صفحه را برای زبان مشخص‌شده تعیین می‌کند.
+
+### `SitemapItem`
+
+<p>
+
+**Type:** `{ url: string; lastmod?: string | undefined; changefreq?: ChangeFreqEnum | undefined; priority?: number | undefined; links?: LinkItem[] | undefined; }`
+</p>
+
+یک ورودی در نقشهٔ سایت را توصیف می‌کند. این شامل `url` آن و ویژگی‌های اختیاری اضافی است.
+
+#### `SitemapItem.url`
+
+<p>
+
+**Type:** `string`
+</p>
+
+URL مطلق صفحه را مشخص می‌کند.
+
+#### `SitemapItem.lastmod`
+
+<p>
+
+**Type:** `string | undefined`
+</p>
+
+تاریخ قالب‌بندی‌شده با ISO مربوط به آخرین تغییر صفحه را به‌صورت رشته تعریف می‌کند.
+
+#### `SitemapItem.changefreq`
+
+<p>
+
+**Type:** <code><a href="#changefreqenum">ChangeFreqEnum</a> | undefined</code>
+</p>
+
+تعریف می‌کند صفحه چقدر احتمال دارد تغییر کند.
+
+#### `SitemapItem.priority`
+
+<p>
+
+**Type:** `number | undefined`
+</p>
+
+اولویت این URL را نسبت به سایر URLهای سایت شما تعریف می‌کند. مقدار باید عددی در محدودهٔ `0.0` تا `1.0` باشد.
+
+#### `SitemapItem.links`
+
+<p>
+
+**Type:** <code><a href="#linkitem">LinkItem</a>[] | undefined</code>
+</p>
+
+فهرستی از صفحات جایگزین، از جمله صفحهٔ فعلی، را تعریف می‌کند.
+
+### `SitemapOptions`
+
+<p>
+
+**Type:** `object`
+</p>
+
+[گزینه‌های پیکربندی](#پیکربندی) را توصیف می‌کند.
+
+## مثال‌ها
+
+* وب‌سایت رسمی Astro از Astro Sitemap برای تولید [نقشهٔ سایت خود](https://astro.build/sitemap-index.xml) استفاده می‌کند.
+* [پروژه‌های دارای Astro Sitemap را در GitHub مرور کنید](https://github.com/search?q=%22%40astrojs%2Fsitemap%22+path%3Apackage.json\&type=Code) تا مثال‌های بیشتری ببینید!
+
+[astro-integration]: /fa/guides/integrations/

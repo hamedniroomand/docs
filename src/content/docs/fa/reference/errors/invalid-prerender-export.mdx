@@ -1,0 +1,11 @@
+---
+title: Invalid prerender export.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **نمونه پیام‌های خطا:**<br/>
+InvalidPrerenderExport: A `prerender` export has been detected, but its value cannot be statically analyzed.
+
+## چه مشکلی رخ داده است؟
+ویژگی `prerender` فقط زیرمجموعه‌ای از JavaScript معتبر را پشتیبانی می‌کند — حتماً دقیقاً از `export const prerender = true` استفاده کنید تا کامپایلر ما بتواند این دایرکتیو را در زمان ساخت تشخیص دهد. متغیرها و اعلان‌های `let` و `var` پشتیبانی نمی‌شوند.

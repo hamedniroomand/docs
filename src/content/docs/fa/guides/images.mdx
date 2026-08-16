@@ -1,0 +1,719 @@
+---
+title: تصاویر
+description: بیاموزید چگونه از تصاویر در Astro استفاده کنید.
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import RecipeLinks from "~/components/RecipeLinks.astro";
+import { Steps } from '@astrojs/starlight/components'
+import ReadMore from '~/components/ReadMore.astro';
+
+Astro چند روش برای استفاده از تصاویر در سایت فراهم می‌کند، چه به‌صورت محلی داخل پروژه ذخیره شده باشند، چه از URL خارجی لینک شده باشند، یا در CMS یا CDN مدیریت شوند.
+
+Astro کامپوننت‌های داخلی [`<Image />`](#image-) و [`<Picture />`](#picture-)، پردازش [نحو تصویر Markdown](#images-in-markdown-files) (`![]()`)، [کامپوننت‌های SVG](#svg-components)، و [تابعی برای تولید تصویر](#generating-images-with-getimage) فراهم می‌کند تا تصاویر را بهینه و/یا تبدیل کنید. علاوه بر این، می‌توانید [تغییر اندازهٔ خودکار تصاویر واکنش‌گرا](#responsive-image-behavior) را به‌صورت پیش‌فرض پیکربندی کنید، یا ویژگی‌های واکنش‌گرا را روی کامپوننت‌های image و picture منفرد تنظیم کنید.
+
+همیشه می‌توانید تصاویر و فایل‌های SVG را با عناصر HTML بومی در فایل‌های `.astro` یا Markdown، یا روش استاندارد نوع فایل‌تان (مثلاً `<img />` در MDX و JSX) استفاده کنید. با این حال، Astro هیچ پردازش یا بهینه‌سازی روی این تصاویر انجام نمی‌دهد.
+
+همچنین پشتیبانی بومی از ویدیو در Astro وجود ندارد، و توصیه می‌کنیم یک [سرویس ویدیوی میزبانی‌شده](/fa/guides/media/) انتخاب کنید تا نیازهای بهینه‌سازی و استریم محتوای ویدیو را مدیریت کند.
+
+<ReadMore>مرجع کامل API برای کامپوننت‌های [`<Image />`](/fa/reference/modules/astro-assets/#image-) و [`<Picture />`](/fa/reference/modules/astro-assets/#picture-) را ببینید.</ReadMore>
+
+## کجا تصاویر را ذخیره کنید (Where to store images)
+
+### `src/` در مقابل `public/` (`src/` vs `public/`)
+
+توصیه می‌کنیم تصاویر محلی در صورت امکان در `src/` نگه داشته شوند تا Astro بتواند آن‌ها را تبدیل، بهینه و باندل کند. فایل‌های دایرکتوری `public/` همیشه همان‌طور که هستند سرو یا به پوشهٔ ساخت کپی می‌شوند، بدون پردازش.
+
+تصاویر محلی ذخیره‌شده در `src/` می‌توانند توسط همهٔ فایل‌های پروژه استفاده شوند: `.astro`، `.md`، `.mdx`، `.mdoc`، و سایر فریم‌ورک‌های UI به‌عنوان import فایل. تصاویر می‌توانند در هر پوشه‌ای ذخیره شوند، از جمله کنار محتوا.
+
+اگر می‌خواهید از هر پردازشی اجتناب کنید تصاویر را در پوشهٔ `public/` ذخیره کنید. این تصاویر به‌عنوان مسیرهای URL روی دامنهٔ شما در دسترس فایل‌های پروژه هستند و امکان لینک عمومی مستقیم به آن‌ها را می‌دهند. مثلاً favicon سایت معمولاً در ریشهٔ این پوشه قرار می‌گیرد جایی که مرورگرها بتوانند آن را شناسایی کنند.
+
+### تصاویر راه دور (Remote images)
+
+همچنین می‌توانید تصاویر را از راه دور ذخیره کنید، در یک [سیستم مدیریت محتوا (CMS)](/fa/guides/cms/) یا پلتفرم [مدیریت دارایی دیجیتال (DAM)](/fa/guides/media/). Astro می‌تواند داده را از راه دور با APIها واکشی کند یا تصاویر را از مسیر URL کامل‌شان نمایش دهد.
+
+برای حفاظت بیشتر هنگام کار با منابع خارجی، کامپوننت‌های تصویر و تابع کمکی Astro فقط تصاویر را از [منابع تصویر مجاز مشخص‌شده در پیکربندی](#authorizing-remote-images) پردازش می‌کنند (مثلاً بهینه، تبدیل). تصاویر راه دور از منابع دیگر بدون پردازش نمایش داده می‌شوند.
+
+## تصاویر در فایل‌های `.astro` (Images in `.astro` files)
+
+<p>
+
+**گزینه‌ها:** `<Image />`، `<Picture />`، `<img>`، `<svg>`، کامپوننت‌های SVG
+</p>
+
+زبان قالب Astro به شما امکان می‌دهد تصاویر بهینه‌شده را با کامپوننت [`<Image />`](/fa/reference/modules/astro-assets/#image-) آسترو رندر کنید و چند اندازه و قالب با کامپوننت [`<Picture />`](/fa/reference/modules/astro-assets/#picture-) آسترو تولید کنید. هر دو کامپوننت همچنین [ویژگی‌های تصویر واکنش‌گرا](#responsive-image-behavior) را برای تغییر اندازه بر اساس اندازهٔ ظرف و پاسخ به اندازه و وضوح صفحهٔ دستگاه می‌پذیرند.
+
+علاوه بر این، می‌توانید [فایل‌های SVG را به‌عنوان کامپوننت‌های Astro](#svg-components) در کامپوننت‌های `.astro` import و استفاده کنید.
+
+همهٔ تگ‌های HTML بومی، از جمله `<img>` و `<svg>`، نیز در کامپوننت‌های `.astro` در دسترس هستند. [تصاویر رندرشده با تگ‌های HTML](#display-unprocessed-images-with-the-html-img-tag) پردازش نمی‌شوند (مثلاً بهینه، تبدیل) و همان‌طور که هستند به پوشهٔ ساخت کپی می‌شوند.
+
+برای همهٔ تصاویر در فایل‌های `.astro`، **مقدار ویژگی `src` تصویر توسط مکان فایل تصویر تعیین می‌شود**:
+
+- یک تصویر محلی از پوشهٔ `src/` پروژه از import مسیر نسبی فایل استفاده می‌کند.
+
+  کامپوننت‌های image و picture از import نام‌گذاری‌شده مستقیماً استفاده می‌کنند (مثلاً `src={rocket}`)، در حالی که تگ `<img>` از ویژگی شیء `src` مربوط به import استفاده می‌کند (مثلاً `src={rocket.src}`).
+
+- تصاویر راه دور و `public/` از مسیر URL استفاده می‌کنند.
+
+  URL کامل برای تصاویر راه دور بدهید (مثلاً `src="https://www.example.com/images/my-remote-image.jpg"`)، یا مسیر URL نسبی روی سایت که با مکان فایل در پوشهٔ `public/` مطابقت دارد (مثلاً `src="/images/my-public-image.jpg"` برای تصویری در `public/images/my-public-image.jpg`).
+
+```astro title="src/pages/blog/my-images.astro"
+---
+import { Image } from 'astro:assets';
+import localBirdImage from '../../images/subfolder/localBirdImage.png';
+---
+<Image src={localBirdImage} alt="A bird sitting on a nest of eggs." />
+<Image src="/images/bird-in-public-folder.jpg" alt="A bird." width="50" height="50" />
+<Image src="https://example.com/remote-bird.jpg" alt="A bird." width="50" height="50" />
+
+<img src={localBirdImage.src} alt="A bird sitting on a nest of eggs.">
+<img src="/images/bird-in-public-folder.jpg" alt="A bird.">
+<img src="https://example.com/remote-bird.jpg" alt="A bird.">
+```
+
+<ReadMore>مرجع کامل API برای کامپوننت‌های [`<Image />`](/fa/reference/modules/astro-assets/#image-) و [`<Picture />`](/fa/reference/modules/astro-assets/#picture-) از جمله ویژگی‌های الزامی و اختیاری را ببینید.</ReadMore>
+
+<RecipeLinks slugs={["fa/recipes/dynamically-importing-images" ]}/>
+
+
+## تصاویر در فایل‌های Markdown (Images in Markdown files)
+
+<p>
+
+**گزینه‌ها:** `![]()`، `<img>` (با تصاویر public یا راه دور)
+</p>
+
+از نحو استاندارد Markdown یعنی `![alt](src)` در فایل‌های `.md` استفاده کنید. تصاویر محلی ذخیره‌شده در `src/` و تصاویر راه دور پردازش و بهینه می‌شوند. وقتی [تصاویر واکنش‌گرا را به‌صورت سراسری پیکربندی کنید](/fa/reference/configuration-reference/#imagelayout)، این تصاویر نیز [واکنش‌گرا](#responsive-image-behavior) خواهند بود.
+
+تصاویر ذخیره‌شده در پوشهٔ `public/` هرگز بهینه نمی‌شوند.
+
+```md
+<!-- src/pages/post-1.md -->
+
+# My Markdown Page
+
+<!-- تصویر محلی ذخیره‌شده در src/assets/ -->
+<!-- از مسیر فایل نسبی یا نام مستعار import استفاده کنید -->
+![A starry night sky.](../assets/stars.png)
+
+<!-- تصویر ذخیره‌شده در public/images/ -->
+<!-- از مسیر فایل نسبی به public/ استفاده کنید -->
+![A starry night sky.](/images/stars.png)
+
+<!-- تصویر راه دور روی سرور دیگر -->
+<!-- از URL کامل تصویر استفاده کنید -->
+![Astro](https://example.com/images/remote-image.png)
+```
+
+تگ HTML یعنی `<img>` نیز می‌تواند برای نمایش تصاویر ذخیره‌شده در `public/` یا تصاویر راه دور بدون هیچ بهینه‌سازی یا پردازش تصویر استفاده شود. با این حال، `<img>` برای تصاویر محلی در `src` پشتیبانی نمی‌شود.
+
+کامپوننت‌های `<Image />` و `<Picture />` در فایل‌های `.md` در دسترس نیستند. اگر به کنترل بیشتر روی ویژگی‌های تصویر نیاز دارید، توصیه می‌کنیم از [یکپارچه‌سازی MDX آسترو](/fa/guides/integrations-guide/mdx/) استفاده کنید تا پشتیبانی از قالب فایل `.mdx` اضافه شود. MDX [گزینه‌های تصویر اضافی موجود در MDX](#images-in-mdx-files) را امکان‌پذیر می‌کند، از جمله ترکیب کامپوننت‌ها با نحو Markdown.
+
+## تصاویر در فایل‌های MDX (Images in MDX files)
+
+<p>
+
+**گزینه‌ها:** `<Image />`، `<Picture />`، `<img />`، `![]()`، کامپوننت‌های SVG
+</p>
+
+می‌توانید از کامپوننت‌های `<Image />` و `<Picture />` آسترو در فایل‌های `.mdx` با import هم کامپوننت و هم تصویر استفاده کنید. آن‌ها را درست همان‌طور که [در فایل‌های `.astro` استفاده می‌شوند](#images-in-astro-files) به‌کار ببرید. تگ JSX یعنی `<img />` نیز برای تصاویر پردازش‌نشده پشتیبانی می‌شود و [از همان import تصویر تگ HTML یعنی `<img>` استفاده می‌کند](#display-unprocessed-images-with-the-html-img-tag).
+
+علاوه بر این، پشتیبانی از [نحو استاندارد Markdown یعنی `![alt](src)`](#images-in-markdown-files) بدون نیاز به import وجود دارد.
+
+```mdx title="src/pages/post-1.mdx"
+---
+title: My Page title
+---
+import { Image } from 'astro:assets';
+import rocket from '../assets/rocket.png';
+
+# My MDX Page
+
+// تصویر محلی ذخیره‌شده در همان پوشه
+![Houston in the wild](houston.png)
+
+// تصویر محلی ذخیره‌شده در src/assets/
+<Image src={rocket} alt="A rocketship in space." />
+<img src={rocket.src} alt="A rocketship in space." />
+![A rocketship in space](../assets/rocket.png)
+
+// تصویر ذخیره‌شده در public/images/
+<Image src="/images/stars.png" alt="A starry night sky." />
+<img src="/images/stars.png" alt="A starry night sky." />
+![A starry night sky.](/images/stars.png)
+
+// تصویر راه دور روی سرور دیگر
+<Image src="https://example.com/images/remote-image.png" />
+<img src="https://example.com/images/remote-image.png" />
+![Astro](https://example.com/images/remote-image.png)
+
+```
+
+<ReadMore>مرجع کامل API برای کامپوننت‌های [`<Image />`](/fa/reference/modules/astro-assets/#image-) و [`<Picture />`](/fa/reference/modules/astro-assets/#picture-) را ببینید.</ReadMore>
+
+## تصاویر در کامپوننت‌های فریم‌ورک UI (Images in UI framework components)
+
+<p>
+
+**گزینه‌های تصویر:** نحو تصویر خود فریم‌ورک (مثلاً `<img />` در JSX، `<img>` در Svelte)
+</p>
+
+[تصاویر محلی باید ابتدا import شوند](#display-unprocessed-images-with-the-html-img-tag) تا به ویژگی‌های تصویر مثل `src` دسترسی داشته باشید. سپس می‌توانند همان‌طور که معمولاً در نحو تصویر خود آن فریم‌ورک رندر می‌شوند نمایش داده شوند:
+
+```jsx title="src/components/ReactImage.jsx"
+import stars from "../assets/stars.png";
+
+export default function ReactImage() {
+  return (
+    <img src={stars.src} alt="A starry night sky." />
+  )
+}
+```
+
+```svelte title="src/components/SvelteImage.svelte"
+<script>
+  import stars from '../assets/stars.png';
+</script>
+
+<img src={stars.src} alt="A starry night sky." />
+
+```
+
+کامپوننت‌های Astro (مثلاً `<Image />`، `<Picture />`، کامپوننت‌های SVG) داخل کامپوننت‌های فریم‌ورک UI در دسترس نیستند چون [یک جزیرهٔ کلاینت باید فقط کد معتبر برای فریم‌ورک خودش داشته باشد](/fa/guides/framework-components/#can-i-use-astro-components-inside-my-framework-components).
+
+اما می‌توانید محتوای ایستای تولیدشده توسط این کامپوننت‌ها را به یک کامپوننت فریم‌ورک داخل فایل `.astro` [به‌عنوان children](/fa/guides/framework-components/#passing-children-to-framework-components) یا با استفاده از [`<slot/>` نام‌گذاری‌شده](/fa/guides/framework-components/#can-i-use-astro-components-inside-my-framework-components) بدهید:
+
+
+```astro title="src/components/ImageWrapper.astro"
+---
+import ReactComponent from './ReactComponent.jsx';
+import { Image } from 'astro:assets';
+import stars from '~/stars/docline.png';
+---
+
+<ReactComponent>
+  <Image src={stars} alt="A starry night sky." />
+</ReactComponent>
+```
+
+## کامپوننت‌های Astro برای تصاویر (Astro components for images)
+
+Astro دو کامپوننت داخلی Astro برای تصاویر (`<Image />` و `<Picture />`) فراهم می‌کند و همچنین به شما امکان می‌دهد فایل‌های SVG را import کنید و به‌عنوان کامپوننت‌های Astro استفاده کنید. این کامپوننت‌ها می‌توانند در هر فایلی که بتواند کامپوننت‌های `.astro` را import و رندر کند استفاده شوند.
+
+### `<Image />`
+
+از کامپوننت داخلی `<Image />` آسترو برای نمایش نسخه‌های بهینه‌شدهٔ این‌ها استفاده کنید:
+
+- تصاویر محلی واقع در پوشهٔ `src/`
+- [تصاویر راه دور پیکربندی‌شده](#authorizing-remote-images) از منابع مجاز
+
+`<Image />` می‌تواند ابعاد، نوع فایل و کیفیت تصویر محلی یا راه دور مجاز را برای کنترل تصویر نمایش‌داده‌شده تبدیل کند. این تبدیل در زمان ساخت برای صفحات پیش‌رندرشده رخ می‌دهد. وقتی صفحه به‌صورت درخواستی رندر می‌شود، این تبدیل هنگام مشاهدهٔ صفحه به‌صورت لحظه‌ای رخ می‌دهد. تگ `<img>` حاصل شامل ویژگی‌های `alt`، `loading` و `decoding` است و ابعاد تصویر را استنباط می‌کند تا از Cumulative Layout Shift (CLS) جلوگیری کند.
+
+:::note[Cumulative Layout Shift چیست؟]
+[Cumulative Layout Shift (CLS)](https://web.dev/cls/) یک معیار Core Web Vital برای اندازه‌گیری میزان جابه‌جایی محتوا در صفحه هنگام بارگذاری است. کامپوننت `<Image />` برای CLS بهینه می‌کند با تنظیم خودکار `width` و `height` صحیح برای تصاویر.
+:::
+
+```astro title="src/components/MyComponent.astro"
+---
+// کامپوننت Image و تصویر را import کنید
+import { Image } from 'astro:assets';
+import myImage from '../assets/my_image.png'; // تصویر ۱۶۰۰×۹۰۰ است
+---
+
+<!-- `alt` روی کامپوننت Image الزامی است -->
+<Image src={myImage} alt="A description of my image." />
+```
+
+```html
+<!-- خروجی پیش‌رندرشده -->
+<!-- تصویر بهینه شده، ویژگی‌های مناسب اجبار شده‌اند -->
+<img
+  src="/_astro/my_image.hash.webp"
+  width="1600"
+  height="900"
+  decoding="async"
+  loading="lazy"
+  alt="A description of my image."
+/>
+
+<!-- خروجی رندرشده به‌صورت درخواستی -->
+<!-- src از نقطهٔ پایانی تولیدشده به‌صورت درخواستی استفاده می‌کند -->
+<img
+  src="/_image?href=%2F_astro%2Fmy_image.hash.webp&amp;w=1600&amp;h=900&amp;f=webp"
+  <!-- ... -->
+/>
+```
+
+کامپوننت `<Image />` [چند ویژگی کامپوننت](/fa/reference/modules/astro-assets/#image-) و همچنین هر ویژگی پذیرفته‌شده توسط تگ HTML یعنی `<img>` را می‌پذیرد.
+
+مثال زیر یک `class` به کامپوننت تصویر می‌دهد که به عنصر `<img>` نهایی اعمال می‌شود.
+
+```astro title="src/pages/index.astro" 'class="my-class"'
+---
+import { Image } from 'astro:assets';
+import myImage from '../assets/my_image.png';
+---
+
+<!-- `alt` روی کامپوننت Image الزامی است -->
+<Image src={myImage} alt="" class="my-class" />
+```
+
+```html 'class="my-class"'
+<!-- خروجی پیش‌رندرشده -->
+<img
+  src="/_astro/my_image.hash.webp"
+  width="1600"
+  height="900"
+  decoding="async"
+  loading="lazy"
+  class="my-class"
+  alt=""
+/>
+
+```
+
+:::tip
+همچنین می‌توانید از کامپوننت `<Image />` برای تصاویر در پوشهٔ `public/`، یا تصاویر راه دور که به‌طور خاص در پروژه پیکربندی نشده‌اند استفاده کنید، حتی اگر این تصاویر بهینه یا پردازش نشوند. تصویر حاصل همان استفاده از HTML یعنی `<img>` خواهد بود.
+
+با این حال، استفاده از کامپوننت تصویر برای همهٔ تصاویر تجربهٔ نویسندگی یکسانی فراهم می‌کند و حتی برای تصاویر بهینه‌نشده از Cumulative Layout Shift (CLS) جلوگیری می‌کند.
+:::
+
+### `<Picture />`
+
+<p><Since v="3.3.0" /></p>
+
+از کامپوننت داخلی `<Picture />` آسترو برای تولید تگ `<picture>` با چند قالب و/یا اندازه از تصویر استفاده کنید. این به شما امکان می‌دهد قالب‌های فایل ترجیحی را برای نمایش مشخص کنید و هم‌زمان قالب جایگزین فراهم کنید. مثل [کامپوننت `<Image />`](#image-)، تصاویر در زمان ساخت برای صفحات پیش‌رندرشده پردازش می‌شوند. وقتی صفحه به‌صورت درخواستی رندر می‌شود، پردازش هنگام مشاهدهٔ صفحه به‌صورت لحظه‌ای رخ می‌دهد.
+
+مثال زیر از کامپوننت `<Picture />` برای تبدیل فایل `.png` محلی به قالب‌های وب‌پسند `avif` و `webp` و همچنین `.png` در `<img>` که می‌تواند در صورت نیاز به‌عنوان جایگزین نمایش داده شود استفاده می‌کند:
+
+```astro title="src/pages/index.astro"
+---
+import { Picture } from 'astro:assets';
+import myImage from '../assets/my_image.png'; // تصویر ۱۶۰۰×۹۰۰ است
+---
+
+<!-- `alt` روی کامپوننت Picture الزامی است -->
+<Picture src={myImage} formats={['avif', 'webp']} alt="A description of my image." />
+```
+
+```html
+<!-- خروجی پیش‌رندرشده -->
+<picture>
+  <source srcset="/_astro/my_image.hash.avif" type="image/avif" />
+  <source srcset="/_astro/my_image.hash.webp" type="image/webp" />
+  <img
+    src="/_astro/my_image.hash.png"
+    width="1600"
+    height="900"
+    decoding="async"
+    loading="lazy"
+    alt="A description of my image."
+  />
+</picture>
+```
+
+<ReadMore>جزئیات دربارهٔ [ویژگی‌های کامپوننت `<Picture />`](/fa/reference/modules/astro-assets/#picture-) را در مرجع `astro:assets` ببینید.</ReadMore>
+
+### رفتار تصویر واکنش‌گرا (Responsive image behavior)
+
+ <p><Since v="5.10.0" /></p>
+
+تصاویر واکنش‌گرا تصاویری هستند که برای بهبود عملکرد در دستگاه‌های مختلف تنظیم می‌شوند. این تصاویر می‌توانند برای جا شدن در ظرف‌شان تغییر اندازه دهند، و می‌توانند در اندازه‌های مختلف بسته به اندازه و وضوح صفحهٔ بازدیدکننده سرو شوند.
+
+با [ویژگی layout](/fa/reference/modules/astro-assets/#layout) اعمال‌شده به کامپوننت‌های `<Image />` یا `<Picture />`، Astro به‌صورت خودکار مقادیر `srcset` و `sizes` لازم را برای تصاویر تولید می‌کند، و [استایل‌های لازم برای اطمینان از تغییر اندازهٔ صحیح](#responsive-image-styles) را اعمال می‌کند.
+
+وقتی این رفتار واکنش‌گرا [به‌صورت سراسری با `image.layout` پیکربندی شود](/fa/reference/configuration-reference/#imagelayout)، به همهٔ کامپوننت‌های تصویر و همچنین هر تصویر محلی و راه دور با استفاده از [نحو Markdown یعنی `![]()`](/fa/guides/images/#images-in-markdown-files) اعمال می‌شود.
+
+تصاویر در پوشهٔ `public/` هرگز بهینه نمی‌شوند، و تصاویر واکنش‌گرا پشتیبانی نمی‌شوند.
+
+:::note
+یک تصویر واکنش‌گرای واحد چند تصویر با اندازه‌های مختلف تولید می‌کند تا مرورگر بتواند بهترین را به بازدیدکننده نشان دهد.
+
+برای صفحات پیش‌رندرشده، این در طول ساخت رخ می‌دهد و ممکن است زمان ساخت پروژه را افزایش دهد، به‌ویژه اگر تعداد زیادی تصویر دارید.
+
+برای صفحات رندرشده به‌صورت درخواستی، تصاویر در صورت نیاز وقتی صفحه بازدید می‌شود تولید می‌شوند. این روی زمان ساخت تأثیری ندارد اما ممکن است تعداد تبدیل‌های تصویر انجام‌شده هنگام نمایش تصویر را افزایش دهد. بسته به سرویس تصویر ممکن است هزینه‌های اضافی داشته باشد.
+:::
+
+<ReadMore>دربارهٔ [تصاویر واکنش‌گرا در مستندات وب MDN](https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images) بیشتر بخوانید.</ReadMore>
+
+#### خروجی HTML تولیدشده برای تصاویر واکنش‌گرا (Generated HTML output for responsive images)
+
+وقتی layout تنظیم شود، چه به‌صورت پیش‌فرض یا روی کامپوننت منفرد، تصاویر به‌صورت خودکار ویژگی‌های `srcset` و `sizes` را بر اساس ابعاد تصویر و نوع layout دارند. تصاویر با لایه‌های `constrained` و `full-width` استایل‌هایی خواهند داشت تا طبق ظرف‌شان تغییر اندازه دهند.
+
+```astro title="src/components/MyComponent.astro"
+---
+import { Image } from 'astro:assets';
+import myImage from '../assets/my_image.png';
+---
+<Image src={myImage} alt="A description of my image." layout='constrained' width={800} height={600} />
+```
+
+این کامپوننت `<Image />` خروجی HTML زیر را روی صفحهٔ پیش‌رندرشده تولید می‌کند:
+
+```html
+<img
+  src="/_astro/my_image.hash3.webp"
+  srcset="/_astro/my_image.hash1.webp 640w,
+      /_astro/my_image.hash2.webp 750w,
+      /_astro/my_image.hash3.webp 800w,
+      /_astro/my_image.hash4.webp 828w,
+      /_astro/my_image.hash5.webp 1080w,
+      /_astro/my_image.hash6.webp 1280w,
+      /_astro/my_image.hash7.webp 1600w"
+  alt="A description of my image"
+  sizes="(min-width: 800px) 800px, 100vw"
+  loading="lazy"
+  decoding="async"
+  fetchpriority="auto"
+  width="800"
+  height="600"
+  style="--fit: cover; --pos: center;"
+  data-astro-image="constrained"
+>
+```
+
+#### استایل‌های تصویر واکنش‌گرا (Responsive image styles)
+
+تنظیم [`image.responsiveStyles: true`](/fa/reference/configuration-reference/#imageresponsivestyles) تعداد کمی استایل سراسری اعمال می‌کند تا اطمینان حاصل شود تصاویر به‌درستی تغییر اندازه می‌دهند. در بیشتر موارد، می‌خواهید این‌ها را به‌عنوان پیش‌فرض فعال کنید؛ تصاویر بدون استایل‌های اضافی واکنش‌گرا نخواهند بود.
+
+با این حال، اگر ترجیح می‌دهید استایل‌دهی تصویر واکنش‌گرا را خودتان مدیریت کنید، یا نیاز به [بازنویسی این پیش‌فرض‌ها هنگام استفاده از Tailwind 4](#responsive-images-with-tailwind-4) دارید، مقدار پیش‌فرض `false` را پیکربندی‌شده نگه دارید.
+
+استایل‌های سراسری اعمال‌شده توسط Astro به نوع layout بستگی دارند، و طوری طراحی شده‌اند که بهترین نتیجه را برای ویژگی‌های `srcset` و `sizes` تولیدشده بدهند. این‌ها استایل‌های پیش‌فرض هستند:
+
+```css title="Responsive Image Styles"
+:where([data-astro-image]) {
+	object-fit: var(--fit);
+	object-position: var(--pos);
+}
+:where([data-astro-image='full-width']) {
+	width: 100%;
+}
+:where([data-astro-image='constrained']) {
+	max-width: 100%;
+}
+```
+
+استایل‌ها از [شبه‌کلاس `:where()`](https://developer.mozilla.org/en-US/docs/Web/CSS/:where) استفاده می‌کنند، که [ویژگی](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_cascade/Specificity) برابر ۰ دارد، یعنی بازنویسی با استایل‌های خودتان آسان است. هر سلکتور CSS ویژگی بالاتری از `:where()` خواهد داشت، پس می‌توانید به‌راحتی استایل‌ها را با افزودن استایل‌های خودتان برای هدف قرار دادن تصویر بازنویسی کنید.
+
+می‌توانید استایل‌های `object-fit` و `object-position` را به‌صورت هر تصویر با تنظیم props یعنی `fit` و `position` روی کامپوننت `<Image />` یا `<Picture />` بازنویسی کنید.
+
+#### تصاویر واکنش‌گرا با Tailwind 4 (Responsive images with Tailwind 4)
+
+Tailwind 4 با استایل‌های واکنش‌گرای پیش‌فرض Astro سازگار است. با این حال، Tailwind از [لایه‌های cascade](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer) استفاده می‌کند، یعنی قوانینش همیشه ویژگی پایین‌تری از قوانینی دارند که از لایه‌ها استفاده نمی‌کنند، از جمله استایل‌های واکنش‌گرای Astro. بنابراین، استایل‌دهی Astro بر استایل‌دهی Tailwind اولویت دارد. برای استفاده از قوانین Tailwind به‌جای استایل‌دهی پیش‌فرض Astro، [استایل‌های واکنش‌گرای پیش‌فرض Astro](/fa/reference/configuration-reference/#imageresponsivestyles) را فعال نکنید.
+
+
+### کامپوننت‌های SVG (SVG components)
+<p><Since v="5.7.0" /></p>
+
+Astro به شما امکان می‌دهد فایل‌های SVG را import کنید و به‌عنوان کامپوننت‌های Astro استفاده کنید. Astro محتوای SVG را در خروجی HTML درون‌خطی می‌کند.
+
+به import پیش‌فرض هر فایل `.svg` محلی ارجاع دهید. چون این import به‌عنوان کامپوننت Astro در نظر گرفته می‌شود، باید از همان قراردادها (مثلاً حروف بزرگ) مثل هنگام [استفاده از تگ‌های پویا](/fa/reference/astro-syntax/#dynamic-tags) استفاده کنید.
+
+```astro title="src/components/MyAstroComponent.astro"
+---
+import Logo from './path/to/svg/file.svg';
+---
+
+<Logo />
+```
+
+کامپوننت SVG شما، مثل `<Image />` یا هر کامپوننت Astro دیگر، داخل کامپوننت‌های فریم‌ورک UI در دسترس نیست، اما می‌تواند [به کامپوننت فریم‌ورک داده شود](#images-in-ui-framework-components) داخل یک کامپوننت `.astro`.
+
+#### ویژگی‌های کامپوننت SVG (SVG component attributes)
+
+می‌توانید props مثل `width`، `height`، `fill`، `stroke` و هر ویژگی دیگر پذیرفته‌شده توسط [عنصر بومی `<svg>`](https://developer.mozilla.org/en-US/docs/Web/SVG/Element/svg) را بدهید. این ویژگی‌ها به‌صورت خودکار به عنصر `<svg>` زیرین اعمال می‌شوند. اگر ویژگی‌ای در فایل `.svg` اصلی وجود داشته باشد و به کامپوننت داده شود، مقدار داده‌شده به کامپوننت مقدار اصلی را بازنویسی می‌کند.
+
+
+```astro title="src/components/MyAstroComponent.astro"
+---
+import Logo from '../assets/logo.svg';
+---
+
+<Logo width={64} height={64} fill="currentColor" />
+```
+
+#### نوع `SvgComponent` (`SvgComponent` Type)
+
+<Since v="5.14.0" />
+
+همچنین می‌توانید ایمنی نوع را برای دارایی‌های `.svg` با نوع `SvgComponent` اجبار کنید:
+
+```astro title="src/components/Logo.astro"
+---
+import type { SvgComponent } from "astro/types";
+import HomeIcon from "./Home.svg";
+
+interface Link {
+  url: string;
+  text: string;
+  icon: SvgComponent;
+}
+
+const links: Link[] = [
+  {
+    url: "/",
+    text: "Home",
+    icon: HomeIcon,
+  },
+];
+---
+```
+
+### ساخت کامپوننت‌های تصویر سفارشی (Creating custom image components)
+
+می‌توانید یک کامپوننت تصویر سفارشی و قابل استفادهٔ مجدد با پیچیدن کامپوننت `<Image />` یا `<Picture/>` در کامپوننت Astro دیگر بسازید. این به شما امکان می‌دهد ویژگی‌ها و استایل‌های پیش‌فرض را فقط یک‌بار تنظیم کنید.
+
+مثلاً می‌توانید کامپوننتی برای تصاویر پست وبلاگ بسازید که ویژگی‌ها را به‌عنوان props دریافت کند و استایل‌های یکسان به هر تصویر اعمال کند:
+
+```astro title="src/components/BlogPostImage.astro"
+---
+import { Image } from "astro:assets";
+
+const { alt, src, ...attrs } = Astro.props;
+---
+
+<Image alt={alt} src={src} {...attrs} />
+
+<style>
+  img {
+    margin-block: 2.5rem;
+    border-radius: 0.75rem;
+  }
+</style>
+```
+
+## نمایش تصاویر پردازش‌نشده با تگ HTML یعنی `<img>` (Display unprocessed images with the HTML `<img>` tag)
+
+[نحو قالب Astro](/fa/reference/astro-syntax/) همچنین نوشتن تگ `<img>` را مستقیماً، با کنترل کامل روی خروجی نهایی پشتیبانی می‌کند. این تصاویر پردازش و بهینه نمی‌شوند. همهٔ ویژگی‌های تگ HTML یعنی `<img>` را می‌پذیرد، و تنها ویژگی الزامی `src` است. با این حال، اکیداً توصیه می‌شود [ویژگی `alt` را برای دسترس‌پذیری](#alt-text) بگنجانید.
+
+### تصاویر در `src/` (images in `src/`)
+
+تصاویر محلی باید از مسیر نسبی از فایل `.astro` موجود import شوند، یا می‌توانید یک [نام مستعار import](/fa/guides/imports/#aliases) پیکربندی و استفاده کنید. سپس می‌توانید به `src` و سایر ویژگی‌های تصویر برای استفاده در تگ `<img>` دسترسی داشته باشید.
+
+دارایی‌های تصویر importشده با [نوع `ImageMetadata`](/fa/reference/modules/astro-assets/#imagemetadata-1) مطابقت دارند و امضای زیر را دارند:
+
+```ts
+interface ImageMetadata {
+  src: string;
+  width: number;
+  height: number;
+  format: string;
+}
+```
+
+مثال زیر از ویژگی‌های `height` و `width` خود تصویر استفاده می‌کند تا از Cumulative Layout Shift (CLS) جلوگیری کند و Core Web Vitals را بهبود دهد:
+
+```astro title="src/pages/posts/post-1.astro" "myDog.width" "myDog.height"
+---
+// تصاویر محلی را import کنید
+import myDog from '../../images/pets/local-dog.jpg';
+---
+// به ویژگی‌های تصویر دسترسی داشته باشید
+<img src={myDog.src} width={myDog.width} height={myDog.height} alt="A barking dog." />
+```
+
+### تصاویر در `public/` (Images in `public/`)
+برای تصاویر واقع در `public/` از مسیر فایل تصویر نسبی به پوشهٔ public به‌عنوان مقدار `src` استفاده کنید:
+
+```astro '"/images/public-cat.jpg"'
+<img src="/images/public-cat.jpg" alt="A sleeping cat." >
+```
+
+### تصاویر راه دور (Remote images)
+
+برای تصاویر راه دور، از URL کامل تصویر به‌عنوان مقدار `src` استفاده کنید:
+
+```astro '"https://example.com/remote-cat.jpg"'
+<img src="https://example.com/remote-cat.jpg" alt="A sleeping cat." >
+```
+
+### انتخاب `<Image />` در مقابل `<img>` (Choosing `<Image />` vs `<img>`)
+
+کامپوننت `<Image />` تصویر را بهینه می‌کند و عرض و ارتفاع را استنباط می‌کند (برای تصاویری که می‌تواند پردازش کند) بر اساس نسبت ابعاد اصلی تا از CLS جلوگیری کند. روش ترجیحی استفاده از تصاویر در فایل‌های `.astro` هر جا ممکن است.
+
+از عنصر HTML یعنی `<img>` وقتی استفاده کنید که نمی‌توانید از کامپوننت `<Image />` استفاده کنید، مثلاً:
+  - برای قالب‌های تصویر پشتیبانی‌نشده
+  - وقتی نمی‌خواهید تصویر توسط Astro بهینه شود
+  - برای دسترسی و تغییر ویژگی `src` به‌صورت پویا در سمت کلاینت
+
+
+## استفاده از تصاویر از CMS یا CDN (Using Images from a CMS or CDN)
+
+CDNهای تصویر با [همهٔ گزینه‌های تصویر Astro](#images-in-astro-files) کار می‌کنند. از URL کامل تصویر به‌عنوان ویژگی `src` در کامپوننت `<Image />`، تگ `<img>`، یا در نمادگذاری Markdown استفاده کنید. برای بهینه‌سازی تصویر با تصاویر راه دور، همچنین [دامنه‌ها یا الگوهای URL مجاز را پیکربندی کنید](#authorizing-remote-images).
+
+به‌جای آن، CDN ممکن است SDKهای خودش را برای یکپارچه‌سازی آسان‌تر در پروژهٔ Astro فراهم کند. مثلاً:
+
+- Cloudinary از یک [SDK آسترو](https://astro.cloudinary.dev/) پشتیبانی می‌کند که به شما امکان می‌دهد به‌راحتی تصاویر را با کامپوننت `CldImage` بیندازید یا یک [SDK مربوط به Node.js](https://cloudinary.com/documentation/node_integration) که می‌تواند URLهایی برای استفاده با تگ `<img>` در محیط Node.js تولید کند.
+- ImageKit یک [یکپارچه‌سازی Astro](https://github.com/imagekit-developer/imagekit-astro) فراهم می‌کند که سرویس تصویر ثبت می‌کند. یعنی کامپوننت‌های داخلی `<Image />` و `<Picture />` آسترو، همراه با `![]()` در Markdown و تصاویر MDX، همه به‌صورت خودکار از طریق ImageKit مسیریابی می‌شوند. تحویل CDN، تبدیل خودکار AVIF/WebP، `srcset` واکنش‌گرا، و تبدیل‌های لحظه‌ای را بدون تغییر نحو تصویر موجود اضافه می‌کند.
+
+<ReadMore>مرجع کامل API برای کامپوننت‌های [`<Image />`](/fa/reference/modules/astro-assets/#image-) و [`<Picture />`](/fa/reference/modules/astro-assets/#picture-) را ببینید.</ReadMore>
+
+## مجاز کردن تصاویر راه دور (Authorizing remote images)
+
+می‌توانید فهرست‌هایی از دامنه‌ها و الگوهای URL منبع تصویر مجاز را برای بهینه‌سازی تصویر با [`image.domains`](/fa/reference/configuration-reference/#imagedomains) و [`image.remotePatterns`](/fa/reference/configuration-reference/#imageremotepatterns) پیکربندی کنید. این پیکربندی لایهٔ ایمنی اضافی برای محافظت از سایت هنگام نمایش تصاویر از منبع خارجی است.
+
+تصاویر راه دور از منابع دیگر بهینه نمی‌شوند، اما استفاده از کامپوننت `<Image />` برای این تصاویر از Cumulative Layout Shift (CLS) جلوگیری می‌کند.
+
+مثلاً پیکربندی زیر فقط به تصاویر راه دور از `astro.build` اجازهٔ بهینه‌سازی می‌دهد:
+
+```ts
+// astro.config.mjs
+export default defineConfig({
+  image: {
+    domains: ["astro.build"],
+  }
+});
+```
+
+پیکربندی زیر فقط به تصاویر راه دور از میزبان‌های HTTPS اجازه می‌دهد:
+
+```ts
+// astro.config.mjs
+export default defineConfig({
+  image: {
+    remotePatterns: [{ protocol: "https" }],
+  }
+});
+```
+
+## تصاویر در مجموعه‌های محتوا (Images in content collections)
+
+می‌توانید تصویر مرتبط برای ورودی مجموعهٔ محتوا، مثل تصویر جلد پست وبلاگ، را در frontmatter با مسیر نسبی به پوشهٔ فعلی اعلام کنید:
+
+```md title="src/content/blog/my-post.md" {3}
+---
+title: "My first blog post"
+cover: "./firstpostcover.jpeg" # به "src/content/blog/firstpostcover.jpeg" حل می‌شود
+coverAlt: "A photograph of a sunset behind a mountain range."
+---
+
+This is a blog post
+```
+
+کمک‌کنندهٔ `image` برای schema مجموعه‌های محتوا به شما امکان می‌دهد تصویر را اعتبارسنجی و import کنید.
+
+```ts title="src/content.config.ts"
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
+
+const blogCollection = defineCollection({
+	schema: ({ image }) => z.object({
+		title: z.string(),
+		cover: image(),
+		coverAlt: z.string(),
+	}),
+});
+
+export const collections = {
+	blog: blogCollection,
+};
+```
+
+تصویر import و به فراداده تبدیل می‌شود، که به شما امکان می‌دهد آن را به‌عنوان `src` به `<Image/>`، `<img>` یا `getImage()` در کامپوننت Astro بدهید.
+
+مثال زیر صفحهٔ فهرست وبلاگ را نشان می‌دهد که عکس جلد و عنوان هر پست وبلاگ را از schema قبلی رندر می‌کند:
+
+```astro title="src/pages/blog.astro" {10}
+---
+import { Image } from "astro:assets";
+import { getCollection } from "astro:content";
+const allBlogPosts = await getCollection("blog");
+---
+
+{
+	allBlogPosts.map((post) => (
+		<div>
+			<Image src={post.data.cover} alt={post.data.coverAlt} />
+			<h2>
+				<a href={"/blog/" + post.id}>{post.data.title}</a>
+			</h2>
+		</div>
+	))
+}
+```
+
+## تولید تصاویر با `getImage()` (Generating images with `getImage()`)
+
+تابع `getImage()` برای تولید تصاویری در نظر گرفته شده که قرار است جایی غیر از مستقیماً در HTML استفاده شوند، مثلاً در یک [مسیر API](/fa/guides/endpoints/#server-endpoints-api-routes). وقتی به گزینه‌هایی نیاز دارید که کامپوننت‌های `<Picture>` و `<Image>` در حال حاضر پشتیبانی نمی‌کنند، می‌توانید از تابع `getImage()` برای ساخت کامپوننت `<Image />` سفارشی خودتان استفاده کنید.
+
+`getImage()` فقط می‌تواند روی سرور استفاده شود. اگر نیاز دارید از URL تصویر حاصل روی کلاینت استفاده کنید (مثلاً در اسکریپت سمت کلاینت یا کامپوننت فریم‌ورک)، `getImage()` را داخل frontmatter فراخوانی کنید و `src` حاصل را به کلاینت بدهید:
+
+```astro title="src/components/ClientImage.astro"
+---
+import { getImage } from "astro:assets";
+import myBackground from "../background.png";
+
+const optimizedBackground = await getImage({ src: myBackground, format: "avif" });
+---
+
+<div id="background" data-src={optimizedBackground.src}></div>
+
+<script>
+  const src = document.getElementById("background")?.dataset.src;
+  // در صورت نیاز از src در سمت کلاینت استفاده کنید
+</script>
+```
+
+<ReadMore>بیشتر در [مرجع `getImage()`](/fa/reference/modules/astro-assets/#getimage) ببینید.</ReadMore>
+
+<RecipeLinks slugs={["fa/recipes/build-custom-img-component" ]}/>
+
+## متن جایگزین (Alt Text)
+
+همهٔ کاربران نمی‌توانند تصاویر را به یک شکل ببینند، پس دسترس‌پذیری نگرانی به‌ویژه مهمی هنگام استفاده از تصاویر است. از ویژگی `alt` برای فراهم کردن [متن جایگزین توصیفی](https://www.w3.org/WAI/tutorials/images/) برای تصاویر استفاده کنید.
+
+این ویژگی برای هر دو کامپوننت `<Image />` و `<Picture />` الزامی است. اگر متن جایگزین فراهم نشود، پیام خطای مفیدی یادآوری می‌کند که ویژگی `alt` را بگنجانید.
+
+اگر تصویر صرفاً تزئینی است (یعنی به درک صفحه کمک نمی‌کند)، `alt=""` تنظیم کنید تا صفحه‌خوان‌ها بدانند تصویر را نادیده بگیرند.
+
+## سرویس تصویر پیش‌فرض (Default image service)
+
+[Sharp](https://github.com/lovell/sharp) سرویس تصویر پیش‌فرض استفاده‌شده برای `astro:assets` است. می‌توانید سرویس تصویر را بیشتر با گزینهٔ [`image.service`](/fa/reference/configuration-reference/#imageservice) پیکربندی کنید.
+
+:::note
+وقتی از [مدیر بستهٔ سخت‌گیر](https://pnpm.io/pnpm-vs-npm#npms-flat-tree) مثل `pnpm` استفاده می‌کنید، ممکن است لازم باشد Sharp را به‌صورت دستی در پروژه نصب کنید حتی اگر وابستگی Astro باشد:
+
+```bash
+pnpm add sharp
+```
+:::
+
+### پیکربندی سرویس passthrough بدون عملیات (Configure no-op passthrough service)
+
+اگر [آداپتور](https://astro.build/integrations/?search=&categories%5B%5D=adapters) شما از بهینه‌سازی تصویر Sharp داخلی Astro پشتیبانی نمی‌کند (مثلاً Cloudflare)، می‌توانید سرویس تصویر بدون عملیات پیکربندی کنید تا بتوانید از کامپوننت‌های `<Image />` و `<Picture />` استفاده کنید. توجه کنید که Astro هیچ تبدیل و پردازش تصویری در این محیط‌ها انجام نمی‌دهد. با این حال، همچنان می‌توانید از سایر مزایای استفاده از `astro:assets` لذت ببرید، از جمله بدون Cumulative Layout Shift (CLS)، ویژگی `alt` اجباری، و تجربهٔ نویسندگی یکسان.
+
+`passthroughImageService()` را پیکربندی کنید تا از پردازش تصویر Sharp اجتناب کنید:
+
+```js title="astro.config.mjs" ins={4-6} "passthroughImageService"
+import { defineConfig, passthroughImageService } from 'astro/config';
+
+export default defineConfig({
+  image: {
+    service: passthroughImageService()
+  }
+});
+```
+
+## کش دارایی‌ها (Asset Caching)
+
+Astro دارایی‌های تصویر پردازش‌شده را در دایرکتوری کش در طول ساخت سایت برای تصاویر محلی و [تصاویر راه دور از منابع مجاز](#authorizing-remote-images) ذخیره می‌کند. با حفظ دایرکتوری کش بین ساخت‌ها، دارایی‌های پردازش‌شده دوباره استفاده می‌شوند، که زمان ساخت و استفاده از پهنای باند را بهبود می‌دهد.
+
+دایرکتوری کش پیش‌فرض `./node_modules/.astro` است، با این حال این می‌تواند با تنظیم پیکربندی [`cacheDir`](/fa/reference/configuration-reference/#cachedir) تغییر کند.
+
+### تصاویر راه دور (Remote Images)
+
+تصاویر راه دور در کش دارایی بر اساس [کش HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching) مدیریت می‌شوند، و به [هدر Cache-Control](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control) برگشتی توسط سرور راه دور احترام می‌گذارند.
+تصاویر اگر هدر Cache-Control اجازه دهد کش می‌شوند، و تا وقتی دیگر [تازه](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching#fresh_and_stale_based_on_age) نباشند استفاده می‌شوند.
+
+#### اعتبارسنجی مجدد (Revalidation)
+
+<p><Since v="5.1.0" /></p>
+
+[اعتبارسنجی مجدد](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching#validation) استفاده از پهنای باند و زمان ساخت را با بررسی با سرور راه دور کاهش می‌دهد که آیا تصویر کش‌شدهٔ منقضی هنوز به‌روز است. اگر سرور نشان دهد تصویر هنوز تازه است، نسخهٔ کش‌شده دوباره استفاده می‌شود، در غیر این صورت تصویر دوباره دانلود می‌شود.
+
+اعتبارسنجی مجدد نیاز دارد سرور راه دور هدرهای [Last-Modified](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Last-Modified) و/یا [Etag (entity tag)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/ETag) را با پاسخ‌هایش بفرستد. این قابلیت برای سرورهای راه دوری در دسترس است که از هدرهای [If-Modified-Since](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/If-Modified-Since) و [If-None-Match](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/If-None-Match) پشتیبانی می‌کنند.
+
+## یکپارچه‌سازی‌های جامعه (Community Integrations)
+
+چند [یکپارچه‌سازی تصویر جامعه](https://astro.build/integrations?search=images) شخص ثالث برای بهینه‌سازی و کار با تصاویر در پروژهٔ Astro وجود دارد.

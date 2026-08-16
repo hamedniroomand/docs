@@ -1,0 +1,238 @@
+---
+type: integration
+title: '@astrojs/solid-js'
+description: بیاموزید چگونه از یکپارچه‌سازی فریم‌ورک @astrojs/solid-js برای گسترش پشتیبانی از کامپوننت‌ها در پروژه Astro خود استفاده کنید.
+sidebar:
+  label: SolidJS
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/solid/'
+category: renderer
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import Since from '~/components/Since.astro';
+
+این **[یکپارچه‌سازی Astro][astro-integration]** امکان رندر و هیدراسیون سمت کلاینت را برای کامپوننت‌های [SolidJS](https://www.solidjs.com/) شما فراهم می‌کند.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+برای نصب `@astrojs/solid-js` دستور زیر را از پوشهٔ پروژهٔ خود اجرا کنید و پیام‌ها را دنبال کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add solid
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add solid
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add solid
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر با مشکلی مواجه شدید، [می‌توانید آن را در GitHub به ما گزارش دهید](https://github.com/withastro/astro/issues) و مراحل نصب دستی زیر را امتحان کنید.
+
+### نصب دستی
+
+ابتدا بستهٔ `@astrojs/solid-js` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/solid-js
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/solid-js
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/solid-js
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+بیشتر مدیران بسته، وابستگی‌های همتا (peer dependencies) مرتبط را نیز نصب می‌کنند. اگر هنگام راه‌اندازی Astro هشداری مانند `Cannot find package 'solid-js'` (یا مشابه) دیدید، باید SolidJS را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install solid-js
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add solid-js
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add solid-js
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را با ویژگی `integrations` در فایل `astro.config.*` اعمال کنید:
+
+```js title="astro.config.mjs" ins={2} ins="solidJs()"
+import { defineConfig } from 'astro/config';
+import solidJs from '@astrojs/solid-js';
+
+export default defineConfig({
+  // ...
+  integrations: [solidJs()],
+});
+```
+
+و کد زیر را به فایل `tsconfig.json` اضافه کنید.
+
+```json title="tsconfig.json" ins={5-8}
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    "jsx": "preserve",
+    "jsxImportSource": "solid-js"
+  }
+}
+```
+
+## شروع کار
+
+برای استفاده از اولین کامپوننت SolidJS خود در Astro، به [مستندات فریم‌ورک رابط کاربری][astro-ui-frameworks] مراجعه کنید. در آنجا با این موارد آشنا می‌شوید:
+
+* 📦 نحوهٔ بارگذاری کامپوننت‌های فریم‌ورک،
+* 💧 گزینه‌های هیدراسیون سمت کلاینت، و
+* 🤝 فرصت‌های ترکیب و تودرتو کردن فریم‌ورک‌ها با یکدیگر
+
+## پیکربندی
+
+### `devtools`
+
+<p>
+
+**Type:** `boolean`<br />
+<Since pkg="@astrojs/solid-js" v="4.2.0" />
+</p>
+
+می‌توانید [Solid DevTools](https://github.com/thetarnav/solid-devtools) را در حالت توسعه با پاس دادن یک شیء با `devtools: true` به پیکربندی یکپارچه‌سازی `solid()` فعال کنید و `solid-devtools` را به وابستگی‌های پروژهٔ خود اضافه کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install solid-devtools
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add solid-devtools
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add solid-devtools
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import solid from '@astrojs/solid-js';
+
+export default defineConfig({
+  // ...
+  integrations: [solid({ devtools: true })],
+});
+```
+
+## گزینه‌ها
+
+### ترکیب چند فریم‌ورک JSX
+
+وقتی چند فریم‌ورک JSX (React، Preact، Solid) را در یک پروژه استفاده می‌کنید، Astro باید تعیین کند که تبدیل‌های مخصوص کدام فریم‌ورک JSX باید برای هر یک از کامپوننت‌های شما اعمال شود. اگر فقط یک یکپارچه‌سازی فریم‌ورک JSX به پروژهٔ خود اضافه کرده‌اید، نیازی به پیکربندی اضافی نیست.
+
+از گزینه‌های پیکربندی `include` (الزامی) و `exclude` (اختیاری) استفاده کنید تا مشخص کنید کدام فایل‌ها به کدام فریم‌ورک تعلق دارند. برای هر فریم‌ورکی که استفاده می‌کنید، آرایه‌ای از فایل‌ها و/یا پوشه‌ها را به `include` بدهید. می‌توانید از wildcard برای شامل کردن چند مسیر فایل استفاده کنید.
+
+توصیه می‌کنیم کامپوننت‌های مشترک هر فریم‌ورک را در یک پوشه قرار دهید (مثلاً `/components/react/` و `/components/solid/`) تا مشخص کردن includeها آسان‌تر شود، اما این کار الزامی نیست:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
+import react from '@astrojs/react';
+import svelte from '@astrojs/svelte';
+import vue from '@astrojs/vue';
+import solid from '@astrojs/solid-js';
+
+export default defineConfig({
+  // فعال‌سازی چند فریم‌ورک برای پشتیبانی از انواع مختلف کامپوننت‌ها.
+  // اگر فقط از یک فریم‌ورک JSX استفاده می‌کنید، نیازی به `include` نیست!
+  integrations: [
+    preact({
+      include: ['**/preact/*'],
+    }),
+    react({
+      include: ['**/react/*'],
+    }),
+    solid({
+      include: ['**/solid/*', '**/node_modules/@suid/material/**'],
+    }),
+  ],
+});
+```
+
+## استفاده
+
+از یک کامپوننت SolidJS همان‌طور استفاده کنید که از هر [کامپوننت فریم‌ورک رابط کاربری](/fa/guides/framework-components/) دیگر استفاده می‌کنید.
+
+### مرزهای Suspense
+
+برای پشتیبانی از Resourceها و کامپوننت‌های Lazy در Solid بدون پیکربندی زیاد، کامپوننت‌های فقط-سرور و هیدراته‌شونده به‌طور خودکار در مرزهای Suspense سطح بالا پیچیده می‌شوند و در سرور با تابع [`renderToStringAsync`][solid-render-to-string-async] رندر می‌شوند. بنابراین نیازی نیست یک مرز Suspense سطح بالا دور کامپوننت‌های ناهمگام اضافه کنید.
+
+برای مثال، می‌توانید از [`createResource`][solid-create-resource] در Solid برای واکشی داده‌های ناهمگام از راه دور در سرور استفاده کنید. دادهٔ راه دور در HTML اولیهٔ رندرشده در سرور از Astro گنجانده می‌شود:
+
+```tsx
+// CharacterName.tsx
+function CharacterName() {
+  const [name] = createResource(() =>
+    fetch('https://swapi.dev/api/people/1')
+      .then((result) => result.json())
+      .then((data) => data.name)
+  );
+
+  return (
+    <>
+      <h2>Name:</h2>
+      {/* Luke Skywalker */}
+      <div>{name()}</div>
+    </>
+  );
+}
+```
+
+به‌طور مشابه، [کامپوننت‌های Lazy][solid-lazy-components] در Solid نیز resolve می‌شوند و HTML آن‌ها در صفحهٔ اولیهٔ رندرشده در سرور گنجانده می‌شود.
+
+کامپوننت‌های [`client:only` غیرهیدراته‌شونده][astro-client-only] به‌طور خودکار در مرزهای Suspense پیچیده نمی‌شوند.
+
+در صورت تمایل می‌توانید مرزهای Suspense بیشتری مطابق ترجیح خود اضافه کنید.
+
+[astro-integration]: /fa/guides/integrations/
+
+[astro-ui-frameworks]: /fa/guides/framework-components/#using-framework-components
+
+[astro-client-only]: /fa/reference/directives-reference/#clientonly
+
+[solid-render-to-string-async]: https://docs.solidjs.com/reference/rendering/render-to-string-async
+
+[solid-create-resource]: https://docs.solidjs.com/reference/basic-reactivity/create-resource
+
+[solid-lazy-components]: https://docs.solidjs.com/reference/component-apis/lazy

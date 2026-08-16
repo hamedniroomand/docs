@@ -1,0 +1,20 @@
+---
+title: Astro.redirect is not available in static mode.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+:::caution[منسوخ‌شده]
+از نسخهٔ ۲.۶ منسوخ شده است.
+:::
+
+> **StaticRedirectNotAvailable**: Redirects are only available when using `output: 'server'` or `output: 'hybrid'`. Update your Astro config if you need SSR features.
+
+## چه مشکلی رخ داده است؟
+تابع `Astro.redirect` فقط وقتی در دسترس است که [رندر سمت سرور](/fa/guides/on-demand-rendering/) فعال باشد.
+
+برای تغییرمسیر در یک وب‌سایت ایستا می‌توان از [ویژگی meta refresh](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta) استفاده کرد. بعضی میزبان‌ها نیز تغییرمسیر مبتنی بر پیکربندی ارائه می‌دهند (مثلاً [تغییرمسیرهای Netlify](https://docs.netlify.com/routing/redirects/)).
+
+**مطالعه بیشتر:**
+-  [فعال‌سازی SSR در پروژه](/fa/guides/on-demand-rendering/)
+-  [Astro.redirect](/fa/reference/api-reference/#redirect)

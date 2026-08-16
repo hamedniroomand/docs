@@ -1,0 +1,420 @@
+---
+title: ارتقا به Astro نسخهٔ ۲
+description: نحوهٔ ارتقای پروژه به آخرین نسخهٔ Astro.
+sidebar:
+  label: v2.0
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { FileTree } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
+
+این راهنما به شما کمک می‌کند از Astro نسخهٔ ۱ به Astro نسخهٔ ۲ مهاجرت کنید.
+
+نیاز دارید یک پروژهٔ قدیمی‌تر را به نسخهٔ ۱ ارتقا دهید؟ [راهنمای مهاجرت قدیمی‌تر](/fa/guides/upgrade-to/v1/) ما را ببینید.
+
+## ارتقای Astro
+
+نسخهٔ Astro پروژه را با مدیر بستهٔ خود به آخرین نسخه به‌روزرسانی کنید. اگر از یکپارچه‌سازی‌های Astro استفاده می‌کنید، لطفاً آن‌ها را هم به آخرین نسخه به‌روزرسانی کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # ارتقا به Astro نسخهٔ ۲.x
+  npm install astro@latest
+  
+  # مثال: ارتقای یکپارچه‌سازی‌های React و Tailwind
+  npm install @astrojs/react@latest @astrojs/tailwind@latest
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # ارتقا به Astro نسخهٔ ۲.x
+  pnpm add astro@latest
+
+  # مثال: ارتقای یکپارچه‌سازی‌های React و Tailwind
+  pnpm add @astrojs/react@latest @astrojs/tailwind@latest
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # ارتقا به Astro نسخهٔ ۲.x
+  yarn add astro@latest
+  
+  # مثال: ارتقای یکپارچه‌سازی‌های React و Tailwind
+  yarn add @astrojs/react@latest @astrojs/tailwind@latest
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+## تغییرات ناسازگار Astro نسخهٔ ۲.۰
+
+Astro نسخهٔ ۲.۰ شامل بعضی تغییرات ناسازگار و همچنین حذف بعضی قابلیت‌های قبلاً منسوخ‌شده است. اگر پس از ارتقا به نسخهٔ ۲.۰ پروژه آن‌طور که انتظار دارید کار نمی‌کند، این راهنما را برای نمای کلی همهٔ تغییرات ناسازگار و دستورالعمل‌های به‌روزرسانی کدبیس ببینید.
+
+برای یادداشت‌های کامل انتشار، [changelog](https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md) را ببینید.
+
+### حذف‌شده: پشتیبانی از Node 14
+
+قرار است Node 14 در آوریل ۲۰۲۳ به پایان عمر برسد.
+
+Astro نسخهٔ ۲.۰ پشتیبانی از Node 14 را کاملاً حذف می‌کند تا همهٔ کاربران Astro بتوانند از قابلیت‌های مدرن‌تر Node بهره ببرند.
+
+#### چه کاری باید انجام دهم؟
+
+ بررسی کنید که هم محیط توسعه و هم محیط استقرار از **Node `16.12.0` یا جدیدتر** استفاده می‌کنند.
+
+<Steps>
+1. نسخهٔ محلی Node را با این دستور بررسی کنید:
+
+    ```sh
+    node -v
+ 
+    ```
+    اگر محیط توسعهٔ محلی نیاز به ارتقا دارد، [Node را نصب کنید](https://nodejs.org/en/download/).
+
+2. مستندات خود [محیط استقرار](/fa/guides/deploy/) را بررسی کنید تا مطمئن شوید از Node 16 پشتیبانی می‌کنند.
+
+    می‌توانید Node `16.12.0` را برای پروژهٔ Astro یا در تنظیم پیکربندی داشبورد، یا در یک فایل `.nvmrc` مشخص کنید.
+</Steps>
+
+### رزروشده: `src/content/`
+
+Astro نسخهٔ ۲.۰ اکنون شامل Collections API برای سازمان‌دهی فایل‌های Markdown و MDX در [مجموعه‌های محتوا](/fa/guides/content-collections/) است. این API پوشهٔ `src/content/` را به‌عنوان یک پوشهٔ ویژه رزرو می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+یک پوشهٔ موجود `src/content/` را تغییر نام دهید تا از تداخل جلوگیری شود. این پوشه، اگر وجود داشته باشد، اکنون فقط می‌تواند برای [مجموعه‌های محتوا](/fa/guides/content-collections/) استفاده شود.
+
+### تغییر یافته: اسلش انتهایی `Astro.site`
+
+در نسخهٔ ۱.x، Astro تضمین می‌کرد URL که به‌عنوان `site` در `astro.config.mjs` تنظیم می‌کنید هنگام دسترسی با `Astro.site` همیشه اسلش انتهایی داشته باشد.
+
+Astro نسخهٔ ۲.۰ دیگر مقدار `site` را تغییر نمی‌دهد. `Astro.site` از مقدار دقیق تعریف‌شده استفاده می‌کند و اگر اسلش انتهایی می‌خواهید باید مشخص شود.
+
+#### چه کاری باید انجام دهم؟
+
+ در `astro.config.mjs`، یک اسلش انتهایی به URL تنظیم‌شده در `site` اضافه کنید.
+
+```js del={5} ins={6}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  site: 'https://example.com',
+  site: 'https://example.com/',
+});
+```
+
+### تغییر یافته: پوشهٔ `_astro/` برای دارایی‌های بیلد
+
+در نسخهٔ ۱.x، دارایی‌ها در مکان‌های مختلفی ساخته می‌شدند، از جمله `assets/`، `chunks/`، و ریشهٔ خروجی بیلد.
+
+Astro نسخهٔ ۲.۰ مکان همهٔ دارایی‌های خروجی بیلد را به یک پوشهٔ جدید `_astro/` منتقل و یکپارچه می‌کند.
+
+<FileTree>
+- dist/
+  - _astro
+    - client.9218e799.js
+    - index.df3f880e0.css
+</FileTree>
+
+می‌توانید این مکان را با [گزینهٔ پیکربندی جدید `build.assets`](/fa/reference/configuration-reference/#buildassets) کنترل کنید.
+
+#### چه کاری باید انجام دهم؟
+
+اگر پیکربندی پلتفرم استقرار به مکان این دارایی‌ها وابسته است، آن را به‌روز کنید.
+
+### تغییر یافته: پیکربندی پلاگین Markdown
+
+#### حذف‌شده: `extendDefaultPlugins`
+
+در نسخهٔ ۱.x، Astro از `markdown.extendDefaultPlugins` برای فعال‌سازی مجدد پلاگین‌های پیش‌فرض Astro هنگام افزودن پلاگین‌های Markdown خودتان استفاده می‌کرد.
+
+Astro نسخهٔ ۲.۰ این گزینهٔ پیکربندی را کاملاً حذف می‌کند چون رفتار آن اکنون پیش‌فرض است.
+
+اعمال پلاگین‌های remark و rehype در پیکربندی Markdown **دیگر پلاگین‌های پیش‌فرض Astro را غیرفعال نمی‌کند**. GitHub-Flavored Markdown و Smartypants اکنون اعمال می‌شوند، چه `remarkPlugins` یا `rehypePlugins` سفارشی پیکربندی شده باشد یا نه.
+
+##### چه کاری باید انجام دهم؟
+
+`extendDefaultPlugins` را از پیکربندی حذف کنید. این اکنون رفتار پیش‌فرض Astro در نسخهٔ ۲.۰ است و می‌توانید این خط را بدون هیچ جایگزینی حذف کنید.
+
+```js del={6}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  markdown: {
+    extendDefaultPlugins,
+  }
+});
+```
+
+#### افزوده‌شده: `gfm` و `smartypants`
+
+در نسخهٔ ۱.x، می‌توانستید هر دو پلاگین پیش‌فرض Markdown استرو (GitHub-Flavored Markdown و SmartyPants) را با تنظیم `markdown.extendDefaultPlugins: false` غیرفعال کنید.
+
+Astro نسخهٔ ۲.۰ `markdown.extendDefaultPlugins: false` را با گزینه‌های Boolean جداگانه جایگزین می‌کند تا هر یک از پلاگین‌های پیش‌فرض داخلی Markdown استرو را به‌صورت جداگانه کنترل کنید. این‌ها به‌طور پیش‌فرض فعال‌اند و می‌توانند مستقلاً روی `false` تنظیم شوند.
+
+##### چه کاری باید انجام دهم؟
+
+`extendDefaultPlugins: false` را حذف کنید و به‌جای آن پرچم‌ها را برای غیرفعال کردن هر پلاگین به‌صورت جداگانه اضافه کنید.
+
+- `markdown.gfm: false` GitHub-Flavored Markdown را غیرفعال می‌کند
+- `markdown.smartypants: false` SmartyPants را غیرفعال می‌کند
+
+```js del={6} ins={7-8}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  markdown: {
+    extendDefaultPlugins: false,
+    smartypants: false,
+    gfm: false,
+  }
+});
+```
+
+### تغییر یافته: پیکربندی پلاگین MDX
+
+#### جایگزین‌شده: `extendPlugins` به `extendMarkdownConfig` تغییر کرد
+
+در نسخهٔ ۱.x، گزینهٔ `extendPlugins` یکپارچه‌سازی MDX مدیریت می‌کرد که فایل‌های MDX چگونه پیکربندی Markdown شما را به ارث ببرند: همهٔ پیکربندی Markdown (`markdown`)، یا فقط پلاگین‌های پیش‌فرض Astro (`default`).
+
+Astro نسخهٔ ۲.۰ رفتار کنترل‌شده توسط `mdx.extendPlugins` را با سه گزینهٔ جدید و مستقلاً قابل پیکربندی جایگزین می‌کند که به‌طور پیش‌فرض `true` هستند:
+
+- **[`mdx.extendMarkdownConfig`](/fa/guides/integrations-guide/mdx/#extendmarkdownconfig)** برای به ارث بردن همه یا هیچ‌یک از پیکربندی Markdown
+- **`mdx.gfm`** برای فعال یا غیرفعال کردن GitHub-Flavored Markdown در MDX
+- **`mdx.smartypants`** برای فعال یا غیرفعال کردن SmartyPants در MDX
+
+##### چه کاری باید انجام دهم؟
+
+`extendPlugins: 'markdown'` را از پیکربندی حذف کنید. این اکنون رفتار پیش‌فرض است.
+
+```js del={8}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  integrations: [
+    mdx({
+      extendPlugins: 'markdown',
+    }),
+  ],
+});
+```
+
+`extendPlugins: 'defaults'` را با `extendMarkdownConfig: false` جایگزین کنید و گزینه‌های جداگانه برای GitHub-Flavored Markdown و SmartyPants را اضافه کنید تا این پلاگین‌های پیش‌فرض را به‌صورت جداگانه در MDX فعال کنید.
+
+```js del={8} ins={9-11}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  integrations: [
+    mdx({
+      extendPlugins: 'defaults',
+      extendMarkdownConfig: false,
+      smartypants: true,
+      gfm: true,
+    }),
+  ],
+});
+```
+
+#### افزوده‌شده: گزینه‌های پیکربندی MDX بیشتر برای مطابقت با Markdown
+
+Astro نسخهٔ ۲.۰ اکنون به شما امکان می‌دهد [هر گزینهٔ پیکربندی Markdown موجود](/fa/reference/configuration-reference/#markdown-options) (به‌جز `drafts`) را به‌صورت جداگانه در پیکربندی یکپارچه‌سازی MDX تنظیم کنید.
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  markdown: {
+    remarkPlugins: [remarkPlugin1],
+    gfm: true,
+  },
+  integrations: [
+    mdx({
+      remarkPlugins: [remarkPlugin2],
+      gfm: false,
+    })
+  ]
+});
+```
+
+##### چه کاری باید انجام دهم؟
+
+پیکربندی Markdown و MDX را بازبینی کنید و پیکربندی موجود را با گزینه‌های جدید موجود مقایسه کنید.
+
+### تغییر یافته: دسترسی پلاگین به frontmatter
+
+در نسخهٔ ۱.x، پلاگین‌های remark و rehype به frontmatter کاربر دسترسی نداشتند. Astro frontmatter پلاگین را با frontmatter فایل ادغام می‌کرد، بدون اینکه frontmatter فایل را به پلاگین‌ها پاس دهد.
+
+Astro نسخهٔ ۲.۰ به پلاگین‌های remark و rehype از طریق تزریق frontmatter دسترسی به frontmatter کاربر می‌دهد. این به نویسندگان پلاگین امکان می‌دهد frontmatter موجود کاربر را تغییر دهند، یا ویژگی‌های جدید را بر اساس ویژگی‌های دیگر محاسبه کنند.
+
+#### چه کاری باید انجام دهم؟
+
+هر پلاگین remark و rehype که نوشته‌اید را بررسی کنید تا ببینید آیا رفتارشان تغییر کرده است. توجه کنید که `data.astro.frontmatter` اکنون frontmatter _کامل_ سند Markdown یا MDX است، نه یک شیء خالی.
+
+### تغییر یافته: پیکربندی RSS
+
+در نسخهٔ ۱.x، بستهٔ RSS استرو به شما امکان می‌داد از `items: import.meta.glob(...)` برای تولید فهرستی از آیتم‌های فید RSS استفاده کنید. این کاربرد اکنون منسوخ شده و در نهایت حذف خواهد شد.
+
+Astro نسخهٔ ۲.۰ یک پوشش `pagesGlobToRssItems()` برای ویژگی `items` معرفی می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+هلپر `pagesGlobToRssItems()` را درون‌برد کنید، سپس تابع موجود حاوی `import.meta.glob()` را با آن بپوشانید.
+
+```js ins={3, 8, 10}
+// src/pages/rss.xml.js
+import rss, {
+  pagesGlobToRssItems
+} from '@astrojs/rss';
+
+export async function get(context) {
+  return rss({
+    items: await pagesGlobToRssItems(
+      import.meta.glob('./blog/*.{md,mdx}'),
+    ),
+  });
+}
+```
+
+### تغییر یافته: پشتیبانی IDE برای Svelte
+
+Astro نسخهٔ ۲.۰ اگر از [یکپارچه‌سازی `@astrojs/svelte`](/fa/guides/integrations-guide/svelte/) استفاده می‌کنید، به یک فایل `svelte.config.js` در پروژه نیاز دارد. این برای فراهم کردن تکمیل خودکار IDE لازم است.
+
+#### چه کاری باید انجام دهم؟
+
+یک فایل `svelte.config.js` به ریشهٔ پروژه اضافه کنید:
+
+```js
+// svelte.config.js
+import { vitePreprocess } from '@astrojs/svelte';
+
+export default {
+  preprocess: vitePreprocess(),
+};
+```
+
+برای کاربران جدید، این فایل هنگام اجرای `astro add svelte` به‌طور خودکار اضافه می‌شود.
+
+### حذف‌شده: `legacy.astroFlavoredMarkdown`
+
+در نسخهٔ ۱.۰، Astro Markdown با طعم Astro (همچنین معروف به کامپوننت‌ها در Markdown) را به یک قابلیت قدیمی منتقل کرد.
+
+Astro نسخهٔ ۲.۰ گزینهٔ `legacy.astroFlavoredMarkdown` را کاملاً حذف می‌کند. درون‌برد و استفاده از کامپوننت‌ها در فایل‌های `.md` دیگر کار نمی‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+این پرچم قدیمی را حذف کنید. دیگر در Astro در دسترس نیست.
+
+```js del={3-5}
+// astro.config.mjs
+export default defineConfig({
+	legacy: {
+		astroFlavoredMarkdown: true,
+	},
+})
+
+```
+
+اگر در نسخهٔ ۱.x از این قابلیت استفاده می‌کردید، توصیه می‌کنیم [از یکپارچه‌سازی MDX استفاده کنید](/fa/guides/integrations-guide/mdx/) که به شما امکان می‌دهد کامپوننت‌ها و عبارت‌های JSX را با نحو Markdown ترکیب کنید.
+
+### حذف‌شده: `Astro.resolve()`
+
+در نسخهٔ ۰.۲۴، Astro `Astro.resolve()` را برای گرفتن URLهای حل‌شده به دارایی‌هایی که ممکن است بخواهید در مرورگر ارجاع دهید منسوخ کرد.
+
+Astro نسخهٔ ۲.۰ این گزینه را کاملاً حذف می‌کند. `Astro.resolve()` در کد شما خطا ایجاد می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+مسیرهای دارایی را به‌جای آن با `import` حل کنید. برای مثال:
+
+```astro
+---
+// src/pages/index.astro
+import 'style.css';
+import imageUrl from './image.png';
+---
+
+<img src={imageUrl} />
+```
+
+### حذف‌شده: `Astro.fetchContent()`
+
+در نسخهٔ ۰.۲۶، Astro `Astro.fetchContent()` را برای واکشی داده از فایل‌های Markdown محلی منسوخ کرد.
+
+Astro نسخهٔ ۲.۰ این گزینه را کاملاً حذف می‌کند. `Astro.fetchContent()` در کد شما خطا ایجاد می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+از `Astro.glob()` برای واکشی فایل‌های Markdown استفاده کنید، یا به قابلیت [مجموعه‌های محتوا](/fa/guides/content-collections/) تبدیل کنید.
+
+```astro
+---
+// src/pages/index.astro
+const allPosts = await Astro.glob('./posts/*.md');
+---
+```
+
+### حذف‌شده: `Astro.canonicalURL`
+
+در نسخهٔ ۱.۰، Astro `Astro.canonicalURL` را برای ساخت یک URL کانونیکال منسوخ کرد.
+
+Astro نسخهٔ ۲.۰ این گزینه را کاملاً حذف می‌کند. `Astro.canonicalURL` در کد شما خطا ایجاد می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+از `Astro.url` برای ساخت یک URL کانونیکال استفاده کنید.
+
+```astro
+---
+// src/pages/index.astro
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+---
+
+```
+
+### به‌روزرسانی‌شده: Vite 4
+
+Astro نسخهٔ ۲.۰ از Vite 3 به [Vite 4](https://vite.dev/) ارتقا یافته که در دسامبر ۲۰۲۲ منتشر شد.
+
+#### چه کاری باید انجام دهم؟
+
+نباید تغییری در کد شما لازم باشد! بیشتر ارتقا را داخل Astro برای شما مدیریت کرده‌ایم؛ با این حال، بعضی رفتارهای ظریف Vite ممکن است همچنان بین نسخه‌ها تغییر کند.
+
+اگر به مشکل برخوردید به [راهنمای مهاجرت رسمی Vite](https://vite.dev/guide/migration.html) مراجعه کنید.
+
+## پرچم‌های آزمایشی حذف‌شده در Astro نسخهٔ ۲.۰
+
+پرچم‌های آزمایشی زیر را از `astro.config.mjs` حذف کنید:
+
+```js del={5-9}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    contentCollections: true,
+    prerender: true,
+    errorOverlay: true,
+  },
+})
+```
+
+این قابلیت‌ها اکنون به‌طور پیش‌فرض در دسترس‌اند:
+
+- [مجموعه‌های محتوا](/fa/guides/content-collections/) به‌عنوان راهی برای مدیریت فایل‌های Markdown و MDX با ایمنی نوع.
+- [پیش‌رندر صفحات جداگانه به HTML ایستا](/fa/guides/on-demand-rendering/) هنگام استفاده از SSR برای بهبود سرعت و قابلیت کش.
+- یک پوشش پیام خطای بازطراحی‌شده.
+
+## مشکلات شناخته‌شده
+
+در حال حاضر مشکل شناخته‌شده‌ای وجود ندارد.

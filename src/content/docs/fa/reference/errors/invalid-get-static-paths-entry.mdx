@@ -1,0 +1,22 @@
+---
+title: Invalid entry inside getStaticPaths()'s return value.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **InvalidGetStaticPathsEntry**: Invalid entry returned by `getStaticPaths()`. Expected an object, got `ENTRY_TYPE`.
+
+## چه مشکلی رخ داده است؟
+مقدار بازگشتی `getStaticPaths()` باید آرایه‌ای از اشیاء باشد. در بیشتر موارد این خطا رخ می‌دهد چون آرایه‌ای از آرایه‌ها برگردانده شده است. استفاده از [`.flatMap()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flatMap) یا فراخوانی [`.flat()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Array/flat) ممکن است مفید باشد.
+
+```ts title="pages/blog/[id].astro"
+export async function getStaticPaths() {
+	return [ // <-- آرایه
+		{ params: { id: "blog" } }, // <-- شیء
+		{ params: { id: "about" } }
+	];
+}
+```
+
+**مطالعه بیشتر:**
+-  [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths)

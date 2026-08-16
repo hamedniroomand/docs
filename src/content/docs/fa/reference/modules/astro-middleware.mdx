@@ -1,0 +1,292 @@
+---
+title: مرجع API میان‌افزار
+sidebar:
+  label: 'astro:middleware'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p><Since v="2.6.0" /></p>
+
+میان‌افزار به شما اجازه می‌دهد درخواست‌ها و پاسخ‌ها را رهگیری کنید و هر بار که یک صفحه یا نقطهٔ پایانی در آستانهٔ رندر است، رفتارها را به‌صورت پویا تزریق کنید. برای قابلیت‌ها و مثال‌های استفاده، [راهنمای میان‌افزار ما را ببینید](/fa/guides/middleware/).
+
+## درون‌بردها از `astro:middleware`
+
+کمک‌کننده‌های زیر از ماژول مجازی میان‌افزار درون‌برد می‌شوند:
+
+```js
+import { 
+  defineMiddleware,
+  sequence,
+} from 'astro:middleware';
+```
+
+### `defineMiddleware()`
+
+<p>
+
+**نوع:** <code>(fn: <a href="#middlewarehandler">MiddlewareHandler</a>) => MiddlewareHandler</code>
+</p>
+
+تابعی برای تعریف یک تابع میان‌افزار با ایمنی نوع. وقتی از این ابزار استفاده می‌کنید، آرگومان‌های [`context`](#context) و [`next()`](#next) به‌صورت خودکار نوع‌گذاری می‌شوند و اگر سعی کنید [مقداری که در میان‌افزار شما پشتیبانی نمی‌شود](#middlewarehandler) برگردانید، خطای TypeScript دریافت می‌کنید.
+
+```ts title="src/middleware.ts"
+import { defineMiddleware } from "astro:middleware";
+
+export const onRequest = defineMiddleware((context, next) => {
+  /* منطق میان‌افزار شما */
+});
+```
+
+### `sequence()`
+
+<p>
+
+**نوع:** <code>(...handlers: <a href="#middlewarehandler">MiddlewareHandler</a>[]) => MiddlewareHandler</code>
+</p>
+
+تابعی که توابع میان‌افزار را به‌عنوان آرگومان می‌پذیرد و آن‌ها را به ترتیبی که پاس داده شده‌اند اجرا می‌کند.
+
+```js title="src/middleware.js"
+import { sequence } from "astro:middleware";
+
+async function validation(context, next) {/* ... */}
+async function auth(context, next) {/* ... */}
+async function greeting(context, next) {/* ... */}
+
+export const onRequest = sequence(validation, auth, greeting);
+```
+
+## درون‌بردها از `astro/middleware`
+
+کمک‌کننده‌های زیر را می‌توان هنگام ساخت یک [یکپارچه‌سازی Astro](/fa/reference/integrations-reference/) از ماژول معمولی میان‌افزار درون‌برد کرد:
+
+```js
+import {
+  createContext,
+  defineMiddleware,
+  sequence,
+  trySerializeLocals,
+} from "astro/middleware";
+```
+
+### `createContext()`
+
+<p>
+
+**نوع:** <code>(context: <a href="#createcontext-1">CreateContext</a>) => <a href="/fa/reference/api-reference/">APIContext</a></code><br />
+<Since v="2.8.0" />
+</p>
+
+یک API سطح پایین برای ساخت یک [`APIContext`](/fa/reference/api-reference/) که به [تابع `onRequest()`](#onrequest) میان‌افزار Astro پاس داده شود.
+
+این تابع می‌تواند توسط یکپارچه‌سازی‌ها/آداپتورها برای اجرای برنامه‌ای میان‌افزار Astro استفاده شود.
+
+### `defineMiddleware()`
+
+[`defineMiddleware()`](#definemiddleware) از `astro:middleware` را ببینید.
+
+### `sequence()`
+
+[`sequence()`](#sequence) از `astro:middleware` را ببینید.
+
+### `trySerializeLocals()`
+
+<p>
+
+**نوع:** `(value: unknown) => string`<br />
+<Since v="2.8.0" />
+</p>
+
+یک API سطح پایین که هر مقداری را می‌گیرد و سعی می‌کند نسخهٔ سریال‌شده (یک رشته) از آن را برگرداند. اگر مقدار قابل سریال‌سازی نباشد، تابع یک خطای زمان اجرا پرتاب می‌کند.
+
+## نوع‌های `astro/middleware`
+
+نوع‌های زیر از ماژول معمولی میان‌افزار درون‌برد می‌شوند:
+
+```js
+import type {
+  CreateContext,
+} from "astro/middleware";
+```
+
+### `CreateContext`
+
+<p>
+
+**نوع:** `{ request: Request; params?: Params; userDefinedLocales?: string[]; defaultLocale: string; locals: App.Locals; clientAddress?: string }`<br />
+<Since v="2.8.0" />
+</p>
+
+یک آبجکت برای [ساخت یک context](#createcontext) که به میان‌افزار Astro پاس داده شود. این شامل ویژگی‌های زیر است:
+
+#### `CreateContext.request`
+
+<p>
+
+**نوع:** `Request`
+</p>
+
+آبجکت [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) ورودی.
+
+#### `CreateContext.params`
+
+<p>
+
+**نوع:** `Params`
+</p>
+
+یک آبجکت حاوی پارامترهای اختیاری که به [`Astro.params`](/fa/reference/api-reference/#params) پاس داده می‌شوند.
+
+#### `CreateContext.userDefinedLocales`
+
+<p>
+
+**نوع:** `string[]`<br />
+<Since v="3.5.0" />
+</p>
+
+فهرستی از localeهای پشتیبانی‌شده که در [پیکربندی `i18n` کاربر](/fa/reference/configuration-reference/#i18nlocales) تعریف شده‌اند.
+
+#### `CreateContext.defaultLocale`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="4.16.0" />
+</p>
+
+locale پیش‌فرض تعریف‌شده در [پیکربندی `i18n` کاربر](/fa/reference/configuration-reference/#i18ndefaultlocale).
+
+#### `CreateContext.locals`
+
+<p>
+
+**نوع:** `App.Locals`<br />
+<Since v="5.0.0" />
+</p>
+
+یک آبجکت برای ذخیرهٔ اطلاعات اختیاری از یک میان‌افزار که کاربر از طریق [`Astro.locals`](/fa/reference/api-reference/#locals) به آن دسترسی دارد.
+
+<ReadMore>دربارهٔ [ذخیرهٔ داده در `locals`](/fa/guides/middleware/#storing-data-in-contextlocals) با مثال استفاده بیشتر بدانید.</ReadMore>
+
+
+#### `CreateContext.clientAddress`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="6.0.0" />
+</p>
+
+[آدرس IP](https://en.wikipedia.org/wiki/IP_address) درخواست.
+
+این باید توسط آداپتور یا پلتفرم از یک منبع قابل اعتماد فراهم شود (مثلاً آدرس سوکت، هدر ارائه‌شده توسط پلتفرم).
+
+اگر فراهم نشود، دسترسی به `clientAddress` یک خطا پرتاب می‌کند.
+
+## نوع‌های `astro`
+
+```js
+import type {
+  MiddlewareHandler,
+  MiddlewareNext,
+  RewritePayload,
+} from "astro";
+```
+
+### `MiddlewareHandler`
+
+<p>
+
+**نوع:** <code>(context: <a href="/fa/reference/api-reference/">APIContext</a>, next: <a href="#middlewarenext">MiddlewareNext</a>) => Promise\<Response\> | Response | Promise\<void\> | void</code>
+</p>
+
+یک تابع میان‌افزار Astro را نشان می‌دهد. هندلرهای میان‌افزار دو آرگومان دریافت می‌کنند و می‌توانند یا مستقیماً یک `Response` برگردانند یا `next()` را فراخوانی کنند تا میان‌افزار بعدی در زنجیره را فراخوانی کنند. به‌صورت جایگزین، می‌توانید از [`defineMiddleware()`](#definemiddleware) برای دریافت ایمنی نوع برای میان‌افزار خود استفاده کنید.
+
+مثال زیر نوع `MiddlewareHandler` را درون‌برد می‌کند تا در تابع [`onRequest()`](#onrequest) ایمنی نوع بگیرد:
+
+```ts title="src/middleware.ts"
+import type { MiddlewareHandler } from "astro";
+
+export const onRequest: MiddlewareHandler = (context, next) => {
+  /* منطق میان‌افزار */
+};
+```
+
+یک هندلر میان‌افزار ویژگی‌های زیر را دریافت می‌کند:
+
+#### `context`
+
+<p>
+
+**نوع:** [`APIContext`](/fa/reference/api-reference/)
+</p>
+
+یک آبجکت [context مربوط به Astro](/fa/reference/api-reference/) که بسیاری از ویژگی‌های سراسری `Astro` را منعکس می‌کند.
+
+#### `next()`
+
+<p>
+
+**نوع:** [`MiddlewareNext`](#middlewarenext)<br />
+</p>
+
+تابعی که همهٔ میان‌افزارهای بعدی در زنجیره را فراخوانی می‌کند و یک `Response` برمی‌گرداند. برای مثال، میان‌افزارهای دیگر می‌توانند بدنهٔ HTML یک پاسخ را تغییر دهند و انتظار برای نتیجهٔ `next()` به میان‌افزار شما اجازه می‌دهد به آن تغییرات پاسخ دهد.
+
+از Astro نسخهٔ ۴.۱۳.۰، `next()` یک پارامتر مسیر URL اختیاری به‌صورت رشته، `URL` یا `Request` می‌پذیرد تا درخواست فعلی را بدون شروع دوبارهٔ یک فاز رندر [بازنویسی](/fa/guides/routing/#rewrites) کند.
+
+مثال زیر از `next()` استفاده می‌کند تا وقتی مسیر فعلی با `/old-path` مطابقت دارد، محتوا را از یک مسیر متفاوت سرو کند:
+
+```ts title="src/middleware.ts"
+import type { MiddlewareHandler } from "astro";
+
+export const onRequest: MiddlewareHandler = (context, next) => {
+  if (context.url.pathname === '/old-path') {
+    return next('/new-path');
+  }
+  return next();
+};
+```
+
+### `MiddlewareNext`
+
+<p>
+
+**نوع:** <code>(rewritePayload?: <a href="#rewritepayload">RewritePayload</a>) => Promise\<Response\></code><br />
+</p>
+
+[تابع `next()`](#next) پاس‌داده‌شده به هندلرهای میان‌افزار را نشان می‌دهد.
+
+### `RewritePayload`
+
+<p>
+
+**نوع:** `string | URL | Request`<br />
+<Since v="4.13.0" />
+</p>
+
+مقصد یک [بازنویسی](/fa/guides/routing/#rewrites) را وقتی به تابع [`next()`](#next) پاس داده می‌شود نشان می‌دهد.
+
+## برون‌بردهای میان‌افزار
+
+وقتی میان‌افزار پروژهٔ خود را در `src/middleware.js` تعریف می‌کنید، توابع تعریف‌شده توسط کاربر زیر را برون‌برد کنید:
+
+### `onRequest()`
+
+**نوع:** [`MiddlewareHandler`](#middlewarehandler)
+
+یک تابع برون‌بردشدهٔ اجباری از `src/middleware.js` که قبل از رندر هر صفحه یا مسیر API فراخوانی می‌شود. دو آرگومان دریافت می‌کند: [`context`](#context) و [`next()`](#next). `onRequest()` باید یک `Response` برگرداند: یا مستقیماً، یا با فراخوانی `next()`.
+
+```js title="src/middleware.js"
+export function onRequest (context, next) {
+  // دادهٔ پاسخ را از یک درخواست رهگیری کنید
+  // به‌صورت اختیاری، پاسخ را تبدیل کنید
+  // یک Response را مستقیماً برگردانید، یا نتیجهٔ فراخوانی `next()` را
+  return next();
+};
+```

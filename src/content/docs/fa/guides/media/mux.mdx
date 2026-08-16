@@ -1,0 +1,376 @@
+---
+title: Mux و Astro
+description: افزودن ویدیوی با عملکرد بالا به پروژه Astro با استفاده از Mux
+sidebar:
+  label: Mux
+type: media
+logo: mux
+stub: true
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+[Mux](https://www.mux.com?utm_campaign=21819274-Astro&utm_source=astro-docs) یک سرویس رسانه‌ای میزبانی‌شده است که زیرساخت پخش ویدیو و تحلیل عملکرد را برای کسب‌وکارها در هر مقیاسی فراهم می‌کند.
+
+وقتی از Mux برای ذخیره و میزبانی محتوای ویدیویی خود استفاده می‌کنید، به کامپوننت‌های ویدیوی بومی Astro برای [Mux Player](#mux-player)، یک کامپوننت آماده برای افزودن ویدیوهای Mux در پروژه Astro، و [Mux Uploader](#mux-uploader) برای آپلود ویدیوها به Mux از وب‌سایت خود دسترسی خواهید داشت. این کامپوننت‌ها به‌صورت یکپارچه با [Mux Data](https://www.mux.com/docs/guides/data?utm_campaign=21819274-Astro&utm_source=astro-docs) ادغام می‌شوند تا تعامل و عملکرد ویدیوی شما را ردیابی کنند.
+
+همچنین می‌توانید از طریق [SDK مربوط به Node از Mux](#mux-node-sdk) با محتوای خود تعامل کنید.
+
+:::tip
+دربارهٔ ویژگی‌هایی مانند جاسازی، ذخیره‌سازی، پخش جریانی و سفارشی‌سازی ویدیو در [صفحه اختصاصی Mux برای ویدیو در Astro](https://www.mux.com/video-for/astro?utm_campaign=21819274-Astro&utm_source=astro-docs) بیشتر بیاموزید!
+:::
+
+## استفاده از Mux در Astro
+
+APIها و کامپوننت‌های وب Mux در Astro کار می‌کنند تا ویدیوها و جریان‌های شما را برای وب فشرده و بهینه کنند، کیفیت ویدیو را با شرایط شبکه تطبیق دهند، و ویژگی‌های اضافی مانند زیرنویس، بندانگشتی و تحلیل را یکپارچه کنند. [SDK مربوط به Node از Mux](https://www.mux.com/docs/integrations/mux-node-sdk?utm_campaign=21819274-Astro&utm_source=astro-docs) از Mux Data و Mux Video API پشتیبانی می‌کند.
+
+## پیش‌نیازها
+
+- یک پروژه موجود Astro. برخی ویژگی‌ها ممکن است علاوه بر این به یک آداپتور نصب‌شده برای [رندر درخواستی سرور](/fa/guides/on-demand-rendering/) نیاز داشته باشند.
+- یک حساب Mux. اگر حساب ندارید، می‌توانید با کد `ASTRO` [در Mux ثبت‌نام کنید](https://dashboard.mux.com/login?utm_campaign=21819274-Astro&utm_source=astro-docs) تا ۵۰ دلار اعتبار دریافت کنید.
+
+## Mux Player
+
+در Astro، می‌توانید از [Mux Player](https://www.mux.com/docs/guides/mux-player-web?utm_campaign=21819274-Astro&utm_source=astro-docs) کامل به‌عنوان یک کامپوننت بومی Astro برای پخش ویدیوی بهینه‌شده و واکنش‌گرا و جریان‌های زنده استفاده کنید.
+
+Mux Player یک رابط کاربری واکنش‌گرا بر اساس ابعاد پخش‌کننده ویدیو و نوع جریان، پیش‌نمایش‌های بندانگشتی خودکار و تصاویر پوستر، و قابلیت‌های مدرن پخش‌کننده ویدیو (مثلاً تمام‌صفحه، تصویر-در-تصویر، Chromecast، AirPlay) فراهم می‌کند.
+
+```astro title="src/components/MyMuxVideoPlayer.astro"
+---
+import { MuxPlayer } from "@mux/mux-player-astro";
+---
+<MuxPlayer
+  playbackId="DS00Spx1CV902MCtPj5WknGlR102V5HFkDe"
+  metadata={{ video_title: 'My Astro Video' }}
+/>
+
+```
+
+Mux Player پشتیبانی داخلی از تحلیل Mux Data دارد و پس از اینکه ویدیوی شما در سایت استقرار یافته بازدید داشته باشد، به‌طور خودکار تعامل بازدیدکنندگان و معیارهای کیفیت ویدیو را در داشبورد شما نشان می‌دهد.
+
+### نصب
+
+نسخه Astro از Mux Player را با مدیر بستهٔ دلخواه خود نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @mux/mux-player-astro
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @mux/mux-player-astro
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @mux/mux-player-astro
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+Mux Player همچنین می‌تواند در پروژه Astro شما به‌صورت زیر استفاده شود:
+- یک کامپوننت وب (`<mux-player>` از `@mux/mux-player`)
+- یک کامپوننت React (`<MuxPlayer />` از `@mux/mux-player-react`)
+- یک جاسازی وب HTML (`<iframe>`)
+
+### پخش یک ویدیو از Mux
+
+کامپوننت بومی Astro با نام `<MuxPlayer />` را مستقیماً در فایل‌های `.astro` خود مانند هر کامپوننت دیگر Astro درون‌برد و استفاده کنید.
+
+به `playbackId` دارایی خود نیاز دارید که می‌توانید آن را در داشبورد Mux پیدا کنید یا [از `ASSET_ID` آن بازیابی کنید](#retrieve-asset-data).
+
+همهٔ [گزینه‌های دیگر برای کنترل پخش‌کننده وب Mux](https://www.mux.com/docs/guides/player-api-reference/?utm_campaign=21819274-Astro&utm_source=astro-docs) (مثلاً پنهان یا نمایش کنترل‌ها، استایل عناصر، غیرفعال کردن کوکی‌ها) اختیاری هستند:
+
+```astro title="src/components/StarlightVideo.astro"
+<MuxPlayer
+  playbackId="FOTbeIxKeMPzyhrob722wytaTGI02Y3zbV00NeFQbTbK00"
+  metadata={{
+    video_title: 'Starlight by Astro',
+  }}
+  style={{
+    display: 'block',
+    aspectRatio: '16/9',
+    backgroundColor: '#000',
+    margin: '1rem 0 2rem',
+  }}
+  primaryColor="#f2ec3a"
+  secondaryColor="#0caa09"
+  accentColor="#6e1e99"
+  defaultShowRemainingTime={true}
+/>
+```
+
+اگر `playbackId` شما متعلق به یک جریان زنده باشد به‌جای ویدیوی ازپیش‌ضبط‌شده درخواستی، Mux Player به شما امکان می‌دهد پخش‌کننده را بیشتر سفارشی کنید با گزینه‌هایی مانند فعال یا غیرفعال بودن [حالت DVR](https://www.mux.com/docs/guides/stream-recordings-of-live-streams#dvr-mode-vs-non-dvr-mode?utm_campaign=21819274-Astro&utm_source=astro-docs).
+
+```astro
+<MuxPlayer
+  playbackId="FOTbeIxKeMPzyhrob722wytaTGI02Y3zbV00NeFQbTbK00"
+  metadata={{
+    video_title: 'Starlight stream with Astro',
+  }}
+  streamType="live:dvr"
+/>
+
+```
+
+هر جریان زنده ضبط می‌شود و در Mux به‌عنوان یک دارایی ویدیو برای پخش درخواستی آینده ذخیره می‌شود.
+
+## عنصر ویدیوی Mux
+
+[عنصر ویدیوی Mux](https://www.mux.com/docs/guides/play-your-videos#mux-video-element?utm_campaign=21819274-Astro&utm_source=astro-docs) یک جایگزین آماده برای عنصر HTML5 `<video>` است که پشتیبانی مرورگر از پخش HLS را فراهم می‌کند و Mux Data به‌طور خودکار پیکربندی شده تا معیارهای بازدیدکننده و عملکرد را نشان دهد. وقتی به همهٔ ویژگی‌های [Mux Player](#mux-player) نیاز ندارید یا نمی‌خواهید از این استفاده کنید.
+
+برای استفاده از کامپوننت وب `<mux-video>`، ابتدا `mux-video` را با مدیر بستهٔ دلخواه خود نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @mux/mux-video
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @mux/mux-video
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @mux/mux-video
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس می‌توانید کامپوننت وب را در یک تگ `<script>` در فایل `.astro` خود درون‌برد و رندر کنید.
+
+به `playback-id` دارایی ویدیوی خود نیاز دارید که می‌توانید آن را در داشبورد Mux پیدا کنید یا [از `ASSET_ID` آن بازیابی کنید](#retrieve-asset-data).
+
+همهٔ ویژگی‌های عنصر HTML5 `<video>` (مثلاً `poster`، `controls`، `muted`) در دسترس هستند، به‌همراه کنترل‌های اضافی پخش‌کننده ویدیوی Mux (مثلاً برای ارائه فراداده، کنترل وضوح، غیرفعال کردن کوکی‌ها):
+
+```astro title="src/components/StarlightVideo.astro"
+<script>import '@mux/mux-video'</script>
+
+<mux-video
+  playback-id="FOTbeIxKeMPzyhrob722wytaTGI02Y3zbV00NeFQbTbK00"
+  metadata-video-title="Starlight by Astro"
+  controls
+  disable-tracking
+></mux-video>
+```
+
+<h2 id="mux-node-sdk">SDK مربوط به Node از Mux</h2>
+
+[SDK مربوط به Node از Mux](https://www.mux.com/docs/integrations/mux-node-sdk?utm_campaign=21819274-Astro&utm_source=astro-docs) دسترسی احراز هویت‌شده به REST API مربوط به Mux را از TypeScript یا JavaScript سمت سرور فراهم می‌کند. این به شما امکان می‌دهد در اسکریپت کامپوننت فایل‌های `.astro` خود با دارایی‌ها و داده‌های Mux تعامل کنید.
+
+در حالی که کامپوننت‌های Mux Player و Mux Video نیازی به احراز هویت ندارند و می‌توانند هر ویدیوی عمومی در دسترس را با `playbackId` آن پخش کنند، اتصال به داده‌های میزبانی‌شده Mux از طریق SDK مربوط به Node به [یک توکن دسترسی API مربوط به Mux](#mux-environment-api-access) نیاز دارد.
+
+### نصب
+
+SDK مربوط به Node از Mux را با مدیر بستهٔ دلخواه خود نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @mux/mux-node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @mux/mux-node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @mux/mux-node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+<h3 id="mux-environment-api-access">دسترسی API محیط Mux</h3>
+
+توکن‌های API به یک محیط خاص Mux گره خورده‌اند که اساساً یک ظرف برای ویدیوها و داده‌های مرتبط شماست. وقتی در Mux ثبت‌نام می‌کنید، یک محیط به‌طور خودکار برای شما ایجاد می‌شود. اگر محیط‌های اضافی ساخته‌اید، قبل از تولید توکن‌ها مطمئن شوید محیط درست را انتخاب کرده‌اید. از آنجا می‌توانید [توکن‌های ID و SECRET خود را دریافت کنید](https://www.mux.com/docs/core/stream-video-files#1-get-an-api-access-token) و آن‌ها را به SDK مربوط به Node بدهید. این توکن‌ها می‌توانند به‌عنوان متغیرهای محیطی ذخیره‌شده در یک فایل `.env` به کامپوننت‌های Astro شما پاس داده شوند.
+
+این به شما امکان می‌دهد یک نمونه از SDK مربوط به Node از Mux برای بازیابی اطلاعات دربارهٔ ویدیوهایتان، ایجاد دارایی‌های جدید، دسترسی به معیارها و عملکرد بلادرنگ و موارد دیگر بسازید:
+
+```astro title="src/components/StarlightVideo.astro"
+---
+import Mux from "@mux/mux-node";
+
+const mux = new Mux ({
+  tokenId: import.meta.env.MUX_TOKEN_ID,
+  tokenSecret: import.meta.env.MUX_TOKEN_SECRET,
+})
+---
+```
+
+<ReadMore>دربارهٔ استفاده از [متغیرهای محیطی](/fa/guides/environment-variables/) در پروژه Astro خود بیشتر بخوانید، از جمله ایجاد یک [طرحواره ایمن از نظر نوع](/fa/guides/environment-variables/#type-safe-environment-variables) برای اعتبارنامه‌های Mux.</ReadMore>
+
+<h3 id="retrieve-asset-data">بازیابی داده دارایی</h3>
+
+برای واکشی اطلاعات دربارهٔ ویدیوی خود جهت استفاده در پروژه Astro، مقدار `ASSET_ID` ویدیو (موجود در داشبورد Mux) را به تابع کمکی `retrieve()` بدهید. این به شما امکان می‌دهد مقادیر را هم به کامپوننت‌های Mux و هم به قالب HTML خود پاس دهید، مانند عنوان یا مدت ویدیو:
+
+```astro
+---
+import Mux from "@mux/mux-node";
+import { MuxPlayer } from "@mux/mux-player-astro";
+
+const mux = new Mux({
+  tokenId: import.meta.env.MUX_TOKEN_ID,
+  tokenSecret: import.meta.env.MUX_TOKEN_SECRET,
+})
+
+const ASSET_ID = "E01irAaN8c6dk1010153uC2mzst7RVbAdJJWtHECAHFvDo";
+const asset = await mux.video.assets.retrieve(ASSET_ID);
+
+const playbackId = asset.playback_ids?.find((id)=> id.policy=== "public")?.id;
+const videoTitle = asset?.meta?.title;
+const createdAt = Number(asset?.created_at);
+const duration = Number(asset?.duration)
+
+const date = new Date(createdAt * 1000).toDateString()
+const time = new Date(Math.round(duration) * 1000).toISOString().substring(14, 19)
+---
+<h1>My Video Page</h1>
+<p>Title: {videoTitle}</p>
+<p>Upload Date: {date}</p>
+<p>Length: {time}</p>
+
+<MuxPlayer 
+  playbackId={playbackId}
+  metadata={{video_title: videoTitle}}
+/>
+```
+
+همهٔ ویژگی‌های دارایی را در [مستندات Mux Asset API](https://www.mux.com/docs/api-reference/video/assets?utm_campaign=21819274-Astro&utm_source=astro-docs) ببینید.
+
+
+## Mux Uploader
+
+[Mux Uploader](https://www.mux.com/docs/guides/mux-uploader?utm_campaign=21819274-Astro&utm_source=astro-docs) یک رابط کاربری کاملاً کاربردی و قابل سفارشی‌سازی برای آپلود ویدیو در وب‌سایت Astro شماست. کامپوننت بومی Astro با نام `<MuxUpload />` به شما امکان می‌دهد قابلیت آپلود ویدیو را در وب‌اپ خود بسازید.
+
+Mux Uploader از انتخاب دستی فایل و کشیدن و رها کردن برای آپلود فایل، توقف و ازسرگیری اختیاری آپلودها و موارد دیگر پشتیبانی می‌کند.
+
+### نصب
+
+نسخه Astro از Mux Uploader را با مدیر بستهٔ دلخواه خود نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @mux/mux-uploader-astro
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @mux/mux-uploader-astro
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @mux/mux-uploader-astro
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### آپلود یک ویدیو به Mux
+
+قبل از آپلود ویدیو، مطمئن شوید [توکن‌های دسترسی API مربوط به Mux](#mux-environment-api-access) را پیکربندی کرده‌اید. با وجود آن‌ها، می‌توانید از تابع `create()` از SDK مربوط به Node از Mux برای شروع یک آپلود ویدیوی جدید استفاده کنید:
+
+```astro
+---
+import Layout from '../../layouts/Layout.astro';
+import Mux from "@mux/mux-node";
+import { MuxUploader } from "@mux/mux-uploader-astro";
+
+const mux = new Mux({
+  tokenId: import.meta.env.MUX_TOKEN_ID,
+  tokenSecret: import.meta.env.MUX_TOKEN_SECRET
+});
+
+const upload = await mux.video.uploads.create({
+  new_asset_settings: {
+    playback_policy: ['public'],
+    video_quality: 'basic'
+  },
+  cors_origin: '*',
+});
+---
+<Layout title="Upload a video to Mux">
+  <MuxUploader endpoint={upload.url} />
+</Layout>
+```
+
+### سفارشی‌سازی آپلودکننده
+
+می‌توانید عملکرد و ظاهر `<MuxUploader />` را با ویژگی‌های اضافی کامپوننت سفارشی کنید. علاوه بر استایل‌دهی عنصر، این به شما امکان می‌دهد گزینه‌هایی مانند توانایی توقف یک دانلود یا تنظیم حداکثر اندازه فایل را کنترل کنید.
+
+```astro
+---
+import { MuxUploader } from '@mux/mux-uploader-astro';
+---
+
+<MuxUploader
+  endpoint="https://my-authenticated-url/storage?your-url-params"
+  pausable
+  maxFileSize={1000000000}
+  chunkSize={8192}
+  style={{
+    '--progress-bar-fill-color': '#7e22ce',
+    '--button-background-color': '#f0f0f0',
+  }}
+/>
+```
+
+برای گزینه‌های بیشتر [راهنمای سفارشی‌سازی Mux Uploader](https://www.mux.com/docs/guides/uploader-web-customize-look-and-feel?utm_campaign=21819274-Astro&utm_source=astro-docs) را ببینید.
+
+### مدیریت رویداد برای آپلودها
+
+Mux Uploader یک رابط کاربری غنی و پویا فراهم می‌کند که بر اساس وضعیت فعلی آپلود رسانه شما تغییر می‌کند. رفتار آپلودکننده هم به رویدادهای مبتنی بر کاربر (مثلاً انتخاب فایل، تلاش مجدد پس از خطا) و هم به رویدادهای مبتنی بر وضعیت (مثلاً آپلود در حال انجام، آپلود با موفقیت کامل‌شده) پاسخ می‌دهد.
+
+می‌توانید به این رویدادها گوش دهید و آن‌ها را در کامپوننت Astro خود با [اسکریپت‌های سمت کلاینت](/fa/guides/client-side-scripts/) مدیریت کنید. نوع `MuxUploaderElement` نیز در دسترس است.
+
+```astro
+---
+import { MuxUploader } from '@mux/mux-uploader-astro';
+---
+
+<MuxUploader
+  id="my-uploader"
+  endpoint="https://my-authenticated-url/storage?your-url-params"
+  pausable
+/>
+
+<script>
+  import type { MuxUploaderElement } from '@mux/mux-uploader-astro';
+  
+  const uploader = document.getElementById('my-uploader') as MuxUploaderElement;
+  
+  uploader.addEventListener('uploadstart', (event) => {
+    console.log('Upload started!', event.detail);
+  });
+  
+  uploader.addEventListener('success', (event) => {
+    console.log('Upload successful!', event.detail);
+  });
+  
+  uploader.addEventListener('uploaderror', (event) => {
+    console.error('Upload error!', event.detail);
+  });
+  
+  uploader.addEventListener('progress', (event) => {
+    console.log('Upload progress: ', event.detail);
+  });
+</script>
+```
+
+## منابع رسمی
+
+برای مرجع کامل API و webhook، راهنماهای استفاده، و اطلاعات دربارهٔ موضوعات اضافی مانند یکپارچه‌سازی با یک سیستم مدیریت محتوا، ساخت گردش‌کارهای ویدیوی سفارشی و موارد دیگر، لطفاً ببینید:
+
+- [مستندات رسمی Mux برای Astro](https://www.mux.com/docs/integrations/astro?utm_campaign=21819274-Astro&utm_source=astro-docs)
+- [مرجع API مربوط به `@mux/mux-player-astro`](https://github.com/muxinc/elements/blob/main/packages/mux-player-astro/README.md)
+- [مرجع API مربوط به `@mux/mux-uploader-astro`](https://github.com/muxinc/elements/blob/main/packages/mux-uploader-astro/REFERENCE.md)
+- [ساخت یک آپلودکننده ویدیو با Mux و Astro (YouTube)](https://www.youtube.com/watch?v=aaL1k5FsWfE)
+- [نمونه کد آپلودکننده و پخش‌کننده Astro (GitHub)](https://github.com/muxinc/examples/tree/main/astro-uploader-and-player)

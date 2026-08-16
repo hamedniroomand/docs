@@ -1,0 +1,102 @@
+---
+title: "استفاده از استریم برای بهبود عملکرد صفحه"
+description: "یاد بگیرید چگونه با استریم، عملکرد صفحه را بهبود دهید."
+type: recipe
+i18nReady: true
+---
+
+SSR در Astro از استریم HTML استفاده می‌کند تا هر کامپوننت را به‌محض آماده شدن به مرورگر بفرستد و بارگذاری صفحه سریع‌تر شود. برای بهبود بیشتر عملکرد صفحه، می‌توانید کامپوننت‌ها را به‌صورت راهبردی بسازید تا با اجتناب از واکشی‌های مسدودکنندهٔ داده، بارگذاری آن‌ها بهینه شود.
+
+مثال بازآرایی زیر نشان می‌دهد چگونه با انتقال فراخوانی‌های واکشی به کامپوننت‌های دیگر و خارج کردن آن‌ها از کامپوننتی که رندر صفحه را مسدود می‌کند، عملکرد صفحه را بهبود دهید.
+
+صفحهٔ زیر در frontmatter خود چند داده را `await` می‌کند. Astro منتظر می‌ماند تا همهٔ فراخوانی‌های `fetch` حل شوند و سپس هر HTMLای را به مرورگر بفرستد.
+
+```astro title="src/pages/index.astro"
+---
+const personResponse = await fetch('https://randomuser.me/api/');
+const personData = await personResponse.json();
+const randomPerson = personData.results[0];
+const factResponse = await fetch('https://catfact.ninja/fact');
+const factData = await factResponse.json();
+---
+<html>
+  <head>
+    <title>A name and a fact</title>
+  </head>
+  <body>
+    <h2>A name</h2>
+    <p>{randomPerson.name.first}</p>
+    <h2>A fact</h2>
+    <p>{factData.fact}</p>
+  </body>
+</html>
+```
+
+انتقال فراخوانی‌های `await` به کامپوننت‌های کوچک‌تر به شما اجازه می‌دهد از استریم Astro بهره ببرید. با استفاده از کامپوننت‌های زیر برای انجام واکشی داده، Astro می‌تواند ابتدا بخشی از HTML مانند عنوان را رندر کند و سپس وقتی داده آماده شد، پاراگراف‌ها را بفرستد.
+
+```astro title="src/components/RandomName.astro"
+---
+const personResponse = await fetch('https://randomuser.me/api/');
+const personData = await personResponse.json();
+const randomPerson = personData.results[0];
+---
+<p>{randomPerson.name.first}</p>
+```
+
+```astro title="src/components/RandomFact.astro"
+---
+const factResponse = await fetch('https://catfact.ninja/fact');
+const factData = await factResponse.json();
+---
+<p>{factData.fact}</p>
+```
+
+
+صفحهٔ Astro زیر که از این کامپوننت‌ها استفاده می‌کند می‌تواند بخش‌هایی از صفحه را زودتر رندر کند. تگ‌های `<head>`، `<body>` و `<h2>` دیگر با واکشی داده مسدود نمی‌شوند. سپس سرور داده‌های `RandomName` و `RandomFact` را به‌صورت موازی واکشی می‌کند و HTML حاصل را به مرورگر استریم می‌کند.
+
+```astro title="src/pages/index.astro"
+---
+import RandomName from '../components/RandomName.astro';
+import RandomFact from '../components/RandomFact.astro';
+---
+<html>
+  <head>
+    <title>A name and a fact</title>
+  </head>
+  <body>
+    <h2>A name</h2>
+    <RandomName />
+    <h2>A fact</h2>
+    <RandomFact />
+  </body>
+</html>
+```
+
+#### گنجاندن مستقیم Promiseها
+
+همچنین می‌توانید Promiseها را مستقیماً در قالب بگنجانید. به‌جای مسدود کردن کل کامپوننت، Promise به‌صورت موازی حل می‌شود و فقط نشانه‌گذاری‌ای که بعد از آن می‌آید مسدود می‌گردد.
+
+```astro title="src/pages/index.astro"
+---
+const personPromise = fetch('https://randomuser.me/api/')
+  .then(response => response.json())
+  .then(personData => personData.results[0].name.first);
+const factPromise = fetch('https://catfact.ninja/fact')
+  .then(response => response.json())
+  .then(factData => factData.fact);
+---
+<html>
+  <head>
+    <title>A name and a fact</title>
+  </head>
+  <body>
+    <h2>A name</h2>
+    <p>{personPromise}</p>
+    <h2>A fact</h2>
+    <p>{factPromise}</p>
+  </body>
+</html>
+```
+
+در این مثال، `A name` در حالی رندر می‌شود که `personPromise` و `factPromise` در حال بارگذاری هستند.
+وقتی `personPromise` حل شد، `A fact` ظاهر می‌شود و `factPromise` پس از اتمام بارگذاری رندر می‌گردد.

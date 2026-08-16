@@ -1,0 +1,91 @@
+---
+title: استایل‌دهی به Markdown با Tailwind Typography
+description: یاد بگیرید چگونه با استفاده از پلاگین @tailwindcss/typography به محتوای رندرشده Markdown استایل بدهید.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+می‌توانید از پلاگین Typography در [Tailwind](https://tailwindcss.com) برای استایل‌دهی زیبا و استاندارد به کدهای HTML تولیدشده از فایل‌های Markdown یا [مجموعه‌های محتوا (Content Collections)](/fa/guides/content-collections/) استفاده کنید.
+
+در این دستورالعمل، ساخت یک کامپوننت بازکاربردپذیر در Astro برای اعمال کلاس‌های تیپوگرافی Tailwind به محتوای Markdown را می‌آموزید.
+
+## پیش‌نیازها
+
+پروژه‌ای در Astro که:
+- [پلاگین Vite تیل‌ویند](/fa/guides/styling/#تیل‌ویند-tailwind) روی آن نصب باشد.
+- از [مجموعه‌های محتوا](/fa/guides/content-collections/) استفاده کند.
+
+## راه‌اندازی `@tailwindcss/typography`
+
+ابتدا پکیج `@tailwindcss/typography` را به عنوان وابستگی توسعه نصب کنید:
+
+<PackageManagerTabs>
+ 	<Fragment slot="npm">
+	```shell 
+	npm install -D @tailwindcss/typography
+	```
+	</Fragment>
+  	<Fragment slot="pnpm">
+	```shell 
+	pnpm add -D @tailwindcss/typography
+	```
+	</Fragment>
+  	<Fragment slot="yarn">
+	```shell
+	yarn add --dev @tailwindcss/typography
+	```
+	</Fragment>
+</PackageManagerTabs>
+
+سپس آن را به عنوان پلاگین در فایل CSS عمومی خود اضافه کنید:
+
+```css title="src/styles/global.css" ins={2}
+@import 'tailwindcss';
+@plugin '@tailwindcss/typography';
+```
+
+## دستورالعمل
+
+<Steps>
+1. ساخت یک کامپوننت `<Prose />` برای ایجاد یک پوشش `<div>` با اسلات `<slot />` برای محتوای رندرشده Markdown. کلاس `prose` را همراه با تغییردهنده‌های مورد نظر اضافه کنید:
+
+    ```astro title="src/components/Prose.astro"
+    ---
+    ---
+    <div 
+      class="prose dark:prose-invert 
+      prose-h1:font-bold prose-h1:text-2xl 
+      prose-a:text-blue-600 prose-p:text-justify prose-img:rounded-xl 
+      prose-headings:underline">
+      <slot />
+    </div>
+    ```
+
+    :::tip[نکته]
+    پلاگین `@tailwindcss/typography` از **تغییردهنده‌های المان (Element Modifiers)** برای استایل‌دهی به فرزندان کانتینر `prose` با سینتکس `prose-[element]:class` استفاده می‌کند. به عنوان مثال، `prose-h1:font-bold` کلاس `font-bold` را به تمام تگ‌های `<h1>` اعمال می‌کند.
+    :::
+
+2. واکشی ورودی کالکشن در صفحه‌ای که قصد رندر Markdown را دارید، و ارسال کامپوننت `<Content />` به عنوان فرزند به `<Prose />`:
+
+    ```astro title="src/pages/index.astro"
+    ---
+    import Prose from '../components/Prose.astro';
+    import Layout from '../layouts/Layout.astro';
+    import { getEntry, render } from 'astro:content';
+
+    const entry = await getEntry('blog', 'my-post');
+    const { Content } = await render(entry);
+    ---
+    <Layout>
+      <Prose>
+        <Content />
+      </Prose>
+    </Layout>
+    ```
+</Steps>
+
+## منابع رسمی
+
+- [مستندات رسمی Tailwind Typography](https://tailwindcss.com/docs/typography-plugin)

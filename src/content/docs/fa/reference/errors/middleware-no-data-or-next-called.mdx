@@ -1,0 +1,19 @@
+---
+title: The middleware didn't return a Response.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **MiddlewareNoDataOrNextCalled**: Make sure your middleware returns a `Response` object, either directly or by returning the `Response` from calling the `next` function.
+
+## چه مشکلی رخ داده است؟
+وقتی میان‌افزار هیچ داده‌ای برنگرداند یا تابع `next` را فراخوانی نکند پرتاب می‌شود.
+
+برای مثال:
+```ts
+import {defineMiddleware} from "astro:middleware";
+export const onRequest = defineMiddleware((context, _) => {
+	// چیزی برنمی‌گرداند و `next` را فراخوانی نمی‌کند
+	context.locals.someData = false;
+});
+```

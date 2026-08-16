@@ -1,0 +1,290 @@
+---
+title: افزودن فید RSS
+description: یک فید RSS به سایت Astro اضافه کنید تا کاربران بتوانند در محتوا مشترک شوند.
+i18nReady: true
+type: recipe
+---
+import Since from '~/components/Since.astro';
+import { Steps } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+Astro از تولید سریع و خودکار فید RSS برای وبلاگ‌ها و سایر وب‌سایت‌های محتوایی پشتیبانی می‌کند. فیدهای RSS راه آسانی برای اشتراک کاربران در محتوای شما فراهم می‌کنند.
+
+## راه‌اندازی `@astrojs/rss`
+
+بستهٔ [`@astrojs/rss`](https://github.com/withastro/astro/tree/main/packages/astro-rss) توابع کمکی برای تولید فیدهای RSS با استفاده از [نقاط پایانی API](/fa/guides/endpoints/#static-file-endpoints) ارائه می‌دهد. این هم بیلدهای ایستا _و_ هم تولید درخواستی هنگام استفاده از [آداپتور SSR](/fa/guides/on-demand-rendering/) را ممکن می‌کند.
+
+<Steps>
+1. بستهٔ `@astrojs/rss` را با مدیر بستهٔ دلخواه نصب کنید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install @astrojs/rss
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add @astrojs/rss
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add @astrojs/rss
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+    :::tip
+    مطمئن شوید در `astro.config` پروژه [یک `site` پیکربندی کرده‌اید](/fa/reference/configuration-reference/#site). این برای تولید پیوند به مقالات RSS استفاده می‌شود.
+    :::
+
+2. فایلی در `src/pages/` با نام دلخواه و پسوند `.xml.js` بسازید تا به‌عنوان URL خروجی فید استفاده شود. برخی نام‌های رایج URL فید RSS عبارتند از `feed.xml` یا `rss.xml`.
+
+    فایل نمونهٔ زیر `src/pages/rss.xml.js` یک فید RSS در `site/rss.xml` می‌سازد.
+
+3. تابع کمکی `rss()` را از بستهٔ `@astrojs/rss` در فایل `.xml.js` درون‌برد کنید و تابعی برون‌برد کنید که آن را با پارامترهای زیر برمی‌گرداند:
+
+    ```js title="src/pages/rss.xml.js"
+    import rss from '@astrojs/rss';
+
+    export function GET(context) {
+      return rss({
+        // فیلد `<title>` در xml خروجی
+        title: 'Buzz’s Blog',
+        // فیلد `<description>` در xml خروجی
+        description: 'A humble Astronaut’s guide to the stars',
+        // مقدار "site" پروژه را از context نقطهٔ پایانی بگیرید
+        // https://docs.astro.build/en/reference/api-reference/#site
+        site: context.site,
+        // آرایهٔ `<item>`ها در xml خروجی
+        // بخش «تولید items» را برای نمونه‌های استفاده از مجموعه‌های محتوا و درون‌برد glob ببینید
+        items: [],
+        // (اختیاری) تزریق xml سفارشی
+        customData: `<language>en-us</language>`,
+      });
+    }
+    ```
+</Steps>
+
+<ReadMore>برای مرجع کامل پیکربندی، [README مربوط به `@astrojs/rss`](https://github.com/withastro/astro/tree/main/packages/astro-rss) را ببینید.</ReadMore>
+
+## تولید `items`
+
+فیلد `items` فهرستی از اشیای فید RSS می‌پذیرد که می‌توان آن‌ها را از ورودی‌های مجموعه‌های محتوا با `getCollection()` یا از فایل‌های صفحه با `pagesGlobToRssItems()` تولید کرد.
+
+قالب استاندارد فید RSS برای هر مورد منتشرشده فراداده دارد؛ از جمله مقادیری مانند:
+
+- `title`: عنوان ورودی. فقط اگر `description` تنظیم شده باشد اختیاری است. در غیر این صورت الزامی است.
+- `description`: خلاصه‌ای کوتاه از ورودی یا توصیف آن. فقط اگر `title` تنظیم شده باشد اختیاری است. در غیر این صورت الزامی است.
+- `link`: URL منبع اصلی ورودی. (اختیاری)
+- `pubDate`: تاریخ انتشار ورودی. (اختیاری)
+- `content`: محتوای کامل پست. (اختیاری)
+
+<ReadMore>برای فهرست کامل گزینه‌ها، [مرجع پیکربندی `items`](https://github.com/withastro/astro/tree/main/packages/astro-rss#items) را ببینید.</ReadMore>
+
+### استفاده از مجموعه‌های محتوا
+
+برای ساخت فید RSS از صفحاتی که در [مجموعه‌های محتوا](/fa/guides/content-collections/) مدیریت می‌شوند، از تابع `getCollection()` برای بازیابی دادهٔ لازم برای آرایهٔ `items` استفاده کنید. باید مقادیر هر ویژگی مورد نظر (مثلاً `title`، `description`) را از دادهٔ برگشتی مشخص کنید.
+
+```js title="src/pages/rss.xml.js" "items:" "const blog = await getCollection('blog');"
+import rss from '@astrojs/rss';
+import { getCollection } from 'astro:content';
+
+export async function GET(context) {
+  const blog = await getCollection('blog');
+  return rss({
+    title: 'Buzz’s Blog',
+    description: 'A humble Astronaut’s guide to the stars',
+    site: context.site,
+    items: blog.map((post) => ({
+      title: post.data.title,
+      pubDate: post.data.pubDate,
+      description: post.data.description,
+      // پیوند RSS را از `id` پست محاسبه کنید
+      // این مثال فرض می‌کند همهٔ پست‌ها به‌صورت مسیرهای `/blog/[id]` رندر می‌شوند
+      link: `/blog/${post.id}/`,
+    })),
+  });
+}
+```
+
+اختیاری: اسکیمای مجموعهٔ وبلاگ موجود را جایگزین کنید تا ویژگی‌های مورد انتظار RSS الزامی شوند.
+
+برای اطمینان از اینکه هر ورودی وبلاگ یک مورد معتبر فید RSS تولید می‌کند، می‌توانید به‌صورت اختیاری `rssSchema` را درون‌برد کنید و به‌جای تعریف تک‌تک ویژگی‌های اسکیما اعمال کنید.
+
+```js title="src/content.config.ts" "rssSchema"
+import { defineCollection } from 'astro:content';
+import { rssSchema } from '@astrojs/rss';
+
+const blog = defineCollection({
+  schema: rssSchema,
+});
+
+export const collections = { blog };
+```
+
+### استفاده از درون‌بردهای glob
+
+<p><Since v="2.1.0" pkg="@astrojs/rss" /></p>
+
+برای ساخت فید RSS از اسناد در `src/pages/`، از تابع کمکی `pagesGlobToRssItems()` استفاده کنید. این تابع نتیجهٔ [`import.meta.glob`](https://vite.dev/guide/features.html#glob-import) را می‌پذیرد و آرایه‌ای از موارد معتبر فید RSS خروجی می‌دهد (برای مشخص کردن صفحاتی که باید گنجانده شوند، [دربارهٔ نوشتن الگوهای glob بیشتر بخوانید](/fa/guides/imports/#glob-patterns)).
+
+:::caution
+این تابع فرض می‌کند، اما تأیید نمی‌کند، که همهٔ ویژگی‌های لازم فید در frontmatter هر سند وجود دارند. اگر با خطا مواجه شدید، frontmatter هر صفحه را به‌صورت دستی بررسی کنید.
+:::
+
+```js title="src/pages/rss.xml.js" "pagesGlobToRssItems" "await pagesGlobToRssItems("
+import rss, { pagesGlobToRssItems } from '@astrojs/rss';
+
+export async function GET(context) {
+  return rss({
+    title: 'Buzz’s Blog',
+    description: 'A humble Astronaut’s guide to the stars',
+    site: context.site,
+    items: await pagesGlobToRssItems(
+      import.meta.glob('./blog/*.{md,mdx}'),
+    ),
+  });
+}
+```
+
+:::note[از نسخهٔ قدیمی‌تر استفاده می‌کنید؟]
+در نسخه‌های `@astrojs/rss` پیش از v2.1.0، نتیجهٔ glob را بدون پوشش `pagesGlobToRssItems()` مستقیماً به `items` پاس دهید:
+```js
+items: import.meta.glob('./blog/*.{md,mdx}'),
+```
+
+این روش برای همهٔ نسخه‌های Astro از v2.1.0 به بعد منسوخ شده است و نمی‌توان آن را در پروژه‌های مدرن به کار برد.
+:::
+
+### گنجاندن محتوای کامل پست
+
+<p><Since v="1.6.14" /></p>
+
+کلید `content` را روی `rss.items` تنظیم کنید تا محتوای کامل پست به‌صورت HTML فراهم شود. این به `@astrojs/rss` اجازه می‌دهد متن کامل Markdown پست را در اختیار خواننده‌های فید RSS قرار دهد. تصاویر و پیوندهایی با مسیر URL کامل نیز پشتیبانی می‌شوند. با این حال، تصاویر و پیوندهای داخلی به صفحات دیگر که از مسیرهای نسبی استفاده می‌کنند پشتیبانی نمی‌شوند.
+
+هنگام رندر محتوای کامل پست، باید تصاویر، پیوندهای نسبی، استایل‌ها، اسکریپت‌ها و سایر عناصر فراتر از متن استاندارد Markdown را که ممکن است در پست‌ها داشته باشید در نظر بگیرید. ممکن است لازم باشد منطق بیشتری در نقطهٔ پایانی `src/pages/rss.xml.js` بگنجانید تا این موارد را پوشش دهد، یا عناصری را که برای فید RSS ضروری نیستند حذف کند (مثلاً آن‌هایی که فقط برای استایل یا تعامل روی وب‌سایت استفاده می‌شوند).
+
+می‌توانید [یک پیاده‌سازی مشخص از جامعه](https://github.com/delucis/astro-blog-full-text-rss/blob/latest/src/pages/rss.xml.ts) را ببینید که برخی از این نگرانی‌ها را پوشش می‌دهد؛ به‌عنوان نمونه‌ای از نحوهٔ ادامه.
+
+:::tip
+بسته‌ای مانند [`sanitize-html`](https://www.npmjs.com/package/sanitize-html) مطمئن می‌شود محتوا به‌درستی پاک‌سازی، escape و کدگذاری شود. در این فرآیند، چنین بسته‌ای ممکن است برخی عناصر و ویژگی‌های بی‌ضرر را نیز حذف کند؛ بنابراین خروجی را بررسی کنید و بسته را مطابق نیاز پیکربندی کنید.
+:::
+
+هنگام استفاده از مجموعه‌های محتوا، `body` پست را با یک پارسر استاندارد Markdown مانند [`markdown-it`](https://github.com/markdown-it/markdown-it) رندر کنید و نتیجه را پاک‌سازی کنید؛ از جمله هر تگ اضافی (مثلاً `<img>`) که برای رندر محتوا لازم است:
+
+```js title="src/pages/rss.xml.js" ins={3, 4, 5, 16}
+import rss from '@astrojs/rss';
+import { getCollection } from 'astro:content';
+import sanitizeHtml from 'sanitize-html';
+import MarkdownIt from 'markdown-it';
+const parser = new MarkdownIt();
+
+export async function GET(context) {
+  const blog = await getCollection('blog');
+  return rss({
+    title: 'Buzz’s Blog',
+    description: 'A humble Astronaut’s guide to the stars',
+    site: context.site,
+    items: blog.map((post) => ({
+      link: `/blog/${post.id}/`,
+      // توجه: این کامپوننت‌ها یا عبارت‌های JSX در فایل‌های MDX را پردازش نمی‌کند.
+      content: sanitizeHtml(parser.render(post.body), {
+        allowedTags: sanitizeHtml.defaults.allowedTags.concat(['img'])
+      }),
+      ...post.data,
+    })),
+  });
+}
+```
+
+هنگام استفاده از درون‌بردهای glob با Markdown، می‌توانید از تابع کمکی `compiledContent()` برای بازیابی HTML رندرشده جهت پاک‌سازی استفاده کنید. توجه: این ویژگی برای فایل‌های MDX پشتیبانی **نمی‌شود**.
+
+```js title="src/pages/rss.xml.js" ins={2, 13}
+import rss from '@astrojs/rss';
+import sanitizeHtml from 'sanitize-html';
+
+export async function GET(context) {
+  const postImportResult = import.meta.glob('../posts/**/*.md', { eager: true });
+  const posts = Object.values(postImportResult);
+  return rss({
+    title: 'Buzz’s Blog',
+    description: 'A humble Astronaut’s guide to the stars',
+    site: context.site,
+    items: await Promise.all(posts.map(async (post) => ({
+      link: post.url,
+      content: sanitizeHtml((await post.compiledContent())),
+      ...post.frontmatter,
+    }))),
+  });
+}
+```
+
+## حذف اسلش انتهایی
+
+فید RSS در Astro به‌طور پیش‌فرض پیوندهایی با اسلش انتهایی تولید می‌کند؛ صرف‌نظر از مقداری که برای `trailingSlash` پیکربندی کرده‌اید. این یعنی پیوندهای RSS ممکن است دقیقاً با URL پست‌ها مطابقت نداشته باشند.
+
+اگر `trailingSlash: "never"` را در `astro.config.mjs` تنظیم کرده‌اید، در تابع کمکی `rss()` مقدار `trailingSlash: false` را تنظیم کنید تا فید با پیکربندی پروژه مطابقت داشته باشد.
+
+```ts title="src/pages/rss.xml.js" ins={9}
+import rss from '@astrojs/rss';
+
+export function GET(context) {
+  const posts = Object.values(postImportResult);
+  return rss({
+    title: 'Buzz’s Blog',
+    description: 'A humble Astronaut’s guide to the stars',
+    site: context.site,
+    trailingSlash: false,
+    items: posts.map((post) => ({
+      link: post.url,
+      ...post.frontmatter,
+    })),
+  });
+}
+```
+
+## افزودن استایل‌شیت
+
+فید RSS را استایل دهید تا هنگام مشاهدهٔ فایل در مرورگر تجربهٔ کاربری دلپذیرتری داشته باشید.
+
+از گزینهٔ `stylesheet` تابع `rss` برای مشخص کردن مسیر مطلق استایل‌شیت استفاده کنید.
+
+```js
+rss({
+  // مثلاً استایل‌شیت خود را از "public/rss/styles.xsl" استفاده کنید
+  stylesheet: '/rss/styles.xsl',
+  // ...
+});
+```
+
+:::tip
+اگر ترجیح می‌دهید استایل‌شیت خود را نسازید، می‌توانید از یک استایل‌شیت آماده مانند [استایل‌شیت پیش‌فرض Pretty Feed v3](https://github.com/genmon/aboutfeeds/blob/main/tools/pretty-feed-v3.xsl) استفاده کنید. استایل‌شیت را از GitHub دانلود کنید و در پوشهٔ `public/` پروژه ذخیره کنید.
+:::
+
+## فعال‌سازی کشف خودکار فید RSS
+
+[کشف خودکار RSS](https://www.rssboard.org/rss-autodiscovery) به مرورگرها و سایر نرم‌افزارها اجازه می‌دهد فید RSS سایت را به‌طور خودکار از URL اصلی پیدا کنند.
+
+برای فعال‌سازی، یک تگ `<link>` با ویژگی‌های زیر به عنصر `head` سایت اضافه کنید:
+
+```jsx
+<link
+    rel="alternate"
+    type="application/rss+xml"
+    title="Your Site's Title"
+    href={new URL("rss.xml", Astro.site)}
+/>
+```
+
+با این تگ، خوانندگان وبلاگ می‌توانند URL پایهٔ سایت را در خوانندهٔ RSS وارد کنند تا بدون نیاز به URL خاص فید RSS در پست‌ها مشترک شوند.
+
+## گام‌های بعدی
+
+پس از بازدید از فید در مرورگر در `your-domain.com/rss.xml` و تأیید اینکه دادهٔ هر پست را می‌بینید، اکنون می‌توانید [فید را در وب‌سایت تبلیغ کنید](https://medium.com/samsung-internet-dev/add-rss-feeds-to-your-website-to-keep-your-core-readers-engaged-3179dca9c91e#:~:text=com/~deno%2Drss-,Advertising%20your%20RSS%20feed,-Now%20you%20have). افزودن آیکون استاندارد RSS به سایت به خوانندگان می‌گوید که می‌توانند در خوانندهٔ فید خود در پست‌ها مشترک شوند.
+
+## منابع
+
+- [فیدهای RSS](https://aboutfeeds.com/)

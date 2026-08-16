@@ -1,0 +1,22 @@
+---
+title: The endpoint did not return a Response.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **EndpointDidNotReturnAResponse**: An endpoint must return either a `Response`, or a `Promise` that resolves with a `Response`.
+
+## چه مشکلی رخ داده است؟
+وقتی یک نقطهٔ پایانی چیزی برنگرداند یا شیئی برگرداند که `Response` نیست پرتاب می‌شود.
+
+یک نقطهٔ پایانی باید یا یک `Response` برگرداند، یا یک `Promise` که با یک `Response` حل شود. برای مثال:
+```ts
+import type { APIContext } from 'astro';
+
+export async function GET({ request, url, cookies }: APIContext): Promise<Response> {
+    return Response.json({
+        success: true,
+        result: 'Data from Astro Endpoint!'
+    })
+}
+```

@@ -1,0 +1,474 @@
+---
+type: integration
+title: '@astrojs/mdx'
+description: بیاموزید چگونه از یکپارچه‌سازی @astrojs/mdx در پروژه Astro خود استفاده کنید.
+sidebar:
+  label: MDX
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/mdx/'
+category: other
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import ReadMore from '~/components/ReadMore.astro'
+import Since from '~/components/Since.astro'
+
+این **[یکپارچه‌سازی Astro][astro-integration]** امکان استفاده از کامپوننت‌های [MDX](https://mdxjs.com/) را فراهم می‌کند و به شما اجازه می‌دهد صفحات را به‌صورت فایل‌های `.mdx` بسازید.
+
+## چرا MDX؟
+
+MDX به شما امکان می‌دهد از متغیرها، عبارت‌های JSX و کامپوننت‌ها داخل محتوای Markdown در Astro استفاده کنید. اگر محتوای موجودی دارید که با MDX نوشته شده است، این یکپارچه‌سازی به شما امکان می‌دهد آن فایل‌ها را به پروژه Astro خود بیاورید.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+یکی از دستورهای زیر را در یک پنجرهٔ ترمینال جدید اجرا کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add mdx
+    ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add mdx
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add mdx
+  ```
+  </Fragment>
+ </PackageManagerTabs>
+
+اگر با مشکلی مواجه شدید، [می‌توانید آن را در GitHub به ما گزارش دهید](https://github.com/withastro/astro/issues) و مراحل نصب دستی زیر را امتحان کنید.
+
+### نصب دستی
+
+ابتدا بستهٔ `@astrojs/mdx` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/mdx
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/mdx
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/mdx
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را با ویژگی `integrations` در فایل `astro.config.*` اعمال کنید:
+
+```js title="astro.config.mjs" ins={2} ins="mdx()"
+import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  // ...
+  integrations: [mdx()],
+});
+```
+
+### یکپارچه‌سازی ویرایشگر
+
+برای پشتیبانی ویرایشگر در [VS Code](https://code.visualstudio.com/)، [افزونهٔ رسمی MDX](https://marketplace.visualstudio.com/items?itemName=unifiedjs.vscode-mdx) را نصب کنید.
+
+برای ویرایشگرهای دیگر، از [سرور زبان MDX](https://github.com/mdx-js/mdx-analyzer/tree/main/packages/language-server) استفاده کنید.
+
+## استفاده
+
+برای یادگیری ویژگی‌های استاندارد MDX به [مستندات MDX](https://mdxjs.com/docs/what-is-mdx/) مراجعه کنید.
+
+## MDX در Astro
+
+افزودن یکپارچه‌سازی MDX نگارش Markdown شما را با متغیرها، عبارت‌ها و کامپوننت‌های JSX تقویت می‌کند.
+
+همچنین ویژگی‌های اضافی به MDX استاندارد اضافه می‌کند، از جمله پشتیبانی از frontmatter به‌سبک Markdown در MDX. این کار به شما امکان می‌دهد از بیشتر [ویژگی‌های داخلی Markdown در Astro](/fa/guides/markdown-content/) استفاده کنید.
+
+فایل‌های `.mdx` باید با [نحو MDX](https://mdxjs.com/docs/what-is-mdx/#mdx-syntax) نوشته شوند، نه نحو شبیه HTML در Astro.
+
+### استفاده از MDX محلی با مجموعه‌های محتوا
+
+برای گنجاندن فایل‌های MDX محلی در یک مجموعهٔ محتوا، مطمئن شوید که [بارگذار مجموعه](/fa/guides/content-collections/#build-time-collection-loaders) شما برای بارگذاری محتوا از فایل‌های `.mdx` پیکربندی شده است:
+
+```js title="src/content.config.ts" ins="mdx"
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
+
+const blog = defineCollection({
+  loader: glob({ pattern: "**/*.{md,mdx}", base: "./src/blog" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    pubDate: z.coerce.date(),
+  })
+});
+
+export const collections = { blog };
+```
+
+### استفاده از متغیرهای برون‌بردشده در MDX
+
+MDX از دستورهای `export` برای افزودن متغیر به محتوای MDX یا برون‌برد داده به کامپوننتی که آن را درون‌برد می‌کند پشتیبانی می‌کند.
+
+برای مثال، می‌توانید یک فیلد `title` را از یک صفحه یا کامپوننت MDX برون‌برد کنید تا به‌عنوان عنوان با `{JSX expressions}` استفاده شود:
+
+```mdx title="/src/blog/posts/post-1.mdx"
+export const title = 'My first MDX post'
+
+# {title}
+```
+
+یا می‌توانید آن `title` برون‌بردشده را در صفحهٔ خود با دستورهای `import` و `import.meta.glob()` استفاده کنید:
+
+```astro title="src/pages/index.astro"
+---
+const matches = import.meta.glob('./posts/*.mdx', { eager: true });
+const posts = Object.values(matches);
+---
+
+{posts.map(post => <p>{post.title}</p>)}
+```
+
+#### ویژگی‌های برون‌بردشده
+
+ویژگی‌های زیر هنگام استفاده از دستور `import` یا `import.meta.glob()` در اختیار یک کامپوننت `.astro` قرار می‌گیرند:
+
+- **`file`** - مسیر مطلق فایل (مثلاً `/home/user/projects/.../file.mdx`).
+- **`url`** - URL صفحه (مثلاً `/en/guides/markdown-content`).
+- **`frontmatter`** - شامل هر داده‌ای است که در YAML/TOML frontmatter فایل مشخص شده باشد.
+- **`getHeadings()`** - یک تابع ناهمگام که آرایه‌ای از همهٔ عنوان‌ها (`<h1>` تا `<h6>`) در فایل را با نوع `{ depth: number; slug: string; text: string }[]` برمی‌گرداند. `slug` هر عنوان با شناسهٔ تولیدشده برای آن عنوان مطابقت دارد و می‌تواند برای لینک‌های لنگر استفاده شود. عنوان‌های فایل‌های درون‌بردشده شامل نمی‌شوند.
+- **`<Content />`** - کامپوننتی که کل محتوای رندرشدهٔ فایل را برمی‌گرداند.
+- **(هر مقدار `export`)** - فایل‌های MDX همچنین می‌توانند با دستور `export` داده برون‌برد کنند.
+
+### استفاده از متغیرهای frontmatter در MDX
+
+یکپارچه‌سازی Astro MDX به‌طور پیش‌فرض از استفاده از frontmatter در MDX پشتیبانی می‌کند. ویژگی‌های frontmatter را درست مانند فایل‌های Markdown اضافه کنید؛ این متغیرها در قالب در دسترس هستند و هنگام درون‌برد فایل در جای دیگر به‌عنوان ویژگی‌های نام‌دار نیز در دسترس‌اند.
+
+```mdx title="/src/blog/posts/post-1.mdx"
+---
+title: 'My first MDX post'
+author: 'Houston'
+---
+
+# {frontmatter.title}
+
+Written by: {frontmatter.author}
+```
+
+### استفاده از کامپوننت‌ها در MDX
+
+پس از نصب یکپارچه‌سازی MDX، می‌توانید هم [کامپوننت‌های Astro](/fa/basics/astro-components/) و هم [کامپوننت‌های فریم‌ورک رابط کاربری](/fa/guides/framework-components/#using-framework-components) را در فایل‌های MDX (`.mdx`) درست مانند هر کامپوننت Astro دیگر درون‌برد و استفاده کنید.
+
+فراموش نکنید در صورت نیاز یک `client:directive` روی کامپوننت‌های فریم‌ورک رابط کاربری خود قرار دهید!
+
+نمونه‌های بیشتر استفاده از دستورهای import و export را در [مستندات MDX](https://mdxjs.com/docs/what-is-mdx/#esm) ببینید.
+
+```mdx title="src/blog/post-1.mdx" {4,9}
+---
+title: My first post
+---
+import ReactCounter from '../components/ReactCounter.jsx';
+
+I just started my new Astro blog! 
+
+Here is my counter component, working in MDX:
+<ReactCounter client:load />
+```
+
+#### اختصاص کامپوننت‌های سفارشی به عناصر HTML
+
+با MDX می‌توانید نحو Markdown را به‌جای عناصر استاندارد HTML به کامپوننت‌های سفارشی نگاشت کنید. این کار به شما امکان می‌دهد با نحو استاندارد Markdown بنویسید، اما استایل کامپوننت ویژه را روی عناصر منتخب اعمال کنید.
+
+برای مثال، می‌توانید یک کامپوننت `Blockquote.astro` بسازید تا استایل سفارشی برای محتوای `<blockquote>` فراهم کند:
+
+```astro title="src/components/Blockquote.astro"
+---
+const props = Astro.props;
+---
+<blockquote {...props} class="bg-blue-50 p-4">
+  <span class="text-4xl text-blue-600 mb-2">“</span>
+  <slot /> <!-- حتماً یک `<slot/>` برای محتوای فرزند اضافه کنید! -->
+</blockquote>
+```
+
+کامپوننت سفارشی خود را به فایل `.mdx` درون‌برد کنید، سپس یک شیء `components` برون‌برد کنید که عنصر استاندارد HTML را به کامپوننت سفارشی شما نگاشت می‌کند:
+
+```mdx title="src/blog/posts/post-1.mdx"
+import Blockquote from '../components/Blockquote.astro';
+export const components = {blockquote: Blockquote}
+
+> This quote will be a custom Blockquote
+```
+
+فهرست کامل عناصر HTML که می‌توان به‌عنوان کامپوننت سفارشی بازنویسی کرد را در [وب‌سایت MDX](https://mdxjs.com/table-of-components/) ببینید.
+
+:::note
+کامپوننت‌های سفارشی که در یک فایل MDX تعریف و برون‌برد می‌شوند باید همیشه درون‌برد شوند و سپس از طریق ویژگی `components` دوباره به کامپوننت `<Content />` پاس داده شوند.
+:::
+
+#### پاس دادن `components` به محتوای MDX
+
+هنگام رندر محتوای MDX درون‌بردشده با کامپوننت `<Content />`، از جمله رندر ورودی‌های MDX با استفاده از مجموعه‌های محتوا، می‌توان کامپوننت‌های سفارشی را از طریق prop به نام `components` پاس داد. این کامپوننت‌ها باید ابتدا درون‌برد شوند تا در اختیار کامپوننت `<Content />` قرار گیرند.
+
+شیء `components` نام عناصر HTML (`h1`، `h2`، `blockquote` و غیره) را به کامپوننت‌های سفارشی شما نگاشت می‌کند. همچنین می‌توانید با عملگر spread (`...`) [همهٔ کامپوننت‌های برون‌بردشده از خود فایل MDX](#اختصاص-کامپوننت‌های-سفارشی-به-عناصر-html) را نیز بگنجانید؛ این‌ها نیز باید از فایل MDX شما به‌عنوان `components` درون‌برد شوند.
+
+اگر MDX را مستقیماً از یک فایل واحد برای استفاده در یک کامپوننت Astro درون‌برد می‌کنید، هم کامپوننت `Content` و هم هر کامپوننت برون‌بردشده را از فایل MDX خود درون‌برد کنید.
+
+```astro title="src/pages/page.astro" "components={{...components, h1: Heading }}" {2}
+---
+import { Content, components } from '../content.mdx';
+import Heading from '../Heading.astro';
+---
+<!-- یک `<h1>` سفارشی برای نحو # می‌سازد، _و_ هر کامپوننت سفارشی تعریف‌شده در `content.mdx` را اعمال می‌کند -->
+<Content components={{...components, h1: Heading }} />
+```
+
+اگر فایل MDX شما یک ورودی مجموعه‌های محتوا است، از تابع `render()` در `astro:content` برای دسترسی به کامپوننت `<Content />` استفاده کنید.
+
+مثال زیر یک عنوان سفارشی را از طریق prop به نام `components` به کامپوننت `<Content />` پاس می‌دهد تا به‌جای همهٔ عناصر HTML از نوع `<h1>` استفاده شود:
+
+```astro title="src/pages/blog/post-1.astro" ins="components={{ h1: CustomHeading }}"
+---
+import { getEntry, render } from 'astro:content';
+import CustomHeading from '../../components/CustomHeading.astro';
+const entry = await getEntry('blog', 'post-1');
+const { Content } = await render(entry);
+---
+<Content components={{ h1: CustomHeading }} />
+```
+
+## پیکربندی
+
+پس از نصب یکپارچه‌سازی MDX، برای استفاده از فایل‌های `.mdx` در پروژه Astro نیازی به پیکربندی نیست.
+
+می‌توانید نحوهٔ رندر MDX را با گزینه‌های زیر پیکربندی کنید:
+
+* [گزینه‌های به‌ارث‌رسیده از پیکربندی Markdown](#گزینه‌های-به‌ارث‌رسیده-از-پیکربندی-markdown)
+* [`processor`](#processor)
+* [`extendMarkdownConfig`](#extendmarkdownconfig)
+* [`recmaPlugins`](#recmaplugins)
+* [`optimize`](#optimize)
+
+### گزینه‌های به‌ارث‌رسیده از پیکربندی Markdown
+
+به‌طور پیش‌فرض، همهٔ [گزینه‌های پیکربندی `markdown`](/fa/reference/configuration-reference/#markdown-options) توسط یکپارچه‌سازی MDX به ارث می‌رسند. گزینه‌های پاس‌داده‌شده به یکپارچه‌سازی MDX پیکربندی به‌ارث‌رسیدهٔ `markdown` را بازنویسی می‌کنند. برای نادیده گرفتن کامل گزینه‌های به‌ارث‌رسیدهٔ `markdown`، از گزینهٔ [`extendMarkdownConfig`](#extendmarkdownconfig) استفاده کنید.
+
+مثال زیر یکپارچه‌سازی MDX را پیکربندی می‌کند تا از یک تم متفاوت [برجسته‌سازی نحو](/fa/guides/syntax-highlighting/) استفاده کند، یک [پلاگین](/fa/guides/markdown-content/#markdown-processor-plugins) اضافه کند، و [GitHub-flavored Markdown](/fa/guides/markdown-content/#github-flavored-markdown) را غیرفعال کند:
+
+```js title="astro.config.mjs" {12-20}
+import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+import mdx from '@astrojs/mdx';
+import { myMdastPlugin } from './my-satteri-plugin.mjs';
+
+export default defineConfig({
+  // ...
+  markdown: {
+    shikiConfig: { theme: 'rose-pine' },
+  },
+  integrations: [
+    mdx({
+      // استفاده از یک تم متفاوت برای برجسته‌سازی نحو.
+      shikiConfig: { theme: 'dracula' },
+      // افزودن یک پلاگین و غیرفعال کردن GitHub-flavored Markdown.
+      processor: satteri({
+        mdastPlugins: [myMdastPlugin()],
+        features: { gfm: false },
+      }),
+    }),
+  ],
+});
+```
+
+<ReadMore>[مرجع گزینه‌های Markdown](/fa/reference/configuration-reference/#markdown-options) را برای فهرست کامل گزینه‌ها ببینید.</ReadMore>
+
+### `processor`
+
+<p>
+
+**Type:** `MarkdownProcessor`<br />
+**Default:** inherited from [`markdown.processor`](/fa/reference/configuration-reference/#markdownprocessor)<br />
+<Since v="6.0.0" pkg="@astrojs/mdx" />
+</p>
+
+به‌طور پیش‌فرض، فایل‌های `.mdx` از همان [پردازندهٔ Markdown](/fa/guides/markdown-content/#markdown-processors) فایل‌های `.md` شما رندر می‌شوند. می‌توانید پردازندهٔ متفاوتی برای MDX پیکربندی کنید یا از همان پردازنده با گزینه‌های متفاوت استفاده کنید.
+
+برای مثال، برای نگه داشتن پردازندهٔ پیش‌فرض [Sätteri](https://satteri.bruits.org/) برای فایل‌های `.md` در حالی که فایل‌های `.mdx` با remark و rehype با استفاده از `@astrojs/markdown-remark` رندر می‌شوند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  integrations: [
+    mdx({ processor: unified() }),
+  ],
+});
+```
+
+### `extendMarkdownConfig`
+
+<p>
+
+**Type:** `boolean`<br />
+**Default:** `true`<br />
+<Since v="0.15.0" pkg="@astrojs/mdx" />
+</p>
+
+MDX به‌طور پیش‌فرض [پیکربندی موجود Markdown پروژهٔ شما](/fa/reference/configuration-reference/#markdown-options) را گسترش می‌دهد. برای بازنویسی گزینه‌های جداگانه، می‌توانید معادل آن‌ها را در پیکربندی MDX مشخص کنید.
+
+برای مثال، فرض کنید به یک برجسته‌ساز نحو متفاوت و مجموعه‌ای متفاوت از پلاگین‌ها برای فایل‌های `.mdx` نیاز دارید. می‌توانید این گزینه‌ها را این‌گونه اعمال کنید، در حالی که `extendMarkdownConfig` به‌طور پیش‌فرض فعال است:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  // ...
+  markdown: {
+    syntaxHighlight: 'prism',
+    processor: satteri({ mdastPlugins: [mdastPlugin1] }),
+  },
+  integrations: [
+    mdx({
+      // `syntaxHighlight` مربوط به Markdown بازنویسی می‌شود،
+      // فایل‌های `.mdx` به‌جای آن از Shiki استفاده می‌کنند.
+      syntaxHighlight: 'shiki',
+
+      // این گزینه `markdown.processor` را برای فایل‌های `.mdx` بازنویسی می‌کند
+      processor: satteri({ mdastPlugins: [mdastPlugin2] }),
+    }),
+  ],
+});
+```
+
+ممکن است همچنین نیاز داشته باشید گسترش پیکربندی `markdown` را در MDX غیرفعال کنید. برای این کار، `extendMarkdownConfig` را روی `false` تنظیم کنید:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  // ...
+  markdown: {
+    processor: satteri({ mdastPlugins: [mdastPlugin] }),
+  },
+  integrations: [
+    mdx({
+      // پیکربندی Markdown اکنون نادیده گرفته می‌شود
+      extendMarkdownConfig: false,
+      // پردازندهٔ پیش‌فرض `satteri()` استفاده می‌شود
+    }),
+  ],
+});
+```
+
+### `recmaPlugins`
+
+<p>
+
+**Type:** `PluggableList`<br />
+**Default:** `[]`<br />
+<Since v="0.11.5" pkg="@astrojs/mdx" />
+</p>
+
+این‌ها پلاگین‌هایی هستند که خروجی [estree](https://github.com/estree/estree) را مستقیماً تغییر می‌دهند. این کار برای تغییر یا تزریق متغیرهای JavaScript در فایل‌های MDX شما مفید است.
+
+از Astro v7 به بعد، پردازندهٔ پیش‌فرض Markdown از پلاگین‌های recma پشتیبانی نمی‌کند. اگر پروژهٔ شما به آن‌ها وابسته است، می‌توانید [از پردازندهٔ `unified()` استفاده کنید](/fa/guides/markdown-content/#setting-up-a-markdown-processor).
+
+پیشنهاد می‌کنیم [از AST Explorer استفاده کنید](https://astexplorer.net/) تا با خروجی‌های estree کار کنید، و [`estree-util-visit`](https://unifiedjs.com/explore/package/estree-util-visit/) را برای جستجو در میان nodeهای JavaScript امتحان کنید.
+
+### `optimize`
+
+<p>
+
+**Type:** `boolean | { ignoreElementNames?: string[] }`<br />
+**Default:** `false`<br />
+<Since v="0.19.5" pkg="@astrojs/mdx" />
+</p>
+
+این یک تنظیم اختیاری پیکربندی است تا خروجی MDX را برای بیلد و رندر سریع‌تر از طریق یک پلاگین داخلی rehype بهینه کند. اگر فایل‌های MDX زیادی دارید و بیلدهای کند می‌بینید، ممکن است مفید باشد. با این حال، این گزینه ممکن است مقداری HTML بدون escape تولید کند، بنابراین مطمئن شوید بخش‌های تعاملی سایت شما پس از فعال‌سازی همچنان درست کار می‌کنند.
+
+این گزینه به‌طور پیش‌فرض غیرفعال است. برای فعال‌سازی بهینه‌سازی MDX، موارد زیر را به پیکربندی یکپارچه‌سازی MDX اضافه کنید:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  // ...
+  integrations: [
+    mdx({
+      optimize: true,
+    }),
+  ],
+});
+```
+
+#### `ignoreElementNames`
+
+<p>
+
+**Type:** `string[]`<br />
+<Since v="3.0.0" pkg="@astrojs/mdx" />
+</p>
+
+قبلاً با نام `customComponentNames` شناخته می‌شد.
+
+یک ویژگی اختیاری از `optimize` برای جلوگیری از رسیدگی بهینه‌ساز MDX به نام برخی عناصر، مانند [کامپوننت‌های سفارشی که از طریق prop به نام components به محتوای MDX درون‌بردشده پاس داده می‌شوند](#پاس-دادن-components-به-محتوای-mdx).
+
+باید این کامپوننت‌ها را از بهینه‌سازی مستثنی کنید زیرا بهینه‌ساز مشتاقانه محتوا را به یک رشتهٔ ایستا تبدیل می‌کند، که کامپوننت‌های سفارشی نیازمند رندر پویا را خراب می‌کند.
+
+برای مثال، خروجی مورد نظر MDX از مورد زیر `<Heading>...</Heading>` به‌جای هر `"<h1>...</h1>"` است:
+
+```astro
+---
+import { Content, components } from '../content.mdx';
+import Heading from '../Heading.astro';
+---
+
+<Content components={{ ...components, h1: Heading }} />
+```
+
+برای پیکربندی بهینه‌سازی با استفاده از ویژگی `ignoreElementNames`، آرایه‌ای از نام عناصر HTML مشخص کنید که باید به‌عنوان کامپوننت سفارشی در نظر گرفته شوند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import mdx from '@astrojs/mdx';
+
+export default defineConfig({
+  // ...
+  integrations: [
+    mdx({
+      optimize: {
+        // جلوگیری از رسیدگی بهینه‌ساز به عناصر `h1`
+        ignoreElementNames: ['h1'],
+      },
+    }),
+  ],
+});
+```
+
+توجه کنید که اگر فایل MDX شما [کامپوننت‌های سفارشی را با `export const components = { ... }` پیکربندی کند](/fa/guides/integrations-guide/mdx/#اختصاص-کامپوننت‌های-سفارشی-به-عناصر-html)، نیازی به پیکربندی دستی این گزینه ندارید. بهینه‌ساز به‌طور خودکار آن‌ها را تشخیص می‌دهد.
+
+## مثال‌ها
+
+* [قالب شروع Astro MDX](https://github.com/withastro/astro/tree/latest/examples/with-mdx) نشان می‌دهد چگونه از فایل‌های MDX در پروژه Astro خود استفاده کنید.
+
+[astro-integration]: /fa/guides/integrations/
+
+[astro-ui-frameworks]: /fa/guides/framework-components/#using-framework-components

@@ -1,0 +1,80 @@
+---
+title: اعتبارسنجی کپچا (Verify a Captcha)
+description: یاد بگیرید چگونه یک اندپوینت API در Astro برای اعتبارسنجی reCAPTCHA گوگل از کلاینت ایجاد کنید.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+
+[نقاط پایانی سرور (Server Endpoints)](/fa/guides/endpoints/#نقاط-پایانی-سرور-api-routes) می‌توانند به عنوان اندپوینت‌های REST API برای اجرای عملکردهایی نظیر احراز هویت، دسترسی به دیتابیس و اعتبارسنجی امن بدون افشای کلیدهای حساس به مرورگر کلاینت مورد استفاده قرار گیرند.
+
+در این دستورالعمل، نحوه اعتبارسنجی امن Google reCAPTCHA v3 در سمت سرور با Astro آموزش داده می‌شود.
+
+## پیش‌نیازها
+
+- پروژه‌ای با قابلیت [رندر سمت سرور (SSR)](/fa/guides/on-demand-rendering/) فعال (`output: 'server'`)
+
+## دستورالعمل
+
+<Steps>
+1. ایجاد یک اندپوینت `POST` برای دریافت توکن و اعتبارسنجی آن با API گوگل بدون افشای کلید مخفی:
+
+    ```js title="src/pages/recaptcha.js"
+    export async function POST({ request }) {
+      const data = await request.json();
+
+      const recaptchaURL = 'https://www.google.com/recaptcha/api/siteverify';
+      const requestHeaders = {
+        'Content-Type': 'application/x-www-form-urlencoded'
+      };
+      const requestBody = new URLSearchParams({
+        secret: "YOUR_SITE_SECRET_KEY",   // این کلید می‌تواند از متغیرهای محیطی خوانده شود
+        response: data.recaptcha          // توکن دریافتی از کلاینت
+      });
+
+      const response = await fetch(recaptchaURL, {
+        method: "POST",
+        headers: requestHeaders,
+        body: requestBody.toString()
+      });
+
+      const responseData = await response.json();
+
+      return new Response(JSON.stringify(responseData), { status: 200 });
+    }
+    ```
+
+2. ارسال درخواست `fetch` به اندپوینت از درون اسکریپت صفحه در کلاینت:
+
+    ```astro title="src/pages/index.astro"
+    <html>
+      <head>
+        <script is:inline src="https://www.google.com/recaptcha/api.js"></script>
+      </head>
+
+      <body>
+        <button class="g-recaptcha" 
+          data-sitekey="PUBLIC_SITE_KEY" 
+          data-callback="onSubmit" 
+          data-action="submit">برای بررسی کپچا کلیک کنید</button>
+
+        <script is:inline>
+          function onSubmit(token) {
+            fetch("/recaptcha", {
+              method: "POST",
+              body: JSON.stringify({ recaptcha: token })
+            })
+            .then((response) => response.json())
+            .then((gResponse) => {
+              if (gResponse.success) {
+                // اعتبارسنجی کپچا موفقیت‌آمیز بود
+              } else {
+                // اعتبارسنجی کپچا شکست خورد
+              }
+            })
+          }
+        </script>
+      </body>
+    </html>
+    ```
+</Steps>

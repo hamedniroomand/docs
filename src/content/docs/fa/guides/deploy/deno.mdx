@@ -1,0 +1,365 @@
+---
+title: استقرار سایت Astro با Deno
+description: نحوه استقرار سایت Astro روی وب با Deno.
+sidebar:
+  label: Deno Deploy
+type: deploy
+logo: deno
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import StaticSsrTabs from '~/components/tabs/StaticSsrTabs.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+می‌توانید یک سایت ایستا یا رندرشدهٔ درخواستی Astro را با Deno مستقر کنید؛ یا روی سرور خودتان، یا در [Deno Deploy](https://deno.com/deploy) که سامانه‌ای توزیع‌شده برای اجرای JavaScript، TypeScript و WebAssembly در لبه، در سراسر جهان است.
+
+این راهنما شامل دستورالعمل‌هایی برای اجرای سایت Astro روی سرور خودتان با Deno و استقرار در Deno Deploy از طریق GitHub Actions یا رابط خط فرمان Deno Deploy (CLI) است.
+
+## نیازمندی‌ها
+
+این راهنما فرض می‌کند که [Deno](https://deno.com/) از قبل نصب شده است.
+
+## پیکربندی پروژه
+
+پروژه Astro را می‌توان به‌صورت سایت ایستا یا سایت رندرشدهٔ درخواستی مستقر کرد.
+
+### سایت ایستا
+
+پروژه Astro به‌طور پیش‌فرض یک سایت ایستا است. برای استقرار سایت ایستای Astro با Deno یا در Deno Deploy به پیکربندی اضافی نیاز ندارید.
+
+### آداپتور برای رندر درخواستی
+
+برای فعال‌سازی رندر درخواستی در پروژه Astro با Deno و استقرار در Deno Deploy:
+
+<Steps>
+1. [آداپتور `@deno/astro-adapter`][deno-adapter] را با مدیر بستهٔ دلخواه به وابستگی‌های پروژه اضافه کنید:
+   
+   <PackageManagerTabs>
+     <Fragment slot="npm">
+     ```shell
+     npm install @deno/astro-adapter
+     ```
+     </Fragment>
+     <Fragment slot="pnpm">
+     ```shell
+     pnpm install @deno/astro-adapter
+     ```
+     </Fragment>
+     <Fragment slot="yarn">
+     ```shell
+     yarn add @deno/astro-adapter
+     ```
+     </Fragment>
+   </PackageManagerTabs>
+
+2. فایل پیکربندی پروژه `astro.config.mjs` را با تغییرات زیر به‌روز کنید.
+
+    ```js ins={3,6-7}
+    // astro.config.mjs
+    import { defineConfig } from 'astro/config';
+    import deno from '@deno/astro-adapter';
+
+    export default defineConfig({
+      output: 'server',
+      adapter: deno(),
+    });
+    ```
+
+3. اسکریپت `preview` را در `package.json` با تغییر زیر به‌روز کنید.
+
+    ```json del={7} ins={8}
+    // package.json
+    {
+      "scripts": {
+        "dev": "astro dev",
+        "start": "astro dev",
+        "build": "astro build",
+        "preview": "astro preview"
+        "preview": "deno run --allow-net --allow-read --allow-env ./dist/server/entry.mjs"
+      }
+    }
+    ```
+    
+    اکنون می‌توانید از این دستور برای پیش‌نمایش محلی سایت production مربوط به Astro با Deno استفاده کنید.
+    
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm run preview
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm run preview
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn run preview
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+</Steps>
+
+## نحوه استقرار
+
+می‌توانید سایت Astro را روی سرور خودتان اجرا کنید، یا از طریق GitHub Actions یا با رابط خط فرمان Deno Deploy (CLI) در Deno Deploy مستقر کنید.
+
+### روی سرور خودتان
+
+<Steps>
+1. پروژه را روی سرور کپی کنید.
+
+2. وابستگی‌های پروژه را با مدیر بستهٔ دلخواه نصب کنید:
+   
+   <PackageManagerTabs>
+     <Fragment slot="npm">
+     ```shell
+     npm install
+     ```
+     </Fragment>
+     <Fragment slot="pnpm">
+     ```shell
+     pnpm install
+     ```
+     </Fragment>
+     <Fragment slot="yarn">
+     ```shell
+     yarn install
+     ```
+     </Fragment>
+   </PackageManagerTabs>
+
+3. سایت Astro را با مدیر بستهٔ دلخواه بیلد کنید:
+
+   <PackageManagerTabs>
+     <Fragment slot="npm">
+     ```shell
+     npm run build
+     ```
+     </Fragment>
+     <Fragment slot="pnpm">
+     ```shell
+     pnpm run build
+     ```
+     </Fragment>
+     <Fragment slot="yarn">
+     ```shell
+     yarn run build
+     ```
+     </Fragment>
+   </PackageManagerTabs>
+
+4. اپلیکیشن را با دستور زیر شروع کنید:  
+
+   <StaticSsrTabs>
+     <Fragment slot="static">
+       ```bash
+       deno run -A jsr:@std/http/file-server dist
+       ```
+     </Fragment>
+     
+     <Fragment slot="ssr">
+       ```bash
+       deno run -A ./dist/server/entry.mjs
+       ```
+     </Fragment>
+   </StaticSsrTabs>
+</Steps>
+
+### استقرار با GitHub Actions
+
+اگر پروژه روی GitHub ذخیره شده باشد، [وب‌سایت Deno Deploy](https://dash.deno.com/) شما را در راه‌اندازی GitHub Actions برای استقرار سایت Astro راهنمایی می‌کند.
+
+<Steps>
+1. کد را به یک مخزن عمومی یا خصوصی GitHub پوش کنید.
+
+2. با حساب GitHub در [Deno Deploy](https://dash.deno.com/) وارد شوید و روی [New Project](https://dash.deno.com) کلیک کنید.
+
+3. مخزن، شاخه‌ای که می‌خواهید از آن مستقر کنید را انتخاب کنید و حالت **GitHub Action** را برگزینید. (سایت Astro به یک مرحلهٔ بیلد نیاز دارد و نمی‌تواند از حالت Automatic استفاده کند.)
+   
+4. در پروژه Astro فایل جدیدی در `.github/workflows/deploy.yml` بسازید و YAML زیر را در آن بچسبانید. این شبیه YAML ارائه‌شده توسط Deno Deploy است، با مراحل اضافی لازم برای سایت Astro.
+
+    <StaticSsrTabs>
+      <Fragment slot="static">
+        ```yaml
+        ---
+        // .github/workflows/deploy.yml
+        ---
+        name: Deploy
+        on: [push]
+
+        jobs:
+          deploy:
+            name: Deploy
+            runs-on: ubuntu-latest
+            permissions:
+              id-token: write # برای احراز هویت با Deno Deploy لازم است
+              contents: read # برای کلون کردن مخزن لازم است
+
+            steps:
+              - name: Clone repository
+                uses: actions/checkout@v7
+
+              # از npm استفاده نمی‌کنید؟ `npm ci` را به `pnpm i` یا `yarn install` تغییر دهید
+              - name: Install dependencies
+                run: npm ci
+
+              # از npm استفاده نمی‌کنید؟ `npm run build` را به `pnpm run build` یا `yarn run build` تغییر دهید
+              - name: Build Astro
+                run: npm run build
+
+              - name: Upload to Deno Deploy
+                uses: denoland/deployctl@v1
+                with:
+                  project: my-deno-project # TODO: با نام پروژه Deno Deploy جایگزین کنید
+                  entrypoint: jsr:@std/http/file-server
+                  root: dist
+        ```
+      </Fragment>
+      
+      <Fragment slot="ssr">
+        ```yaml
+        ---
+        // .github/workflows/deploy.yml
+        ---
+        name: Deploy
+        on: [push]
+
+        jobs:
+          deploy:
+            name: Deploy
+            runs-on: ubuntu-latest
+            permissions:
+              id-token: write # برای احراز هویت با Deno Deploy لازم است
+              contents: read # برای کلون کردن مخزن لازم است
+
+            steps:
+              - name: Clone repository
+                uses: actions/checkout@v7
+
+              # از npm استفاده نمی‌کنید؟ `npm ci` را به `pnpm i` یا `yarn install` تغییر دهید
+              - name: Install dependencies
+                run: npm ci
+
+              # از npm استفاده نمی‌کنید؟ `npm run build` را به `pnpm run build` یا `yarn run build` تغییر دهید
+              - name: Build Astro
+                run: npm run build
+
+              - name: Upload to Deno Deploy
+                uses: denoland/deployctl@v1
+                with:
+                  project: my-deno-project # TODO: با نام پروژه Deno Deploy جایگزین کنید
+                  entrypoint: dist/server/entry.mjs
+        ```
+      </Fragment>
+    </StaticSsrTabs>
+
+5. پس از commit کردن این فایل YAML و پوش کردن به GitHub روی شاخهٔ استقرار پیکربندی‌شده، استقرار باید به‌صورت خودکار شروع شود!
+
+   پیشرفت را می‌توانید از زبانهٔ "Actions" در صفحهٔ مخزن GitHub یا در [Deno Deploy](https://dash.deno.com) دنبال کنید.
+</Steps>
+
+### استقرار با CLI
+
+<Steps>
+1. [رابط خط فرمان Deno Deploy (CLI)](https://docs.deno.com/deploy/manual/deployctl) را نصب کنید.
+
+    ```bash
+    deno install -gArf jsr:@deno/deployctl
+    ```
+
+2. سایت Astro را با مدیر بستهٔ دلخواه بیلد کنید:
+
+   <PackageManagerTabs>
+     <Fragment slot="npm">
+     ```shell
+     npm run build
+     ```
+     </Fragment>
+     <Fragment slot="pnpm">
+     ```shell
+     pnpm run build
+     ```
+     </Fragment>
+     <Fragment slot="yarn">
+     ```shell
+     yarn run build
+     ```
+     </Fragment>
+   </PackageManagerTabs>
+
+3. برای استقرار `deployctl` را اجرا کنید!
+
+    <StaticSsrTabs>
+      <Fragment slot="static">
+        ```bash
+        cd dist && deployctl deploy jsr:@std/http/file-server
+        ```
+      </Fragment>
+      
+      <Fragment slot="ssr">
+        ```bash
+        deployctl deploy ./dist/server/entry.mjs
+        ```
+      </Fragment>
+    </StaticSsrTabs>
+    
+    همهٔ استقرارها را می‌توانید در [Deno Deploy](https://dash.deno.com) دنبال کنید.
+
+4. (اختیاری) برای ساده‌سازی بیلد و استقرار در یک دستور، اسکریپت `deploy-deno` را در `package.json` اضافه کنید و آن را با مدیر بستهٔ دلخواه تطبیق دهید.
+
+    <StaticSsrTabs>
+      <Fragment slot="static">
+        ```json ins={8}
+        // package.json
+        {
+          "scripts": {
+            "dev": "astro dev",
+            "start": "astro dev",
+            "build": "astro build",
+            "preview": "astro preview",
+            "deno-deploy": "npm run build && cd dist && deployctl deploy jsr:@std/http/file-server"
+          }
+        }
+        ```
+      </Fragment>
+      <Fragment slot="ssr">
+        ```json ins={8}
+        // package.json
+        {
+          "scripts": {
+            "dev": "astro dev",
+            "start": "astro dev",
+            "build": "astro build",
+            "preview": "deno run --allow-net --allow-read --allow-env ./dist/server/entry.mjs",
+            "deno-deploy": "npm run build && deployctl deploy ./dist/server/entry.mjs"
+          }
+        }
+        ```
+      </Fragment>
+    </StaticSsrTabs>
+    
+    سپس می‌توانید از این دستور برای بیلد و استقرار سایت Astro در یک مرحله استفاده کنید.
+    
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm run deno-deploy
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm run deno-deploy
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn run deno-deploy
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+</Steps>
+
+[deno-adapter]: https://github.com/denoland/deno-astro-adapter

@@ -1,0 +1,462 @@
+---
+title: مرجع API بین‌المللی‌سازی
+sidebar:
+  label: 'astro:i18n'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 6
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p><Since v="3.5.0" /></p>
+
+این ماژول توابعی فراهم می‌کند که به شما کمک می‌کند با استفاده از localeهای پیکربندی‌شدهٔ پروژهٔ خود URL بسازید.
+
+ساخت مسیرها برای پروژهٔ شما با مسیریاب i18n به مقادیر پیکربندی مشخصی بستگی دارد که روی مسیرهای صفحهٔ شما اثر می‌گذارند. هنگام ساخت مسیر با این توابع، حتماً تنظیمات فردی خود را برای موارد زیر در نظر بگیرید:
+
+- [`base`](/fa/reference/configuration-reference/#base)
+- [`trailingSlash`](/fa/reference/configuration-reference/#trailingslash)
+- [`build.format`](/fa/reference/configuration-reference/#buildformat)
+- [`site`](/fa/reference/configuration-reference/#site)
+
+همچنین توجه کنید که URLهای بازگشتی ساخته‌شده توسط این توابع برای `defaultLocale` شما، پیکربندی `i18n.routing` شما را منعکس می‌کنند.
+
+برای قابلیت‌ها و مثال‌های استفاده، [راهنمای مسیریابی i18n ما را ببینید](/fa/guides/internationalization/).
+
+## درون‌بردها از `astro:i18n`
+
+```js
+import { 
+  getRelativeLocaleUrl,
+  getAbsoluteLocaleUrl,
+  getRelativeLocaleUrlList,
+  getAbsoluteLocaleUrlList,
+  getPathByLocale,
+  getLocaleByPath,
+  redirectToDefaultLocale,
+  redirectToFallback,
+  notFound,
+  middleware,
+  requestHasLocale,
+  normalizeTheLocale,
+  pathHasLocale,
+  toCodes,
+  toPaths
+ } from 'astro:i18n';
+```
+
+### `getRelativeLocaleUrl()` 
+
+<p>
+
+**نوع:** `(locale: string, path?: string,  options?: GetLocaleOptions) => string`
+</p>
+
+از این تابع برای بازیابی یک مسیر نسبی برای یک locale استفاده کنید. اگر locale وجود نداشته باشد، Astro یک خطا پرتاب می‌کند.
+
+```astro
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+
+getRelativeLocaleUrl("fr");
+// returns /fr
+
+getRelativeLocaleUrl("fr", "");
+// returns /fr/
+
+getRelativeLocaleUrl("fr", "getting-started");
+// returns /fr/getting-started
+
+getRelativeLocaleUrl("fr_CA", "getting-started", {
+  prependWith: "blog"
+}); 
+// returns /blog/fr-ca/getting-started
+
+getRelativeLocaleUrl("fr_CA", "getting-started", {
+  prependWith: "blog",
+  normalizeLocale: false
+}); 
+// returns /blog/fr_CA/getting-started
+---
+```
+
+### `getAbsoluteLocaleUrl()` 
+
+<p>
+
+**نوع:** `(locale: string, path?: string, options?: GetLocaleOptions) => string`
+</p>
+
+از این تابع برای بازیابی یک مسیر مطلق برای یک locale وقتی [`site`] مقدار دارد استفاده کنید. اگر [`site`] پیکربندی نشده باشد، تابع یک URL نسبی برمی‌گرداند. اگر locale وجود نداشته باشد، Astro یک خطا پرتاب می‌کند.
+
+
+```astro title="src/pages/index.astro"
+---
+import { getAbsoluteLocaleUrl } from 'astro:i18n';
+
+// If `site` is set to be `https://example.com`
+
+getAbsoluteLocaleUrl("fr"); 
+// returns https://example.com/fr
+
+getAbsoluteLocaleUrl("fr", ""); 
+// returns https://example.com/fr/
+
+getAbsoluteLocaleUrl("fr", "getting-started"); 
+// returns https://example.com/fr/getting-started
+
+getAbsoluteLocaleUrl("fr_CA", "getting-started", {
+  prependWith: "blog"
+}); 
+// returns https://example.com/blog/fr-ca/getting-started
+
+getAbsoluteLocaleUrl("fr_CA", "getting-started", {
+  prependWith: "blog",
+  normalizeLocale: false
+}); 
+// returns https://example.com/blog/fr_CA/getting-started
+---
+```
+ 
+### `getRelativeLocaleUrlList()` 
+
+<p>
+
+**نوع:** `(path?: string, options?: GetLocaleOptions) => string[]`
+</p>
+
+این را مانند [`getRelativeLocaleUrl`](#getrelativelocaleurl) استفاده کنید تا فهرستی از مسیرهای نسبی برای همهٔ localeها برگردانید.
+
+
+### `getAbsoluteLocaleUrlList()` 
+
+<p>
+
+**نوع:** `(path?: string, options?: GetLocaleOptions) => string[]`
+</p>
+
+این را مانند [`getAbsoluteLocaleUrl`](/fa/guides/internationalization/#custom-locale-paths) استفاده کنید تا فهرستی از مسیرهای مطلق برای همهٔ localeها برگردانید.
+
+### `getPathByLocale()` 
+
+<p>
+
+**نوع:** `(locale: string) => string`
+</p>
+
+تابعی که وقتی [مسیرهای locale سفارشی](/fa/guides/internationalization/#custom-locale-paths) پیکربندی شده باشند، `path` مرتبط با یک یا چند `codes` را برمی‌گرداند.
+
+```js title="astro.config.mjs"
+export default defineConfig({
+  i18n: {
+    locales: ["es", "en", {
+      path: "french",
+      codes: ["fr", "fr-BR", "fr-CA"]
+    }]
+  }
+})
+```
+
+```astro title="src/pages/index.astro"
+---
+import { getPathByLocale } from 'astro:i18n';
+
+getPathByLocale("fr"); // returns "french"
+getPathByLocale("fr-CA"); // returns "french"
+---
+```
+
+### `getLocaleByPath()`
+
+<p>
+
+**نوع:** `(path: string) => string`
+</p>
+
+تابعی که `code` مرتبط با یک `path` مربوط به locale را برمی‌گرداند.
+
+```js title="astro.config.mjs"
+export default defineConfig({
+  i18n: {
+    locales: ["es", "en", {
+      path: "french",
+      codes: ["fr", "fr-BR", "fr-CA"]
+    }]
+  }
+})
+```
+
+```astro title="src/pages/index.astro"
+---
+import { getLocaleByPath } from 'astro:i18n';
+
+getLocaleByPath("french"); // returns "fr" because that's the first code configured
+---
+```
+
+### `redirectToDefaultLocale()`
+
+<p>
+
+**نوع:** `(context: APIContext, statusCode?: ValidRedirectStatus) => Promise<Response>`<br />
+<Since v="4.6.0" />
+</p>
+
+:::note
+فقط وقتی در دسترس است که `i18n.routing` روی `"manual"` تنظیم شده باشد
+:::
+
+تابعی که یک `Response` برمی‌گرداند که به `defaultLocale` پیکربندی‌شده تغییرمسیر می‌دهد. یک کد وضعیت تغییرمسیر معتبر اختیاری می‌پذیرد.
+
+```js title="middleware.js"
+import { defineMiddleware } from "astro:middleware";
+import { redirectToDefaultLocale } from "astro:i18n";
+
+export const onRequest = defineMiddleware((context, next) => {
+  if (context.url.pathname.startsWith("/about")) {
+    return next();
+  } else {
+    return redirectToDefaultLocale(context, 302);
+  }
+})
+```
+
+### `redirectToFallback()`
+
+<p>
+
+**نوع:** `(context: APIContext, response: Response) => Promise<Response>`<br />
+<Since v="4.6.0" />
+</p>
+
+:::note
+فقط وقتی در دسترس است که `i18n.routing` روی `"manual"` تنظیم شده باشد
+:::
+
+تابعی که به شما اجازه می‌دهد از [پیکربندی `i18n.fallback`](/fa/reference/configuration-reference/#i18nfallback) خود در میان‌افزار خودتان استفاده کنید.
+
+```js title="middleware.js"
+import { defineMiddleware } from "astro:middleware";
+import { redirectToFallback } from "astro:i18n";
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const response = await next();
+  if (response.status >= 300) {
+    return redirectToFallback(context, response)
+  }
+  return response;
+})
+```
+
+### `notFound()`
+
+<p>
+
+**نوع:** `(context: APIContext, response?: Response) => Promise<Response> | undefined`<br />
+<Since v="4.6.0" />
+</p>
+
+:::note
+فقط وقتی در دسترس است که `i18n.routing` روی `"manual"` تنظیم شده باشد
+:::
+
+از این تابع در میان‌افزار مسیریابی خود استفاده کنید تا وقتی موارد زیر رخ می‌دهد یک ۴۰۴ برگردانید:
+- مسیر فعلی یک ریشه نیست. مثلاً `/` یا `/<base>`
+- URL شامل یک locale نیست
+
+وقتی یک `Response` پاس داده شود، `Response` جدیدی که این تابع منتشر می‌کند همان هدرهای پاسخ اصلی را خواهد داشت.
+
+```js title="middleware.js"
+import { defineMiddleware } from "astro:middleware";
+import { notFound } from "astro:i18n";
+
+export const onRequest = defineMiddleware((context, next) => {
+  const pathNotFound = notFound(context);
+  if (pathNotFound) {
+    return pathNotFound;
+  }
+  return next();
+})
+```
+
+### `middleware()`
+
+<p>
+
+**نوع:** `(options: { fallbackType: "redirect" | "rewrite", prefixDefaultLocale: boolean, redirectToDefaultLocale: boolean }) => MiddlewareHandler`<br />
+<Since v="4.6.0" />
+</p>
+
+:::note
+فقط وقتی در دسترس است که `i18n.routing` روی `"manual"` تنظیم شده باشد
+:::
+
+تابعی که به شما اجازه می‌دهد میان‌افزار i18n مربوط به Astro را به‌صورت برنامه‌ای بسازید.
+
+این وقتی مفید است که هنوز می‌خواهید از منطق پیش‌فرض i18n استفاده کنید، اما فقط چند استثنا به وب‌سایت خود اضافه کنید.
+
+```js title="middleware.js"
+import { middleware } from "astro:i18n";
+import { sequence, defineMiddleware } from "astro:middleware";
+
+const customLogic = defineMiddleware(async (context, next) => {
+  const response = await next();
+
+  // منطق سفارشی پس از حل پاسخ.
+  // می‌توان پاسخ آمده از میان‌افزار i18n مربوط به Astro را گرفت.
+
+  return response;
+});
+
+export const onRequest = sequence(
+  customLogic,
+  middleware({
+    prefixDefaultLocale: true,
+    redirectToDefaultLocale: false,
+    fallbackType: "redirect",
+  }),
+);
+```
+
+### `requestHasLocale()`
+
+<p>
+
+**نوع:** `(context: APIContext) => boolean`<br />
+<Since v="4.6.0" />
+</p>
+
+:::note
+فقط وقتی در دسترس است که `i18n.routing` روی `"manual"` تنظیم شده باشد
+:::
+
+بررسی می‌کند آیا URL فعلی شامل یک locale پیکربندی‌شده است. در داخل، این تابع از `APIContext#url.pathname` استفاده می‌کند.
+
+```js title="middleware.js"
+import { defineMiddleware } from "astro:middleware";
+import { requestHasLocale } from "astro:i18n";
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  if (requestHasLocale(context)) {
+    return next();
+  }
+  return new Response("Not found", { status: 404 });
+})
+```
+
+### `normalizeTheLocale()`
+
+<p>
+
+**نوع:** `(locale: string) => string`
+</p>
+
+زیرخط‌ها (`_`) را در locale داده‌شده با خط تیره (`-`) جایگزین می‌کند و سپس نسخهٔ حروف کوچک را برمی‌گرداند.
+
+```astro title="src/pages/index.astro"
+---
+import { normalizeTheLocale } from "astro:i18n";
+
+normalizeTheLocale("it_VT"); // returns `it-vt`
+// Assuming the current locale is `"pt-PT"`:
+if (Astro.currentLocale) {
+  normalizeTheLocale(Astro.currentLocale); // returns `pt-pt`
+}
+---
+```
+
+### `pathHasLocale()`
+
+<p>
+
+**نوع:** `(path: string) => boolean`<br />
+<Since v="4.6.0" />
+</p>
+
+بررسی می‌کند آیا مسیر داده‌شده شامل یک locale پیکربندی‌شده است.
+
+این برای جلوگیری از خطا قبل از استفاده از یک ابزار i18n که به یک locale از مسیر URL متکی است مفید است.
+
+```js title="astro.config.mjs"
+export default defineConfig({
+  i18n: {
+    locales: [
+      { codes: ["it-VT", "it"], path: "italiano" },
+      "es"
+    ]
+  }
+})
+```
+
+```astro title="src/pages/index.astro"
+---
+import { pathHasLocale } from "astro:i18n";
+
+pathHasLocale("italiano"); // returns `true`
+pathHasLocale("es"); // returns `true`
+pathHasLocale('/es/blog/'); // returns `true`
+pathHasLocale("it-VT"); // returns `false`
+---
+```
+
+### `toCodes()`
+
+<p>
+
+**نوع:** `(locales: Locales) => string[]`<br />
+<Since v="4.0.0" />
+</p>
+
+کدهای locale پیکربندی‌شده را برای هر locale تعریف‌شده در پیکربندی شما بازیابی می‌کند. وقتی چند کد به یک locale مرتبط باشند، فقط اولی به آرایه اضافه می‌شود.
+
+```js title="astro.config.mjs"
+export default defineConfig({
+  i18n: {
+    locales: [
+      { codes: ["it-VT", "it"], path: "italiano" },
+      "es"
+    ]
+  }
+})
+```
+
+```astro title="src/pages/index.astro"
+---
+import { i18n } from "astro:config/client";
+import { toCodes } from "astro:i18n";
+
+toCodes(i18n!.locales); // ["it-VT", "es"]
+---
+```
+
+### `toPaths()`
+
+<p>
+
+**نوع:** `(locales: Locales) => string[]`<br />
+<Since v="4.0.0" />
+</p>
+
+مسیرهای locale پیکربندی‌شده را برای هر locale تعریف‌شده در پیکربندی شما بازیابی می‌کند.
+
+```js title="astro.config.mjs"
+export default defineConfig({
+  i18n: {
+    locales: [
+      { codes: ["it-VT", "it"], path: "italiano" },
+      "es"
+    ]
+  }
+})
+```
+
+```astro title="src/pages/index.astro"
+---
+import { i18n } from "astro:config/client";
+import { toPaths } from "astro:i18n";
+
+toPaths(i18n!.locales); // ["italiano", "es"]
+---
+```

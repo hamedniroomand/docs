@@ -1,0 +1,212 @@
+---
+title: ساخت فرم‌های HTML در صفحات Astro
+description: یاد بگیرید چگونه فرم‌های HTML بسازید و ارسال آن‌ها را در frontmatter مدیریت کنید.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+
+صفحات Astro که به‌صورت درخواستی رندر می‌شوند می‌توانند هم فرم‌ها را نمایش دهند و هم آن‌ها را مدیریت کنند. در این دستورالعمل، از یک فرم استاندارد HTML برای ارسال داده به سرور استفاده می‌کنید. اسکریپت frontmatter داده را روی سرور مدیریت می‌کند و هیچ JavaScriptای به کلاینت نمی‌فرستد.
+
+:::tip[ساخت فرم‌ها با Astro Actions]
+در نسخهٔ ۴.۱۵، Astro قابلیت actions را اضافه کرد که نسبت به فرم‌های HTML پایه چند مزیت دارد؛ از جمله اعتبارسنجی دادهٔ فرم و به‌روزرسانی UI بر اساس ارسال فرم. برای استفاده از این روش به‌جای روش پایه، [راهنمای actions](/fa/guides/actions/) را ببینید تا با این ویژگی‌ها آشنا شوید.
+:::
+
+## پیش‌نیازها
+- یک پروژهٔ Astro با [آداپتور سرور](/fa/guides/on-demand-rendering/#server-adapters) نصب‌شده.
+
+## دستورالعمل
+
+<Steps>
+1. یک صفحهٔ `.astro` بسازید یا صفحه‌ای را شناسایی کنید که فرم و کد مدیریت را در بر خواهد داشت. برای مثال، می‌توانید یک صفحهٔ ثبت‌نام اضافه کنید:
+
+    ```astro title="src/pages/register.astro"
+    ---
+    ---
+    <h1>Register</h1>
+    ```
+
+2. یک تگ `<form>` با چند ورودی به صفحه اضافه کنید. هر ورودی باید یک ویژگی `name` داشته باشد که مقدار آن ورودی را توصیف کند.
+
+    حتماً یک عنصر `<button>` یا `<input type="submit">` برای ارسال فرم بگنجانید.
+    ```astro title="src/pages/register.astro"
+    ---
+    ---
+    <h1>Register</h1>
+    <form>
+      <label>
+        Username:
+        <input type="text" name="username" />
+      </label>
+      <label>
+        Email:
+        <input type="email" name="email" />
+      </label>
+      <label>
+        Password:
+        <input type="password" name="password" />
+      </label>
+      <button>Submit</button>
+    </form>
+    ```
+
+3. از [ویژگی‌های اعتبارسنجی](https://developer.mozilla.org/en-US/docs/Learn/Forms/Form_validation#using_built-in_form_validation) برای فراهم کردن اعتبارسنجی پایهٔ سمت کلاینت استفاده کنید که حتی اگر JavaScript غیرفعال باشد کار می‌کند.
+
+    در این مثال،
+    - `required` تا وقتی فیلد پر نشده باشد از ارسال فرم جلوگیری می‌کند.
+    - `minlength` حداقل طول لازم برای متن ورودی را تنظیم می‌کند.
+    - `type="email"` همچنین اعتبارسنجی‌ای معرفی می‌کند که فقط قالب ایمیل معتبر را می‌پذیرد.
+
+    ```astro title="src/pages/register.astro"
+    ---
+    ---
+    <h1>Register</h1>
+    <form>
+      <label>
+        Username:
+        <input type="text" name="username" required />
+      </label>
+      <label>
+        Email:
+        <input type="email" name="email" required />
+      </label>
+      <label>
+        Password:
+        <input type="password" name="password" required minlength="6" />
+      </label>
+      <button>Submit</button>
+    </form>
+    ```
+    
+    :::tip
+    می‌توانید با یک تگ `<script>` و [Constraint Validation API](https://developer.mozilla.org/en-US/docs/Web/HTML/Constraint_validation#complex_constraints_using_the_constraint_validation_api) منطق اعتبارسنجی سفارشی‌ای اضافه کنید که به چند فیلد ارجاع می‌دهد.
+
+    برای نوشتن آسان‌تر منطق اعتبارسنجی پیچیده، می‌توانید فرم را با یک [فریم‌ورک فرانت‌اند](/fa/guides/framework-components/) بسازید و کتابخانهٔ فرمی مانند [React Hook Form](https://react-hook-form.com/) یا [Felte](https://felte.dev/) را انتخاب کنید.
+    :::
+
+4. ارسال فرم باعث می‌شود مرورگر دوباره صفحه را درخواست کند. روش انتقال دادهٔ فرم (`method`) را به `POST` تغییر دهید تا دادهٔ فرم به‌عنوان بخشی از بدنهٔ `Request` ارسال شود، نه به‌صورت پارامترهای URL.
+
+    ```astro title="src/pages/register.astro" 'method="POST"'
+    ---
+    ---
+    <h1>Register</h1>
+    <form method="POST">
+      <label>
+        Username:
+        <input type="text" name="username" required />
+      </label>
+      <label>
+        Email:
+        <input type="email" name="email" required />
+      </label>
+      <label>
+        Password:
+        <input type="password" name="password" required minlength="6" />
+      </label>
+      <button>Submit</button>
+    </form>
+    ```
+
+5.  در frontmatter متد `POST` را بررسی کنید و با `Astro.request.formData()` به دادهٔ فرم دسترسی پیدا کنید. این کار را در بلوک `try ... catch` قرار دهید تا مواردی را که درخواست `POST` از یک فرم ارسال نشده و `formData` نامعتبر است مدیریت کنید.
+
+    ```astro title="src/pages/register.astro" ins={2-16} "Astro.request.formData()"
+    ---
+    export const prerender = false; // در حالت 'server' نیاز نیست
+    
+    if (Astro.request.method === "POST") {
+      try {
+        const data = await Astro.request.formData();
+        const name = data.get("username");
+        const email = data.get("email");
+        const password = data.get("password");
+        // کاری با داده‌ها انجام دهید
+      } catch (error) {
+        if (error instanceof Error) {
+          console.error(error.message);
+        }
+      }
+    }
+    ---
+    <h1>Register</h1>
+    <form method="POST">
+      <label>
+        Username:
+        <input type="text" name="username" required />
+      </label>
+      <label>
+        Email:
+        <input type="email" name="email" required />
+      </label>
+      <label>
+        Password:
+        <input type="password" name="password" required minlength="6" />
+      </label>
+      <button>Submit</button>
+    </form>
+    ```
+
+6. دادهٔ فرم را روی سرور اعتبارسنجی کنید. این باید شامل همان اعتبارسنجی انجام‌شده روی کلاینت باشد تا از ارسال‌های مخرب به نقطهٔ پایانی جلوگیری شود و مرورگرهای قدیمی نادری که اعتبارسنجی فرم ندارند پشتیبانی شوند.
+
+    همچنین می‌تواند شامل اعتبارسنجی‌ای باشد که روی کلاینت ممکن نیست. برای مثال، این نمونه بررسی می‌کند آیا ایمیل از قبل در پایگاه داده وجود دارد.
+
+    پیام‌های خطا را می‌توان با ذخیره در یک شیء `errors` و دسترسی به آن در قالب، به کلاینت برگرداند.
+
+    ```astro title="src/pages/register.astro" ins={7, 14-24, 43, 48, 53}
+    ---
+    export const prerender = false; // در حالت 'server' نیاز نیست
+    
+    import { isRegistered, registerUser } from "../../data/users"
+    import { isValidEmail } from "../../utils/isValidEmail";
+
+    const errors = { username: "", email: "", password: "" };
+    if (Astro.request.method === "POST") {
+      try {
+        const data = await Astro.request.formData();
+        const name = data.get("username");
+        const email = data.get("email");
+        const password = data.get("password");
+        if (typeof name !== "string" || name.length < 1) {
+          errors.username += "Please enter a username. ";
+        }
+        if (typeof email !== "string" || !isValidEmail(email)) {
+          errors.email += "Email is not valid. ";
+        } else if (await isRegistered(email)) {
+          errors.email += "Email is already registered. ";
+        }
+        if (typeof password !== "string" || password.length < 6) {
+          errors.password += "Password must be at least 6 characters. ";
+        }
+        const hasErrors = Object.values(errors).some(msg => msg)
+        if (!hasErrors) {
+          await registerUser({name, email, password});
+          return Astro.redirect("/login");
+        }
+      } catch (error) {
+        if (error instanceof Error) {
+          console.error(error.message);
+        }
+      }
+    }
+    ---
+    <h1>Register</h1>
+    <form method="POST">
+      <label>
+        Username:
+        <input type="text" name="username" />
+      </label>
+      {errors.username && <p>{errors.username}</p>}
+      <label>
+        Email:
+        <input type="email" name="email" required />
+      </label>
+      {errors.email && <p>{errors.email}</p>}
+      <label>
+        Password:
+        <input type="password" name="password" required minlength="6" />
+      </label>
+      {errors.password && <p>{errors.password}</p>}
+      <button>Register</button>
+    </form>
+
+    ```
+</Steps>

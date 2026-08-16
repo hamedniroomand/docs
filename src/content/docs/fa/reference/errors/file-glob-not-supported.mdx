@@ -1,0 +1,13 @@
+---
+title: Glob patterns are not supported in the file loader.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **FileGlobNotSupported**: Glob patterns are not supported in the `file` loader. Use the `glob` loader instead.
+
+## چه مشکلی رخ داده است؟
+به loader مربوط به `file` باید یک فایل محلی واحد پاس داده شود. الگوهای glob پشتیبانی نمی‌شوند. از loader داخلی `glob` برای ساخت ورودی‌ها از الگوهای چند فایل محلی استفاده کنید.
+
+**مطالعه بیشتر:**
+-  [loader داخلی `file()` در Astro](/fa/reference/content-loader-reference/#file-loader)

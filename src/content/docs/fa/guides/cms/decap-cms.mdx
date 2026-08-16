@@ -1,0 +1,148 @@
+---
+title: Decap CMS و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Decap به‌عنوان CMS
+sidebar:
+  label: Decap CMS
+type: cms
+stub: true
+logo: decap-cms
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[Decap CMS](https://www.decapcms.org/) (که قبلاً Netlify CMS نام داشت) یک سیستم مدیریت محتوای متن‌باز و مبتنی بر Git است.
+
+Decap به شما امکان می‌دهد از همهٔ قابلیت‌های Astro، از جمله بهینه‌سازی تصویر و کالکشن‌های محتوا، به‌طور کامل استفاده کنید.
+
+Decap یک مسیر (معمولاً `/admin`) به پروژه اضافه می‌کند که یک برنامه React را بارگذاری می‌کند تا کاربران مجاز بتوانند محتوا را مستقیماً از وب‌سایت مستقرشده مدیریت کنند. Decap تغییرات را مستقیم در مخزن منبع پروژه Astro شما commit می‌کند.
+
+## نصب DecapCMS
+
+دو گزینه برای افزودن Decap به Astro وجود دارد:
+
+1. [نصب Decap از طریق مدیر بسته](https://decapcms.org/docs/install-decap-cms/#installing-with-npm) با دستور زیر:
+
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install decap-cms-app
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add decap-cms-app
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add decap-cms-app
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+ 
+ 
+2. درون‌برد بسته در یک تگ `<script>` در `<body>` صفحه
+
+	```html title='/admin'
+    <body>
+      <!-- اسکریپتی را اضافه کنید که صفحه را می‌سازد و Decap CMS را به کار می‌اندازد -->
+      <script src="https://unpkg.com/decap-cms@^3.1.2/dist/decap-cms.js"></script>
+    </body>
+	```
+ 
+
+## پیکربندی
+
+<Steps>
+1. یک پوشهٔ ایستای admin در `public/admin/` بسازید
+
+2. فایل `config.yml` را به `public/admin/` اضافه کنید:
+    <FileTree>
+      - public
+        - admin
+          - config.yml
+    </FileTree>
+
+3. برای افزودن پشتیبانی از کالکشن‌های محتوا، هر اسکیما را در `config.yml` پیکربندی کنید. مثال زیر یک کالکشن `blog` را پیکربندی می‌کند و برای هر ویژگی frontmatter ورودی یک `label` تعریف می‌کند:
+
+    ```yml title="/public/admin/config.yml"
+    collections:
+      - name: "blog" # در مسیرها استفاده می‌شود، مثلاً /admin/collections/blog
+        label: "Blog" # در رابط کاربری استفاده می‌شود
+        folder: "src/content/blog" # مسیر پوشه‌ای که اسناد در آن ذخیره می‌شوند
+        create: true # به کاربران اجازه می‌دهد اسناد جدید در این کالکشن بسازند
+        fields: # فیلدهای هر سند، معمولاً در frontmatter
+          - { label: "Layout", name: "layout", widget: "hidden", default: "blog" }
+          - { label: "Title", name: "title", widget: "string" }
+          - { label: "Publish Date", name: "date", widget: "datetime" }
+          - { label: "Featured Image", name: "thumbnail", widget: "image" }
+          - { label: "Rating (scale of 1-5)", name: "rating", widget: "number" }
+          - { label: "Body", name: "body", widget: "markdown" }
+    ```
+
+4. مسیر `admin` را برای برنامه React در `src/pages/admin.html` اضافه کنید.
+    <FileTree>
+    - public
+      - admin
+         - config.yml
+    - src
+      - pages
+        - admin.html
+    </FileTree>
+
+    ```html title="/src/pages/admin.html" {7, 11}
+    <!doctype html>
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <meta name="robots" content="noindex" />
+        <link href="config.yml" type="text/yaml" rel="cms-config-url" />
+        <title>Content Manager</title>
+      </head>
+      <body>
+        <script src="https://unpkg.com/decap-cms@^3.1.2/dist/decap-cms.js"></script>
+      </body>
+    </html>
+    ```
+
+5. برای فعال‌کردن آپلود رسانه به یک پوشهٔ مشخص از طریق ویرایشگر Decap، مسیر مناسب را اضافه کنید:
+    ```yml title="/public/admin/config.yml"
+    media_folder: "src/assets/images" # محل ذخیرهٔ فایل‌ها در مخزن 
+    public_folder: "src/assets/images" # ویژگی src برای رسانه‌های آپلودشده
+    ```
+</Steps>
+
+برای دستورالعمل‌ها و گزینه‌های کامل، [مستندات پیکربندی Decap CMS](https://decapcms.org/docs/configure-decap-cms/) را ببینید.
+
+## استفاده
+برای استفاده از ویرایشگر Decap CMS به `yoursite.com/admin/` بروید.
+
+## احراز هویت
+
+### Decap CMS با Netlify Identity
+
+Decap CMS در اصل توسط Netlify توسعه داده شد و پشتیبانی درجه یک از [Netlify Identity](https://docs.netlify.com/security/secure-access-to-sites/identity/) دارد.
+
+هنگام استقرار روی Netlify، Identity را از داشبورد Netlify برای پروژه پیکربندی کنید و [ویجت Netlify Identity](https://github.com/netlify/netlify-identity-widget) را در مسیر `admin` پروژه قرار دهید. اگر قصد دارید کاربران جدید را از طریق ایمیل دعوت کنید، به‌صورت اختیاری ویجت Identity را در صفحهٔ اصلی سایت هم قرار دهید.
+
+### Decap CMS با کلاینت‌های خارجی OAuth
+
+هنگام استقرار روی ارائه‌دهندگان میزبانی غیر از Netlify، باید مسیرهای OAuth خود را بسازید.
+
+در Astro این کار را می‌توان با مسیرهای رندر به‌محض درخواست در پروژه‌ای که [یک آداپتور](/fa/guides/on-demand-rendering/) در آن فعال است انجام داد.
+
+برای فهرستی از کلاینت‌های OAuth سازگار که توسط جامعه نگهداری می‌شوند، [مستندات OAuth مربوط به Decap](https://decapcms.org/docs/external-oauth-clients/) را ببینید.
+
+## منابع جامعه 
+
+- قالب Netlify Identity: [astro-decap-ssg-netlify](https://github.com/OliverSpeir/astro-decap-ssg-netlify-identity)
+
+- قالب مسیرهای OAuth با رندر به‌محض درخواست در Astro: [astro-decap-starter-ssr](https://github.com/OliverSpeir/astro-decap-starter-ssr)
+
+- پست وبلاگ: [محتوای سایت Astro را با CMSهای مبتنی بر Git بنویسید](https://aalam.vercel.app/blog/astro-and-git-cms-netlify) نوشتهٔ Aftab Alam 
+
+- آموزش یوتیوب: [در چند دقیقه یک وبلاگ سفارشی با Astro و NetlifyCMS بسازید!](https://www.youtube.com/watch?v=3yip2wSRX_4) از Kumail Pirzada

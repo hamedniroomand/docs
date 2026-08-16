@@ -1,0 +1,827 @@
+---
+title: مرجع API ارائه‌دهندهٔ فونت Astro
+sidebar:
+  label: API ارائه‌دهندهٔ فونت
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+<p>
+<Since v="6.0.0" />
+</p>
+
+[API فونت‌ها](/fa/guides/fonts/) به شما امکان می‌دهد به فونت‌ها به‌صورت یکپارچه دسترسی داشته باشید. هر خانواده نیاز به استفاده از یک ارائه‌دهندهٔ فونت Astro دارد که یا فایل‌های فونت را از یک سرویس راه دور دانلود می‌کند یا فایل‌های فونت محلی را از دیسک بارگذاری می‌کند.
+
+<h2 id="built-in-providers">ارائه‌دهنده‌های داخلی</h2>
+
+Astro ارائه‌دهنده‌های داخلی فونت را از `astro/config` برون‌برد می‌کند:
+
+```js
+import { fontProviders } from 'astro/config'
+```
+
+برای استفاده از یک ارائه‌دهندهٔ داخلی فونت، [`provider`](/fa/reference/configuration-reference/#fontprovider) را با مقدار مناسب برای ارائه‌دهندهٔ فونت انتخابی خود تنظیم کنید:
+
+- [Adobe](#adobe)
+- [Bunny](#bunny)
+- [Fontshare](#fontshare)
+- [Fontsource](#fontsource)
+- [Google](#google)
+- [Google Icons](#google-icons)
+- [Local](#local)
+- [NPM](#npm)
+
+### Adobe
+
+فونت‌ها را از [Adobe](https://fonts.adobe.com/) بازیابی می‌کند:
+
+```js
+provider: fontProviders.adobe({ id: "your-id" })
+```
+
+به ارائه‌دهندهٔ فونت Adobe یک شناسه بدهید که به‌عنوان [متغیر محیطی در فایل پیکربندی Astro](/fa/guides/environment-variables/#in-the-astro-config-file) بارگذاری شده باشد.
+
+### Bunny
+
+فونت‌ها را از [Bunny](https://fonts.bunny.net/) بازیابی می‌کند:
+
+```js
+provider: fontProviders.bunny()
+```
+
+### Fontshare
+
+فونت‌ها را از [Fontshare](https://www.fontshare.com/) بازیابی می‌کند:
+
+```js
+provider: fontProviders.fontshare()
+```
+
+### Fontsource
+
+فونت‌ها را از [Fontsource](https://fontsource.org/) بازیابی می‌کند:
+
+```js
+provider: fontProviders.fontsource()
+```
+
+### Google
+
+فونت‌ها را از [Google](https://fonts.google.com/) بازیابی می‌کند:
+
+```js
+provider: fontProviders.google()
+```
+
+این ارائه‌دهنده گزینه‌های مخصوص خانوادهٔ زیر را دارد که می‌توان در [شیء `font.options`](/fa/reference/configuration-reference/#fontoptions) اضافه کرد.
+
+#### `experimental.glyphs`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+اجازه می‌دهد فهرستی از گلیف‌ها برای گنجاندن در فونت هر خانوادهٔ فونت مشخص شود. این می‌تواند اندازهٔ فایل فونت را کاهش دهد:
+
+```js
+{
+  // ...
+  provider: fontProviders.google(),
+  options: {
+    experimental: {
+      glyphs: ["a"]
+    }
+  }
+}
+```
+
+#### `experimental.variableAxis`
+
+<p>
+
+**نوع:** `Partial<Record<VariableAxis, ([string, string] | string)[]>>`
+</p>
+
+اجازه می‌دهد پیکربندی محور متغیر تنظیم شود:
+
+```js
+{
+  // ...
+  provider: fontProviders.google(),
+  options: {
+    experimental: {
+      variableAxis: {
+        slnt: [["-15", "0"]],
+        CASL: [["0", "1"]],
+        CRSV: ["1"],
+        MONO: [["0", "1"]],
+      }
+    }
+  }
+}
+```
+
+### Google Icons
+
+فونت‌ها را از [Google Icons](https://fonts.google.com/icons) بازیابی می‌کند:
+
+```js
+provider: fontProviders.googleicons()
+```
+
+این ارائه‌دهنده گزینه‌های مخصوص خانوادهٔ زیر را دارد که می‌توان در [شیء `font.options`](/fa/reference/configuration-reference/#fontoptions) اضافه کرد.
+
+#### `experimental.glyphs`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+هنگام حل آیکون‌های جدید Material Symbols، اجازه می‌دهد فهرستی از گلیف‌ها برای گنجاندن در فونت هر خانوادهٔ فونت مشخص شود. این می‌تواند اندازهٔ فایل فونت را کاهش دهد:
+
+```js
+{
+  // ...
+  provider: fontProviders.googleicons(),
+  options: {
+    experimental: {
+      glyphs: ["a"]
+    }
+  }
+}
+```
+
+### Local
+
+فونت‌ها را از دیسک بازیابی می‌کند:
+
+```js
+provider: fontProviders.local()
+```
+
+این ارائه‌دهنده نیاز دارد [`variants`](#variants) در [شیء `font.options`](/fa/reference/configuration-reference/#fontoptions) تعریف شده باشد.
+
+#### `variants`
+
+<p>
+
+**نوع:** `LocalFontFamily["variants"]`
+</p>
+
+ویژگی `options.variants` الزامی است. هر variant نمایندهٔ یک [اعلام `@font-face`](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/) است و به یک [`src`](#src) نیاز دارد.
+
+علاوه بر این، [برخی ویژگی‌های دیگر](#other-properties) را می‌توان داخل هر variant مشخص کرد.
+
+```js title="astro.config.mjs"
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    provider: fontProviders.local(),
+    name: "Custom",
+    cssVariable: "--font-custom",
+    options: {
+      variants: [
+        {
+          weight: 400,
+          style: "normal",
+          src: ["./src/assets/fonts/custom-400.woff2"]
+        },
+        {
+          weight: 700,
+          style: "normal",
+          src: ["./src/assets/fonts/custom-700.woff2"]
+        }
+        // ...
+      ]
+    }
+  }]
+});
+```
+
+##### `weight`
+
+<p>
+
+**نوع:** `number | string`<br />
+**پیش‌فرض:** `undefined`
+</p>
+
+یک [وزن فونت](https://developer.mozilla.org/en-US/docs/Web/CSS/font-weight):
+
+```js
+weight: 200
+```
+
+اگر فونت مرتبط یک [فونت متغیر](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_fonts/Variable_fonts_guide) باشد، می‌توانید یک محدوده از وزن‌ها مشخص کنید:
+
+```js
+weight: "100 900"
+```
+
+وقتی مقدار تنظیم نشده باشد، به‌صورت پیش‌فرض Astro سعی می‌کند مقدار را بر اساس اولین [`source`](#src) استنباط کند.
+
+##### `style`
+
+<p>
+
+**نوع:** `"normal" | "italic" | "oblique"`<br />
+**پیش‌فرض:** `undefined`
+</p>
+
+یک [سبک فونت](https://developer.mozilla.org/en-US/docs/Web/CSS/font-style):
+
+```js
+style: "normal"
+```
+
+وقتی مقدار تنظیم نشده باشد، به‌صورت پیش‌فرض Astro سعی می‌کند مقدار را بر اساس اولین [`source`](#src) استنباط کند.
+
+##### `src`
+
+<p>
+
+**نوع:** `(string | URL | { url: string | URL; tech?: string })[]`
+</p>
+
+[منابع](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/src) فونت. می‌تواند یک مسیر نسبی به ریشه، یک import بسته یا یک URL باشد. URLها به‌ویژه اگر فونت‌های محلی را از طریق یک یکپارچه‌سازی تزریق کنید مفید هستند:
+
+<Tabs>
+
+<TabItem label="مسیر نسبی">
+
+```js
+src: ["./src/assets/fonts/MyFont.woff2", "./src/assets/fonts/MyFont.woff"]
+```
+
+</TabItem>
+
+<TabItem label="URL">
+
+```js
+src: [new URL("./custom.ttf", import.meta.url)]
+```
+
+</TabItem>
+
+<TabItem label="import بسته">
+
+```js
+src: ["my-package/SomeFont.ttf"]
+```
+
+</TabItem>
+
+</Tabs>
+
+:::caution
+توصیه می‌کنیم فایل‌های فونت خود را در [پوشهٔ `public/`](/fa/reference/configuration-reference/#publicdir) نگذارید. چون Astro این فایل‌ها را هنگام ساخت در آن پوشه کپی می‌کند، این منجر به فایل‌های تکراری در خروجی ساخت می‌شود. به‌جای آن، آن‌ها را جای دیگری در پروژه ذخیره کنید، مثل [`src/`](/fa/reference/configuration-reference/#srcdir).
+:::
+
+همچنین می‌توانید با ارائهٔ اشیاء یک [tech](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/src#tech) مشخص کنید:
+
+```js
+src: [{ url:"./src/assets/fonts/MyFont.woff2", tech: "color-COLRv1" }]
+```
+
+<h5 id="other-properties">سایر ویژگی‌ها</h5>
+
+گزینه‌های زیر از خانواده‌های فونت برای خانواده‌های فونت محلی داخل variantها نیز در دسترس هستند:
+
+- [display](/fa/reference/configuration-reference/#fontdisplay)
+- [unicodeRange](/fa/reference/configuration-reference/#fontunicoderange)
+- [stretch](/fa/reference/configuration-reference/#fontstretch)
+- [featureSettings](/fa/reference/configuration-reference/#fontfeaturesettings)
+- [variationSettings](/fa/reference/configuration-reference/#fontvariationsettings)
+
+```js title="astro.config.mjs" {14}
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    provider: fontProviders.local(),
+    name: "Custom",
+    cssVariable: "--font-custom",
+    options: {
+      variants: [
+        {
+          weight: 400,
+          style: "normal",
+          src: ["./src/assets/fonts/custom-400.woff2"],
+          display: "block"
+        }
+      ]
+    }
+  }]
+});
+```
+
+### NPM
+
+فونت‌ها را از بسته‌های NPM بازیابی می‌کند، چه از بسته‌های نصب‌شدهٔ محلی در `node_modules` و چه از یک CDN:
+
+```js
+provider: fontProviders.npm()
+```
+
+این ارائه‌دهنده به‌صورت خودکار فونت‌ها را از وابستگی‌های `package.json` شما تشخیص می‌دهد و می‌تواند فونت‌ها را از بسته‌هایی مثل `@fontsource/*`، `@fontsource-variable/*` و سایر بسته‌های فونت شناخته‌شده حل کند.
+
+<h4 id="provider-options">گزینه‌های ارائه‌دهنده</h4>
+
+ارائه‌دهندهٔ NPM گزینه‌های پیکربندی زیر را می‌پذیرد:
+
+##### `cdn`
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `'https://cdn.jsdelivr.net/npm'`
+</p>
+
+CDN مورد استفاده برای واکشی راه دور بسته‌های npm:
+
+```js
+provider: fontProviders.npm({ cdn: 'https://esm.sh' })
+```
+
+##### `remote`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`
+</p>
+
+این‌که آیا هنگام شکست حل محلی، به واکشی از CDN برگردد. برای حل فقط از بسته‌های نصب‌شدهٔ محلی روی `false` تنظیم کنید:
+
+```js
+provider: fontProviders.npm({ remote: false })
+```
+
+<h4 id="family-options">گزینه‌های خانواده</h4>
+
+این ارائه‌دهنده گزینه‌های مخصوص خانوادهٔ زیر را دارد که می‌توان در [شیء `font.options`](/fa/reference/configuration-reference/#fontoptions) اضافه کرد.
+
+##### `package`
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** تشخیص خودکار یا استنباط از نام خانواده
+</p>
+
+نام بستهٔ NPM. وقتی مشخص نشده باشد، ارائه‌دهنده سعی می‌کند خانوادهٔ فونت را در الگوهای شناخته‌شدهٔ بستهٔ فونت پیدا کند یا بر اساس قراردادهای Fontsource استنباط کند:
+
+```js
+{
+  // ...
+  provider: fontProviders.npm(),
+  options: {
+    package: '@fontsource/roboto'
+  }
+}
+```
+
+##### `version`
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `'latest'`
+</p>
+
+نسخهٔ بسته (فقط برای حل CDN به‌کار می‌رود):
+
+```js
+{
+  // ...
+  provider: fontProviders.npm(),
+  options: {
+    version: '5.0.0'
+  }
+}
+```
+
+##### `file`
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `'index.css'`
+</p>
+
+فایل CSS ورودی برای تجزیه از بسته:
+
+```js
+{
+  // ...
+  provider: fontProviders.npm(),
+  options: {
+    file: 'latin.css'
+  }
+}
+```
+
+<h2 id="building-a-font-provider">ساخت یک ارائه‌دهندهٔ فونت</h2>
+
+اگر نمی‌خواهید از یکی از [ارائه‌دهنده‌های داخلی](#built-in-providers) استفاده کنید (مثلاً می‌خواهید از یک [ارائه‌دهندهٔ unifont شخص ثالث](#supporting-a-3rd-party-unifont-provider) استفاده کنید یا [چیزی برای یک رجیستری خصوصی بسازید](#supporting-a-private-registry))، می‌توانید ارائه‌دهندهٔ خود را بسازید.
+
+روش ترجیحی برای پیاده‌سازی یک ارائه‌دهندهٔ سفارشی فونت، برون‌برد تابعی است که [شیء `FontProvider`](#the-font-provider-object) را برمی‌گرداند و [پیکربندی](#config) را به‌عنوان پارامتر می‌گیرد.
+
+<h3 id="the-font-provider-object">شیء ارائه‌دهندهٔ فونت</h3>
+
+یک `FontProvider` شیئی است که ویژگی‌های الزامی [`name`](#name) و [`resolveFont()`](#resolvefont) را دارد. همچنین ویژگی‌های اختیاری [`config`](#config)، [`init()`](#init) و [`listFonts()`](#listfonts) در دسترس هستند.
+
+نوع `FontProvider` یک generic برای [گزینه‌های](/fa/reference/configuration-reference/#fontoptions) خانواده می‌پذیرد.
+
+#### `name`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+یک نام یکتا برای ارائه‌دهنده، که در لاگ‌ها و برای شناسایی به‌کار می‌رود.
+
+#### `resolveFont()`
+
+<p>
+
+**نوع:** `(options: ResolveFontOptions) => Awaitable<{ fonts: FontFaceData[] } | undefined>`<br />
+</p>
+
+برای بازیابی و برگرداندن داده‌های font face بر اساس گزینه‌های داده‌شده به‌کار می‌رود.
+
+#### `config`
+
+<p>
+
+**نوع:** `Record<string, any>`<br />
+**پیش‌فرض:** `undefined`
+</p>
+
+یک شیء قابل سریال‌سازی، که برای شناسایی به‌کار می‌رود.
+
+#### `init()`
+
+<p>
+
+**نوع:** `(context: FontProviderInitContext) => Awaitable<void>`<br />
+**پیش‌فرض:** `undefined`
+</p>
+
+callback اختیاری، برای انجام هر منطق راه‌اندازی.
+
+##### `context.storage`
+
+<p>
+
+**نوع:** `Storage`
+</p>
+
+برای کش کردن مفید است.
+
+##### `context.root`
+
+<p>
+
+**نوع:** `URL`
+</p>
+
+ریشهٔ پروژه، برای حل مسیرهای فایل محلی مفید است.
+
+#### `listFonts()`
+
+<p>
+
+**نوع:** `() => Awaitable<string[] | undefined>`<br />
+**پیش‌فرض:** `undefined`
+</p>
+
+callback اختیاری، برای برگرداندن فهرست نام‌های فونت موجود.
+
+<h3 id="supporting-a-private-registry">پشتیبانی از یک رجیستری خصوصی</h3>
+
+مثال زیر یک ارائه‌دهندهٔ فونت برای یک رجیستری خصوصی تعریف می‌کند:
+
+<Tabs syncKey="font-provider">
+
+<TabItem label="ساده">
+
+```ts title="font-provider.ts"
+import type { FontProvider } from "astro";
+import { retrieveFonts, type Fonts } from "./utils.js",
+
+export function registryFontProvider(): FontProvider {
+  let data: Fonts = {}
+
+  return {
+    name: "registry",
+    init: async () => {
+      data = await retrieveFonts(token);
+    },
+    listFonts: () => {
+      return Object.keys(data);
+    },
+    resolveFont: ({ familyName, ...rest }) => {
+      const fonts = data[familyName];
+      if (fonts) {
+        return { fonts };
+      }
+      return undefined;
+    },
+  };
+}
+```
+
+</TabItem>
+
+<TabItem label="گزینه‌های ارائه‌دهنده">
+
+```ts title="font-provider.ts" {4-6,8,13}
+import type { FontProvider } from "astro";
+import { retrieveFonts, type Fonts } from "./utils.js",
+
+interface Config {
+  token: string;
+}
+
+export function registryFontProvider(config: Config): FontProvider {
+  let data: Fonts = {}
+
+  return {
+    name: "registry",
+    config,
+    init: async () => {
+      data = await retrieveFonts(token);
+    },
+    listFonts: () => {
+      return Object.keys(data);
+    },
+    resolveFont: ({ familyName, ...rest }) => {
+      const fonts = data[familyName];
+      if (fonts) {
+        return { fonts };
+      }
+      return undefined;
+    },
+  };
+}
+```
+
+</TabItem>
+
+<TabItem label="گزینه‌های خانواده">
+
+```ts title="font-provider.ts" {4-6,8,20}
+import type { FontProvider } from "astro";
+import { retrieveFonts, type Fonts } from "./utils.js",
+
+interface FamilyOptions {
+  minimal?: boolean;
+}
+
+export function registryFontProvider(): FontProvider<FamilyOptions | undefined> {
+  let data: Fonts = {}
+
+  return {
+    name: "registry",
+    init: async () => {
+      data = await retrieveFonts(token);
+    },
+    listFonts: () => {
+      return Object.keys(data);
+    },
+    // options به‌صورت FamilyOptions | undefined نوع‌دهی شده است
+    resolveFont: ({ familyName, options, ...rest }) => {
+      const fonts = data[familyName];
+      if (fonts) {
+        return { fonts };
+      }
+      return undefined;
+    },
+  };
+}
+```
+
+</TabItem>
+
+</Tabs>
+
+سپس می‌توانید این ارائه‌دهندهٔ فونت را در پیکربندی Astro ثبت کنید:
+
+<Tabs syncKey="font-provider">
+
+<TabItem label="ساده">
+
+```ts title="astro.config.ts"
+import { defineConfig } from "astro/config";
+import { registryFontProvider } from "./font-provider";
+
+export default defineConfig({
+  fonts: [{
+    provider: registryFontProvider(),
+    name: "Custom",
+    cssVariable: "--font-custom"
+  }]
+});
+```
+
+</TabItem>
+
+<TabItem label="گزینه‌های ارائه‌دهنده">
+
+```ts title="astro.config.ts" {7}
+import { defineConfig } from "astro/config";
+import { registryFontProvider } from "./font-provider";
+
+export default defineConfig({
+  fonts: [{
+    provider: registryFontProvider({
+      token: "..."
+    }),
+    name: "Custom",
+    cssVariable: "--font-custom"
+  }]
+});
+```
+
+</TabItem>
+
+<TabItem label="گزینه‌های خانواده">
+
+```ts title="astro.config.ts" {7-9}
+import { defineConfig } from "astro/config";
+import { registryFontProvider } from "./font-provider";
+
+export default defineConfig({
+  fonts: [{
+    provider: registryFontProvider(),
+    options: {
+      minimal: true
+    },
+    name: "Custom",
+    cssVariable: "--font-custom"
+  }]
+});
+```
+
+</TabItem>
+
+</Tabs>
+
+<h3 id="supporting-a-3rd-party-unifont-provider">پشتیبانی از یک ارائه‌دهندهٔ unifont شخص ثالث</h3>
+
+می‌توانید یک ارائه‌دهندهٔ فونت Astro را با استفاده از یک ارائه‌دهندهٔ unifont در زیر تعریف کنید:
+
+<Tabs syncKey="font-provider">
+
+<TabItem label="ساده">
+
+```ts title="font-provider.ts" {3,5,6}
+import type { FontProvider } from "astro";
+import type { InitializedProvider } from "unifont";
+import { acmeProvider } from "@acme/unifont-provider"
+
+export function acmeFontProvider(): FontProvider {
+	const provider = acmeProvider();
+	let initializedProvider: InitializedProvider | undefined;
+	return {
+		name: provider._name,
+		async init(context) {
+			initializedProvider = await provider(context);
+		},
+		async resolveFont({ familyName, ...rest }) {
+			return await initializedProvider?.resolveFont(familyName, rest);
+		},
+		async listFonts() {
+			return await initializedProvider?.listFonts?.();
+		},
+	};
+}
+```
+
+</TabItem>
+
+<TabItem label="گزینه‌های ارائه‌دهنده">
+
+```ts title="font-provider.ts" {3,5,6}
+import type { FontProvider } from "astro";
+import type { InitializedProvider } from "unifont";
+import { acmeProvider, type AcmeOptions } from "@acme/unifont-provider"
+
+export function acmeFontProvider(config?: AcmeOptions): FontProvider {
+	const provider = acmeProvider(config);
+	let initializedProvider: InitializedProvider | undefined;
+	return {
+		name: provider._name,
+		config,
+		async init(context) {
+			initializedProvider = await provider(context);
+		},
+		async resolveFont({ familyName, ...rest }) {
+			return await initializedProvider?.resolveFont(familyName, rest);
+		},
+		async listFonts() {
+			return await initializedProvider?.listFonts?.();
+		},
+	};
+}
+```
+
+</TabItem>
+
+<TabItem label="گزینه‌های خانواده">
+
+```ts title="font-provider.ts" {3,5,6-7}
+import type { FontProvider } from "astro";
+import type { InitializedProvider } from "unifont";
+import { acmeProvider, type AcmeFamilyOptions } from "@acme/unifont-provider"
+
+export function acmeFontProvider(): FontProvider<AcmeFamilyOptions | undefined> {
+	const provider = acmeProvider();
+	let initializedProvider: InitializedProvider<AcmeFamilyOptions> | undefined;
+	return {
+		name: provider._name,
+		async init(context) {
+			initializedProvider = await provider(context);
+		},
+		async resolveFont({ familyName, ...rest }) {
+			return await initializedProvider?.resolveFont(familyName, rest);
+		},
+		async listFonts() {
+			return await initializedProvider?.listFonts?.();
+		},
+	};
+}
+```
+
+</TabItem>
+
+</Tabs>
+
+سپس می‌توانید این ارائه‌دهندهٔ فونت را در پیکربندی Astro ثبت کنید:
+
+<Tabs syncKey="font-provider">
+
+<TabItem label="ساده">
+
+```ts title="astro.config.ts"
+import { defineConfig } from "astro/config";
+import { acmeFontProvider } from "./font-provider";
+
+export default defineConfig({
+  fonts: [{
+    provider: acmeFontProvider(),
+    name: "Custom",
+    cssVariable: "--font-custom"
+  }]
+});
+```
+
+</TabItem>
+
+<TabItem label="گزینه‌های ارائه‌دهنده">
+
+```ts title="astro.config.ts" {7}
+import { defineConfig } from "astro/config";
+import { acmeFontProvider } from "./font-provider";
+
+export default defineConfig({
+  fonts: [{
+    provider: acmeFontProvider({
+      token: "..."
+    }),
+    name: "Custom",
+    cssVariable: "--font-custom"
+  }]
+});
+```
+
+</TabItem>
+
+<TabItem label="گزینه‌های خانواده">
+
+```ts title="astro.config.ts" {7-9}
+import { defineConfig } from "astro/config";
+import { acmeFontProvider } from "./font-provider";
+
+export default defineConfig({
+  fonts: [{
+    provider: acmeFontProvider(),
+    options: {
+      minimal: true
+    },
+    name: "Custom",
+    cssVariable: "--font-custom"
+  }]
+});
+```
+
+</TabItem>
+
+</Tabs>

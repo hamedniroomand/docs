@@ -1,0 +1,30 @@
+---
+title: استقرار سایت Astro در Render
+description: نحوه استقرار سایت Astro روی وب با Render.
+sidebar:
+  label: Render
+type: deploy
+logo: render
+supports: ['static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را در [Render](https://render.com/) مستقر کنید؛ سرویسی برای ساخت وب‌سایت با گواهی TLS رایگان، CDN جهانی، محافظت DDoS، شبکه‌های خصوصی و استقرار خودکار از Git.
+
+## نحوه استقرار
+
+<Steps>
+1. یک [حساب render.com](https://dashboard.render.com/) بسازید و وارد شوید
+
+2. از داشبورد روی دکمهٔ **New +** کلیک کنید و **Static Site** را انتخاب کنید
+
+3. مخزن [GitHub](https://github.com/) یا [GitLab](https://about.gitlab.com/) را وصل کنید یا نشانی عمومی یک مخزن عمومی را وارد کنید
+
+4. برای وب‌سایت نام بگذارید، شاخه را انتخاب کنید و دستور بیلد و پوشهٔ انتشار را مشخص کنید
+
+   - **دستور بیلد:** `npm run build`
+   - **پوشهٔ انتشار:** برای سایت‌های ایستا `dist`؛ اگر صفحاتی با رندر درخواستی دارید `dist/client`.
+
+5. روی دکمهٔ **Create Static Site** کلیک کنید
+</Steps>

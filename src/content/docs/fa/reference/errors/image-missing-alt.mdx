@@ -1,0 +1,17 @@
+---
+title: Image missing required "alt" property.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **ImageMissingAlt**: Image missing "alt" property. "alt" text is required to describe important images on the page.
+
+## چه مشکلی رخ داده است؟
+ویژگی `alt` به شما امکان می‌دهد متن جایگزین توصیفی برای کاربران صفحه‌خوان و سایر فناوری‌های کمکی فراهم کنید. برای اطمینان از دسترس‌پذیر بودن تصاویر، کامپوننت `Image` نیازمند مشخص شدن `alt` است.
+
+اگر تصویر صرفاً تزئینی است (یعنی به درک صفحه کمک نمی‌کند)، `alt=""` را تنظیم کنید تا صفحه‌خوان‌ها بدانند تصویر را نادیده بگیرند.
+
+**مطالعه بیشتر:**
+-  [تصاویر](/fa/guides/images/)
+-  [کامپوننت Image](/fa/reference/modules/astro-assets/#image-)
+-  [کامپوننت Image#alt](/fa/reference/modules/astro-assets/#alt-required)

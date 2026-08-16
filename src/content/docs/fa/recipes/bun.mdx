@@ -1,0 +1,99 @@
+---
+title: استفاده از Bun با Astro
+description: یاد بگیرید چگونه Bun را با سایت Astro خود به کار ببرید.
+type: recipe
+i18nReady: true
+---
+
+[Bun](https://bun.sh/) یک زمان اجرا و جعبه ابزار همه‌کاره برای JavaScript است. برای اطلاعات بیشتر [مستندات Bun](https://bun.sh/docs) را ببینید.
+
+:::caution
+استفاده از Bun با Astro ممکن است ناهمواری‌هایی داشته باشد. برخی یکپارچه‌سازی‌ها ممکن است آن‌طور که انتظار می‌رود کار نکنند. برای جزئیات به [مستندات رسمی Bun برای کار با Astro](https://bun.sh/guides/ecosystem/astro) مراجعه کنید.
+
+اگر در استفاده از Bun مشکلی داشتید، لطفاً [مستقیماً در GitHub برای Bun یک Issue باز کنید](https://github.com/oven-sh/bun/issues/new/choose).
+:::
+
+## پیش‌نیازها
+
+- Bun به‌صورت محلی روی دستگاه شما نصب شده باشد. [دستورالعمل نصب](https://bun.sh/docs/installation) را در مستندات رسمی Bun ببینید.
+
+## ساخت یک پروژه جدید Astro با Bun
+
+با دستور `create-astro` زیر، یک پروژه جدید Astro با Bun بسازید:
+
+```bash
+bun create astro my-astro-project-using-bun
+```
+
+## نصب وابستگی‌ها
+
+اگر در ویزارد رابط خط فرمان (CLI) مرحلهٔ «نصب وابستگی‌ها؟» را رد کرده‌اید، حتماً پیش از ادامه، وابستگی‌های خود را نصب کنید.
+
+```bash
+bun install
+```
+
+## افزودن تایپ‌ها
+
+Bun بستهٔ [`@types/bun`](https://www.npmjs.com/package/@types/bun) را منتشر می‌کند که تایپ‌های زمان اجرای Bun را در بر دارد.
+
+با دستور زیر `@types/bun` را نصب کنید:
+
+```sh
+bun add -d @types/bun
+```
+
+## فلگ‌های نصب رابط خط فرمان (CLI)
+
+### استفاده از یکپارچه‌سازی‌ها
+
+همچنین می‌توانید هر یک از یکپارچه‌سازی‌های رسمی Astro را با دستور `astro add` به کار ببرید:
+
+```bash
+bun astro add react
+```
+
+### استفاده از یک قالب یا تم شروع
+
+می‌توانید با پاس دادن آرگومان `--template` به دستور `create astro`، پروژهٔ جدید Astro را بر اساس یک [نمونهٔ رسمی](https://github.com/withastro/astro/tree/main/examples) یا شاخهٔ اصلی هر مخزن GitHub شروع کنید.
+
+دستور زیر را در ترمینال اجرا کنید و نام قالب شروع رسمی Astro، یا نام کاربری GitHub و مخزن تمی را که می‌خواهید استفاده کنید جایگزین کنید:
+
+```bash
+# ایجاد یک پروژه جدید با یک نمونهٔ رسمی
+bun create astro@latest --template <example-name>
+# ایجاد یک پروژه جدید بر اساس شاخهٔ اصلی یک مخزن GitHub
+bun create astro@latest --template <github-username>/<github-repo>
+```
+
+## توسعه و بیلد
+
+برای اجرای سرور توسعه، از دستور زیر استفاده کنید:
+
+```bash
+bun run dev
+```
+
+### بیلد و پیش‌نمایش سایت
+
+برای بیلد سایت، از دستور زیر استفاده کنید:
+
+```bash
+bun run build
+```
+
+وقتی بیلد تمام شد، دستور پیش‌نمایش مناسب (مثلاً `bun run preview`) را در ترمینال اجرا کنید تا نسخهٔ بیلدشدهٔ سایت را به‌صورت محلی در همان پنجرهٔ پیش‌نمایش مرورگر ببینید.
+
+## آزمون
+
+Bun یک اجراکنندهٔ آزمون داخلی، سریع و سازگار با Jest را از طریق [دستور `bun test`](https://bun.sh/docs/cli/test) ارائه می‌دهد. همچنین می‌توانید از هر یک از [ابزارهای آزمون برای Astro](/fa/guides/testing/) استفاده کنید.
+
+## منابع رسمی
+
+- [ساخت یک اپ با Astro و Bun](https://bun.sh/guides/ecosystem/astro)
+
+## منابع جامعه
+
+از Bun با Astro استفاده می‌کنید؟ پست وبلاگ یا ویدیوی خود را به این صفحه اضافه کنید!
+
+- [استفاده از Bun با Astro و Cloudflare Pages](https://handerson.hashnode.dev/using-bun-with-astro-and-cloudflare-pages) - پست وبلاگ

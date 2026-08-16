@@ -1,0 +1,352 @@
+---
+title: استفاده از متغیرهای محیطی
+sidebar:
+  label: متغیرهای محیطی
+description: بیاموزید چگونه از متغیرهای محیطی در یک پروژهٔ Astro استفاده کنید.
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import ReadMore from '~/components/ReadMore.astro';
+
+Astro به شما دسترسی به [پشتیبانی داخلی Vite از متغیرهای محیطی](#vites-built-in-support) می‌دهد و چند [متغیر محیطی پیش‌فرض برای پروژه](#default-environment-variables) دارد که به شما امکان می‌دهد به مقادیر پیکربندی پروژهٔ فعلی (مثلاً `site`، `base`)، اینکه پروژه در حال توسعه اجرا می‌شود یا production، و موارد دیگر دسترسی داشته باشید.
+
+Astro همچنین راهی برای [استفاده و سازماندهی متغیرهای محیطی با ایمنی نوع](#type-safe-environment-variables) فراهم می‌کند. این داخل context آسترو (مثلاً کامپوننت‌های Astro، مسیرها و نقطه‌های پایانی، کامپوننت‌های فریم‌ورک UI، میان‌افزار) در دسترس است و با [یک schema در پیکربندی Astro](/fa/reference/configuration-reference/#env) مدیریت می‌شود.
+
+## پشتیبانی داخلی Vite (Vite's built-in support)
+
+Astro از پشتیبانی داخلی Vite برای متغیرهای محیطی استفاده می‌کند که در زمان ساخت به‌صورت ایستا جایگزین می‌شوند و به شما امکان می‌دهد [از هر یک از روش‌های آن](https://vite.dev/guide/env-and-mode.html) برای کار با آن‌ها استفاده کنید.
+
+توجه کنید که در حالی که _همهٔ_ متغیرهای محیطی در کد سمت سرور در دسترس هستند، فقط متغیرهای محیطی با پیشوند `PUBLIC_` به‌دلایل امنیتی در کد سمت کلاینت در دسترس هستند.
+
+```ini title=".env"
+SECRET_PASSWORD=password123
+PUBLIC_ANYBODY=there
+```
+
+در این مثال، `PUBLIC_ANYBODY` (قابل دسترسی از طریق `import.meta.env.PUBLIC_ANYBODY`) در کد سرور یا کلاینت در دسترس خواهد بود، در حالی که `SECRET_PASSWORD` (قابل دسترسی از طریق `import.meta.env.SECRET_PASSWORD`) فقط سمت سرور خواهد بود.
+
+:::caution
+فایل‌های `.env` داخل [فایل‌های پیکربندی](#in-the-astro-config-file) بارگذاری نمی‌شوند.
+:::
+
+### IntelliSense برای TypeScript (IntelliSense for TypeScript)
+
+به‌صورت پیش‌فرض، Astro یک تعریف نوع برای `import.meta.env` در `astro/client.d.ts` فراهم می‌کند.
+
+در حالی که می‌توانید متغیرهای env سفارشی بیشتری در فایل‌های `.env.[mode]` تعریف کنید، ممکن است بخواهید IntelliSense تایپ‌اسکریپت برای متغیرهای env تعریف‌شده توسط کاربر که پیشوند `PUBLIC_` دارند بگیرید.
+
+برای این کار می‌توانید یک `env.d.ts` در `src/` بسازید تا [انواع سراسری را گسترش دهید](/fa/guides/typescript/#extending-global-types) و `ImportMetaEnv` را این‌طور پیکربندی کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly DB_PASSWORD: string;
+  readonly PUBLIC_POKEAPI: string;
+  // متغیرهای env بیشتر...
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+```
+
+## متغیرهای محیطی پیش‌فرض (Default environment variables)
+
+Astro چند متغیر محیطی را از ابتدا شامل می‌شود:
+
+- `import.meta.env.MODE`: حالتی که سایت شما در آن اجرا می‌شود. هنگام اجرای `astro dev` برابر `development` و هنگام اجرای `astro build` برابر `production` است.
+- `import.meta.env.PROD`: اگر سایت در production اجرا شود `true`؛ در غیر این صورت `false`.
+- `import.meta.env.DEV`: اگر سایت در حال توسعه اجرا شود `true`؛ در غیر این صورت `false`. همیشه مخالف `import.meta.env.PROD` است.
+- `import.meta.env.BASE_URL`: URL پایه که سایت از آن سرو می‌شود. این توسط [گزینهٔ پیکربندی `base`](/fa/reference/configuration-reference/#base) تعیین می‌شود.
+- `import.meta.env.SITE`: این روی [گزینهٔ `site`](/fa/reference/configuration-reference/#site) مشخص‌شده در `astro.config` پروژه تنظیم می‌شود.
+
+از آن‌ها مثل هر متغیر محیطی دیگری استفاده کنید.
+
+```ts utils.ts
+const isProd = import.meta.env.PROD;
+const isDev = import.meta.env.DEV;
+```
+
+## تنظیم متغیرهای محیطی (Setting environment variables)
+
+### فایل‌های `.env` (`.env` files)
+
+متغیرهای محیطی را می‌توان از فایل‌های `.env` در پوشهٔ پروژه بارگذاری کرد.
+
+فقط یک فایل `.env` در پوشهٔ پروژه بسازید و چند متغیر به آن اضافه کنید.
+
+```ini title=".env"
+# این فقط وقتی روی سرور اجرا شود در دسترس خواهد بود!
+DB_PASSWORD="foobar"
+
+# این همه‌جا در دسترس خواهد بود!
+PUBLIC_POKEAPI="https://pokeapi.co/api/v2"
+```
+
+همچنین می‌توانید `.production`، `.development` یا یک نام حالت سفارشی را به خود نام فایل اضافه کنید (مثلاً `.env.testing`، `.env.staging`). این به شما امکان می‌دهد در زمان‌های مختلف از مجموعه‌های متفاوت متغیرهای محیطی استفاده کنید.
+
+دستورهای `astro dev` و `astro build` به‌ترتیب به‌صورت پیش‌فرض به حالت‌های `"development"` و `"production"` می‌روند. می‌توانید این دستورها را با [فلگ `--mode`](/fa/reference/cli-reference/#--mode-string) اجرا کنید تا مقدار متفاوتی برای `mode` بدهید و فایل `.env` منطبق را بارگذاری کنید.
+
+این به شما امکان می‌دهد سرور توسعه را اجرا کنید یا سایت را در اتصال به APIهای مختلف بسازید:
+
+<PackageManagerTabs>
+ <Fragment slot="npm">
+    ```shell
+    # سرور توسعه را متصل به یک API «staging» اجرا کن
+    npm run astro dev -- --mode staging
+
+    # سایتی بساز که به یک API «production» با اطلاعات debug اضافی متصل شود
+    npm run astro build -- --devOutput
+
+    # سایتی بساز که به یک API «testing» متصل شود
+    npm run astro build -- --mode testing
+    ```
+ </Fragment>
+ <Fragment slot="pnpm">
+    ```shell
+    # سرور توسعه را متصل به یک API «staging» اجرا کن
+    pnpm astro dev --mode staging
+
+    # سایتی بساز که به یک API «production» با اطلاعات debug اضافی متصل شود
+    pnpm astro build --devOutput
+
+    # سایتی بساز که به یک API «testing» متصل شود
+    pnpm astro build --mode testing
+    ```
+ </Fragment>
+  <Fragment slot="yarn">
+    ```shell
+    # سرور توسعه را متصل به یک API «staging» اجرا کن
+    yarn astro dev --mode staging
+
+    # سایتی بساز که به یک API «production» با اطلاعات debug اضافی متصل شود
+    yarn astro build --devOutput
+
+    # سایتی بساز که به یک API «testing» متصل شود
+    yarn astro build --mode testing
+    ```
+ </Fragment>
+</PackageManagerTabs>
+
+برای اطلاعات بیشتر دربارهٔ فایل‌های `.env`، [مستندات Vite](https://vite.dev/guide/env-and-mode.html#env-files) را ببینید.
+
+### در فایل پیکربندی Astro (In the Astro config file)
+
+Astro فایل‌های پیکربندی را قبل از بارگذاری سایر فایل‌ها ارزیابی می‌کند. یعنی نمی‌توانید از `import.meta.env` در `astro.config.mjs` برای دسترسی به متغیرهای محیطی تنظیم‌شده در فایل‌های `.env` استفاده کنید.
+
+می‌توانید از `process.env` در یک فایل پیکربندی برای دسترسی به سایر متغیرهای محیطی، مثل آن‌هایی که [توسط رابط خط فرمان (CLI) تنظیم شده‌اند](#using-the-cli)، استفاده کنید.
+
+همچنین می‌توانید از [کمک‌کنندهٔ `loadEnv` وایت](https://main.vite.dev/config/#using-environment-variables-in-config) برای بارگذاری دستی فایل‌های `.env` استفاده کنید.
+
+```js title="astro.config.mjs"
+import { loadEnv } from "vite";
+
+const { SECRET_PASSWORD } = loadEnv(process.env.NODE_ENV, process.cwd(), "");
+```
+
+:::note
+`pnpm` به شما اجازه نمی‌دهد ماژول‌هایی را که مستقیماً در پروژه نصب نشده‌اند درون‌برد کنید. اگر از `pnpm` استفاده می‌کنید، باید `vite` را نصب کنید تا از کمک‌کنندهٔ `loadEnv` استفاده کنید.
+
+```sh
+pnpm add -D vite
+```
+:::
+
+### استفاده از رابط خط فرمان (CLI) (Using the CLI)
+
+همچنین می‌توانید هنگام اجرای پروژه متغیرهای محیطی اضافه کنید:
+
+<PackageManagerTabs>
+ <Fragment slot="yarn">
+    ```shell
+    PUBLIC_POKEAPI=https://pokeapi.co/api/v2 yarn run dev
+    ```
+ </Fragment>
+ <Fragment slot="npm">
+    ```shell
+    PUBLIC_POKEAPI=https://pokeapi.co/api/v2 npm run dev
+    ```
+ </Fragment>
+ <Fragment slot="pnpm">
+    ```shell
+    PUBLIC_POKEAPI=https://pokeapi.co/api/v2 pnpm run dev
+    ```
+ </Fragment>
+</PackageManagerTabs>
+
+## گرفتن متغیرهای محیطی (Getting environment variables)
+
+متغیرهای محیطی در Astro با `import.meta.env` دسترسی می‌شوند، با استفاده از [قابلیت `import.meta` اضافه‌شده در ES2020](https://tc39.es/ecma262/2020/#prod-ImportMeta)، به‌جای `process.env`.
+
+مثلاً از `import.meta.env.PUBLIC_POKEAPI` برای گرفتن متغیر محیطی `PUBLIC_POKEAPI` استفاده کنید.
+
+```js /(?<!//.*)import.meta.env.[A-Z_]+/
+// وقتی import.meta.env.SSR === true
+const data = await db(import.meta.env.DB_PASSWORD);
+
+// وقتی import.meta.env.SSR === false
+const data = fetch(`${import.meta.env.PUBLIC_POKEAPI}/pokemon/squirtle`);
+```
+
+هنگام استفاده از SSR، متغیرهای محیطی را می‌توان در زمان اجرا بر اساس آداپتور SSR استفاده‌شده دسترسی داشت. با بیشتر آداپتورها می‌توانید با `process.env` به متغیرهای محیطی دسترسی داشته باشید، اما بعضی آداپتورها متفاوت کار می‌کنند. برای آداپتور Deno از `Deno.env.get()` استفاده می‌کنید. ببینید چگونه [به زمان اجرای Cloudflare دسترسی داشته باشید](/fa/guides/integrations-guide/cloudflare/#cloudflare-runtime) تا هنگام استفاده از آداپتور Cloudflare متغیرهای محیطی را مدیریت کنید. Astro ابتدا محیط سرور را برای متغیرها بررسی می‌کند و اگر وجود نداشته باشند، Astro آن‌ها را در فایل‌های `.env` جستجو می‌کند.
+
+## متغیرهای محیطی با ایمنی نوع (Type safe environment variables)
+
+API `astro:env` به شما امکان می‌دهد یک schema با ایمنی نوع برای [متغیرهای محیطی که تنظیم کرده‌اید](#setting-environment-variables) پیکربندی کنید. این به شما امکان می‌دهد مشخص کنید آیا باید روی سرور یا کلاینت در دسترس باشند و نوع داده و ویژگی‌های اضافی‌شان را تعریف کنید.
+
+<ReadMore>در حال توسعهٔ یک آداپتور هستید؟ ببینید چگونه [یک آداپتور را با `astro:env` سازگار کنید](/fa/reference/adapter-reference/#envgetsecret).</ReadMore>
+
+### استفادهٔ پایه (Basic Usage)
+
+#### تعریف schema (Define your schema)
+
+برای پیکربندی یک schema، گزینهٔ `env.schema` را به پیکربندی Astro اضافه کنید:
+
+```js title="astro.config.mjs" ins={4-8}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  env: {
+    schema: {
+      // ...
+    }
+  }
+})
+```
+
+سپس می‌توانید [متغیرها را به‌صورت رشته، عدد، enum یا boolean](#data-types) با کمک‌کنندهٔ `envField` ثبت کنید. [نوع متغیر محیطی](#variable-types) را با دادن `context` (`"client"` یا `"server"`) و `access` (`"secret"` یا `"public"`) برای هر متغیر تعریف کنید و هر ویژگی اضافی مثل `optional` یا `default` را در یک شیء بدهید:
+
+```js title="astro.config.mjs" ins="envField"
+import { defineConfig, envField } from "astro/config";
+
+export default defineConfig({
+  env: {
+    schema: {
+      API_URL: envField.string({ context: "client", access: "public", optional: true }),
+      PORT: envField.number({ context: "server", access: "public", default: 4321 }),
+      API_SECRET: envField.string({ context: "server", access: "secret" }),
+    }
+  }
+})
+```
+
+انواع وقتی `astro dev` یا `astro build` را اجرا کنید برای شما تولید می‌شوند، اما می‌توانید `astro sync` را اجرا کنید تا فقط انواع تولید شوند.
+
+#### استفاده از متغیرها از schema (Use variables from your schema)
+
+متغیرهای تعریف‌شده را از ماژول مناسب `/client` یا `/server` درون‌برد و استفاده کنید:
+
+```astro
+---
+import { API_URL } from "astro:env/client";
+import { API_SECRET_TOKEN } from "astro:env/server";
+
+const data = await fetch(`${API_URL}/users`, {
+	method: "GET",
+	headers: {
+		"Content-Type": "application/json",
+		"Authorization": `Bearer ${API_SECRET_TOKEN}`
+	},
+})
+---
+
+<script>
+  import { API_URL } from "astro:env/client";
+  
+  fetch(`${API_URL}/ping`)
+</script>
+```
+
+### انواع متغیر (Variable types)
+
+سه نوع متغیر محیطی وجود دارد که با ترکیب تنظیمات `context` (`"client"` یا `"server"`) و `access` (`"secret"` یا `"public"`) تعریف‌شده در schema تعیین می‌شوند:
+
+- **متغیرهای عمومی کلاینت**: این متغیرها هم در باندل نهایی کلاینت و هم سرور قرار می‌گیرند و می‌توان از کلاینت و سرور از طریق ماژول `astro:env/client` به آن‌ها دسترسی داشت:
+
+   ```js
+   import { API_URL } from "astro:env/client";
+   ```
+
+- **متغیرهای عمومی سرور**: این متغیرها در باندل نهایی سرور قرار می‌گیرند و می‌توان روی سرور از طریق ماژول `astro:env/server` به آن‌ها دسترسی داشت:
+
+   ```js
+   import { PORT } from "astro:env/server";
+   ```
+
+- **متغیرهای محرمانهٔ سرور**: این متغیرها بخشی از باندل نهایی نیستند و می‌توان روی سرور از طریق ماژول `astro:env/server` به آن‌ها دسترسی داشت:
+
+   ```js
+   import { API_SECRET } from "astro:env/server";
+   ```
+
+   به‌صورت پیش‌فرض، همهٔ secretها هر زمان که چیزی از ماژول `astro:env/server` درون‌برد شود اعتبارسنجی می‌شوند. یعنی secretها ممکن است حتی وقتی درون‌برد نشده‌اند اعتبارسنجی شوند. ممکن است لازم باشد [متغیرهای محیطی ساختگی بدهید](#setting-environment-variables) تا این اعتبارسنجی هنگام ساخت برآورده شود.
+
+   همچنین می‌توانید اعتبارسنجی secretها هنگام شروع را با [پیکربندی `validateSecrets: true`](/fa/reference/configuration-reference/#envvalidatesecrets) فعال کنید.
+
+:::note
+**متغیرهای محرمانهٔ کلاینت** پشتیبانی نمی‌شوند چون راه امنی برای ارسال این داده به کلاینت وجود ندارد. بنابراین نمی‌توان هم `context: "client"` و هم `access: "secret"` را در schema پیکربندی کرد.
+:::
+
+### انواع داده (Data types)
+
+فعلاً چهار نوع داده پشتیبانی می‌شود: رشته‌ها، اعداد، enumها و booleanها:
+
+```js
+import { envField } from "astro/config";
+
+envField.string({
+   // context و access
+   optional: true,
+   default: "foo",
+})
+
+envField.number({
+   // context و access
+   optional: true,
+   default: 15,
+})
+
+envField.boolean({
+   // context و access
+   optional: true,
+   default: true,
+})
+
+envField.enum({
+   // context و access
+   values: ["foo", "bar", "baz"],
+   optional: true,
+   default: "baz",
+})
+```
+
+<ReadMore>برای فهرست کامل فیلدهای اعتبارسنجی، [مرجع API `envField`](/fa/reference/modules/astro-config/#envfield) را ببینید.</ReadMore>
+
+### گرفتن secretها به‌صورت پویا (Retrieving secrets dynamically)
+
+با وجود تعریف schema، ممکن است بخواهید مقدار خام یک secret مشخص را بگیرید یا secretهایی را که در schema تعریف نشده‌اند بگیرید. در این صورت می‌توانید از `getSecret()` برون‌بردشده از `astro:env/server` استفاده کنید:
+
+```js
+import {
+   FOO, // boolean
+   getSecret
+} from "astro:env/server";
+
+getSecret("FOO"); // string | undefined
+```
+
+<ReadMore>در [مرجع API](/fa/reference/modules/astro-env/#getsecret) بیشتر بیاموزید.</ReadMore>
+
+### محدودیت‌ها (Limitations)
+
+`astro:env` یک ماژول مجازی است یعنی فقط داخل context آسترو قابل استفاده است. مثلاً می‌توانید در این موارد از آن استفاده کنید:
+
+- میان‌افزارها
+- مسیرها و نقطه‌های پایانی Astro
+- کامپوننت‌های Astro
+- کامپوننت‌های فریم‌ورک
+- ماژول‌ها
+
+نمی‌توانید در موارد زیر از آن استفاده کنید و باید به `process.env` متوسل شوید:
+
+- `astro.config.mjs`
+- اسکریپت‌ها

@@ -1,0 +1,311 @@
+---
+title: کامپوننت‌ها (Components)
+description: راهنمای جامع ساختار، مشخصه‌ها (Props)، اسلات‌ها و ویژگی‌های کامپوننت‌های Astro.
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+
+**کامپوننت‌های Astro** بلوک‌های بنیادین و اساسی هر پروژه در Astro هستند. این کامپوننت‌ها قالب‌های قدرتمند مبتنی بر HTML با پسوند `.astro` هستند که در زمان ساخت، بدون هیچ‌گونه زمان اجرای جاوااسکریپت (Zero JS Runtime) در سمت کلاینت به HTML خالص رندر می‌شوند.
+
+:::note[نکته]
+اگر ساختار استاندارد HTML را بشناسید، همین حالا تمامی دانش لازم برای نوشتن اولین کامپوننت Astro را در اختیار دارید.
+
+<ReadMore>درباره قواعد ساختار در [مرجع نحو قالب‌های Astro](/fa/reference/astro-syntax/) بیشتر بخوانید.</ReadMore>
+:::
+
+کامپوننت‌های Astro انعطاف‌پذیری فوق‌العاده‌ای دارند؛ یک کامپوننت می‌تواند به سادگی یک قطعه تگ `<meta>` برای بهینه‌سازی سئو باشد، یا یک المان رابط کاربری قابل استفاده مجدد نظیر هدر یا کارت پروفایل، و یا حتی یک لایه کامل (Layout) برای صفحات وب‌سایت، و در صورتی که در پوشه ویژه `src/pages/` قرار گیرد، خود یک صفحه کامل وب باشد.
+
+مهم‌ترین نکته‌ای که باید درباره کامپوننت‌های Astro بدانید این است که آن‌ها **در کلاینت رندر نمی‌شوند**. آن‌ها یا در زمان بیلد به صورت فایل ایستا، یا در سرور در زمان درخواست رندر می‌گردند. تمام کدهای جاوااسکریپتی که در بخش Frontmatter اسکریپت کامپوننت می‌نویسید از خروجی نهایی ارسالی به مرورگر کاربر حذف می‌شوند. نتیجه، وب‌سایتی فوق‌العاده سریع و سبک بدون سربار جاوااسکریپت اضافی است.
+
+هر زمان که کامپوننت شما به تعامل کلاینت با صفحه نیاز داشته باشد، می‌توانید به سادگی از [تگ‌های استاندارد `<script>`](/fa/guides/client-side-scripts/) یا [کامپوننت‌های تعاملی فریم‌ورک‌های رابط کاربری](/fa/guides/framework-components/#hydrating-interactive-components) در قالب «جزایر کلاینت» استفاده کنید.
+
+همچنین برای کامپوننت‌هایی که نیاز به نمایش محتوای شخصی‌سازی‌شده یا پویا دارند، می‌توانید رندر سرور آن‌ها را با [دایرکتیوهای سرور](/fa/reference/directives-reference/#دایرکتیوهای-server) به تعویق بیندازید. این «جزایر سرور» محتوای خود را به محض آماده شدن رندر می‌کنند بدون اینکه بارگذاری کل صفحه را مسدود سازند.
+
+---
+
+## ساختار یک کامپوننت (Component Structure)
+
+هر کامپوننت Astro از دو بخش اصلی تشکیل شده است: **اسکریپت کامپوننت (Component Script)** و **قالب کامپوننت (Component Template)**. هر بخش وظیفه متفاوتی را بر عهده دارد، اما در کنار یکدیگر چارچوبی ساده و قدرتمند را برای توسعه وب فراهم می‌آورند.
+
+```astro title="src/components/EmptyComponent.astro"
+---
+// اسکریپت کامپوننت (JavaScript / TypeScript)
+---
+<!-- قالب کامپوننت (HTML + عبارات JS) -->
+```
+
+### اسکریپت کامپوننت (Component Script)
+
+فریم‌ورک Astro از حصار کد (`---`) برای تفکیک اسکریپت کامپوننت استفاده می‌کند. اگر قبلاً در Markdown نوشته باشید، با مفهوم مشابهی به نام *Frontmatter* آشنایی دارید. اسکریپت کامپوننت در Astro مستقیماً از این ایده الهام گرفته شده است.
+
+می‌توانید از اسکریپت کامپوننت برای نوشتن هر کد جاوااسکریپتی که برای رندر قالبتان نیاز دارید استفاده کنید:
+
+- درون‌برد (Import) سایر کامپوننت‌های Astro
+- درون‌برد کامپوننت‌های سایر فریم‌ورک‌ها مانند React، Vue یا Svelte
+- بارگذاری داده‌ها از فایل‌های محلی (مانند JSON یا Markdown)
+- واکشی داده‌ها از APIهای خارجی یا پایگاه‌های داده
+- تعریف متغیرها و توابعی که در قالب به آن‌ها ارجاع می‌دهید
+
+```astro title="src/components/MyComponent.astro"
+---
+import SomeAstroComponent from '../components/SomeAstroComponent.astro';
+import SomeReactComponent from '../components/SomeReactComponent.jsx';
+import someData from '../data/pokemon.json';
+
+// دریافت مشخصه‌های ارسالی (Props) مانند <MyComponent title="سلام دنیا" />
+const { title } = Astro.props;
+
+// واکشی داده از منابع خارجی یا دیتابیس امن
+const data = await fetch('https://api.example.com/users').then(r => r.json());
+---
+<!-- قالب شما در اینجا قرار می‌گیرد! -->
+```
+
+حصار کد تضمین می‌کند که کدهای JavaScript نوشته‌شده در آن کاملاً در سرور ایزوله بمانند؛ این کدها هرگز در فایل نهایی کلاینت قرار نمی‌گیرند. بنابراین می‌توانید با خیالی آسوده کدهای حساس یا سنگین (مانند اتصال مستقیم به دیتابیس) را در این بخش بنویسید.
+
+:::note[پشتیبانی از TypeScript]
+اسکریپت کامپوننت‌های Astro بر پایه TypeScript کار می‌کند و ابزارهای تکمیل خودکار و بررسی تایپ‌ها را در اختیار شما می‌گذارد.
+
+<ReadMore>درباره [پشتیبانی توکار از TypeScript](/fa/guides/typescript/) بیشتر بخوانید.</ReadMore>
+:::
+
+### قالب کامپوننت (Component Template)
+
+قالب کامپوننت در زیر حصار کد قرار دارد و ساختار نهایی HTML خروجی را مشخص می‌کند.
+
+اگر HTML خالص بنویسید، کامپوننت همان HTML را در صفحه‌ای که استفاده شده رندر می‌کند.
+
+همچنین [سینتکس قالب‌های Astro](/fa/reference/astro-syntax/) از **عبارات جاوااسکریپت**، تگ‌های استایل محلی [`<style>`](/fa/guides/styling/)، اسکریپت‌های کلاینت [`<script>`](/fa/guides/client-side-scripts/)، **کامپوننت‌های واردشده** و [**دایرکتیوهای ویژه Astro**](/fa/reference/directives-reference/) پشتیبانی می‌کند:
+
+```astro title="src/components/MyFavoritePokemon.astro"
+---
+import Banner from '../components/Banner.astro';
+import Avatar from '../components/Avatar.astro';
+import ReactPokemonComponent from '../components/ReactPokemonComponent.jsx';
+const myFavoritePokemon = [{ name: "Pikachu" }, { name: "Charizard" }];
+const { title } = Astro.props;
+---
+<!-- کامنت‌های استاندارد HTML پشتیبانی می‌شوند -->
+{/* درج کامنت‌های شبیه JSX نیز مجاز است */}
+
+<Banner />
+<h1>سلام، دنیا!</h1>
+
+<!-- استفاده از متغیرها و Props: -->
+<p>{title}</p>
+
+<!-- به تعویق انداختن رندر کامپوننت با محتوای موقت Fallback: -->
+<Avatar server:defer>
+  <svg slot="fallback" class="generic-avatar" transition:name="avatar">...</svg>
+</Avatar>
+
+<!-- هیدراته کردن کامپوننت تعاملی با دایرکتیو client: -->
+<ReactPokemonComponent client:visible />
+
+<!-- پیمایش روی آرایه‌ها و ترکیب با HTML: -->
+<ul>
+  {myFavoritePokemon.map((data) => <li>{data.name}</li>)}
+</ul>
+
+<!-- ساخت کلاس‌های داینامیک با دایرکتیو class:list: -->
+<p class:list={["badge", "btn", { "is-active": true }]} />
+```
+
+---
+
+## طراحی مبتنی بر کامپوننت (Component-based Design)
+
+کامپوننت‌های Astro طوری ساخته شده‌اند که **ترکیب‌پذیر** و **قابل استفاده مجدد** باشند. می‌توانید کامپوننت‌های کوچک‌تر را در کنار یکدیگر قرار دهید تا المان‌های پیچیده‌تری بسازید:
+
+```astro title="src/components/ButtonGroup.astro"
+---
+import Button from './Button.astro';
+---
+<div class="button-group">
+  <Button title="دکمه ۱" />
+  <Button title="دکمه ۲" />
+  <Button title="دکمه ۳" />
+</div>
+```
+
+---
+
+## مشخصه‌های کامپوننت (Component Props)
+
+کامپوننت‌های Astro می‌توانند مقادیر ورودی یا `Props` را بپذیرند. این مشخصه‌ها از طریق شیء سراسری `Astro.props` در بخش اسکریپت کامپوننت در دسترس هستند:
+
+```astro "Astro.props"
+---
+// src/components/GreetingHeadline.astro
+// نحوه استفاده: <GreetingHeadline greeting="درود" name="همکار" />
+const { greeting, name } = Astro.props;
+---
+<h2>{greeting}، {name}!</h2>
+```
+
+هنگام استفاده در صفحات یا سایر کامپوننت‌ها، این مقادیر مانند ویژگی‌های HTML ارسال می‌شوند:
+
+```astro
+---
+// src/components/GreetingCard.astro
+import GreetingHeadline from './GreetingHeadline.astro';
+const name = 'Astro';
+---
+<h1>کارت تبریک</h1>
+<GreetingHeadline greeting="سلام" name={name} />
+<p>امیدوارم روز فوق‌العاده‌ای داشته باشید!</p>
+```
+
+همچنین می‌توانید انواع داده مشخصه‌ها را با یک اینترفیس `Props` در TypeScript تعریف کنید:
+
+```astro ins={3-6}
+---
+// src/components/GreetingHeadline.astro
+interface Props {
+  name: string;
+  greeting?: string;
+}
+
+const { greeting = "سلام", name } = Astro.props;
+---
+<h2>{greeting}، {name}!</h2>
+```
+
+مقادیر پیش‌فرض نیز در زمان Destructuring قابل تنظیم هستند:
+
+```astro
+---
+// src/components/GreetingHeadline.astro
+const { greeting = "سلام", name = "فضانورد" } = Astro.props;
+---
+<h2>{greeting}، {name}!</h2>
+```
+
+---
+
+## اسلات‌ها (Slots)
+
+عنصر `<slot />` یک جای‌نگهدار برای محتوای خارجی است و به شما امکان می‌دهد عناصر فرزند ارسال‌شده به یک کامپوننت را درون قالب آن جای‌گذاری کنید:
+
+```astro "<slot />"
+---
+// src/components/Wrapper.astro
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+
+const { title } = Astro.props;
+---
+<div id="content-wrapper">
+  <Header />
+  <h1>{title}</h1>
+  <slot />  <!-- فرزندان در اینجا قرار می‌گیرند -->
+  <Footer />
+</div>
+```
+
+```astro {6-7}
+---
+// src/pages/fred.astro
+import Wrapper from '../components/Wrapper.astro';
+---
+<Wrapper title="صفحه کاربری">
+  <h2>درباره کاربر</h2>
+  <p>توضیحات و محتوای متنی این بخش درون اسلات قرار می‌گیرد.</p>
+</Wrapper>
+```
+
+این الگو اساس [کامپوننت‌های لایه‌بندی (Layouts)](/fa/basics/layouts/) در Astro است.
+
+<ReadMore>برای توابع پیشرفته مدیریت اسلات، [مرجع Astro.slots](/fa/reference/astro-syntax/#astroslots) را مشاهده کنید.</ReadMore>
+
+### اسلات‌های نام‌گذاری‌شده (Named Slots)
+
+کامپوننت‌های Astro می‌توانند اسلات‌های دارای نام مشخص داشته باشند:
+
+```astro /<slot .*?/>/
+---
+// src/components/Wrapper.astro
+import Header from './Header.astro';
+import Footer from './Footer.astro';
+
+const { title } = Astro.props;
+---
+<div id="content-wrapper">
+  <Header />
+  <slot name="after-header" />
+  <h1>{title}</h1>
+  <slot /> <!-- اسلات پیش‌فرض -->
+  <Footer />
+  <slot name="after-footer" />
+</div>
+```
+
+برای ارسال محتوا به اسلات خاص، از ویژگی `slot="نام"` روی تگ فرزند استفاده کنید:
+
+```astro
+---
+// src/pages/fred.astro
+import Wrapper from '../components/Wrapper.astro';
+---
+<Wrapper title="صفحه کاربری">
+  <img src="/avatar.jpg" slot="after-header" alt="تصویر" />
+  <p>محتوای اصلی در اسلات پیش‌فرض قرار می‌گیرد.</p>
+  <p slot="after-footer">تمامی حقوق محفوظ است ۲۰۲۶</p>
+</Wrapper>
+```
+
+برای ارسال چندین المان بدون تگ اضافی `<div>`، از کامپوننت `<Fragment slot="نام">` استفاده کنید:
+
+```astro
+<CustomTable>
+  <Fragment slot="header">
+    <tr><th>نام محصول</th><th>موجودی</th></tr>
+  </Fragment>
+  <Fragment slot="body">
+    <tr><td>کفش</td><td>۱۰</td></tr>
+  </Fragment>
+</CustomTable>
+```
+
+### محتوای جایگزین اسلات (Fallback Content)
+
+اگر فرزندی به اسلات پاس داده نشود، اسلات می‌تواند محتوای پیش‌فرض جایگزین خود را رندر کند:
+
+```astro
+<div id="content-wrapper">
+  <slot>
+    <p>این متن پیش‌فرض است و تنها زمانی نمایش داده می‌شود که محتوایی ارسال نشود.</p>
+  </slot>
+</div>
+```
+
+### انتقال اسلات‌ها (Transferring Slots)
+
+می‌توانید اسلات‌ها را در ساختارهای تودرتو به لایه‌های والد منتقل کنید:
+
+```astro title="src/layouts/BaseLayout.astro"
+<html>
+  <head>
+    <slot name="head" />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+```
+
+```astro title="src/layouts/HomeLayout.astro"
+---
+import BaseLayout from './BaseLayout.astro';
+---
+<BaseLayout>
+  <slot name="head" slot="head" />
+  <slot />
+</BaseLayout>
+```
+
+---
+
+## کامپوننت‌های HTML خالص
+
+می‌توانید فایل‌های `.html` را مستقیماً به عنوان کامپوننت ایمپورت کنید. این فایل‌ها فاقد فرانت‌متر و کدهای داینامیک سرور هستند و برای استفاده مجدد از کدهای وب استاتیک قدیمی بدون فریم‌ورک بسیار مناسب‌اند.

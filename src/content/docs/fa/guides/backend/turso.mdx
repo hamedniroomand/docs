@@ -1,0 +1,128 @@
+---
+title: Turso و Astro
+description: به‌صورت محلی با یک فایل SQLite بسازید و به‌صورت سراسری با Turso استقرار دهید.
+sidebar:
+  label: Turso
+type: backend
+logo: turso
+stub: false
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[Turso](https://turso.tech) یک پایگاه داده توزیع‌شده بر پایه libSQL، یک فورک از SQLite است. برای تأخیر کم پرس‌وجو بهینه‌سازی شده و برای برنامه‌های سراسری مناسب است.
+
+## راه‌اندازی Turso در Astro
+
+### پیش‌نیازها
+
+- [رابط خط فرمان Turso (CLI)](https://docs.turso.tech/cli/introduction) نصب و واردشده
+- یک پایگاه داده [Turso](https://turso.tech) با طرحواره
+- URL پایگاه داده شما
+- یک توکن دسترسی
+
+### پیکربندی متغیرهای محیطی
+
+URL پایگاه داده خود را با دستور زیر به‌دست آورید:
+
+```bash
+turso db show <database-name> --url
+```
+
+یک توکن احراز هویت برای پایگاه داده بسازید:
+
+```bash
+turso db tokens create <database-name>
+```
+
+خروجی هر دو دستور بالا را در فایل `.env` در ریشه پروژه خود قرار دهید. اگر این فایل وجود ندارد، یکی بسازید.
+
+```ini title=".env"
+TURSO_DATABASE_URL=libsql://...
+TURSO_AUTH_TOKEN=
+```
+
+:::caution
+هنگام ایجاد این [متغیرهای محیطی](/fa/guides/environment-variables/) خصوصی، از پیشوند `PUBLIC_` استفاده نکنید. این کار این مقادیر را در کلاینت افشا می‌کند.
+:::
+
+### نصب کلاینت LibSQL
+
+بستهٔ `@libsql/client` را برای اتصال Turso به Astro نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+    ```shell
+    npm install @libsql/client
+    ```
+  </Fragment>
+  <Fragment slot="pnpm">
+    ```shell
+    pnpm add @libsql/client
+    ```
+  </Fragment>
+  <Fragment slot="yarn">
+    ```shell
+    yarn add @libsql/client
+    ```
+  </Fragment>
+</PackageManagerTabs>
+
+### مقداردهی یک کلاینت جدید
+
+فایل `turso.ts` را در پوشه `src` بسازید و `createClient` را فراخوانی کنید و `TURSO_DATABASE_URL` و `TURSO_AUTH_TOKEN` را به آن بدهید:
+
+```ts title="src/turso.ts"
+import { createClient } from "@libsql/client/web";
+
+export const turso = createClient({
+  url: import.meta.env.TURSO_DATABASE_URL,
+  authToken: import.meta.env.TURSO_AUTH_TOKEN,
+});
+```
+
+## پرس‌وجو از پایگاه داده
+
+برای دسترسی به اطلاعات پایگاه داده، `turso` را درون‌برد کنید و [یک پرس‌وجوی SQL اجرا کنید](https://docs.turso.tech/sdk/ts/reference#simple-query) درون هر کامپوننت `.astro`.
+
+مثال زیر همهٔ `posts` را از جدول شما واکشی می‌کند، سپس فهرستی از عنوان‌ها را در کامپوننت `<BlogIndex />` نمایش می‌دهد:
+
+```astro title="src/components/BlogIndex.astro"
+---
+import { turso } from '../turso'
+
+const { rows } = await turso.execute('SELECT * FROM posts')
+---
+
+<ul>
+  {rows.map((post) => (
+    <li>{post.title}</li>
+  ))}
+</ul>
+```
+
+### جایگاه‌های SQL
+
+متد `execute()` می‌تواند [یک شیء برای ارسال متغیرها به دستور SQL](https://docs.turso.tech/sdk/ts/reference#placeholders) بگیرد، مانند `slug` یا صفحه‌بندی.
+
+مثال زیر یک ورودی تکی از جدول `posts` را واکشی می‌کند `WHERE` مقدار `slug` برابر با مقدار بازیابی‌شده از `Astro.params` است، سپس عنوان پست را نمایش می‌دهد.
+
+```astro title="src/pages/index.astro"
+---
+import { turso } from '../turso'
+
+const { slug } = Astro.params
+
+const { rows } = await turso.execute({
+  sql: 'SELECT * FROM posts WHERE slug = ?',
+  args: [slug!]
+})
+---
+
+<h1>{rows[0].title}</h1>
+```
+
+## منابع Turso
+- [مستندات Turso](https://docs.turso.tech)
+- [Turso در GitHub](https://github.com/tursodatabase)
+- [استفاده از Turso برای ارائه محتوای یک وبلاگ Astro با رندر سمت سرور](https://blog.turso.tech/using-turso-to-serve-a-server-side-rendered-astro-blogs-content-58caa6188bd5)

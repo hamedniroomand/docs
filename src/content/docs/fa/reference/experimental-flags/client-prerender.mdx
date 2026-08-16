@@ -1,0 +1,28 @@
+---
+title: پیش‌رندر آزمایشی در کلاینت (Client Prerendering)
+sidebar:
+  label: پیش‌رندر در کلاینت
+description: استفاده از Speculation Rules API برای پیش‌رندر کردن صفحات در مرورگر پیش از کلیک کاربر.
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+
+<p>
+**نوع داده:** `boolean` | **پیش‌فرض:** `false` <Since v="4.2.0" />
+</p>
+
+این قابلیت آزمایشی از [Speculation Rules Web API](https://developer.mozilla.org/en-US/docs/Web/API/Speculation_Rules_API) مرورگرها برای پیش‌رندر کامل صفحات لینک‌شده در کلاینت استفاده می‌کند تا زمان بارگذاری پس از کلیک به صفر برسد.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  prefetch: {
+    prefetchAll: true,
+    defaultStrategy: 'viewport',
+  },
+  experimental: {
+    clientPrerender: true,
+  },
+});
+```

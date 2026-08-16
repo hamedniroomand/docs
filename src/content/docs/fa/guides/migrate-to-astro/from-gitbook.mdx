@@ -1,0 +1,80 @@
+---
+title: مهاجرت از GitBook
+description: نکاتی برای مهاجرت یک پروژهٔ موجود GitBook به Astro
+sidebar:
+  label: GitBook
+type: migration
+stub: true
+framework: GitBook
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[GitBook](https://gitbook.com) یک پلتفرم مبتنی بر وب برای ایجاد و انتشار مستندات و کتاب‌ها به‌صورت مشارکتی است، با یکپارچه‌سازی کنترل نسخه و قابلیت‌های قابل سفارشی‌سازی.
+
+
+## شباهت‌های کلیدی بین GitBook و Astro
+
+GitBook و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- هم Astro و هم GitBook از [Markdown](/fa/guides/markdown-content/) پشتیبانی می‌کنند. می‌توانید همهٔ مستندات موجود خود را با استفاده از قابلیت Git Sync در GitBook مهاجرت دهید.
+
+- هم Astro و هم GitBook از نوعی [مسیریابی مبتنی بر فایل](/fa/guides/routing/) استفاده می‌کنند. استفاده از ساختار فایل Astro برای محتوای موجود و هنگام افزودن صفحات جدید باید آشنا به نظر برسد.
+
+## تفاوت‌های کلیدی بین GitBook و Astro
+
+وقتی مستندات GitBook خود را به Astro مهاجرت می‌دهید، چند تفاوت مهم را متوجه می‌شوید:
+
+- یک سایت GitBook با یک داشبورد آنلاین ویرایش می‌شود. در Astro، از یک [ویرایشگر کد](/fa/editor-setup/) و محیط توسعه برای نگهداری سایت استفاده می‌کنید. می‌توانید به‌صورت محلی روی ماشین خود توسعه دهید، یا یک ویرایشگر/محیط توسعهٔ ابری مثل StackBlitz یا CodeSandbox را انتخاب کنید.
+
+- GitBook محتوای شما را در یک پایگاه داده ذخیره می‌کند. در Astro، برای محتوای هر صفحه فایل‌های جداگانه (معمولاً Markdown یا MDX) در [پوشهٔ پروژه](/fa/basics/project-structure/) دارید. یا می‌توانید از یک [CMS برای محتوا](/fa/guides/cms/) استفاده کنید و با Astro داده را واکشی و نمایش دهید.
+
+- GitBook از یک نحو سفارشی روی Markdown برای محتوا استفاده می‌کند. Astro از Markdoc از طریق [یکپارچه‌سازی اختیاری Markdoc](/fa/guides/integrations-guide/markdoc/) پشتیبانی می‌کند که نحوی شبیه آنچه در GitBook استفاده می‌کنید دارد.
+
+
+## مهاجرت از GitBook به Astro
+
+برای تبدیل یک سایت مستندات GitBook به Astro، با [قالب شروع تم مستندات Starlight](https://starlight.astro.build) رسمی ما شروع کنید، یا تم‌های مستندات جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes?search=&categories%5B%5D=docs) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template starlight
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template starlight
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template starlight
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+پس از داشتن یک پروژهٔ جدید Astro، می‌توانید محتوای GitBook موجود را با پروژهٔ جدید Astro همگام کنید. GitBook یک [قابلیت Git Sync](https://docs.gitbook.com/product-tour/git-sync) دارد که محتوای GitBook شما را به‌طور خودکار با یک مخزن GitHub/GitLab همگام می‌کند.
+
+برای همگام‌سازی مستقیم با مجموعهٔ محتوای قالب مستندات، `src/content/docs/en` یا `src/content/docs` را به‌عنوان پوشهٔ پروژه مشخص کنید.
+
+:::caution
+هنگام فعال کردن Git Sync مطمئن شوید اولویت را روی **«GitBook to GitHub»** بگذارید. این کار تضمین می‌کند که محتوای GitBook شما با مخزن GitHub همگام شود. در غیر این صورت، محتوای موجود GitBook را بازنویسی می‌کنید.
+:::
+
+پس از همگام‌سازی محتوا، حالا یک کپی از محتوای GitBook در مخزن Astro دارید. Git Sync را غیرفعال کنید تا همگام‌سازی بعدی با GitBook انجام نشود.
+
+توجه کنید که اگرچه حالا محتوا را به پروژهٔ Astro مهاجرت داده‌اید، فوراً قابل استفاده نخواهد بود. برای استفاده از این محتوا در سایت Astro، باید مدتی صرف کنید و نحو GitBook را به‌صورت دستی به قالبی سازگار با Astro تغییر دهید. به‌خصوص:
+
+- [یکپارچه‌سازی Markdoc](/fa/guides/integrations-guide/markdoc/) استرو نیازمند این است که پسوند فایل `.mdoc` باشد. این کار برای جلوگیری از تداخل با سایر پسوندهای Markdown مثل `.mdx` و `.md` است.
+- نحو GitBook با Markdoc فرق دارد؛ پیشوند `/` که تگ بسته را مشخص می‌کند در فایل‌های GitBook با `end` جایگزین شده است. باید این نمادگذاری را در سراسر فایل‌های خود به‌روز کنید.
+- بعضی قابلیت‌های GitBook به کامپوننت‌های سفارشی متکی هستند. این کامپوننت‌ها در Astro وجود ندارند و باید ساخته شوند و از طریق [ویژگی `tags` در پیکربندی Markdoc](/fa/guides/integrations-guide/markdoc/#use-astro-components-as-markdoc-tags) به پروژه اضافه شوند، یا از فایل‌های شما حذف شوند.
+
+## منابع جامعه
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت GitBook به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-gitbook.mdx)!
+:::

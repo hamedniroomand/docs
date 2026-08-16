@@ -1,0 +1,312 @@
+---
+title: مرجع عبارت‌های قالب
+i18nReady: true
+---
+
+نحو کامپوننت Astro یک ابرمجموعهٔ HTML است. این نحو طوری طراحی شده که برای هر کسی که تجربهٔ نوشتن HTML یا JSX دارد آشنا باشد و پشتیبانی از گنجاندن کامپوننت‌ها و عبارت‌های JavaScript را اضافه می‌کند.
+
+
+<h2 id="jsx-like-expressions">عبارت‌های شبیه JSX</h2>
+
+شما می‌توانید متغیرهای محلی JavaScript را داخل اسکریپت کامپوننت در frontmatter، بین دو حصار کد (`---`) یک کامپوننت Astro، تعریف کنید. سپس می‌توانید این متغیرها را با عبارت‌های شبیه JSX به قالب HTML کامپوننت تزریق کنید!
+
+:::note[پویا در برابر واکنشی]
+با این رویکرد، می‌توانید مقادیر **پویا** را که در frontmatter محاسبه می‌شوند بگنجانید. اما پس از گنجانده شدن، این مقادیر **واکنشی** نیستند و هرگز تغییر نمی‌کنند. کامپوننت‌های Astro قالب‌هایی هستند که فقط یک‌بار، در مرحلهٔ رندر، اجرا می‌شوند.
+
+نمونه‌های بیشتر از [تفاوت‌های Astro و JSX](#differences-between-astro-and-jsx) را در ادامه ببینید.
+:::
+
+<h3 id="variables">متغیرها</h3>
+
+متغیرهای محلی را می‌توان با نحو آکولاد به HTML اضافه کرد:
+
+```astro title="src/components/Variables.astro" "{name}"
+---
+const name = "Astro";
+---
+<div>
+  <h1>Hello {name}!</h1>  <!-- خروجی: <h1>Hello Astro!</h1> -->
+</div>
+```
+
+<h3 id="dynamic-attributes">مشخصه‌های پویا</h3>
+
+متغیرهای محلی را می‌توان در آکولادها برای ارسال مقادیر مشخصه به عناصر HTML و کامپوننت‌ها به‌کار برد:
+
+```astro title="src/components/DynamicAttributes.astro" "{name}" "${name}"
+---
+import MyComponent from "./MyComponent.astro";
+const name = "Astro";
+---
+<h1 class={name}>Attribute expressions are supported</h1>
+
+<MyComponent templateLiteralNameAttribute={`MyNameIs${name}`} />
+```
+
+:::caution
+مشخصه‌های HTML به رشته تبدیل می‌شوند، بنابراین امکان ارسال توابع و اشیاء به عناصر HTML وجود ندارد.
+برای مثال، نمی‌توانید یک مدیریت‌کنندهٔ رویداد را در یک کامپوننت Astro به یک عنصر HTML اختصاص دهید:
+
+```astro title="dont-do-this.astro"
+---
+function handleClick () {
+    console.log("button clicked!");
+}
+---
+<!-- ❌ این کار نمی‌کند! ❌ -->
+<button onClick={handleClick}>Nothing will happen when you click me!</button>
+```
+
+به‌جای آن، مثل JavaScript خالص، از یک اسکریپت سمت کلاینت برای افزودن مدیریت‌کنندهٔ رویداد استفاده کنید:
+
+```astro title="do-this-instead.astro"
+---
+---
+<button id="button">Click Me</button>
+<script>
+  function handleClick () {
+    console.log("button clicked!");
+  }
+  document.getElementById("button")?.addEventListener("click", handleClick);
+</script>
+```
+:::
+
+<h3 id="dynamic-html">HTML پویا</h3>
+
+متغیرهای محلی را می‌توان در توابع شبیه JSX برای تولید عناصر HTML به‌صورت پویا به‌کار برد:
+
+```astro title="src/components/DynamicHtml.astro" "{item}"
+---
+const items = ["Dog", "Cat", "Platypus"];
+---
+<ul>
+  {items.map((item) => (
+    <li>{item}</li>
+  ))}
+</ul>
+```
+
+Astro می‌تواند با عملگرهای منطقی JSX و عبارت‌های سه‌تایی، HTML را به‌صورت شرطی نمایش دهد.
+
+```astro title="src/components/ConditionalHtml.astro" "visible"
+---
+const visible = true;
+---
+{visible && <p>Show me!</p>}
+
+{visible ? <p>Show me!</p> : <p>Else show me!</p>}
+```
+
+<h3 id="dynamic-tags">تگ‌های پویا</h3>
+
+همچنین می‌توانید با اختصاص دادن نام تگ HTML به یک متغیر، یا با انتساب مجدد import یک کامپوننت، از تگ‌های پویا استفاده کنید:
+
+```astro title="src/components/DynamicTags.astro" /Element|(?<!My)Component/
+---
+import MyComponent from "./MyComponent.astro";
+const Element = 'div'
+const Component = MyComponent;
+---
+<Element>Hello!</Element> <!-- به‌صورت <div>Hello!</div> رندر می‌شود -->
+<Component /> <!-- به‌صورت <MyComponent /> رندر می‌شود -->
+```
+
+هنگام استفاده از تگ‌های پویا:
+
+- **نام متغیرها باید با حرف بزرگ شروع شود.** برای مثال، از `Element` استفاده کنید، نه `element`. در غیر این صورت، Astro سعی می‌کند نام متغیر شما را به‌عنوان یک تگ تحت‌اللفظی HTML رندر کند.
+
+- **دایرکتیوهای hydration پشتیبانی نمی‌شوند.** هنگام استفاده از [دایرکتیوهای hydration از نوع `client:*`](/fa/guides/framework-components/#hydrating-interactive-components)، Astro باید بداند کدام کامپوننت‌ها را برای تولید باندل کند و الگوی تگ پویا مانع این کار می‌شود.
+
+- **[دایرکتیو `define:vars`](/fa/reference/directives-reference/#definevars) پشتیبانی نمی‌شود.** اگر نمی‌توانید فرزندان را با یک عنصر اضافی بپیچید (مثلاً `<div>`)، می‌توانید به‌صورت دستی یک ``style={`--myVar:${value}`}`` به Element خود اضافه کنید.
+
+<h3 id="fragments">Fragmentها</h3>
+
+Astro از نماد `<> </>` پشتیبانی می‌کند و همچنین یک کامپوننت داخلی `<Fragment />` ارائه می‌دهد. این کامپوننت می‌تواند برای پرهیز از عناصر پوشش‌دهنده هنگام افزودن [دایرکتیوهای `set:*`](/fa/reference/directives-reference/#sethtml) برای تزریق یک رشتهٔ HTML مفید باشد.
+
+مثال زیر متن پاراگراف را با کامپوننت `<Fragment />` رندر می‌کند:
+
+```astro title="src/components/SetHtml.astro" "Fragment"
+---
+const htmlString = '<p>Raw HTML content</p>';
+---
+<Fragment set:html={htmlString} />
+```
+
+<h3 id="differences-between-astro-and-jsx">تفاوت‌های Astro و JSX</h3>
+
+نحو کامپوننت Astro یک ابرمجموعهٔ HTML است. طوری طراحی شده که برای هر کسی با تجربهٔ HTML یا JSX آشنا باشد، اما چند تفاوت کلیدی بین فایل‌های `.astro` و JSX وجود دارد.
+
+<h4 id="attributes">مشخصه‌ها</h4>
+
+در Astro، برای همهٔ مشخصه‌های HTML از قالب استاندارد `kebab-case` استفاده می‌کنید، نه `camelCase` که در JSX به‌کار می‌رود. این حتی برای `class` هم کار می‌کند که توسط React پشتیبانی نمی‌شود.
+
+```jsx del={1} ins={2} title="example.astro"
+<div className="box" dataValue="3" />
+<div class="box" data-value="3" />
+```
+
+<h4 id="multiple-elements">چند عنصر</h4>
+
+قالب یک کامپوننت Astro می‌تواند چند عنصر را بدون نیاز به پیچیدن همه چیز در یک `<div>` یا `<>` رندر کند، برخلاف JavaScript یا JSX.
+
+```astro title="src/components/RootElements.astro"
+---
+// قالب با چند عنصر
+---
+<p>No need to wrap elements in a single containing element.</p>
+<p>Astro supports multiple root elements in a template.</p>
+```
+
+<h4 id="comments">کامنت‌ها</h4>
+
+در Astro، می‌توانید از کامنت‌های استاندارد HTML یا کامنت‌های به سبک JavaScript استفاده کنید.
+
+```astro title="example.astro"
+---
+---
+<!-- نحو کامنت HTML در فایل‌های .astro معتبر است -->
+{/* نحو کامنت JS نیز معتبر است */}
+```
+
+:::caution
+کامنت‌های به سبک HTML در DOM مرورگر گنجانده می‌شوند، در حالی که کامنت‌های JS نادیده گرفته می‌شوند. برای گذاشتن پیام‌های TODO یا توضیحاتی که فقط برای توسعه هستند، بهتر است از کامنت‌های به سبک JavaScript استفاده کنید.
+:::
+
+
+<h2 id="component-utilities">ابزارهای کمکی کامپوننت</h2>
+
+### `Astro.slots`
+
+`Astro.slots` شامل توابع کمکی برای تغییر فرزندان اسلات‌شدهٔ یک کامپوننت Astro است.
+
+#### `Astro.slots.has()`
+
+<p>
+
+**نوع:** `(slotName: string) => boolean`
+</p>
+
+می‌توانید با `Astro.slots.has()` بررسی کنید که آیا محتوایی برای یک نام اسلات مشخص وجود دارد یا نه. این زمانی مفید است که می‌خواهید محتوای اسلات را بپیچید، اما عناصر پوشش‌دهنده را فقط وقتی رندر کنید که اسلات در حال استفاده باشد.
+
+```astro  title="src/pages/index.astro"
+---
+---
+<slot />
+
+{Astro.slots.has('more') && (
+  <aside>
+    <h2>More</h2>
+    <slot name="more" />
+  </aside>
+)}
+```
+
+#### `Astro.slots.render()`
+
+<p>
+
+**نوع:** `(slotName: string, args?: any[]) => Promise<string>`
+</p>
+
+می‌توانید محتوای یک اسلات را به‌صورت ناهمگام با `Astro.slots.render()` به یک رشتهٔ HTML رندر کنید.
+
+```astro
+---
+const html = await Astro.slots.render('default');
+---
+<Fragment set:html={html} />
+```
+
+:::note
+این برای موارد پیشرفته است! در بیشتر شرایط، رندر کردن محتوای اسلات با [عنصر `<slot />`](/fa/basics/astro-components/#slots) ساده‌تر است.
+:::
+
+`Astro.slots.render()` به‌صورت اختیاری یک آرگومان دوم می‌پذیرد: آرایه‌ای از پارامترها که به هر فرزند تابعی ارسال می‌شود. این می‌تواند برای کامپوننت‌های کمکی سفارشی مفید باشد.
+
+برای مثال، این کامپوننت `<Shout />` مشخصهٔ `message` خود را به حروف بزرگ تبدیل می‌کند و آن را به اسلات پیش‌فرض می‌فرستد:
+
+```astro title="src/components/Shout.astro" "await Astro.slots.render('default', [message])"
+---
+const message = Astro.props.message.toUpperCase();
+let html = '';
+if (Astro.slots.has('default')) {
+  html = await Astro.slots.render('default', [message]);
+}
+---
+<Fragment set:html={html} />
+```
+
+یک تابع callback که به‌عنوان فرزند `<Shout />` ارسال شود، پارامتر `message` با حروف بزرگ را دریافت می‌کند:
+
+```astro title="src/pages/index.astro"
+---
+import Shout from "../components/Shout.astro";
+---
+<Shout message="slots!">
+  {(message: string) => <div>{message}</div>}
+</Shout>
+
+<!-- به‌صورت <div>SLOTS!</div> رندر می‌شود -->
+```
+
+توابع callback را می‌توان به اسلات‌های نام‌گذاری‌شده داخل یک تگ عنصر HTML پوشش‌دهنده با مشخصهٔ `slot` ارسال کرد. این عنصر فقط برای انتقال callback به یک اسلات نام‌گذاری‌شده به‌کار می‌رود و روی صفحه رندر نمی‌شود.
+
+```astro
+<Shout message="slots!">
+  <fragment slot="message">
+    {(message: string) => <div>{message}</div>}
+  </fragment>
+</Shout>
+```
+
+برای تگ پوشش‌دهنده از یک عنصر استاندارد HTML یا هر تگ با حروف کوچک (مثلاً `<fragment>` به‌جای `<Fragment />`) استفاده کنید که به‌عنوان کامپوننت تفسیر نشود. از عنصر HTML با نام `<slot>` استفاده نکنید چون به‌عنوان اسلات Astro تفسیر می‌شود.
+
+### `Astro.self`
+
+`Astro.self` به کامپوننت‌های Astro اجازه می‌دهد به‌صورت بازگشتی فراخوانی شوند. این رفتار به شما امکان می‌دهد یک کامپوننت Astro را از داخل خودش با استفاده از `<Astro.self>` در قالب کامپوننت رندر کنید. این می‌تواند برای پیمایش روی مخازن دادهٔ بزرگ و ساختارهای دادهٔ تو در تو کمک کند.
+
+```astro title="src/components/NestedList.astro" {14}
+---
+type Props = {
+  items: (string | string[])[];
+};
+const { items } = Astro.props;
+---
+
+<ul class="nested-list">
+  {
+    items.map((item) => (
+      <li>
+        {/* اگر ساختار داده تو در تو باشد، `<Astro.self>` را رندر می‌کنیم */}
+        {/* و می‌توانیم props را از طریق فراخوانی بازگشتی ارسال کنیم */}
+        {Array.isArray(item) ? <Astro.self items={item} /> : item}
+      </li>
+    ))
+  }
+</ul>
+```
+
+سپس می‌توان این کامپوننت را این‌گونه به‌کار برد:
+
+```astro
+---
+import NestedList from './NestedList.astro';
+---
+<NestedList items={['A', ['B', 'C'], 'D']} />
+```
+
+و HTML را این‌گونه رندر می‌کند:
+
+```html
+<ul class="nested-list">
+  <li>A</li>
+  <li>
+    <ul class="nested-list">
+      <li>B</li>
+      <li>C</li>
+    </ul>
+  </li>
+  <li>D</li>
+</ul>
+```

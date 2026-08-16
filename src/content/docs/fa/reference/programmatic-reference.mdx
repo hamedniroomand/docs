@@ -1,0 +1,397 @@
+---
+title: API برنامه‌ای Astro (آزمایشی)
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import Since from '~/components/Since.astro';
+
+اگر هنگام اجرای Astro به کنترل بیشتری نیاز دارید، بستهٔ `"astro"` APIهایی را برای اجرای برنامه‌ای دستورات رابط خط فرمان (CLI) برون‌برد می‌کند. همچنین دو کمک‌کنندهٔ `astro:config` وجود دارد که می‌توانند پیکربندی‌ها را به‌صورت برنامه‌ای [اعتبارسنجی](#validateconfig) و [ادغام](#mergeconfig) کنند.
+
+این APIها آزمایشی هستند و امضای API آن‌ها ممکن است تغییر کند. هر به‌روزرسانی در [changelog مربوط به Astro](https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md) ذکر خواهد شد و اطلاعات زیر همیشه اطلاعات فعلی و به‌روز را نشان می‌دهد.
+
+## دستورات
+
+[دستورات رابط خط فرمان (CLI)](/fa/reference/cli-reference/) زیر را می‌توان به‌صورت برنامه‌ای اجرا کرد.
+
+### `dev()`
+
+<p>
+
+**نوع:** <code>(inlineConfig: <a href="#astroinlineconfig">AstroInlineConfig</a>) => Promise\<<a href="#devserver">DevServer</a>\></code>
+</p>
+
+مشابه [`astro dev`](/fa/reference/cli-reference/#astro-dev)، سرور توسعهٔ Astro را اجرا می‌کند.
+
+```js
+import { dev } from "astro";
+
+const devServer = await dev({
+  root: "./my-project",
+});
+
+// Stop the server if needed
+await devServer.stop();
+```
+
+#### `DevServer`
+
+```ts
+export interface DevServer {
+	address: AddressInfo;
+	handle: (req: http.IncomingMessage, res: http.ServerResponse<http.IncomingMessage>) => void;
+	watcher: vite.FSWatcher;
+	stop(): Promise<void>;
+}
+```
+
+##### `DevServer.address`
+
+<p>
+
+**نوع:** `AddressInfo`
+</p>
+
+آدرسی که سرور توسعه روی آن گوش می‌دهد.
+
+این ویژگی حاوی مقدار بازگشتی از [متد `net.Server#address()`](https://nodejs.org/api/net.html#serveraddress) مربوط به Node است.
+
+##### `DevServer.handle()`
+
+<p>
+
+**نوع:** `(req: http.IncomingMessage, res: http.ServerResponse<http.IncomingMessage>) => void`
+</p>
+
+یک handle برای درخواست‌های خام HTTP مربوط به Node. می‌توانید `handle()` را با یک [`http.IncomingMessage`](https://nodejs.org/api/http.html#class-httpincomingmessage) و یک [`http.ServerResponse`](https://nodejs.org/api/http.html#class-httpserverresponse) فراخوانی کنید به‌جای ارسال درخواست از طریق شبکه.
+
+##### `DevServer.watcher`
+
+<p>
+
+**نوع:** `vite.FSWatcher`
+</p>
+
+[ناظر فایل Chokidar](https://github.com/paulmillr/chokidar#getting-started) همان‌طور که توسط [سرور توسعهٔ Vite](https://vite.dev/guide/api-javascript#vitedevserver) در معرض گذاشته شده است.
+
+##### `DevServer.stop()`
+
+<p>
+
+**نوع:** `Promise<void>`
+</p>
+
+سرور توسعه را متوقف می‌کند. این همهٔ اتصالات بیکار را می‌بندد و گوش دادن به اتصالات جدید را متوقف می‌کند.
+
+یک `Promise` برمی‌گرداند که وقتی همهٔ درخواست‌های در انتظار برآورده شدند و همهٔ اتصالات بیکار بسته شدند resolve می‌شود.
+
+### `build()`
+
+<p>
+
+**نوع:** <code>(inlineConfig: <a href="#astroinlineconfig">AstroInlineConfig</a>, options?: <a href="#buildoptions">BuildOptions</a>) => Promise\<void\></code>
+</p>
+
+مشابه [`astro build`](/fa/reference/cli-reference/#astro-build)، سایت شما را برای استقرار می‌سازد.
+
+```js
+import { build } from "astro";
+
+await build({
+  root: "./my-project",
+});
+```
+
+#### `BuildOptions`
+
+```ts
+export interface BuildOptions {
+	devOutput?: boolean;
+	teardownCompiler?: boolean;
+}
+```
+
+##### `BuildOptions.devOutput`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`
+<Since v="5.4.0" />
+</p>
+
+یک بیلد مبتنی بر توسعه مشابه کد تبدیل‌شده در `astro dev` خروجی می‌دهد. این می‌تواند برای آزمون مسائل فقط-بیلد با اطلاعات اشکال‌زدایی اضافی گنجانده‌شده مفید باشد.
+
+##### `BuildOptions.teardownCompiler`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`
+<Since v="5.4.0" />
+</p>
+
+نمونهٔ WASM کامپایلر را پس از بیلد از بین می‌برد. این می‌تواند هنگام بیلد یک‌باره عملکرد را بهبود دهد اما اگر چندین بار پشت سر هم بیلد کنید ممکن است ضربهٔ عملکردی بزند.
+
+وقتی چندین پروژه را در یک اجرا می‌سازید (مثلاً هنگام آزمون‌ها)، غیرفعال کردن این گزینه می‌تواند عملکرد را به‌شدت افزایش دهد و اوج مصرف حافظه را به قیمت مصرف پایدار بالاتر حافظه کاهش دهد.
+
+### `preview()`
+
+<p>
+
+**نوع:** <code>(inlineConfig: <a href="#astroinlineconfig">AstroInlineConfig</a>) => Promise\<<a href="#previewserver">PreviewServer</a>\></code>
+</p>
+
+مشابه [`astro preview`](/fa/reference/cli-reference/#astro-preview)، یک سرور محلی برای سرو خروجی بیلد شما راه‌اندازی می‌کند.
+
+اگر هیچ آداپتوری در پیکربندی تنظیم نشده باشد، سرور پیش‌نمایش فقط فایل‌های ایستای ساخته‌شده را سرو می‌کند.
+اگر یک آداپتور در پیکربندی تنظیم شده باشد، سرور پیش‌نمایش توسط آداپتور فراهم می‌شود. آداپتورها ملزم به فراهم کردن سرور پیش‌نمایش نیستند، بنابراین این قابلیت ممکن است بسته به آداپتور انتخابی شما در دسترس نباشد.
+
+```js
+import { preview } from "astro";
+
+const previewServer = await preview({
+  root: "./my-project",
+});
+
+// Stop the server if needed
+await previewServer.stop();
+```
+
+### `sync()`
+
+<p>
+
+**نوع:** <code>(inlineConfig: <a href="#astroinlineconfig">AstroInlineConfig</a>) => Promise\<void\></code>
+</p>
+
+مشابه [`astro sync`](/fa/reference/cli-reference/#astro-sync)، نوع‌های TypeScript را برای همهٔ ماژول‌های Astro تولید می‌کند.
+
+```js
+import { sync } from "astro";
+
+await sync({
+  root: "./my-project",
+});
+```
+
+## ابزارها
+
+ابزارهای زیر را می‌توان [از `astro/config` درون‌برد کرد](/fa/reference/modules/astro-config/#درونبردها-از-astroconfig) و برای دستکاری یا اعتبارسنجی پیکربندی قبل از پاس دادن آن به دستورات رابط خط فرمان (CLI) استفاده کرد.
+
+### `mergeConfig()`
+
+<p>
+
+**نوع:** <code>(defaults: <a href="/fa/reference/configuration-reference/">AstroConfig</a>, overrides: DeepPartial\<AstroConfig\>) => AstroConfig</code><br />
+<Since v="5.4.0" />
+</p>
+
+یک آبجکت پیکربندی Astro و یک آبجکت جزئی حاوی هر مجموعه‌ای از گزینه‌های معتبر پیکربندی Astro را می‌گیرد و یک پیکربندی معتبر Astro برمی‌گرداند که دو مقدار را طوری ترکیب می‌کند که:
+
+- آرایه‌ها الحاق می‌شوند (از جمله یکپارچه‌سازی‌ها).
+- آبجکت‌ها به‌صورت بازگشتی ادغام می‌شوند.
+- گزینه‌های Vite با استفاده از [تابع `mergeConfig()` خود Vite](https://vite.dev/guide/api-javascript#mergeconfig) با فلگ پیش‌فرض `isRoot` ادغام می‌شوند.
+- گزینه‌هایی که می‌توانند به‌صورت تابع فراهم شوند در توابع جدیدی پیچیده می‌شوند که مقادیر بازگشتی هر دو پیکربندی را با همین قوانین به‌صورت بازگشتی ادغام می‌کنند.
+- همهٔ گزینه‌های دیگر پیکربندی موجود را بازنویسی می‌کنند.
+
+```ts
+import mdx from "@astrojs/mdx";
+import partytown from "@astrojs/partytown";
+import type { AstroInlineConfig } from "astro";
+import { mergeConfig } from "astro/config";
+
+const defaultConfig: AstroInlineConfig = {
+  output: "static",
+  site: "https://example.com",
+  integrations: [partytown()],
+  server: ({ command }) => ({
+    port: command === "dev" ? 4321 : 1234,
+  }),
+  build: {
+    client: "./custom-client",
+  },
+};
+
+const overrideConfig: AstroInlineConfig = {
+  output: "server",
+  base: "/astro",
+  integrations: [mdx()],
+  server: ({ command }) => ({
+    host: command === "dev" ? "localhost" : "site.localhost",
+  }),
+  build: {
+    server: "./custom-server",
+  },
+};
+
+const finalConfig = mergeConfig(defaultConfig, overrideConfig);
+
+// `finalConfig` is equivalent to:
+{
+  output: "server",
+  site: "https://example.com",
+  base: "/astro",
+  integrations: [partytown(), mdx()],
+  server: ({ command }) => ({
+    port: command === "dev" ? 4321 : 1234,
+    host: command === "dev" ? "localhost" : "site.localhost",
+  }),
+  build: {
+    client: "./custom-client",
+    server: "./custom-server",
+  },
+}
+```
+
+### `validateConfig()`
+
+<p>
+
+**نوع:** <code>(userConfig: any, root: string, cmd: string) => Promise\<<a href="/fa/reference/configuration-reference/">AstroConfig</a>\></code><br />
+<Since v="5.4.0" />
+</p>
+
+یک آبجکت را طوری اعتبارسنجی می‌کند که گویی از `astro.config.mjs` برون‌برد شده و توسط Astro درون‌برد شده است. این آرگومان‌های زیر را می‌گیرد:
+- پیکربندی‌ای که باید اعتبارسنجی شود.
+- [پوشهٔ ریشهٔ پروژه](/fa/reference/configuration-reference/#root).
+- [دستور Astro که در حال اجرا است](/fa/reference/cli-reference/#astro-commands) (مثلاً `build`، `dev`، `sync`)
+
+Promise بازگشتی به پیکربندی اعتبارسنجی‌شده resolve می‌شود که با همهٔ مقادیر پیش‌فرض مناسب برای دستور Astro داده‌شده پر شده است.
+
+```ts
+import { validateConfig } from "astro/config";
+import partytown from "@astrojs/partytown";
+import { rm } from "node:fs/promises";
+
+const config = await validateConfig(
+  { integrations: [partytown()] },
+  "./my-project",
+  "build",
+);
+
+// defaults are applied
+await rm(config.outDir, { recursive: true, force: true });
+```
+
+## نوع‌های `astro`
+
+```ts
+import type {
+  AstroInlineConfig,
+  PreviewServer,
+} from "astro";
+```
+
+### `AstroInlineConfig`
+
+نوع `AstroInlineConfig` توسط همهٔ [APIهای دستور](#دستورات) استفاده می‌شود. از نوع [پیکربندی Astro](/fa/reference/configuration-reference/) کاربر گسترش می‌یابد:
+
+```ts
+interface AstroInlineConfig extends AstroUserConfig {
+	configFile?: string | false;
+	mode?: string;
+	logLevel?: "debug" | "info" | "warn" | "error" | "silent";
+}
+```
+
+#### `AstroInlineConfig.configFile`
+
+<p>
+
+**نوع:** `string | false`<br />
+**پیش‌فرض:** `undefined`
+</p>
+
+یک مسیر سفارشی به فایل پیکربندی Astro.
+
+اگر این مقدار undefined (پیش‌فرض) یا تنظیم‌نشده باشد، Astro به‌دنبال یک فایل `astro.config.(js,mjs,ts,mts)` نسبت به `root` می‌گردد و در صورت یافتن فایل پیکربندی را بارگذاری می‌کند.
+
+اگر یک مسیر نسبی تنظیم شود، بر اساس گزینهٔ `root` حل می‌شود.
+
+روی `false` تنظیم کنید تا بارگذاری هر فایل پیکربندی غیرفعال شود.
+
+پیکربندی درون‌خطی پاس‌داده‌شده در این آبجکت هنگام ادغام با پیکربندی بارگذاری‌شدهٔ کاربر بالاترین اولویت را خواهد داشت.
+
+#### `AstroInlineConfig.mode`
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `"development"` هنگام اجرای `astro dev`، `"production"` هنگام اجرای `astro build`<br />
+<Since v="5.0.0" />
+</p>
+
+حالت استفاده‌شده هنگام توسعه یا ساخت سایت شما (مثلاً `"production"`، `"testing"`).
+
+این مقدار با استفاده از [فلگ `--mode`](/fa/reference/cli-reference/#--mode-string) هنگام اجرای دستورات `astro build` یا `astro dev` به Vite پاس داده می‌شود تا مقدار `import.meta.env.MODE` تعیین شود. این همچنین تعیین می‌کند کدام فایل‌های `.env` بارگذاری شوند و بنابراین مقادیر `astro:env`. برای جزئیات بیشتر [صفحهٔ متغیرهای محیطی](/fa/guides/environment-variables/) را ببینید.
+
+برای خروجی یک بیلد مبتنی بر توسعه، می‌توانید `astro build` را با [فلگ `--devOutput`](/fa/reference/cli-reference/#--devoutput) اجرا کنید.
+
+#### `AstroInlineConfig.logLevel`
+
+<p>
+
+**نوع:** `"debug" | "info" | "warn" | "error" | "silent"`<br />
+**پیش‌فرض:** `"info"`
+</p>
+
+سطح ثبت‌وقایع برای فیلتر کردن پیام‌های ثبت‌شده توسط Astro.
+
+- `"debug"`: همه چیز را ثبت کنید، از جمله تشخیص‌های پرحرف اشکال‌زدایی.
+- `"info"`: پیام‌های اطلاعاتی، هشدارها و خطاها را ثبت کنید.
+- `"warn"`: هشدارها و خطاها را ثبت کنید.
+- `"error"`: فقط خطاها را ثبت کنید.
+- `"silent"`: بدون ثبت‌وقایع.
+
+### `PreviewServer`
+
+```ts
+export interface PreviewServer {
+	host?: string;
+	port: number;
+	closed(): Promise<void>;
+	stop(): Promise<void>;
+}
+```
+
+#### `PreviewServer.host`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+میزبانی که سرور برای اتصالات روی آن گوش می‌دهد.
+
+آداپتورها مجازند این فیلد را تنظیم‌نشده بگذارند. مقدار `host` وابسته به پیاده‌سازی است.
+
+#### `PreviewServer.port`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+پورتی که سرور برای اتصالات روی آن گوش می‌دهد.
+
+#### `PreviewServer.stop()`
+
+<p>
+
+**نوع:** `Promise<void>`
+</p>
+
+از سرور پیش‌نمایش می‌خواهد بسته شود، پذیرش درخواست‌ها را متوقف کند و اتصالات بیکار را قطع کند.
+
+`Promise` بازگشتی وقتی درخواست بستن ارسال شد resolve می‌شود. این به معنای بسته شدن سرور نیست. اگر نیاز دارید اطمینان حاصل کنید سرور کاملاً بسته شده از متد [`closed()`](#previewserverclosed) استفاده کنید.
+
+#### `PreviewServer.closed()`
+
+<p>
+
+**نوع:** `Promise<void>`
+</p>
+
+یک `Promise` برمی‌گرداند که وقتی سرور بسته شود resolve می‌شود و اگر خطایی روی سرور رخ دهد reject می‌شود.

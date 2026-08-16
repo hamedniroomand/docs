@@ -1,0 +1,220 @@
+---
+type: tutorial
+title: ساخت اولین جزیره Astro
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  از یک کامپوننت Preact برای خوش‌آمدگویی به بازدیدکنندگان با یک پیام تصادفی استفاده کنید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import Spoiler from '~/components/Spoiler.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+از یک کامپوننت Preact برای خوش‌آمدگویی به بازدیدکنندگان خود با یک پیام تصادفی استفاده کنید!
+
+<PreCheck>
+  - فریم‌ورک Preact را به پروژه Astro خود اضافه کنید
+  - جزایر Astro (کامپوننت‌های `jsx.` در Preact) را در صفحه اصلی خود بگنجانید
+  - از دایرکتیوهای `client:` برای تعاملی کردن جزایر استفاده نمایید
+</PreCheck>
+
+## افزودن Preact به پروژه Astro
+
+<Steps>
+1. در صورت اجرا، سرور توسعه را متوقف کنید (<kbd>Ctrl + C</kbd>).
+
+2. با یک دستور واحد، قابلیت استفاده از کامپوننت‌های Preact را به پروژه خود بیفزایید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+        ```sh
+        npx astro add preact
+        ```
+      </Fragment>
+      <Fragment slot="pnpm">
+        ```sh
+        pnpm astro add preact
+        ```
+      </Fragment>
+      <Fragment slot="yarn">
+        ```sh
+        yarn astro add preact
+        ```
+      </Fragment>
+    </PackageManagerTabs>
+
+3. دستورالعمل‌های خط فرمان را برای تأیید افزودن Preact به پروژه خود دنبال کنید.
+</Steps>
+
+## گنجاندن یک بنر خوش‌آمدگویی Preact
+
+این کامپوننت آرایه‌ای از پیام‌های خوش‌آمدگویی را به عنوان prop دریافت می‌کند و پیام اول را نمایش می‌دهد. کاربر می‌تواند با کلیک روی یک دکمه یک پیام تصادفی جدید دریافت کند.
+
+<Steps>
+1. یک فایل جدید در `src/components/` به نام `Greeting.jsx` ایجاد کنید.
+
+2. کد زیر را به `Greeting.jsx` اضافه کنید:
+
+    ```jsx title="src/components/Greeting.jsx"
+    import { useState } from 'preact/hooks';
+
+    export default function Greeting({messages}) {
+
+      const randomMessage = () => messages[(Math.floor(Math.random() * messages.length))];
+      
+      const [greeting, setGreeting] = useState(messages[0]);
+
+      return (
+        <div> 
+          <h3>{greeting}! ممنون از بازدید شما!</h3>
+          <button onClick={() => setGreeting(randomMessage())}>
+            پیام خوش‌آمدگویی جدید
+          </button>
+        </div>
+      );
+    }
+    ```
+
+3. این کامپوننت را در صفحه اصلی `index.astro` وارد کرده و استفاده کنید:
+
+    ```astro title="src/pages/index.astro" ins={3,8}
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro';
+    import Greeting from '../components/Greeting';
+    const pageTitle = "صفحه اصلی";
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <h2>زیرعنوان وبلاگ فوق‌العاده من</h2>
+      <Greeting messages={["سلام", "درود", "خوش آمدید", "وقت بخیر"]} />
+    </BaseLayout>
+    ```
+
+    پیش‌نمایش را در مرورگر خود بررسی کنید: باید یک پیام خوش‌آمدگویی ببینید، اما دکمه کار نخواهد کرد!
+
+4. یک کامپوننت دوم `<Greeting />` همراه با دایرکتیو `client:load` اضافه کنید:
+
+    ```astro title="src/pages/index.astro" ins={9} "client:load"
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro';
+    import Greeting from '../components/Greeting';
+    const pageTitle = "صفحه اصلی";
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <h2>زیرعنوان وبلاگ فوق‌العاده من</h2>
+      <Greeting messages={["سلام", "درود", "خوش آمدید", "وقت بخیر"]} />
+      <Greeting client:load messages={["سلام", "درود", "روز خوش", "خوش آمدید"]} />
+    </BaseLayout>
+    ```
+
+5. دوباره به صفحه خود برگردید و دو کامپوننت را مقایسه کنید. دکمه دوم کار می‌کند زیرا دایرکتیو `client:load` به Astro می‌گوید کدهای JavaScript را در زمان بارگذاری صفحه به _کلاینت_ ارسال کرده و اجرا کند، که کامپوننت را تعاملی می‌کند. به این یک کامپوننت **هیدراته‌شده (hydrated)** می‌گویند.
+  
+6. پس از درک تفاوت، کامپوننت غیرهیدراته‌شده را حذف کنید:
+
+    ```astro title="src/pages/index.astro" del={8} "client:load"
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro';
+    import Greeting from '../components/Greeting';
+    const pageTitle = "صفحه اصلی";
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <h2>زیرعنوان وبلاگ فوق‌العاده من</h2>
+      <Greeting messages={["سلام", "درود", "خوش آمدید", "وقت بخیر"]} />
+      <Greeting client:load messages={["سلام", "درود", "روز خوش", "خوش آمدید"]} />
+    </BaseLayout>
+    ```
+</Steps>
+
+<Box icon="question-mark">
+
+### الگو را تحلیل کنید
+
+دایرکتیوهای `client:` دیگری نیز برای بررسی وجود دارند. هر کدام کدهای JavaScript را در زمان متفاوتی به کلاینت ارسال می‌کنند. به عنوان مثال، `client:visible` تنها زمانی کدهای JavaScript کامپوننت را ارسال می‌کند که در صفحه قابل رویت باشد.
+
+یک کامپوننت Astro را با کد زیر در نظر بگیرید:
+
+```astro
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AstroBanner from '../components/AstroBanner.astro';
+import PreactBanner from '../components/PreactBanner';
+import SvelteCounter from '../components/SvelteCounter.svelte';
+---
+<BaseLayout>
+  <AstroBanner />
+  <PreactBanner />
+  <PreactBanner client:load />
+  <SvelteCounter />
+  <SvelteCounter client:visible />
+</BaseLayout>
+```
+
+1. کدام‌یک از پنج کامپوننت، جزایر **هیدراته‌شده** خواهند بود که JavaScript را به کلاینت ارسال می‌کنند؟
+
+    <p>
+      <Spoiler>`<PreactBanner client:load />` و `<SvelteCounter client:visible />` جزایر هیدراته‌شده خواهند بود.</Spoiler>
+    </p>
+
+2. دو کامپوننت `<PreactBanner />` از چه نظرهایی یکسان و از چه نظرهایی متفاوت خواهند بود؟
+
+    <p>
+      <Spoiler>**یکسان**: هر دو عناصر HTML یکسانی را نشان می‌دهند و در ابتدا ظاهر مشابهی دارند. **متفاوت**: کامپوننت دارای دایرکتیو `client:load` پس از بارگذاری صفحه دوباره رندر می‌شود و هر عنصر تعاملی که دارد کار خواهد کرد.</Spoiler>
+    </p>
+
+3. فرض کنید کامپوننت `SvelteCounter` یک عدد را نشان می‌دهد و دکمه‌ای برای افزایش آن دارد. اگر نتوانید کدهای وب‌سایت را ببینید و فقط صفحه زنده منتشرشده را داشته باشید، چگونه تشخیص می‌دهید کدام‌یک از دو کامپوننت `<SvelteCounter />` از `client:visible` استفاده کرده است؟
+
+    <p>
+      <Spoiler>روی دکمه کلیک کنید و ببینید کدام‌یک تعاملی است. اگر به ورودی شما پاسخ دهد، حتماً یک دایرکتیو `:client` داشته است.</Spoiler>
+    </p>
+</Box>
+
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+برای هر یک از کامپوننت‌های زیر مشخص کنید چه چیزی به مرورگر ارسال خواهد شد:
+
+1. `<ReactCounter client:load />`
+
+    <MultipleChoice>
+      <Option>
+        فقط HTML و CSS
+      </Option>
+      <Option isCorrect>
+        کدهای HTML، CSS و JavaScript
+      </Option>
+    </MultipleChoice>
+
+2. `<SvelteCard />`
+
+    <MultipleChoice>
+      <Option isCorrect>
+        فقط HTML و CSS
+      </Option>
+      <Option>
+        کدهای HTML، CSS و JavaScript
+      </Option>
+    </MultipleChoice>
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم یک یکپارچه‌سازی Astro را نصب کنم.
+- [ ] می‌توانم کامپوننت‌های فریم‌ورک‌های رابط کاربری را به زبان خودشان بنویسم.
+- [ ] می‌توانم از یک دایرکتیو `client:` برای هیدراتاسیون روی کامپوننت فریم‌ورک UI خود استفاده کنم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [راهنمای یکپارچه‌سازی‌های Astro](/fa/guides/integrations/)
+- [استفاده از کامپوننت‌های فریم‌ورک‌های UI در Astro](/fa/guides/framework-components/#استفاده-از-کامپوننت‌های-فریم‌ورک)
+- [مرجع دایرکتیوهای client در Astro](/fa/reference/directives-reference/#دایرکتیوهای-client)

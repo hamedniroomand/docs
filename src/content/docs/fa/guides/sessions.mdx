@@ -1,0 +1,248 @@
+---
+title: نشست‌ها
+description: داده‌ها را بین درخواست‌ها برای صفحات رندرشده به‌صورت درخواستی به‌اشتراک بگذارید.
+i18nReady: true
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p>
+<Since v="5.7.0" />
+</p>
+
+نشست‌ها برای به‌اشتراک‌گذاری داده بین درخواست‌ها برای [صفحات رندرشده به‌صورت درخواستی](/fa/guides/on-demand-rendering/) به‌کار می‌روند.
+
+برخلاف [`cookies`](/fa/guides/on-demand-rendering/#cookies)، نشست‌ها روی سرور ذخیره می‌شوند، بنابراین می‌توانید حجم بیشتری از داده را بدون نگرانی از محدودیت اندازه یا مسائل امنیتی ذخیره کنید. برای ذخیرهٔ چیزهایی مثل دادهٔ کاربر، سبد خرید و وضعیت فرم مفید هستند و بدون هیچ JavaScript سمت کلاینت کار می‌کنند:
+
+```astro title="src/components/CartButton.astro" {3}
+---
+export const prerender = false; // با خروجی 'server' لازم نیست
+const cart = await Astro.session?.get('cart');
+---
+
+<a href="/checkout">🛒 {cart?.length ?? 0} items</a>
+```
+
+## پیکربندی نشست‌ها (Configuring sessions)
+
+نشست‌ها به یک درایور ذخیره‌سازی برای ذخیرهٔ دادهٔ نشست نیاز دارند. آداپتورهای [Node](/fa/guides/integrations-guide/node/#sessions)، [Cloudflare](/fa/guides/integrations-guide/cloudflare/#sessions) و [Netlify](/fa/guides/integrations-guide/netlify/#sessions) به‌صورت خودکار یک درایور پیش‌فرض برای شما پیکربندی می‌کنند، اما سایر آداپتورها فعلاً نیاز دارند [درایور را به‌صورت دستی مشخص کنید](/fa/reference/configuration-reference/#sessiondriver).
+
+```js title="astro.config.mjs" ins={7-9} ins=" sessionDrivers "
+import { defineConfig, sessionDrivers } from 'astro/config'
+import vercel from '@astrojs/vercel'
+
+export default defineConfig({
+  adapter: vercel()
+  session: {
+    driver: sessionDrivers.lruCache({
+      max: 800,
+    }),
+  }
+})
+```
+
+<ReadMore>
+برای جزئیات بیشتر دربارهٔ تنظیم درایور ذخیره‌سازی و سایر گزینه‌های قابل پیکربندی، [گزینهٔ پیکربندی `session`](/fa/reference/configuration-reference/#session-options) را ببینید.
+</ReadMore>
+
+### بازنویسی پیکربندی در زمان اجرا (Overriding the configuration at runtime)
+
+به‌صورت پیش‌فرض، درایورهای نشست در زمان ساخت پیکربندی می‌شوند و هر [متغیر محیطی](/fa/guides/environment-variables/) استفاده‌شده در باندل ساخت درون‌خط می‌شود. این یعنی نمی‌توانید پیکربندی را در زمان اجرا بازنویسی کنید.
+
+وقتی به پیکربندی متفاوتی نیاز دارید (مثلاً برای اتصال به یک سرویس خارجی)، آن را در فایلی جداگانه تعریف کنید. سپس از آن فایل به‌عنوان [نقطهٔ ورود درایور](/fa/reference/session-driver-reference/#entrypoint) استفاده کنید.
+
+مثال زیر از [سازگاری Unstorage](/fa/reference/session-driver-reference/#unstorage-compatibility) بهره می‌برد تا درایور Redis را در نقطهٔ ورود خودش پیکربندی کند:
+
+<Steps>
+1. بستهٔ [`unstorage`](https://unstorage.unjs.io/guide) را نصب کنید:
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+        ```sh
+        npm install unstorage
+        ```
+      </Fragment>
+      <Fragment slot="pnpm">
+        ```sh
+        pnpm add unstorage
+        ```
+      </Fragment>
+      <Fragment slot="yarn">
+        ```sh
+        yarn add unstorage
+        ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. فایلی برای پیکربندی درایور بسازید (مثلاً `src/session-driver.ts`) و یک تابع پیش‌فرض export کنید که نمونهٔ درایور را برمی‌گرداند:
+    ```ts title="src/session-driver.ts"
+    import type { SessionDriver } from "astro";
+    import redisDriver from "unstorage/drivers/redis";
+    import { REDIS_HOST, REDIS_PORT } from "astro:env";
+
+    export default function (): SessionDriver {
+      return redisDriver({
+        host: REDIS_HOST,
+        port: REDIS_PORT,
+      });
+    }
+    ```
+
+3. از این فایل به‌عنوان نقطهٔ ورود درایور در پیکربندی Astro استفاده کنید:
+    ```js title="astro.config.mjs" {11-13}
+    import { defineConfig, envField, sessionDrivers } from "astro/config";
+    import vercel from "@astrojs/vercel";
+
+    export default defineConfig({
+      adapter: vercel(),
+      env: {
+        REDIS_HOST: envField.string({ context: "server", access: "public", default: "localhost" }),
+        REDIS_PORT: envField.number({ context: "server", access: "public", default: 6379 }),
+      },
+      session: {
+        driver: {
+          entrypoint: new URL('./src/session-driver.ts', import.meta.url),
+        }
+      }
+    });
+    ```
+</Steps>
+
+### غیرفعال کردن نشست‌ها (Disabling sessions)
+
+<p>
+<Since v="7.2.0" />
+</p>
+
+زمان اجرای نشست هر زمان که هیچ درایور نشستی پیکربندی نشده باشد، به‌صورت خودکار از باندل سرور شما حذف می‌شود. تنظیم `session: false` علاوه بر این به آداپتور می‌گوید درایور پیش‌فرض خود را فراهم نکند و پروژهٔ شما را کاملاً از پشتیبانی نشست خارج می‌کند:
+
+```js title="astro.config.mjs" ins={4}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  session: false,
+});
+```
+
+آداپتورهایی که معمولاً یک درایور نشست پیش‌فرض فراهم می‌کنند (مثلاً [Node](/fa/guides/integrations-guide/node/#sessions)، [Cloudflare](/fa/guides/integrations-guide/cloudflare/#sessions) و [Netlify](/fa/guides/integrations-guide/netlify/#sessions)) دیگر آن را پیکربندی نمی‌کنند. این برای زمان‌های اجرای serverless و edge مفید است، جایی که باندل کوچک‌تر زمان شروع سرد را کاهش می‌دهد.
+
+## تعامل با دادهٔ نشست (Interacting with session data)
+
+[شیء `session`](/fa/reference/api-reference/#session) به شما امکان می‌دهد با وضعیت ذخیره‌شدهٔ کاربر (مثلاً افزودن آیتم به سبد خرید) و شناسهٔ نشست (مثلاً حذف کوکی شناسهٔ نشست هنگام خروج) تعامل کنید. این شیء در کامپوننت‌ها و صفحات Astro به‌صورت `Astro.session` و در نقطه‌های پایانی API، میان‌افزار و actionها به‌صورت شیء `context.session` در دسترس است.
+
+نشست هنگام اولین استفاده به‌صورت خودکار ساخته می‌شود و هر زمان می‌تواند با [`session.regenerate()`](/fa/reference/api-reference/#sessionregenerate) بازتولید یا با [`session.destroy()`](/fa/reference/api-reference/#sessiondestroy) نابود شود.
+
+برای بسیاری از موارد استفاده، فقط به [`session.get()`](/fa/reference/api-reference/#sessionget) و [`session.set()`](/fa/reference/api-reference/#sessionset) نیاز دارید.
+
+<ReadMore>
+برای جزئیات بیشتر [مرجع API نشست‌ها](/fa/reference/api-reference/#session) را ببینید.
+</ReadMore>
+
+### کامپوننت‌ها و صفحات Astro (Astro components and pages)
+
+در کامپوننت‌ها و صفحات `.astro`، می‌توانید از طریق شیء سراسری `Astro` به شیء نشست دسترسی داشته باشید. مثلاً برای نمایش تعداد آیتم‌های سبد خرید:
+
+```astro title="src/components/CartButton.astro" "Astro.session"
+---
+export const prerender = false; // با خروجی 'server' لازم نیست
+const cart = await Astro.session?.get('cart');
+---
+
+<a href="/checkout">🛒 {cart?.length ?? 0} items</a>
+```
+
+### نقطه‌های پایانی API (API endpoints)
+
+در نقطه‌های پایانی API، شیء نشست روی شیء `context` در دسترس است. مثلاً برای افزودن یک آیتم به سبد خرید:
+
+```ts title="src/pages/api/addToCart.ts" "context.session"
+import type { APIContext } from "astro";
+
+export async function POST(context: APIContext) {
+  const cart = await context.session?.get('cart') || [];
+  const data = await context.request.json();
+  if(!data?.item) {
+    return new Response('Item is required', { status: 400 });
+  }
+  cart.push(data.item);
+  await context.session?.set('cart', cart);
+  return Response.json(cart);
+}
+```
+
+### Actionها (Actions)
+
+در actionها، شیء نشست روی شیء `context` در دسترس است. مثلاً برای افزودن یک آیتم به سبد خرید:
+
+```ts title="src/actions/addToCart.ts" "context.session"
+import { defineAction } from 'astro:actions';
+import { z } from 'astro/zod';
+
+export const server = {
+  addToCart: defineAction({
+    input: z.object({ productId: z.string() }),
+    handler: async (input, context) => {
+      const cart = await context.session?.get('cart');
+      cart.push(input.productId);
+      await context.session?.set('cart', cart);
+      return cart;
+    },
+  }),
+};
+```
+
+### میان‌افزار (Middleware)
+
+:::note
+نشست‌ها در میان‌افزار edge پشتیبانی نمی‌شوند.
+:::
+
+در میان‌افزار، شیء نشست روی شیء `context` در دسترس است. مثلاً برای تنظیم زمان آخرین بازدید در نشست:
+
+```ts title="src/middleware.ts" "context.session"
+import { defineMiddleware } from 'astro:middleware';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  context.session?.set('lastVisit', new Date());
+  return next();
+});
+```
+
+## انواع دادهٔ نشست (Session data types)
+
+به‌صورت پیش‌فرض دادهٔ نشست بدون نوع است و می‌توانید دادهٔ دلخواه را در هر کلید ذخیره کنید. مقادیر با [devalue](https://github.com/Rich-Harris/devalue) سریالایز و دسریالایز می‌شوند که همان کتابخانه‌ای است که در مجموعه‌های محتوا و actionها استفاده می‌شود. یعنی انواع پشتیبانی‌شده یکسان هستند و شامل رشته‌ها، اعداد، `Date`، `Map`، `Set`، `URL`، آرایه‌ها و اشیای ساده می‌شوند.
+
+می‌توانید به‌صورت اختیاری [انواع TypeScript](/fa/guides/typescript/#extending-global-types) را برای دادهٔ نشست با ساخت فایل `src/env.d.ts` و افزودن یک اعلان برای نوع `App.SessionData` تعریف کنید:
+
+```ts title="src/env.d.ts"
+declare namespace App {
+  interface SessionData {
+    user: {
+      id: string;
+      name: string;
+    };
+    cart: string[];
+  }
+}
+```
+
+این به شما امکان می‌دهد با بررسی نوع و تکمیل خودکار در ویرایشگر به دادهٔ نشست دسترسی داشته باشید:
+
+```ts title="src/components/CartButton.astro"
+---
+const cart = await Astro.session?.get('cart');
+// const cart: string[] | undefined
+
+const something = await Astro.session?.get('something');
+// const something: any
+
+Astro.session?.set('user', { id: 1, name: 'Houston' });
+// Error: Argument of type '{ id: number; name: string }' is not assignable to parameter of type '{ id: string; name: string; }'.
+---
+```
+
+:::caution
+این فقط برای بررسی نوع استفاده می‌شود و روی رفتار زمان اجرای نشست اثر ندارد. اگر نوع را وقتی کاربران داده در نشست ذخیره کرده‌اند تغییر دهید، مراقب باشید چون ممکن است خطاهای زمان اجرا ایجاد شود.
+:::

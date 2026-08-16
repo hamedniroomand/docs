@@ -1,0 +1,735 @@
+---
+title: مسیریابی
+description: مقدمه‌ای بر مسیریابی با Astro.
+i18nReady: true
+---
+import { FileTree } from '@astrojs/starlight/components';
+import RecipeLinks from "~/components/RecipeLinks.astro"
+import Since from '~/components/Since.astro'
+import ReadMore from '~/components/ReadMore.astro'
+
+Astro از **مسیریابی مبتنی بر فایل** استفاده می‌کند تا URLهای ساخت را بر اساس چیدمان فایل پوشهٔ `src/pages/` پروژه تولید کند.
+
+## ناوبری بین صفحات (Navigating between pages)
+
+Astro از [عناصر استاندارد HTML یعنی `<a>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a) برای ناوبری بین مسیرها استفاده می‌کند. هیچ کامپوننت `<Link>` مخصوص فریم‌ورک فراهم نشده است.
+
+```astro title="src/pages/index.astro"
+<p>Read more <a href="/about/">about</a> Astro!</p>
+
+<!-- با پیکربندی `base: "/docs"` -->
+<p>Learn more in our <a href="/docs/reference/">reference</a> section!</p> 
+```
+
+## مسیرهای ایستا (Static routes)
+
+[کامپوننت‌های صفحهٔ `.astro`](/fa/basics/astro-pages/) و همچنین فایل‌های Markdown و MDX (`.md`، `.mdx`) داخل پوشهٔ `src/pages/` **به‌صورت خودکار به صفحات وب‌سایت شما تبدیل می‌شوند**. مسیر هر صفحه با مسیر و نام فایل آن داخل پوشهٔ `src/pages/` مطابقت دارد.
+
+```diff
+# مثال: مسیرهای ایستا
+src/pages/index.astro        -> mysite.com/
+src/pages/about.astro        -> mysite.com/about
+src/pages/about/index.astro  -> mysite.com/about
+src/pages/about/me.astro     -> mysite.com/about/me
+src/pages/posts/1.md         -> mysite.com/posts/1
+```
+
+:::tip
+در یک پروژهٔ Astro «پیکربندی مسیریابی» جداگانه‌ای برای نگهداری وجود ندارد! وقتی فایلی به پوشهٔ `src/pages/` اضافه می‌کنید، یک مسیر جدید به‌صورت خودکار برای شما ساخته می‌شود. در ساخت‌های ایستا می‌توانید قالب خروجی فایل را با گزینهٔ پیکربندی [`build.format`](/fa/reference/configuration-reference/#buildformat) سفارشی کنید.
+:::
+
+## مسیرهای پویا (Dynamic routes)
+
+یک فایل صفحهٔ Astro می‌تواند پارامترهای مسیر پویا را در نام فایل مشخص کند تا چند صفحهٔ منطبق تولید کند. مثلاً `src/pages/authors/[author].astro` یک صفحهٔ بیو برای هر نویسنده در وبلاگ تولید می‌کند. `author` به یک _پارامتر_ تبدیل می‌شود که می‌توانید از داخل صفحه به آن دسترسی داشته باشید.
+
+در حالت خروجی ایستای پیش‌فرض Astro، این صفحات در زمان ساخت تولید می‌شوند، بنابراین باید فهرست `author`هایی که فایل متناظر می‌گیرند را از قبل تعیین کنید. در حالت SSR، صفحه‌ای هنگام درخواست برای هر مسیر منطبق تولید می‌شود.
+
+### حالت ایستا (SSG) (Static (SSG) Mode)
+
+چون همهٔ مسیرها باید در زمان ساخت تعیین شوند، یک مسیر پویا باید یک `getStaticPaths()` export کند که آرایه‌ای از اشیا با ویژگی `params` برمی‌گرداند. هر یک از این اشیا یک مسیر متناظر تولید می‌کند.
+
+`[dog].astro` پارامتر پویای `dog` را در نام فایل تعریف می‌کند، بنابراین اشیای برگشتی توسط `getStaticPaths()` باید `dog` را در `params` خود داشته باشند. سپس صفحه می‌تواند با `Astro.params` به این پارامتر دسترسی داشته باشد.
+
+```astro title="src/pages/dogs/[dog].astro"
+---
+export function getStaticPaths() {
+  return [
+    { params: { dog: "clifford" }},
+    { params: { dog: "rover" }},
+    { params: { dog: "spot" }},
+  ];
+}
+
+const { dog } = Astro.params;
+---
+<div>Good dog, {dog}!</div>
+```
+
+این سه صفحه تولید می‌کند: `/dogs/clifford`، `/dogs/rover` و `/dogs/spot` که هر کدام نام سگ مربوط را نمایش می‌دهند.
+
+نام فایل می‌تواند چند پارامتر داشته باشد که همه باید در اشیای `params` در `getStaticPaths()` گنجانده شوند:
+
+```astro title="src/pages/[lang]-[version]/info.astro"
+---
+export function getStaticPaths() {
+  return [
+    { params: { lang: "en", version: "v1" }},
+    { params: { lang: "fr", version: "v2" }},
+  ];
+}
+
+const { lang, version } = Astro.params;
+---
+```
+
+این `/en-v1/info` و `/fr-v2/info` را تولید می‌کند.
+
+پارامترها می‌توانند در بخش‌های جداگانهٔ مسیر گنجانده شوند. مثلاً فایل `src/pages/[lang]/[version]/info.astro` با همان `getStaticPaths()` بالا مسیرهای `/en/v1/info` و `/fr/v2/info` را تولید می‌کند.
+
+#### رمزگشایی `params` (Decoding `params`)
+
+`params` برگشتی توسط تابع `getStaticPaths()` رمزگشایی نشده‌اند. وقتی نیاز به رمزگشایی مقادیر پارامتر دارید از [`decodeURI()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/decodeURI) استفاده کنید.
+
+```astro title="src/pages/[slug].astro"
+--- 
+export function getStaticPaths() {
+  return [
+    { params: { slug: decodeURI("%5Bpage%5D") }}, // به "[page]" رمزگشایی می‌شود
+  ]
+}
+---
+```
+
+<ReadMore>دربارهٔ [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths) بیشتر بیاموزید.</ReadMore>
+
+<RecipeLinks slugs={["fa/recipes/i18n"]} />
+
+#### پارامترهای rest (Rest parameters)
+
+اگر به انعطاف بیشتری در مسیریابی URL نیاز دارید، می‌توانید از یک [پارامتر rest](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Functions/rest_parameters) (`[...path]`) در نام فایل `.astro` استفاده کنید تا با مسیرهای فایل با هر عمقی مطابقت کند:
+
+```astro title="src/pages/sequences/[...path].astro"
+---
+export function getStaticPaths() {
+  return [
+    { params: { path: "one/two/three" }},
+    { params: { path: "four" }},
+    { params: { path: undefined }}
+  ]
+}
+
+const { path } = Astro.params;
+---
+```
+
+این `/sequences/one/two/three`، `/sequences/four` و `/sequences` را تولید می‌کند. (تنظیم پارامتر rest روی `undefined` به آن امکان می‌دهد با صفحهٔ سطح بالا مطابقت کند.)
+
+پارامترهای rest را می‌توان با **سایر پارامترهای نام‌گذاری‌شده** استفاده کرد. مثلاً نمایشگر فایل GitHub را می‌توان با مسیر پویای زیر نمایش داد:
+
+```
+/[org]/[repo]/tree/[branch]/[...file]
+```
+
+در این مثال، درخواستی برای `/withastro/astro/tree/main/docs/public/favicon.svg` به پارامترهای نام‌گذاری‌شدهٔ زیر تقسیم می‌شود:
+
+```js
+{
+	org: "withastro",
+	repo: "astro",
+	branch: "main",
+	file: "docs/public/favicon.svg"
+}
+```
+
+#### مثال: صفحات پویا در چند سطح (Example: Dynamic pages at multiple levels)
+
+در مثال زیر، یک پارامتر rest (`[...slug]`) و قابلیت [`props`](/fa/reference/routing-reference/#data-passing-with-props) تابع `getStaticPaths()` صفحات را برای slugهایی با عمق‌های مختلف تولید می‌کنند.
+
+```astro title="src/pages/[...slug].astro"
+---
+export function getStaticPaths() {
+  const pages = [
+    {
+      slug: undefined,
+      title: "Astro Store",
+      text: "Welcome to the Astro store!",
+    },
+    {
+      slug: "products",
+      title: "Astro products",
+      text: "We have lots of products for you",
+    },
+    {
+      slug: "products/astro-handbook",
+      title: "The ultimate Astro handbook",
+      text: "If you want to learn Astro, you must read this book.",
+    },
+  ];
+  
+  return pages.map(({ slug, title, text }) => {
+    return {
+      params: { slug },
+      props: { title, text },
+    };
+  });
+}
+
+const { title, text } = Astro.props;
+---
+<html>
+  <head>
+    <title>{title}</title>
+  </head>
+  <body>
+    <h1>{title}</h1>
+    <p>{text}</p>
+  </body>
+</html>
+```
+
+### مسیرهای پویای درخواستی (On-demand dynamic routes)
+
+برای [رندر درخواستی](/fa/guides/on-demand-rendering/) با یک آداپتور، مسیرهای پویا به همان شکل تعریف می‌شوند: براکت‌های `[param]` یا `[...path]` را در نام فایل‌ها بگنجانید تا با رشته‌ها یا مسیرهای دلخواه مطابقت کنند. اما چون مسیرها دیگر از قبل ساخته نمی‌شوند، صفحه به هر مسیر منطبق سرو می‌شود. چون این‌ها مسیرهای «ایستا» نیستند، نباید از `getStaticPaths` استفاده شود.
+
+برای مسیرهای رندرشده به‌صورت درخواستی، فقط یک پارامتر rest با نماد spread می‌تواند در نام فایل استفاده شود (مثلاً `src/pages/[locale]/[...slug].astro` یا `src/pages/[...locale]/[slug].astro`، اما نه `src/pages/[...locale]/[...slug].astro`).
+
+```astro title="src/pages/resources/[resource]/[id].astro"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+const { resource, id } = Astro.params;
+---
+<h1>{resource}: {id}</h1>
+```
+
+این صفحه برای هر مقدار `resource` و `id` سرو می‌شود: `resources/users/1`، `resources/colors/blue` و غیره.
+
+#### تطبیق مثال `[...slug]` برای SSR (Modifying the `[...slug]` example for SSR)
+
+چون صفحات SSR نمی‌توانند از `getStaticPaths()` استفاده کنند، نمی‌توانند props دریافت کنند. [مثال قبلی](#example-dynamic-pages-at-multiple-levels) را می‌توان برای حالت SSR با جستجوی مقدار پارامتر `slug` در یک شیء تطبیق داد. اگر مسیر در ریشه (`"/"`) باشد، پارامتر `slug` برابر `undefined` خواهد بود. اگر مقدار در شیء وجود نداشته باشد، به صفحهٔ 404 هدایت می‌کنیم.
+
+```astro title="src/pages/[...slug].astro"
+---
+const pages = [
+	{
+		slug: undefined,
+		title: 'Astro Store',
+		text: 'Welcome to the Astro store!',
+	},
+	{
+		slug: 'products',
+		title: 'Astro products',
+		text: 'We have lots of products for you',
+	},
+	{
+		slug: 'products/astro-handbook',
+		title: 'The ultimate Astro handbook',
+		text: 'If you want to learn Astro, you must read this book.',
+	}
+];
+
+const { slug } = Astro.params;
+const page = pages.find((page) => page.slug === slug);
+if (!page) return Astro.redirect("/404");
+const { title, text } = page;
+---
+<html>
+  <head>
+    <title>{title}</title>
+  </head>
+  <body>
+    <h1>{title}</h1>
+    <p>{text}</p>
+  </body>
+</html>
+```
+
+## تغییر مسیرها (Redirects)
+
+گاهی نیاز دارید خوانندگان را به صفحهٔ جدیدی هدایت کنید، یا به‌طور دائم چون ساختار سایت تغییر کرده یا در پاسخ به اقدامی مثل ورود به یک مسیر احراز هویت‌شده.
+
+می‌توانید قوانینی تعریف کنید تا [کاربران را به صفحات جابه‌جاشدهٔ دائم هدایت کنید](#configured-redirects) در پیکربندی Astro. یا [کاربران را به‌صورت پویا هدایت کنید](#dynamic-redirects) هم‌زمان با استفاده از سایت.
+
+### تغییر مسیرهای پیکربندی‌شده (Configured Redirects)
+
+<p><Since v="2.9.0" /></p>
+
+می‌توانید نگاشتی از تغییر مسیرهای دائم را در پیکربندی Astro با مقدار [`redirects`](/fa/reference/configuration-reference/#redirects) مشخص کنید.
+
+برای تغییر مسیرهای داخلی، این نگاشتی از مسیر قدیمی به مسیر جدید است. از Astro v5.2.0 همچنین می‌توان به URLهای خارجی که با `http` یا `https` شروع می‌شوند و [قابل تجزیه هستند](https://developer.mozilla.org/en-US/docs/Web/API/URL/canParse_static) هدایت کرد:
+
+```js title="astro.config.mjs" {4-7}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  redirects: {
+    "/old-page": "/new-page",
+    "/blog": "https://example.com/blog"
+  }
+});
+```
+
+این تغییر مسیرها از [همان قوانین اولویت مسیرهای مبتنی بر فایل](#route-priority-order) پیروی می‌کنند و همیشه اولویت کمتری نسبت به فایل صفحهٔ موجود با همان نام در پروژه دارند. مثلاً `/old-page` به `/new-page` هدایت نمی‌شود اگر پروژه فایل `src/pages/old-page.astro` داشته باشد.
+
+مسیرهای پویا تا وقتی مسیرهای جدید و قدیم پارامترهای یکسان داشته باشند مجازند، مثلاً:
+
+```js
+{
+  "/blog/[...slug]": "/articles/[...slug]"
+}
+```
+
+با استفاده از SSR یا یک آداپتور ایستا، همچنین می‌توانید یک شیء به‌عنوان مقدار بدهید که به شما امکان می‌دهد کد `status` را علاوه بر `destination` جدید مشخص کنید:
+
+```js title="astro.config.mjs" {5-8}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  redirects: {
+    "/old-page": {
+      status: 302,
+      destination: "/new-page"
+    },
+    "/news": {
+      status: 302,
+      destination: "https://example.com/news"
+    }
+  }
+});
+```
+
+هنگام اجرای `astro build`، Astro به‌صورت پیش‌فرض فایل‌های HTML با تگ [meta refresh](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta#examples) خروجی می‌دهد. آداپتورهای پشتیبانی‌شده به‌جای آن فایل پیکربندی میزبان را با تغییر مسیرها می‌نویسند.
+
+کد وضعیت به‌صورت پیش‌فرض `301` است. اگر به فایل‌های HTML ساخته شود کد وضعیت توسط سرور استفاده نمی‌شود.
+
+### تغییر مسیرهای پویا (Dynamic redirects)
+
+روی شیء سراسری `Astro`، متد `Astro.redirect` به شما امکان می‌دهد به‌صورت پویا به صفحهٔ دیگری هدایت شوید. ممکن است این کار را پس از بررسی ورود کاربر با گرفتن نشست از یک کوکی انجام دهید.
+
+```astro title="src/pages/account.astro" {8}
+---
+import { isLoggedIn } from "../utils";
+
+const cookie = Astro.request.headers.get("cookie");
+
+// اگر کاربر وارد نشده، او را به صفحهٔ ورود هدایت کن
+if (!isLoggedIn(cookie)) {
+  return Astro.redirect("/login");
+}
+---
+```
+
+چون Astro از [استریم HTML](/fa/guides/on-demand-rendering/#html-streaming) در رندر درخواستی استفاده می‌کند، تغییر مسیرها باید در سطح صفحه انجام شوند، نه داخل کامپوننت‌های فرزند.
+
+## بازنویسی‌ها (Rewrites)
+
+<p><Since v="4.13.0" /></p>
+
+یک بازنویسی به شما امکان می‌دهد مسیر متفاوتی را بدون هدایت مرورگر به صفحهٔ دیگر سرو کنید. مرورگر آدرس اصلی را در نوار URL نشان می‌دهد، اما به‌جای آن محتوای URL داده‌شده به [`Astro.rewrite()`](/fa/reference/api-reference/#rewrite) را نمایش می‌دهد.
+
+:::tip
+برای محتوایی که به‌طور دائم جابه‌جا شده، یا برای هدایت کاربر به صفحهٔ دیگری با URL جدید (مثلاً داشبورد کاربر پس از ورود)، به‌جای آن از یک [تغییر مسیر](#redirects) استفاده کنید.
+:::
+
+بازنویسی‌ها می‌توانند برای نمایش همان محتوا در چند مسیر مفید باشند (مثلاً `/products/shoes/men/` و `/products/men/shoes/`) بدون نیاز به نگهداری دو فایل منبع متفاوت.
+
+بازنویسی‌ها همچنین برای اهداف SEO و تجربهٔ کاربر مفید هستند. به شما امکان می‌دهند محتوایی نمایش دهید که در غیر این صورت نیاز به هدایت بازدیدکننده به صفحهٔ دیگر یا برگرداندن وضعیت 404 داشت. یک استفادهٔ رایج از بازنویسی‌ها نمایش همان محتوای بومی‌سازی‌شده برای گونه‌های مختلف یک زبان است.
+
+مثال زیر از یک بازنویسی برای رندر نسخهٔ `/es/` یک صفحه وقتی مسیر URL `/es-CU/` (اسپانیایی کوبایی) بازدید می‌شود استفاده می‌کند. وقتی بازدیدکننده به URL `/es-cu/articles/introduction` می‌رود، Astro محتوای تولیدشده توسط فایل `src/pages/es/articles/introduction.astro` را رندر می‌کند.
+
+```astro title="src/pages/es-cu/articles/introduction.astro"
+---
+return Astro.rewrite("/es/articles/introduction");
+---
+```
+
+از `context.rewrite()` در فایل‌های نقطهٔ پایانی استفاده کنید تا به صفحهٔ دیگری مسیر دهید:
+
+```js title="src/pages/api.js"
+export function GET(context) {
+  if (!context.locals.allowed) {
+    return context.rewrite("/");
+  }
+}
+```
+
+اگر URL داده‌شده به `Astro.rewrite()` خطای زمان اجرا ایجاد کند، Astro overlay خطا را در توسعه نشان می‌دهد و در production کد وضعیت 500 برمی‌گرداند. اگر URL در پروژه وجود نداشته باشد، کد وضعیت 404 برگردانده می‌شود.
+
+می‌توانید عمداً یک بازنویسی بسازید تا صفحهٔ `/404` را رندر کنید، مثلاً برای نشان دادن اینکه محصولی در فروشگاه تجارت الکترونیک دیگر در دسترس نیست:
+
+```astro title="src/pages/[item].astro"
+---
+const { item } = Astro.params;
+
+if (!itemExists(item)) {
+  return Astro.rewrite("/404");
+}
+---
+``` 
+
+همچنین می‌توانید بر اساس وضعیت پاسخ HTTP به‌صورت شرطی بازنویسی کنید، مثلاً برای نمایش صفحهٔ خاصی در سایت وقتی از URLی بازدید می‌شود که وجود ندارد:
+
+```js title="src/middleware.mjs"
+export const onRequest = async (context, next) => {
+  const response = await next();
+  if (response.status === 404) {
+    return context.rewrite("/");
+  }
+  return response;
+}
+``` 
+
+قبل از نمایش محتوا از مسیر بازنویسی مشخص‌شده، تابع `Astro.rewrite()` یک فاز رندر جدید و کامل راه‌اندازی می‌کند. این هر میان‌افزاری را برای مسیر/درخواست جدید دوباره اجرا می‌کند.
+
+<ReadMore>برای اطلاعات بیشتر [مرجع API `Astro.rewrite()`](/fa/reference/api-reference/#rewrite) را ببینید.</ReadMore>
+
+## ترتیب اولویت مسیر (Route Priority Order)
+
+ممکن است چند مسیر تعریف‌شده سعی کنند همان مسیر URL را بسازند. مثلاً همهٔ این مسیرها می‌توانند `/posts/create` را بسازند:
+
+<FileTree>
+- src/pages/
+  - [...slug].astro
+  - posts/
+    - create.astro
+    - [page].astro
+    - [pid].ts
+    - [...slug].astro
+</FileTree>
+
+Astro باید بداند کدام مسیر باید برای ساخت صفحه استفاده شود. برای این کار آن‌ها را طبق قوانین زیر به‌ترتیب مرتب می‌کند:
+
+- [مسیرهای رزروشده](#reserved-routes) آسترو
+- مسیرهایی با بخش‌های مسیر بیشتر نسبت به مسیرهای کمتر خاص اولویت دارند. در مثال بالا، همهٔ مسیرهای زیر `/posts/` نسبت به `/[...slug].astro` در ریشه اولویت دارند.
+- مسیرهای ایستا بدون پارامتر مسیر نسبت به مسیرهای پویا اولویت دارند. مثلاً `/posts/create.astro` نسبت به همهٔ مسیرهای دیگر در مثال اولویت دارد.
+- مسیرهای پویا با پارامترهای نام‌گذاری‌شده نسبت به پارامترهای rest اولویت دارند. مثلاً `/posts/[page].astro` نسبت به `/posts/[...slug].astro` اولویت دارد.
+- مسیرهای پویای پیش‌رندرشده نسبت به مسیرهای پویای سرور اولویت دارند.
+- نقطه‌های پایانی نسبت به صفحات اولویت دارند.
+- مسیرهای مبتنی بر فایل نسبت به تغییر مسیرها اولویت دارند.
+- اگر هیچ‌یک از قوانین بالا ترتیب را تعیین نکند، مسیرها بر اساس locale پیش‌فرض نصب Node به‌صورت الفبایی مرتب می‌شوند.
+
+با توجه به مثال بالا، چند نمونه از نحوهٔ تطابق قوانین یک URL درخواست‌شده با مسیر استفاده‌شده برای ساخت HTML:
+
+- `pages/posts/create.astro` - فقط `/posts/create` را می‌سازد
+- `pages/posts/[pid].ts` - `/posts/abc`، `/posts/xyz` و غیره را می‌سازد. اما نه `/posts/create`
+- `pages/posts/[page].astro` - `/posts/1`، `/posts/2` و غیره را می‌سازد. اما نه `/posts/create`، `/posts/abc` و نه `/posts/xyz`
+- `pages/posts/[...slug].astro` - `/posts/1/2`، `/posts/a/b/c` و غیره را می‌سازد. اما نه `/posts/create`، `/posts/1`، `/posts/abc` و غیره.
+- `pages/[...slug].astro` - `/abc`، `/xyz`، `/abc/xyz` و غیره را می‌سازد. اما نه `/posts/create`، `/posts/1`، `/posts/abc` و غیره.
+
+### مسیرهای رزروشده (Reserved routes)
+
+مسیرهای داخلی نسبت به هر مسیر تعریف‌شده توسط کاربر یا یکپارچه‌سازی اولویت دارند چون برای کار قابلیت‌های Astro لازم هستند. مسیرهای رزروشدهٔ Astro این‌ها هستند:
+
+- `_astro/`: همهٔ دارایی‌های ایستا را به کلاینت سرو می‌کند، از جمله اسناد CSS، اسکریپت‌های کلاینت باندل‌شده، تصاویر بهینه‌شده و هر دارایی Vite.
+- `_server_islands/`: کامپوننت‌های پویای به‌تعویق‌افتاده به یک [جزیرهٔ سرور](/fa/guides/server-islands/) را سرو می‌کند.
+- `_actions/`: هر [action](/fa/guides/actions/) تعریف‌شده را سرو می‌کند.
+
+## صفحه‌بندی (Pagination)
+
+Astro از صفحه‌بندی داخلی برای مجموعه‌های بزرگ داده که باید به چند صفحه تقسیم شوند پشتیبانی می‌کند. Astro ویژگی‌های رایج صفحه‌بندی را تولید می‌کند، از جمله URLهای صفحهٔ قبلی/بعدی، تعداد کل صفحات و بیشتر.
+
+نام‌های مسیر صفحه‌بندی‌شده باید از همان نحو `[bracket]` مسیر پویای استاندارد استفاده کنند. مثلاً نام فایل `/astronauts/[page].astro` مسیرهایی برای `/astronauts/1`، `/astronauts/2` و غیره تولید می‌کند، جایی که `[page]` شمارهٔ صفحهٔ تولیدشده است.
+
+می‌توانید از تابع `paginate()` برای تولید این صفحات از یک آرایه از مقادیر این‌طور استفاده کنید:
+
+```astro title="src/pages/astronauts/[page].astro" /{ (paginate) }/ /paginate\\(.*\\);/ /(?<=const.*)(page)/ /page\\.[a-zA-Z]+/
+---
+import type { GetStaticPaths } from "astro";
+
+export const getStaticPaths = (({ paginate }) => {
+  const astronautPages = [
+    { astronaut: "Neil Armstrong" },
+    { astronaut: "Buzz Aldrin" },
+    { astronaut: "Sally Ride" },
+    { astronaut: "John Glenn" },
+  ];
+
+  // صفحات را از آرایهٔ فضانوردان ما تولید کن، با ۲ تا در هر صفحه
+  return paginate(astronautPages, { pageSize: 2 });
+}) satisfies GetStaticPaths;
+
+// همهٔ دادهٔ صفحه‌بندی‌شده روی prop «page» داده می‌شود
+const { page } = Astro.props;
+---
+
+<!-- شمارهٔ صفحهٔ فعلی را نمایش بده. `Astro.params.page` هم می‌تواند استفاده شود! -->
+<h1>Page {page.currentPage}</h1>
+<ul>
+  <!-- آرایهٔ اطلاعات فضانورد را فهرست کن -->
+  {page.data.map(({ astronaut }) => <li>{astronaut}</li>)}
+</ul>
+```
+
+این صفحات زیر را تولید می‌کند، با ۲ آیتم در هر صفحه:
+
+- `/astronauts/1` - صفحهٔ ۱: «Neil Armstrong» و «Buzz Aldrin» را نمایش می‌دهد
+- `/astronauts/2` - صفحهٔ ۲: «Sally Ride» و «John Glenn» را نمایش می‌دهد
+
+### prop `page` (The `page` prop)
+
+وقتی از تابع `paginate()` استفاده می‌کنید، هر صفحه دادهٔ خود را از طریق یک prop `page` دریافت می‌کند. prop `page` ویژگی‌های مفید زیادی دارد که می‌توانید برای ساخت صفحات و لینک بین آن‌ها استفاده کنید:
+
+```ts
+interface Page<T = any> {
+	/** آرایه‌ای حاوی برش دادهٔ صفحه که به تابع paginate() داده‌اید */
+	data: T[];
+	/** فراداده */
+	/** شمارش اولین آیتم در صفحه، از ۰ شروع می‌شود */
+	start: number;
+	/** شمارش آخرین آیتم در صفحه، از ۰ شروع می‌شود */
+	end: number;
+	/** تعداد کل نتایج */
+	total: number;
+	/** شمارهٔ صفحهٔ فعلی، از ۱ شروع می‌شود */
+	currentPage: number;
+	/** تعداد آیتم در هر صفحه (پیش‌فرض: ۱۰) */
+	size: number;
+	/** شمارهٔ آخرین صفحه */
+	lastPage: number;
+	url: {
+		/** url صفحهٔ فعلی */
+		current: string;
+		/** url صفحهٔ قبلی (اگر باشد) */
+		prev: string | undefined;
+		/** url صفحهٔ بعدی (اگر باشد) */
+		next: string | undefined;
+		/** url اولین صفحه (اگر صفحهٔ فعلی اولین صفحه نباشد) */
+		first: string | undefined;
+		/** url آخرین صفحه (اگر صفحهٔ فعلی آخرین صفحه نباشد) */
+		last: string | undefined;
+	};
+}
+```
+
+مثال زیر اطلاعات فعلی صفحه را همراه با لینک‌هایی برای ناوبری بین صفحات نمایش می‌دهد:
+
+```astro /(?<=const.*)(page)/ /page\\.[a-zA-Z]+(?:\\.(?:prev|next|first|last))?/
+---
+// src/pages/astronauts/[page].astro
+import type { GetStaticPaths } from "astro";
+
+// همان فهرست اشیای `{ astronaut }` مثال قبلی را صفحه‌بندی کن
+export const getStaticPaths = (({ paginate }) => { /* ... */}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+---
+<h1>Page {page.currentPage}</h1>
+<ul>
+  {page.data.map(({ astronaut }) => <li>{astronaut}</li>)}
+</ul>
+{page.url.first ? <a href={page.url.first}>First</a> : null}
+{page.url.prev ? <a href={page.url.prev}>Previous</a> : null}
+{page.url.next ? <a href={page.url.next}>Next</a> : null}
+{page.url.last ? <a href={page.url.last}>Last</a> : null}
+```
+
+<ReadMore>دربارهٔ [prop `page` صفحه‌بندی](/fa/reference/routing-reference/#the-pagination-page-prop) بیشتر بیاموزید.</ReadMore>
+
+### صفحه‌بندی تودرتو (Nested Pagination)
+
+یک مورد استفادهٔ پیشرفته‌تر برای صفحه‌بندی **صفحه‌بندی تودرتو** است. این وقتی است که صفحه‌بندی با سایر پارامترهای مسیر پویا ترکیب شود. می‌توانید از صفحه‌بندی تودرتو برای گروه‌بندی مجموعهٔ صفحه‌بندی‌شده بر اساس یک ویژگی یا تگ استفاده کنید.
+
+مثلاً اگر می‌خواهید پست‌های Markdown صفحه‌بندی‌شده را بر اساس یک تگ گروه‌بندی کنید، از صفحه‌بندی تودرتو با ساخت صفحهٔ `/src/pages/[tag]/[page].astro` استفاده می‌کنید که با URLهای زیر مطابقت می‌کند:
+
+- `/red/1` (tag=red)
+- `/red/2` (tag=red)
+- `/blue/1` (tag=blue)
+- `/green/1` (tag=green)
+
+صفحه‌بندی تودرتو با برگرداندن آرایه‌ای از نتایج `paginate()` از `getStaticPaths()` کار می‌کند، یکی برای هر گروه‌بندی.
+
+در مثال زیر، صفحه‌بندی تودرتو را برای ساخت URLهای فهرست‌شدهٔ بالا پیاده‌سازی می‌کنیم:
+
+```astro title="src/pages/[tag]/[page].astro" /(?:[(]|=== )(tag)/ "params: { tag }," /const [{ ]*(page|params)/
+---
+import type { GetStaticPaths } from "astro";
+
+export const getStaticPaths = (({ paginate }) => {
+  const allTags = ["red", "blue", "green"];
+  const allPosts = Object.values(
+    import.meta.glob("../pages/post/*.md", { eager: true }),
+  );
+  // برای هر تگ، یک نتیجهٔ `paginate()` برگردان.
+  // مطمئن شوید `{ params: { tag }}` را به `paginate()` می‌دهید
+  // تا Astro بداند نتیجه برای کدام گروه‌بندی تگ است.
+  return allTags.flatMap((tag) => {
+    const filteredPosts = allPosts.filter(
+      (post: any) => post.frontmatter.tag === tag,
+    );
+    return paginate(filteredPosts, {
+      params: { tag },
+      pageSize: 10,
+    });
+  });
+}) satisfies GetStaticPaths;
+
+const { page } = Astro.props;
+const params = Astro.params;
+---
+```
+
+## حذف صفحات (Excluding pages)
+
+می‌توانید صفحات یا دایرکتوری‌های داخل `src/pages` را با پیشوند گذاشتن نام‌شان با زیرخط (`_`) از ساخت حذف کنید. فایل‌های با پیشوند `_` توسط روتر شناخته نمی‌شوند و در دایرکتوری `dist/` قرار نمی‌گیرند.
+
+می‌توانید از این برای غیرفعال کردن موقت صفحات و همچنین قرار دادن آزمون‌ها، ابزارها و کامپوننت‌ها در همان پوشه با صفحات مرتبط استفاده کنید.
+
+در این مثال، فقط `src/pages/index.astro` و `src/pages/projects/project1.md` به‌عنوان مسیرهای صفحه و فایل‌های HTML ساخته می‌شوند.
+
+<FileTree>
+- src/pages/
+  - _hidden-directory/
+    - page1.md
+    - page2.md
+  - _hidden-page.astro
+  - **index.astro**
+  - projects/
+    - _SomeComponent.astro
+    - _utils.js
+    - **project1.md**
+</FileTree>
+
+## مسیریابی پیشرفته (Advanced routing)
+
+<p><Since v="7.0.0" /></p>
+
+به‌صورت پیش‌فرض، Astro هر درخواست را با یک pipeline داخلی مدیریت می‌کند که handlerها را با ترتیب ثابت اجرا می‌کند: نرمال‌سازی اسلش انتهایی، تغییر مسیرها، نشست‌ها، actionها، میان‌افزار کاربر، رندر صفحه، i18n و کش. این pipeline برای پوشش رایج‌ترین موارد استفاده برای مسیریابی و مدیریت درخواست طراحی شده، اما ممکن است با نیازهای هر پروژه مطابقت نداشته باشد.
+
+مسیریابی پیشرفتهٔ Astro به شما امکان می‌دهد این pipeline را با مال خودتان جایگزین کنید. می‌توانید انتخاب کنید کدام قابلیت‌های داخلی را استفاده کنید و کجا از آن‌ها استفاده کنید. همچنین می‌توانید منطق سفارشی خودتان را هر جا در pipeline اضافه کنید. این کنترل کامل روی نحوهٔ مدیریت درخواست‌های ورودی توسط Astro به شما می‌دهد.
+
+### ساخت یک نقطهٔ ورود سفارشی (Creating a custom entrypoint)
+
+وقتی pipeline پیش‌فرض با نیازهای شما مطابقت ندارد، می‌توانید آن را با ساخت فایل `src/fetch.ts` که به‌صورت پیش‌فرض شیئی با متد `fetch()` export می‌کند بازنویسی کنید. این متد یک [Request](https://developer.mozilla.org/en-US/docs/Web/API/Request) استاندارد دریافت می‌کند و باید یک [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) برگرداند.
+
+```ts title="src/fetch.ts"
+import type { Fetchable } from 'astro';
+
+export default {
+  async fetch(request) {
+    // منطق سفارشی مدیریت درخواست شما اینجا
+    return new Response("Hello from advanced routing!");
+  }
+} satisfies Fetchable;
+```
+
+Astro از چند قالب فایل برای نقطهٔ ورود مسیریابی پیشرفته پشتیبانی می‌کند: `.ts`، `.js`، `.mjs` و `.mts`. در بیشتر موارد `.js` یا اگر به پشتیبانی TypeScript نیاز دارید `.ts` را توصیه می‌کنیم.
+
+### تغییر نام فایل نقطهٔ ورود (Changing the entrypoint filename)
+
+به‌صورت پیش‌فرض، Astro دنبال `src/fetch.ts` به‌عنوان نقطهٔ ورود مسیریابی پیشرفته می‌گردد. می‌توانید این را با تنظیم گزینهٔ [`fetchFile`](/fa/reference/configuration-reference/#fetchfile) در فایل پیکربندی Astro تغییر دهید.
+
+مثال زیر به Astro می‌گوید به‌جای `src/fetch.ts` دنبال `src/handler.ts` بگردد:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  fetchFile: 'handler',
+});
+```
+
+`fetchFile` را روی `null` تنظیم کنید تا نقطهٔ ورود کاملاً غیرفعال شود. این مفید است اگر از قبل فایل `src/fetch.ts` برای اهداف دیگر دارید:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  fetchFile: null,
+});
+```
+
+### افزودن منطق سفارشی (Adding custom logic)
+
+مزیت اصلی مسیریابی پیشرفته توانایی درج منطق سفارشی در pipeline درخواست است. می‌توانید کد را قبل از اینکه Astro به درخواست دست بزند، بین مراحل pipeline، یا پس از تولید پاسخ اجرا کنید.
+
+می‌توانید این کار را به دو روش انجام دهید:
+
+- از [handler `astro()`](/fa/reference/modules/astro-fetch/#astro) برای اجرای کل pipeline داخلی استفاده کنید و منطق را قبل یا بعد از آن اضافه کنید.
+- handlerهای منفرد را از [`astro/fetch`](/fa/reference/modules/astro-fetch/) یا [`astro/hono`](/fa/reference/modules/astro-hono/) برای کنترل بیشتر روی ترتیب اجرا ترکیب کنید.
+
+#### اجرای کل pipeline با `astro()` (Running the full pipeline with `astro()`)
+
+از [`astro()`](/fa/reference/modules/astro-fetch/#astro) وقتی استفاده کنید که می‌خواهید رفتار مسیریابی داخلی Astro را نگه دارید، اما به منطق سفارشی اطراف آن نیاز دارید. این رویکرد ترتیب pipeline پیش‌فرض را حفظ می‌کند و به شما امکان می‌دهد پیش‌پردازش و پس‌پردازش را در یک جا اضافه کنید. برای بسیاری از موارد استفاده مثل افزودن نگهبان‌های auth، لاگ درخواست و هدرهای سفارشی، `astro()` کافی است.
+
+مثال زیر بررسی می‌کند آیا کاربر می‌تواند به داشبورد دسترسی داشته باشد قبل از اجرای pipeline آسترو، و یک هدر سفارشی به پاسخ اضافه می‌کند وقتی Astro تمام شد:
+
+```ts title="src/fetch.ts"
+import { FetchState, astro } from 'astro/fetch';
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+
+    // پیش‌پردازش سفارشی، قبل از هر handler آسترو اجرا می‌شود
+    const url = new URL(request.url);
+    if (url.pathname.startsWith('/dashboard')) {
+      const cookie = request.headers.get('cookie') ?? '';
+      if (!cookie.includes('session=')) {
+        return new Response(null, {
+          status: 302,
+          headers: { Location: '/login' },
+        });
+      }
+    }
+
+    const response = await astro(state);
+
+    // پس‌پردازش سفارشی، پس از رندر Astro اجرا می‌شود
+    response.headers.set('X-Powered-By', 'Astro');
+    return response;
+  },
+};
+```
+
+#### ترکیب handlerهای منفرد (Composing individual handlers)
+
+وقتی به کنترل بیشتر روی ترتیب اجرای pipeline نیاز دارید، یا می‌خواهید بعضی قابلیت‌ها را حذف کنید، می‌توانید توابع handler منفرد را از [`astro/fetch`](/fa/reference/modules/astro-fetch/) ترکیب کنید. هر handler روی یک [شیء `FetchState`](/fa/reference/modules/astro-fetch/#fetchstate) عمل می‌کند که دادهٔ هر درخواست مثل مسیر منطبق، کوکی‌ها و نشست را دنبال می‌کند. می‌توانید handlerها را به هر ترتیبی فراخوانی کنید و منطق سفارشی را بین مراحل درج کنید.
+
+مثال زیر فقط handlerهای استفاده‌شده در پروژه را اجرا می‌کند و منطق سفارشی را پس از actionها و قبل از رندر صفحه اضافه می‌کند:
+
+```ts title="src/fetch.ts"
+import {
+  FetchState,
+  actions,
+  middleware,
+  pages,
+  i18n,
+} from 'astro/fetch';
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+
+    const actionResponse = await actions(state);
+    if (actionResponse) return actionResponse;
+
+    // منطق سفارشی بین actionها و رندر صفحه
+    console.log(`Rendering ${new URL(request.url).pathname}`);
+
+    const response = await middleware(state, (s) => pages(s));
+    return i18n(state, response);
+  },
+};
+```
+
+### استفاده با Hono (Using with Hono)
+
+Astro همچنین پوشش‌های سازگار با Hono برای همهٔ توابع handler از طریق [`astro/hono`](/fa/reference/modules/astro-hono/) فراهم می‌کند. اگر ترجیح می‌دهید از [Hono](https://hono.dev/) به‌عنوان فریم‌ورک مسیریابی استفاده کنید، می‌توانید یک برنامهٔ Hono را از `src/fetch.ts` export کنید:
+
+```ts title="src/fetch.ts"
+import { Hono } from 'hono';
+import { logger } from 'hono/logger';
+import { actions, middleware, pages, i18n } from 'astro/hono';
+
+const app = new Hono();
+
+// میان‌افزار Hono
+app.use(logger());
+
+// handlerهای Astro (به‌عنوان میان‌افزار Hono)
+app.use(actions());
+app.use(middleware());
+app.use(pages());
+app.use(i18n());
+
+export default app;
+```

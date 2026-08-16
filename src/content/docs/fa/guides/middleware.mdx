@@ -1,0 +1,288 @@
+---
+title: میان‌افزار
+description: بیاموزید چگونه از میان‌افزار در Astro استفاده کنید.
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+import Since from '~/components/Since.astro';
+
+**میان‌افزار** به شما امکان می‌دهد درخواست‌ها و پاسخ‌ها را رهگیری کنید و هر بار که یک صفحه یا نقطهٔ پایانی قرار است رندر شود، رفتارها را به‌صورت پویا تزریق کنید. این رندر برای همهٔ صفحات پیش‌رندرشده در زمان ساخت رخ می‌دهد، اما برای صفحات رندرشده به‌صورت درخواستی وقتی مسیر درخواست می‌شود رخ می‌دهد و [قابلیت‌های اضافی SSR مثل کوکی‌ها و هدرها](/fa/guides/on-demand-rendering/#on-demand-rendering-features) را در دسترس می‌گذارد.
+
+میان‌افزار همچنین به شما امکان می‌دهد اطلاعات مخصوص درخواست را در نقطه‌های پایانی و صفحات با تغییر یک شیء `locals` که در همهٔ کامپوننت‌های Astro و نقطه‌های پایانی API در دسترس است تنظیم و به‌اشتراک بگذارید. این شیء حتی وقتی این میان‌افزار در زمان ساخت اجرا می‌شود در دسترس است.
+
+## استفادهٔ پایه (Basic Usage)
+
+<Steps>
+1. فایل `src/middleware.js|ts` را بسازید. (یا می‌توانید `src/middleware/index.js|ts` بسازید.)
+
+2. داخل این فایل، یک تابع [`onRequest()`](/fa/reference/modules/astro-middleware/#onrequest) export کنید که می‌تواند یک [شیء `context`](#the-context-object) و تابع `next()` دریافت کند. این نباید یک export پیش‌فرض باشد.
+
+    ```js title="src/middleware.js"
+    export function onRequest (context, next) {
+        // داده را از یک درخواست رهگیری کن
+        // اختیاری: ویژگی‌های `locals` را تغییر بده
+        context.locals.title = "New title";
+        context.locals.property = "information";
+
+        // یک Response یا نتیجهٔ فراخوانی `next()` را برگردان
+        return next();
+    };
+    ```
+
+3. داخل هر فایل `.astro`، با `Astro.locals` به دادهٔ پاسخ دسترسی داشته باشید.
+
+    ```astro title="src/components/Component.astro"
+    ---
+    const data = Astro.locals;
+    ---
+    <h1>{data.title}</h1>
+    <p>This {data.property} is from middleware.</p>
+    ```
+</Steps>
+
+### شیء `context` (The `context` object)
+
+شیء [`context`](/fa/reference/api-reference/) شامل اطلاعاتی است که باید در طول فرآیند رندر در دسترس سایر میان‌افزارها، مسیرهای API و مسیرهای `.astro` قرار گیرد.
+
+این یک آرگومان اختیاری است که به `onRequest()` داده می‌شود و ممکن است شیء `locals` و هر ویژگی اضافی برای به‌اشتراک‌گذاری هنگام رندر را داشته باشد. مثلاً شیء `context` ممکن است شامل کوکی‌های استفاده‌شده در احراز هویت باشد.
+
+### ذخیرهٔ داده در `context.locals` (Storing data in `context.locals`)
+
+`context.locals` شیئی است که می‌توان داخل میان‌افزار آن را دستکاری کرد.
+
+این شیء `locals` در طول فرآیند مدیریت درخواست جلو برده می‌شود و به‌عنوان ویژگی برای [`APIContext`](/fa/reference/api-reference/#locals) و [`AstroGlobal`](/fa/reference/api-reference/#locals) در دسترس است. این به اشتراک داده بین میان‌افزارها، مسیرهای API و صفحات `.astro` اجازه می‌دهد. برای ذخیرهٔ دادهٔ مخصوص درخواست مثل دادهٔ کاربر در گام رندر مفید است.
+
+:::tip[ویژگی‌های یکپارچه‌سازی]
+[یکپارچه‌سازی‌ها](/fa/guides/integrations/) ممکن است ویژگی‌ها را تنظیم کنند و قابلیت را از طریق شیء `locals` فراهم کنند. اگر از یک یکپارچه‌سازی استفاده می‌کنید، مستنداتش را بررسی کنید تا مطمئن شوید هیچ‌یک از ویژگی‌هایش را بازنویسی نمی‌کنید یا کار غیرضروری انجام نمی‌دهید.
+:::
+
+می‌توانید هر نوع داده‌ای را داخل `locals` ذخیره کنید: رشته‌ها، اعداد و حتی انواع دادهٔ پیچیده مثل توابع و mapها.
+
+```js title="src/middleware.js"
+export function onRequest (context, next) {
+    // داده را از یک درخواست رهگیری کن
+    // اختیاری: ویژگی‌های `locals` را تغییر بده
+    context.locals.user = { id: 1, name: "John Wick" };
+    context.locals.welcomeTitle = () => {
+        return "Welcome back " + context.locals.user.name;
+    };
+    context.locals.orders = new Map([["1", { product: "socks" }]]);
+    context.locals.property = "information";
+
+    // یک Response یا نتیجهٔ فراخوانی `next()` را برگردان
+    return next();
+};
+```
+
+سپس می‌توانید از این اطلاعات داخل هر فایل `.astro` با `Astro.locals` استفاده کنید.
+
+```astro title="src/pages/orders.astro"
+---
+const title = Astro.locals.welcomeTitle();
+const orders = Array.from(Astro.locals.orders.entries());
+const data = Astro.locals;
+---
+<h1>{title}</h1>
+<p>This {data.property} is from middleware.</p>
+<ul>
+    {orders.map(order => {
+        return <li>{/* با هر سفارش کاری انجام دهید */}</li>;
+    })}
+</ul>
+```
+
+`locals` شیئی است که در یک مسیر واحد Astro زندگی می‌کند و می‌میرد؛ وقتی صفحهٔ مسیر شما رندر شود، `locals` دیگر وجود ندارد و یکی جدید ساخته می‌شود. اطلاعاتی که باید در چند درخواست صفحه پایدار بماند باید جای دیگری ذخیره شود.
+
+:::note
+مقدار `locals` را نمی‌توان در زمان اجرا بازنویسی کرد. انجام این کار خطر پاک کردن همهٔ اطلاعات ذخیره‌شده توسط کاربر را دارد. Astro بررسی می‌کند و اگر `locals` بازنویسی شود خطا پرتاب می‌کند.
+:::
+
+## مثال: سانسور اطلاعات حساس (Example: redacting sensitive information)
+
+مثال زیر از میان‌افزار استفاده می‌کند تا «PRIVATE INFO» را با کلمهٔ «REDACTED» جایگزین کند تا بتوانید HTML تغییریافته را در صفحه رندر کنید:
+
+```js title="src/middleware.js"
+export const onRequest = async (context, next) => {
+    const response = await next();
+    const html = await response.text();
+    const redactedHtml = html.replaceAll("PRIVATE INFO", "REDACTED");
+    
+    return new Response(redactedHtml, {
+        status: 200,
+        headers: response.headers
+    });
+};
+```
+
+## انواع میان‌افزار (Middleware types)
+
+می‌توانید تابع کمکی [`defineMiddleware()`](/fa/reference/modules/astro-middleware/#definemiddleware) را درون‌برد و استفاده کنید تا از ایمنی نوع بهره ببرید:
+
+```ts
+// src/middleware.ts
+import { defineMiddleware } from "astro:middleware";
+
+// `context` و `next` به‌صورت خودکار نوع‌گذاری می‌شوند
+export const onRequest = defineMiddleware((context, next) => {
+
+});
+```
+
+در عوض اگر از JsDoc برای ایمنی نوع استفاده می‌کنید، می‌توانید از `MiddlewareHandler` استفاده کنید:
+
+```js
+// src/middleware.js
+/**
+ * @type {import("astro").MiddlewareHandler}
+ */
+// `context` و `next` به‌صورت خودکار نوع‌گذاری می‌شوند
+export const onRequest = (context, next) => {
+
+};
+```
+
+برای نوع‌گذاری اطلاعات داخل `Astro.locals` که تکمیل خودکار داخل فایل‌های `.astro` و کد میان‌افزار می‌دهد، [انواع سراسری را گسترش دهید](/fa/guides/typescript/#extending-global-types) با اعلان یک namespace سراسری در فایل `env.d.ts`:
+
+```ts title="src/env.d.ts"
+type User = {
+  id: number;
+  name: string;
+};
+
+declare namespace App {
+  interface Locals {
+    user: User;
+    welcomeTitle: () => string;
+    orders: Map<string, object>;
+    session: import("./lib/server/session").Session | null;
+  }
+}
+```
+
+سپس داخل فایل میان‌افزار می‌توانید از تکمیل خودکار و ایمنی نوع بهره ببرید.
+
+## زنجیره کردن میان‌افزار (Chaining middleware)
+
+چند میان‌افزار را می‌توان با ترتیب مشخص با [`sequence()`](/fa/reference/modules/astro-middleware/#sequence) به هم پیوست:
+
+```js title="src/middleware.js"
+import { sequence } from "astro:middleware";
+
+async function validation(_, next) {
+    console.log("validation request");
+    const response = await next();
+    console.log("validation response");
+    return response;
+}
+
+async function auth(_, next) {
+    console.log("auth request");
+    const response = await next();
+    console.log("auth response");
+    return response;
+}
+
+async function greeting(_, next) {
+    console.log("greeting request");
+    const response = await next();
+    console.log("greeting response");
+    return response;
+}
+
+export const onRequest = sequence(validation, auth, greeting);
+```
+
+این ترتیب کنسول زیر را نتیجه می‌دهد:
+
+```sh
+validation request
+auth request
+greeting request
+greeting response
+auth response
+validation response
+```
+
+## بازنویسی (Rewriting)
+
+<p><Since v="4.13.0" /></p>
+
+`APIContext` متدی به‌نام [`rewrite()`](/fa/reference/api-reference/#rewrite) در معرض می‌گذارد که همان‌طور که [Astro.rewrite](/fa/guides/routing/#rewrites) کار می‌کند کار می‌کند.
+
+از `context.rewrite()` داخل میان‌افزار استفاده کنید تا محتوای صفحهٔ دیگری را بدون [تغییر مسیر](/fa/guides/routing/#dynamic-redirects) بازدیدکننده به صفحهٔ جدید نمایش دهید. این یک فاز رندر جدید راه‌اندازی می‌کند و باعث می‌شود هر میان‌افزاری دوباره اجرا شود.
+
+```js title="src/middleware.js"
+import { isLoggedIn } from "~/auth.js"
+export function onRequest (context, next) {
+  if (!isLoggedIn(context)) {
+    // اگر کاربر وارد نشده، Request را به‌روز کن تا مسیر `/login` رندر شود و
+    // هدر اضافه کن که نشان دهد کاربر پس از ورود موفق باید کجا فرستاده شود.
+    // میان‌افزار را دوباره اجرا کن.
+    return context.rewrite(new Request("/login", {
+      headers: {
+        "x-redirect-to": context.url.pathname
+      }
+    }));
+  }
+
+  return next();
+};
+```
+
+همچنین می‌توانید به تابع `next()` یک پارامتر اختیاری مسیر URL بدهید تا `Request` فعلی را بدون راه‌اندازی دوبارهٔ فاز رندر بازنویسی کنید. محل مسیر بازنویسی را می‌توان به‌صورت رشته، URL یا `Request` داد:
+
+```js title="src/middleware.js"
+import { isLoggedIn } from "~/auth.js"
+export function onRequest (context, next) {
+  if (!isLoggedIn(context)) {
+    // اگر کاربر وارد نشده، Request را به‌روز کن تا مسیر `/login` رندر شود و
+    // هدر اضافه کن که نشان دهد کاربر پس از ورود موفق باید کجا فرستاده شود.
+    // یک `context` جدید به میان‌افزارهای بعدی برگردان.
+    return next(new Request("/login", {
+      headers: {
+        "x-redirect-to": context.url.pathname
+      }
+    }));
+  }
+
+  return next();
+};
+```
+
+تابع `next()` همان payload را می‌پذیرد که [تابع `Astro.rewrite()`](/fa/reference/api-reference/#rewrite). محل مسیر بازنویسی را می‌توان به‌صورت رشته، URL یا `Request` داد.
+
+وقتی چند تابع میان‌افزار از طریق [sequence()](#chaining-middleware) زنجیره شده باشند، دادن مسیر به `next()`، `Request` را درجا بازنویسی می‌کند و میان‌افزار دوباره اجرا نمی‌شود. تابع میان‌افزار بعدی در زنجیره `Request` جدید را با `context` به‌روزشده دریافت می‌کند.
+
+فراخوانی `next()` با این امضا یک شیء `Request` جدید با استفاده از `ctx.request` قدیمی می‌سازد. یعنی تلاش برای مصرف `Request.body`، چه قبل و چه بعد از این بازنویسی، خطای زمان اجرا پرتاب می‌کند. این خطا اغلب با [Astro Actions که از فرم‌های HTML استفاده می‌کنند](/fa/guides/actions/#call-actions-from-an-html-form-action) رخ می‌دهد. در این موارد توصیه می‌کنیم بازنویسی‌ها را از قالب‌های Astro با `Astro.rewrite()` مدیریت کنید نه با میان‌افزار.
+
+```js title="src/middleware.js"
+import { sequence } from "astro:middleware";
+
+// URL فعلی https://example.com/blog است
+
+// اولین تابع میان‌افزار
+async function first(context, next) {
+  console.log(context.url.pathname) // این "/blog" را لاگ می‌کند
+  // به مسیر جدید، صفحهٔ اصلی، بازنویسی کن
+  // `context` به‌روزشده را برگردان که به تابع بعدی داده می‌شود
+  return next("/")
+}
+
+// URL فعلی هنوز https://example.com/blog است
+
+// دومین تابع میان‌افزار
+async function second(context, next) {
+  // `context` به‌روزشده را دریافت می‌کند
+  console.log(context.url.pathname) // این "/" را لاگ می‌کند
+  return next()
+}
+
+export const onRequest = sequence(first, second);
+```
+
+## صفحات خطا (Error pages)
+
+میان‌افزار تلاش می‌کند برای همهٔ صفحات رندرشده به‌صورت درخواستی اجرا شود، حتی وقتی مسیر منطبقی پیدا نشود. این شامل صفحهٔ 404 پیش‌فرض (خالی) Astro و هر صفحهٔ 404 سفارشی می‌شود. با این حال به [آداپتور](/fa/guides/on-demand-rendering/) بستگی دارد که آن کد اجرا شود یا نه. بعضی آداپتورها ممکن است به‌جای آن صفحهٔ خطای مخصوص پلتفرم سرو کنند.
+
+میان‌افزار همچنین تلاش می‌کند قبل از سرو صفحهٔ خطای 500 اجرا شود، از جمله صفحهٔ 500 سفارشی، مگر اینکه خطای سرور در اجرای خود میان‌افزار رخ داده باشد. اگر میان‌افزار شما با موفقیت اجرا نشود، برای رندر صفحهٔ 500 به `Astro.locals` دسترسی نخواهید داشت.

@@ -1,0 +1,112 @@
+---
+title: Xata و Astro
+description: افزودن یک پایگاه داده serverless با جستجوی تمام‌متن به پروژه با Xata
+sidebar:
+  label: Xata
+type: backend
+logo: xata
+stub: false
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { FileTree } from '@astrojs/starlight/components';
+
+
+[Xata](https://xata.io) یک **پلتفرم داده Serverless** است که ویژگی‌های یک پایگاه داده رابطه‌ای، یک موتور جستجو و یک موتور تحلیل را با ارائهٔ یک REST API واحد و یکپارچه ترکیب می‌کند.
+
+## افزودن پایگاه داده با Xata
+
+### پیش‌نیازها
+
+- یک حساب [Xata](https://app.xata.io/signin) با یک پایگاه داده ایجادشده. (می‌توانید از پایگاه داده نمونه در رابط وب استفاده کنید.)
+- یک توکن دسترسی (`XATA_API_KEY`).
+- URL پایگاه داده شما.
+
+پس از به‌روزرسانی و مقداردهی [رابط خط فرمان Xata (CLI)](https://xata.io/docs/getting-started/installation)، توکن API در فایل `.env` شما قرار می‌گیرد و URL پایگاه داده تعریف می‌شود.
+
+در پایان راه‌اندازی، باید موارد زیر را داشته باشید:
+
+```ini title=".env"
+XATA_API_KEY=hash_key
+
+# شاخه Xata که استفاده می‌شود
+# اگر شاخه xata هم‌نام با
+# شاخه git شما وجود نداشته باشد
+XATA_BRANCH=main
+```
+
+و `databaseURL` تعریف‌شده:
+
+```ini title=".xatarc"
+{
+  "databaseUrl": "https://your-database-url"
+}
+```
+
+### پیکربندی محیط
+
+برای داشتن IntelliSense و ایمنی نوع برای متغیرهای محیطی، فایل `env.d.ts` را در پوشه `src/` ویرایش یا ایجاد کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly XATA_API_KEY: string;
+  readonly XATA_BRANCH?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+```
+
+:::tip
+دربارهٔ [متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بخوانید.
+:::
+
+با استفاده از تولید کد از رابط خط فرمان Xata (CLI) و انتخاب گزینه TypeScript، یک نمونه از SDK با نوع‌هایی متناسب با طرحواره پایگاه داده شما تولید می‌شود. همچنین `@xata.io/client` به `package.json` شما اضافه می‌شود.
+
+متغیرهای محیطی Xata و URL پایگاه داده به‌طور خودکار توسط نمونه SDK خوانده می‌شوند، بنابراین کار راه‌اندازی بیشتری لازم نیست.
+
+اکنون پروژه شما باید ساختار زیر را داشته باشد:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - **xata.ts**
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+- **.xatarc**
+</FileTree>
+
+## ایجاد پرس‌وجوها
+
+برای پرس‌وجوی پست‌ها، کلاس `XataClient` را در یک فایل `.astro` درون‌برد کنید و به‌کار ببرید. مثال زیر ۵۰ پست اول را از پایگاه داده نمونه وبلاگ Xata پرس‌وجو می‌کند.
+
+```astro title="src/pages/blog/index.astro"
+---
+import { XataClient } from '../../xata';
+ 
+const xata = new XataClient({
+  apiKey: import.meta.env.XATA_API_KEY,
+  branch: import.meta.env.XATA_BRANCH
+});
+
+const { records } = await xata.db.Posts.getPaginated({
+  pagination: {
+    size: 50
+  }
+})
+---
+
+<ul>
+  {records.map((post) => (
+    <li>{post.title}</li>
+  ))}
+</ul>
+```
+مهم است بدانید که SDK باید هر بار که طرحواره شما تغییر می‌کند دوباره تولید شود. بنابراین از تغییر فایل‌های تولیدشده توسط رابط خط فرمان Xata (CLI) خودداری کنید، چون پس از به‌روزرسانی طرحواره، تغییرات شما بازنویسی می‌شوند.
+
+
+## منابع رسمی
+- [قالب شروع Xata برای Astro](https://github.com/xataio/examples/tree/main/apps/getting-started-astro)
+- [مستندات Xata: راهنمای شروع سریع](https://xata.io/docs/getting-started/quickstart-astro)

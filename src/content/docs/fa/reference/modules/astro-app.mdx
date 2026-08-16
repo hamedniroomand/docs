@@ -1,0 +1,460 @@
+---
+title: مرجع API نقطهٔ ورود سرور آداپتور
+sidebar:
+  label: 'astro/app'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+
+این ماژول به نویسندگان آداپتور کمک می‌کند [یک نقطهٔ ورود سرور بسازند](/fa/reference/adapter-reference/#building-a-server-entrypoint) در حالی که از صفحاتی که در حالت توسعه رندر می‌شوند یا از طریق `astro build` از پیش ساخته شده‌اند پشتیبانی می‌کنند.
+
+`astro/app` در داخل برای [آداپتورهای رسمی سرور Astro](/fa/guides/on-demand-rendering/#server-adapters) استفاده می‌شود و همچنین به‌صورت عمومی در دسترس است تا شما یک آداپتور سفارشی برای زمان اجرا یا میزبان استقرار خاص خود بسازید.
+
+:::tip[انتشار آداپتور شما]
+هنگام [انتشار آداپتور خود در NPM](/fa/guides/integrations/#categories) از کلیدواژه‌های مناسب استفاده کنید تا آداپتور شما در [فهرست یکپارچه‌سازی‌ها](https://astro.build/integrations/) ما فهرست شود.
+:::
+
+Astro از آبجکت‌های استاندارد [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) و [`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) استفاده می‌کند. میزبان‌هایی که از API متفاوتی برای درخواست‌ها/پاسخ‌ها استفاده می‌کنند باید در آداپتور خود به این نوع‌ها تبدیل کنند. برای مثال، Astro [کمک‌کننده‌هایی برای کار با NodeJS](#درونبردها-از-astroappnode) در معرض می‌گذارد.
+
+## درون‌بردها از `astro/app/entrypoint`
+
+کمک‌کننده‌های زیر از پوشهٔ `entrypoint` در ماژول app درون‌برد می‌شوند:
+
+```js
+import {
+  createApp
+} from "astro/app/entrypoint";
+```
+
+### `createApp()`
+
+<p>
+
+**نوع:** <code>(options?: \{ streaming: boolean \}) => <a href="#نمونهٔ-app">App</a></code><br />
+<Since v="6.0.0" />
+</p>
+
+یک [نمونهٔ `App`](#نمونهٔ-app) برمی‌گرداند که شامل متدهایی برای کار با آبجکت‌های استاندارد Request و Response هنگام [ساخت نقطهٔ ورود سرور یک آداپتور](/fa/reference/adapter-reference/#building-a-server-entrypoint) است.
+
+```js
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+addEventListener("fetch", (event) => {
+  if (event instanceof FetchEvent) {
+    event.respondWith(app.render(event.request));
+  }
+});
+```
+
+#### گزینه‌ها
+
+تابع `createApp()` گزینه‌های زیر را می‌پذیرد.
+
+##### `options.streaming`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`
+</p>
+
+تعریف می‌کند آیا استریم HTML فعال است. در بیشتر موارد، غیرفعال کردن استریم توصیه نمی‌شود چون عملکرد را بهبود می‌دهد و معمولاً تجربهٔ بهتری برای بازدیدکننده فراهم می‌کند.
+
+استریم HTML یک سند را به تکه‌هایی می‌شکند تا از طریق شبکه ارسال شود و به‌ترتیب روی صفحه رندر شود. این معمولاً باعث می‌شود بازدیدکنندگان HTML شما را در سریع‌ترین زمان ممکن ببینند، اما عواملی مانند شرایط شبکه و انتظار برای واکشی داده می‌توانند رندر صفحه را مسدود کنند.
+
+با این حال، وقتی نیاز دارید استریم HTML را غیرفعال کنید (مثلاً میزبان شما فقط کش HTML غیر استریم‌شده را در سطح CDN پشتیبانی می‌کند)، می‌توانید با پاس دادن `streaming: false` به `createApp()` از رفتار پیش‌فرض انصراف دهید:
+
+```ts
+import { createApp } from 'astro/app/entrypoint'
+
+const app = createApp({ streaming: false })
+```
+
+#### نمونهٔ `App`
+
+تابع `createApp()` یک نمونهٔ کلاس با متدهای زیر برمی‌گرداند.
+
+##### `app.render()`
+
+<p>
+
+**نوع:** <code>(request: Request, options?: <a href="#renderoptions">RenderOptions</a>) => Promise\<Response\></code>
+</p>
+
+صفحهٔ Astro را که با [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) مطابقت دارد فراخوانی می‌کند، آن را رندر می‌کند و یک promise به یک آبجکت [`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) برمی‌گرداند. این همچنین برای [مسیرهای API](/fa/guides/endpoints/#server-endpoints-api-routes) که صفحات را رندر نمی‌کنند کار می‌کند.
+
+```ts {6}
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+export const handle = async (request: Request) => {
+  const response = await app.render(request);
+  return response;
+};
+```
+
+##### `app.match()`
+
+<p>
+
+**نوع:** <code>(request: Request, allowPrerenderedRoutes = false) => <a href="/fa/reference/integrations-reference/#routedata">RouteData</a> | undefined</code>
+</p>
+
+تعیین می‌کند آیا یک درخواست با قوانین مسیریابی برنامهٔ Astro مطابقت دارد.
+
+```ts {6,11}
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+export const handle = async (request: Request) => {
+  if (app.match(request)) {
+    const response = await app.render(request);
+    return response;
+  } else {
+    return new Response("Not Found", { status: 404 });
+  }
+};
+```
+
+معمولاً می‌توانید `app.render(request)` را بدون استفاده از `.match` فراخوانی کنید چون اگر فایل `404.astro` فراهم کنید Astro ۴۰۴ها را مدیریت می‌کند. اگر می‌خواهید ۴۰۴ها را به روش متفاوتی مدیریت کنید از `app.match(request)` استفاده کنید.
+
+به‌طور پیش‌فرض، مسیرهای پیش‌رندرشده برگردانده نمی‌شوند، حتی اگر مطابقت داشته باشند. می‌توانید این رفتار را با استفاده از `true` به‌عنوان آرگومان دوم تغییر دهید.
+
+##### `app.adapterLogger`
+
+<p>
+
+**نوع:** [AstroIntegrationLogger](/fa/reference/integrations-reference/#astrointegrationlogger)<br />
+<Since v="v6.2.0" />
+</p>
+
+یک [نمونه از لاگر Astro](/fa/reference/integrations-reference/#astrointegrationlogger) را برمی‌گرداند که در محیط زمان اجرای آداپتور در دسترس است.
+
+```ts {9}
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+export const handle = async () => {
+  try {
+    /* Some logic that can throw */
+  } catch {
+    app.adapterLogger.error("Your custom error message using Astro logger.");
+  }
+};
+```
+
+##### `app.getAllowedDomains()`
+
+<p>
+
+**نوع:** <code>() => Partial\<<a href="/fa/reference/modules/astro-assets/#remotepattern">RemotePattern</a>\>[] | undefined</code><br />
+<Since v="5.14.2" />
+</p>
+
+فهرستی از الگوهای میزبان مجاز برای درخواست‌های ورودی هنگام استفاده از رندر درخواستی را [همان‌طور که در `security.allowedDomains` پیکربندی شده](/fa/reference/configuration-reference/#securityalloweddomains) برمی‌گرداند.
+
+##### `app.removeBase()`
+
+<p>
+
+**نوع:** `(pathname: string) => string`<br />
+<Since v="1.6.4" />
+</p>
+
+base را از مسیر داده‌شده حذف می‌کند. این وقتی نیاز دارید دارایی‌ها را از سیستم فایل جستجو کنید مفید است.
+
+##### `app.setCookieHeaders()`
+
+<p>
+
+**نوع:** `(response: Response) => Generator<string, string[], any>`<br />
+<Since v="1.4.0" />
+</p>
+
+یک generator برمی‌گرداند که مقادیر هدر کوکی فردی را از یک آبجکت `Response` yield می‌کند. این برای مدیریت صحیح چندین کوکی که ممکن است هنگام پردازش درخواست تنظیم شده باشند استفاده می‌شود.
+
+مثال زیر برای هر هدر به‌دست‌آمده از یک پاسخ یک هدر `Set-Cookie` اضافه می‌کند:
+
+```ts {7-9}
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+export const handle = async (request: Request) => {
+  const response = await app.render(request);
+  for (const setCookieHeader of app.setCookieHeaders(response)) {
+    response.headers.append("Set-Cookie", setCookieHeader);
+  }
+  return response;
+};
+```
+
+## درون‌بردها از `astro/app/node`
+
+کمک‌کننده‌های زیر از پوشهٔ `node` در ماژول app درون‌برد می‌شوند:
+
+```js
+import {
+  createRequest,
+  writeResponse
+} from "astro/app/node";
+```
+
+این ماژول همراه با [متدهای فراهم‌شده توسط `createApp()`](#createapp) استفاده می‌شود تا یک [`IncomingMessage` مربوط به NodeJS](https://nodejs.org/api/http.html#class-httpincomingmessage) را به یک `Request` استاندارد وب تبدیل کند و یک `Response` استاندارد وب را به یک [`ServerResponse` مربوط به NodeJS](https://nodejs.org/api/http.html#class-httpserverresponse) استریم کند.
+
+### `createRequest()`
+
+<p>
+
+**نوع:** <code>(req: NodeRequest, options?: \{ skipBody?: boolean; allowedDomains?: Partial\<<a href="/fa/reference/modules/astro-assets/#remotepattern">RemotePattern</a>\>[]; \}) => Request</code><br />
+<Since v="6.0.0" />
+</p>
+
+یک `IncomingMessage` مربوط به NodeJS را به یک آبجکت استاندارد `Request` تبدیل می‌کند. یک آبجکت اختیاری را می‌توان به‌عنوان آرگومان دوم پاس داد تا نحوهٔ ساخت درخواست را بیشتر کنترل کند. این اگر می‌خواهید بدنه را نادیده بگیرید (پیش‌فرض `false`) یا [`allowedDomains`](/fa/reference/configuration-reference/#securityalloweddomains) پیکربندی‌شده را به درخواست پاس دهید مفید است.
+
+مثال زیر یک `Request` می‌سازد و آن را به [`app.render()`](#apprender) پاس می‌دهد:
+
+```js {2,8}
+import { createApp } from "astro/app/entrypoint";
+import { createRequest } from "astro/app/node";
+import { createServer } from "node:http";
+
+const app = createApp();
+
+const server = createServer(async (req, res) => {
+  const request = createRequest(req);
+  const response = await app.render(request);
+});
+```
+
+### `writeResponse()`
+
+<p>
+
+**نوع:** `(source: Response, destination: ServerResponse) => Promise<ServerResponse<IncomingMessage> | undefined>`<br />
+<Since v="6.0.0" />
+</p>
+
+یک `Response` استاندارد وب را به یک پاسخ سرور NodeJS استریم می‌کند. این تابع یک آبجکت `Response` و `ServerResponse` اولیه را می‌گیرد و سپس یک promise از یک آبجکت `ServerResponse` برمی‌گرداند.
+
+مثال زیر یک `Request` می‌سازد، آن را به [`app.render()`](#apprender) پاس می‌دهد و پاسخ را می‌نویسد:
+
+```js {10} /(?<=\s)writeResponse(?=\s)/
+import { createApp } from "astro/app/entrypoint";
+import { createRequest, writeResponse } from "astro/app/node";
+import { createServer } from "node:http";
+
+const app = createApp();
+
+const server = createServer(async (req, res) => {
+  const request = createRequest(req);
+  const response = await app.render(request);
+  await writeResponse(response, res);
+});
+```
+
+## نوع‌های `astro/app`
+
+نوع‌های زیر از ماژول app درون‌برد می‌شوند:
+
+```ts
+import type {
+  RenderOptions,
+} from "astro/app";
+```
+
+### `RenderOptions`
+
+<p>
+
+**نوع:** `{addCookieHeader?: boolean; clientAddress?: string; locals?: object; prerenderedErrorPageFetch?: (url: ErrorPagePath) => Promise<Response>; waitUntil?: (promise: Promise<unknown>) => void; routeData?: RouteData;}`
+</p>
+
+گزینه‌های کنترل رندر مسیرها را توصیف می‌کند.
+
+#### `RenderOptions.addCookieHeader`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`
+</p>
+
+اینکه آیا همهٔ کوکی‌های نوشته‌شده توسط [`Astro.cookie.set()`](/fa/reference/api-reference/#cookiesset) به‌صورت خودکار به هدرهای پاسخ اضافه شوند.
+
+وقتی روی `true` تنظیم شود، به‌عنوان جفت‌های کلید-مقدار جداشده با ویرگول به هدر `Set-Cookie` پاسخ اضافه می‌شوند. می‌توانید از API استاندارد `response.headers.getSetCookie()` برای خواندن آن‌ها به‌صورت فردی استفاده کنید.
+
+```ts {6}
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+export const handle = async (request: Request) => {
+  const response = await app.render(request, { addCookieHeader: true });
+  return response;
+};
+```
+
+#### `RenderOptions.clientAddress`
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `request[Symbol.for("astro.clientAddress")]`
+</p>
+
+آدرس IP کلاینت که به‌عنوان [`Astro.clientAddress`](/fa/reference/api-reference/#clientaddress) در صفحات، و به‌عنوان `ctx.clientAddress` در مسیرهای API و میان‌افزار در دسترس خواهد بود.
+
+مثال زیر هدر `x-forwarded-for` را می‌خواند و آن را به‌عنوان `clientAddress` پاس می‌دهد. این مقدار به‌عنوان `Astro.clientAddress` در دسترس کاربر قرار می‌گیرد.
+
+```ts "clientAddress"
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+export const handle = async (request: Request) => {
+  const clientAddress = request.headers.get("x-forwarded-for") ?? undefined;
+  const response = await app.render(request, { clientAddress });
+  return response;
+};
+```
+
+#### `RenderOptions.locals`
+
+<p>
+
+**نوع:** `object`
+</p>
+
+[آبجکت `context.locals`](/fa/reference/api-reference/#locals) استفاده‌شده برای ذخیره و دسترسی به اطلاعات در طول چرخهٔ حیات یک درخواست.
+
+مثال زیر هدری به نام `x-private-header` را می‌خواند، سعی می‌کند آن را به‌عنوان یک آبجکت پارس کند و آن را به `locals` پاس می‌دهد که سپس می‌تواند به هر [تابع میان‌افزار](/fa/guides/middleware/) پاس داده شود.
+
+```ts "locals"
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+export const handle = async (request: Request) => {
+  const privateHeader = request.headers.get("x-private-header");
+  let locals = {};
+  try {
+    if (privateHeader) {
+      locals = JSON.parse(privateHeader);
+    }
+  } finally {
+    const response = await app.render(request, { locals });
+    return response;
+  }
+};
+```
+
+#### `RenderOptions.prerenderedErrorPageFetch()`
+
+<p>
+
+**نوع:** `(url: ErrorPagePath) => Promise<Response>`<br />
+**پیش‌فرض:** `fetch`<br />
+<Since v="5.6.0" />
+</p>
+
+تابعی که به شما اجازه می‌دهد پیاده‌سازی‌های سفارشی برای واکشی صفحات خطای پیش‌رندرشده فراهم کنید.
+
+این برای بازنویسی رفتار پیش‌فرض `fetch()` استفاده می‌شود؛ برای مثال، وقتی `fetch()` در دسترس نیست یا وقتی نمی‌توانید سرور را از خودش فراخوانی کنید.
+
+مثال زیر `500.html` و `404.html` را به‌جای انجام یک فراخوانی HTTP از دیسک می‌خواند:
+
+```ts "prerenderedErrorPageFetch"
+import { createApp } from "astro/app/entrypoint";
+import fs from "node:fs";
+
+const app = createApp();
+
+export const handle = async (request: Request) => {
+  return app.render(request, {
+    prerenderedErrorPageFetch: async (url: string): Promise<Response> => {
+      if (url.includes("/500")) {
+        const content = await fs.promises.readFile("500.html", "utf-8");
+        return new Response(content, {
+          status: 500,
+          headers: { "Content-Type": "text/html" },
+        });
+      }
+
+      const content = await fs.promises.readFile("404.html", "utf-8");
+      return new Response(content, {
+        status: 404,
+        headers: { "Content-Type": "text/html" },
+      });
+    },
+  });
+};
+```
+
+اگر فراهم نشود، Astro به رفتار پیش‌فرض خود برای واکشی صفحات خطا برمی‌گردد.
+
+#### `RenderOptions.waitUntil()`
+
+<p>
+
+**نوع:** `(promise: Promise<unknown>) => void`<br />
+<Since v="6.2.0" />
+</p>
+
+یک هوک اختیاری زمان اجرا برای کار پس‌زمینه پس از ارسال پاسخ.
+
+آداپتورها می‌توانند این را پاس دهند تا ارائه‌دهندگان کش زمان اجرا کارهایی مانند نوشتن کش یا stale-while-revalidate را بدون مسدود کردن مسیر پاسخ زمان‌بندی کنند.
+
+مثال زیر پیاده‌سازی `waitUntil()` یک زمان اجرا را در یک [نقطهٔ ورود سرور آداپتور](/fa/reference/adapter-reference/#building-a-server-entrypoint) به [`app.render()`](#apprender) ارسال می‌کند:
+
+```ts {12}
+import { createApp } from "astro/app/entrypoint";
+
+// Context is provided by the runtime. This is a minimal example of what it can look like.
+type Context = {
+  waitUntil(promise: Promise<any>): void;
+};
+
+const app = createApp();
+
+export async function handler(request: Request, context: Context) {
+  return app.render(request, {
+    waitUntil: context.waitUntil.bind(context),
+  });
+}
+```
+
+#### `RenderOptions.routeData`
+
+<p>
+
+**نوع:** [`RouteData`](/fa/reference/integrations-reference/#routedata)<br />
+**پیش‌فرض:** `app.match(request)`
+</p>
+
+اطلاعات دربارهٔ یک مسیر را تعریف می‌کند. این وقتی از قبل مسیر را برای رندر می‌دانید مفید است. انجام این کار فراخوانی داخلی به [`app.match()`](#appmatch) را برای تعیین مسیر رندر دور می‌زند.
+
+```ts "routeData"
+import { createApp } from "astro/app/entrypoint";
+
+const app = createApp();
+
+export async function handler(request: Request) {
+  const routeData = app.match(request);
+  if (routeData) {
+    return app.render(request, { routeData });
+  } else {
+    /* adapter-specific 404 response */
+    return new Response("Not Found", { status: 404 });
+  }
+}
+```

@@ -1,0 +1,249 @@
+---
+type: tutorial
+title: ایجاد آرشیو پست‌های وبلاگ
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  از ()import.meta.glob برای دسترسی به داده‌های فایل‌های پروژه استفاده کنید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+اکنون که چند پست وبلاگ برای پیوند دادن دارید، زمان آن رسیده است که صفحه وبلاگ را پیکربندی کنید تا فهرستی از آن‌ها را به‌طور خودکار ایجاد کند!
+
+<PreCheck>
+  - با استفاده از `()import.meta.glob` به داده‌های تمام پست‌های خود به‌طور هم‌زمان دسترسی پیدا کنید
+  - فهرستی از پست‌ها را به‌صورت پویا در صفحه وبلاگ خود نمایش دهید
+  - برای هر آیتم لیست از یک کامپوننت `<BlogPost />` ریفکتور کنید
+</PreCheck>
+
+## نمایش پویای فهرستی از پست‌ها
+
+<Steps>
+1. کد زیر را به `blog.astro` اضافه کنید تا اطلاعات تمام فایل‌های Markdown شما را بازگرداند. `()import.meta.glob` آرایه‌ای از اشیاء را بازمی‌گرداند؛ یک شیء برای هر پست وبلاگ:
+
+    ```astro title="src/pages/blog.astro" ins={3}
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro'
+    const allPosts = Object.values(import.meta.glob('./posts/*.md', { eager: true }));
+    const pageTitle = "وبلاگ یادگیری Astro من";
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <p>اینجا جایی است که درباره سفر یادگیری‌ام در Astro پست خواهم گذاشت.</p>
+      <ul>
+        <li><a href="/posts/post-1/">پست ۱</a></li>
+        <li><a href="/posts/post-2/">پست ۲</a></li>
+        <li><a href="/posts/post-3/">پست ۳</a></li>
+      </ul>
+    </BaseLayout>
+    ```
+
+2. برای تولید کل فهرست پست‌ها به‌صورت پویا با استفاده از عناوین و URLهای پست‌ها، تگ‌های منفرد `<li>` خود را با کد Astro زیر جایگزین کنید:
+
+    ```astro title="src/pages/blog.astro" del={9,10,11} ins={13}
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro'
+    const allPosts = Object.values(import.meta.glob('./posts/*.md', { eager: true }));
+    const pageTitle = "وبلاگ یادگیری Astro من";
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <p>اینجا جایی است که درباره سفر یادگیری‌ام در Astro پست خواهم گذاشت.</p>
+      <ul>
+        <li><a href="/posts/post-1/">پست ۱</a></li>
+        <li><a href="/posts/post-2/">پست ۲</a></li>
+        <li><a href="/posts/post-3/">پست ۳</a></li>
+
+        {allPosts.map((post: any) => <li><a href={post.url}>{post.frontmatter.title}</a></li>)}
+      </ul>
+    </BaseLayout>
+    ```
+
+    کل فهرست پست‌های وبلاگ شما اکنون به‌صورت پویا و با استفاده از نگاشت روی آرایه بازگردانده‌شده از `()import.meta.glob` تولید می‌شود.
+
+3. با ایجاد یک فایل جدید `post-4.md` در `src/pages/posts/` و افزودن مقداری محتوای Markdown، یک پست وبلاگ جدید اضافه کنید. حتماً حداقل مشخصه‌های frontmatter استفاده‌شده در زیر را قرار دهید:
+
+    ```markdown
+    ---
+    layout: ../../layouts/MarkdownPostLayout.astro
+    title: چهارمین پست وبلاگ من
+    author: یادگیرنده Astro
+    description: "این پست به خودی خود ظاهر خواهد شد!"
+    image: 
+        url: "https://docs.astro.build/default-og-image.png"
+        alt: "کلمه astro در برابر تصویری از سیارات و ستارگان."
+    pubDate: 2022-08-08
+    tags: ["astro", "successes"]
+    ---
+    این پست باید همراه با سایر پست‌های وبلاگ من نمایش داده شود، زیرا `()import.meta.glob` فهرستی از تمام پست‌های من را برای ایجاد این فهرست بازمی‌گرداند.
+    ```
+
+4. دوباره صفحه وبلاگ خود را در پیش‌نمایش مرورگر در `http://localhost:4321/blog` بررسی کنید و فهرست به‌روزشده با چهار آیتم، از جمله پست وبلاگ جدید خود را ببینید!
+</Steps>
+
+<Box icon="puzzle-piece">
+
+## چالش: ایجاد یک کامپوننت BlogPost
+
+سعی کنید خودتان تمام تغییرات لازم را در پروژه Astro خود ایجاد کنید تا بتوانید به جای آن از کد زیر برای تولید فهرست پست‌های وبلاگ استفاده کنید:
+
+```astro title="src/pages/blog.astro" del={2} ins={3}
+<ul>
+  {allPosts.map((post: any) => <li><a href={post.url}>{post.frontmatter.title}</a></li>)}
+  {allPosts.map((post: any) => <BlogPost url={post.url} title={post.frontmatter.title} />)}
+</ul>
+```
+
+<details>
+<summary>برای مشاهده مراحل کلیک کنید</summary>
+
+<Steps>
+1. یک کامپوننت جدید در `src/components/` بسازید.
+
+    <details>
+    <summary>نام فایل را نشان بده</summary>
+    ```
+    BlogPost.astro
+    ```
+    </details>
+
+2. خط کد مربوطه را در کامپوننت بنویسید تا بتواند `title` و `url` را به عنوان `Astro.props` دریافت کند.
+
+    <details>
+    <summary>کد را نشان بده</summary>
+    ```astro
+    ---
+    // src/components/BlogPost.astro
+    const { title, url } = Astro.props;
+    ---
+    ```
+    </details>
+
+3. قالب‌بندی مورد استفاده برای ایجاد هر آیتم در فهرست پست‌های وبلاگ را اضافه کنید.
+
+    <details>
+    <summary>کد را نشان بده</summary>
+    ```astro
+    <!-- src/components/BlogPost.astro -->
+    <li><a href={url}>{title}</a></li>
+    ```
+    </details>
+
+4. کامپوننت جدید را در صفحه وبلاگ خود وارد کنید.
+
+    <details>
+    <summary>کد را نشان بده</summary>
+    ```astro title="src/pages/blog.astro" ins={3}
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro';
+    import BlogPost from '../components/BlogPost.astro';
+    const allPosts = Object.values(import.meta.glob('../pages/posts/*.md', { eager: true }));
+    const pageTitle = "وبلاگ یادگیری Astro من";
+    ---
+    ```
+    </details>
+
+5. کد نهایی کامپوننت را مشاهده کنید:
+
+    <details>
+    <summary>کد را نشان بده</summary>
+    ```astro title="src/components/BlogPost.astro"
+    ---
+    const { title, url } = Astro.props
+    ---
+    <li><a href={url}>{title}</a></li>
+    ```
+    ```astro title="src/pages/blog.astro" ins={3,10}
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro';
+    import BlogPost from '../components/BlogPost.astro';
+    const allPosts = Object.values(import.meta.glob('../pages/posts/*.md', { eager: true }));
+    const pageTitle = "وبلاگ یادگیری Astro من"
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <p>اینجا جایی است که درباره سفر یادگیری‌ام در Astro پست خواهم گذاشت.</p>
+      <ul>
+        {allPosts.map((post: any) => <BlogPost url={post.url} title={post.frontmatter.title} />)}
+      </ul>
+    </BaseLayout>
+    ```
+    </details>
+</Steps>
+</details>
+</Box>
+
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+اگر کامپوننت Astro شما شامل خط کد زیر باشد:
+
+```astro
+---
+const myPosts = Object.values(import.meta.glob('./posts/*.md', { eager: true }));
+---
+```
+
+نحوی را انتخاب کنید که نمایانگر موارد زیر باشد:
+
+1. عنوان سومین پست وبلاگ شما:
+
+    <MultipleChoice>
+      <Option>
+        `myPosts.map((post) => <LastUpdated date={post.frontmatter.pubDate} />)`
+      </Option>
+      <Option isCorrect>
+        `myPosts[2].frontmatter.title`
+      </Option>
+      <Option>
+        `<a href={myPosts[0].url}>First Post!!</a>`
+      </Option>
+    </MultipleChoice>
+
+2. پیوندی به نشانی URL اولین پست وبلاگ شما:
+
+    <MultipleChoice>
+      <Option>
+        `myPosts.map((post) => <LastUpdated date={post.frontmatter.pubDate} />)`
+      </Option>
+      <Option>
+        `myPosts[2].frontmatter.title`
+      </Option>
+      <Option isCorrect>
+        `<a href={myPosts[0].url}>First Post!!</a>`
+      </Option>
+    </MultipleChoice>
+
+3. کامپوننتی برای هر پست، که تاریخ آخرین به‌روزرسانی آن را نمایش دهد:
+
+    <MultipleChoice>
+      <Option isCorrect>
+        `myPosts.map((post) => <LastUpdated date={post.frontmatter.pubDate} />)`
+      </Option>
+      <Option>
+        `myPosts[2].frontmatter.title`
+      </Option>
+      <Option>
+        `<a href={myPosts[0].url}>First Post!!</a>`
+      </Option>
+    </MultipleChoice>
+
+</Box>
+
+## چک‌لیست
+
+<Box icon="check-list">
+
+<Checklist>
+- [ ] می‌توانم داده‌ها را از فایل‌های محلی خود پرس‌وجو کنم.
+- [ ] می‌توانم فهرستی از تمام پست‌های وبلاگم را نمایش دهم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [درون‌برد الگوهای glob در Astro](/fa/guides/imports/#importmetaglob)

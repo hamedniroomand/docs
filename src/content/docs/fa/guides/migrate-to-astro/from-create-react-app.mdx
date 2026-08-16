@@ -1,0 +1,386 @@
+---
+title: مهاجرت از Create React App (CRA)
+description: نکاتی برای مهاجرت یک پروژهٔ موجود Create React App به Astro
+sidebar:
+  label: Create React App
+type: migration
+stub: true
+framework: Create React App
+i18nReady: true
+---
+import AstroJSXTabs from '~/components/tabs/AstroJSXTabs.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { FileTree } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+import Badge from "~/components/Badge.astro"
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+[یکپارچه‌سازی React](/fa/guides/integrations-guide/react/) در Astro از [استفاده از کامپوننت‌های React داخل کامپوننت‌های Astro](/fa/guides/framework-components/) پشتیبانی می‌کند، از جمله کل اپ‌های React مثل Create React App (CRA)!
+
+```astro title="src/pages/index.astro"
+---
+// کامپوننت ریشهٔ App را درون‌برد کنید
+import App from '../cra-project/App.jsx';
+---
+<!-- از یک دایرکتیو کلاینت برای بارگذاری اپ استفاده کنید -->
+<App client:load />
+```
+
+<ReadMore>ببینید چگونه با React Router [یک برنامهٔ تک‌صفحه‌ای (SPA) با Astro بسازید](https://logsnag.com/blog/react-spa-with-astro) <Badge text="External" />.</ReadMore>
+
+بسیاری از اپ‌ها وقتی مستقیماً با یکپارچه‌سازی React نصب‌شده به پروژهٔ Astro اضافه شوند، «همان‌طور که هستند» به‌عنوان اپ کامل React کار می‌کنند. این راه خوبی است تا پروژه فوراً راه‌اندازی شود و اپ در حین مهاجرت به Astro همچنان کار کند.
+
+به‌مرور می‌توانید ساختار را تکه‌تکه به ترکیبی از کامپوننت‌های `.astro` و `.jsx` تبدیل کنید. احتمالاً متوجه می‌شوید به کامپوننت‌های React کمتری از آنچه فکر می‌کنید نیاز دارید!
+
+در اینجا چند مفهوم کلیدی و استراتژی مهاجرت برای شروع آمده است. از بقیهٔ مستندات ما و [جامعهٔ Discord](https://astro.build/chat) برای ادامه استفاده کنید!
+
+## شباهت‌های کلیدی بین CRA و Astro
+
+- [نحو فایل‌های `.astro` شبیه JSX است](/fa/reference/astro-syntax/#differences-between-astro-and-jsx). نوشتن Astro باید آشنا به نظر برسد.
+
+- Astro از مسیریابی مبتنی بر فایل استفاده می‌کند و [به صفحات با نام ویژه اجازه می‌دهد مسیرهای پویا بسازند](/fa/guides/routing/#dynamic-routes).
+
+- Astro [مبتنی بر کامپوننت](/fa/basics/astro-components/) است و ساختار نشانه‌گذاری شما قبل و بعد از مهاجرت مشابه خواهد بود.
+
+- Astro [یکپارچه‌سازی‌های رسمی برای React، Preact و Solid](/fa/guides/integrations-guide/react/) دارد تا بتوانید از کامپوننت‌های JSX موجود استفاده کنید. توجه کنید که در Astro، این فایل‌ها **باید** پسوند `.jsx` یا `.tsx` داشته باشند.
+
+- Astro از [نصب بسته‌های NPM](/fa/guides/imports/#npm-packages)، از جمله کتابخانه‌های React، پشتیبانی می‌کند. بسیاری از وابستگی‌های موجود شما در Astro کار می‌کنند.
+
+## تفاوت‌های کلیدی بین CRA و Astro
+
+وقتی سایت CRA خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- CRA یک برنامهٔ تک‌صفحه‌ای است که از `index.js` به‌عنوان ریشهٔ پروژه استفاده می‌کند. Astro یک سایت چندصفحه‌ای است و `index.astro` صفحهٔ اصلی شماست.
+
+- [کامپوننت‌های `.astro`](/fa/basics/astro-components/) به‌صورت توابع برون‌بردشده‌ای نوشته نمی‌شوند که قالب صفحه را برگردانند. در عوض، کد را به یک «حصار کد» برای JavaScript و بدنهٔ اختصاصی برای HTML تولیدی تقسیم می‌کنید.
+
+- [محتوا‌محور](/fa/concepts/why-astro/#content-driven): Astro برای نمایش محتوا و امکان انتخاب تعامل فقط در صورت نیاز طراحی شده است. یک اپ موجود CRA ممکن است برای تعامل بالای سمت کلاینت ساخته شده باشد و برای گنجاندن مواردی که بازسازی‌شان با کامپوننت‌های `.astro` سخت‌تر است، مثل داشبوردها، به تکنیک‌های پیشرفتهٔ Astro نیاز داشته باشد.
+
+## افزودن CRA به Astro
+
+اپ موجود شما اغلب بدون تغییر در کد اپ می‌تواند مستقیماً داخل یک پروژهٔ جدید Astro رندر شود.
+
+### ایجاد یک پروژهٔ جدید Astro
+
+از دستور `create astro` برای مدیر بستهٔ خود استفاده کنید تا جادوگر CLI استرو را اجرا کنید و یک پروژهٔ جدید Astro «خالی» را انتخاب کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm create astro@latest
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm create astro@latest
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn create astro@latest
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### افزودن یکپارچه‌سازی‌ها و وابستگی‌ها
+یکپارچه‌سازی React را با دستور `astro add` برای مدیر بستهٔ خود اضافه کنید. اگر اپ از بسته‌های دیگری که دستور `astro add` پشتیبانی می‌کند مثل Tailwind و MDX استفاده می‌کند، می‌توانید همه را با یک دستور اضافه کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add react
+  npx astro add react tailwind mdx
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add react
+  pnpm astro add react tailwind mdx
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add react
+  yarn astro add react tailwind mdx
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر CRA به هر وابستگی‌ای نیاز دارد (مثلاً بسته‌های NPM)، آن‌ها را جداگانه از خط فرمان نصب کنید یا به‌صورت دستی به `package.json` پروژهٔ جدید Astro اضافه کنید و سپس دستور نصب را اجرا کنید. توجه کنید که بسیاری، اما نه همه، از وابستگی‌های React در Astro کار می‌کنند.
+
+### افزودن فایل‌های اپ موجود
+
+فایل‌ها و پوشه‌های منبع پروژهٔ Create React App (CRA) موجود (مثلاً `components`، `hooks`، `styles` و غیره) را داخل یک پوشهٔ جدید در `src/` کپی کنید و ساختار فایل را نگه دارید تا اپ همچنان کار کند. توجه کنید که همهٔ پسوندهای `.js` باید به `.jsx` یا `.tsx` تغییر نام داده شوند.
+
+هیچ فایل پیکربندی را وارد نکنید. از `astro.config.mjs`، `package.json` و `tsconfig.json` خود Astro استفاده می‌کنید.
+
+محتوای پوشهٔ `public/` اپ (مثلاً دارایی‌های ایستا) را به پوشهٔ `public/` استرو منتقل کنید.
+
+<FileTree>
+- public/
+  - logo.png
+  - favicon.ico
+  - ...
+- src/
+  - cra-project/
+    - App.jsx
+    - ...
+  - pages/
+    - index.astro
+- astro.config.mjs
+- package.json
+- tsconfig.json
+</FileTree>
+
+### رندر کردن اپ
+
+کامپوننت ریشهٔ اپ را در بخش frontmatter فایل `index.astro` درون‌برد کنید، سپس کامپوننت `<App />` را در قالب صفحه رندر کنید:
+
+```astro title="src/pages/index.astro"
+---
+import App from '../cra-project/App.jsx';
+---
+<App client:load />
+```
+
+:::note[دایرکتیوهای کلاینت]
+اپ شما برای تعامل به یک [دایرکتیو کلاینت](/fa/reference/directives-reference/#client-directives) نیاز دارد. Astro اپ React شما را به‌صورت HTML ایستا رندر می‌کند تا وقتی که JavaScript سمت کلاینت را انتخاب کنید.
+
+از `client:load` استفاده کنید تا اپ فوراً از سرور بارگذاری شود، یا از `client:only="react"` استفاده کنید تا رندر روی سرور رد شود و اپ کاملاً سمت کلاینت اجرا شود.
+:::
+
+## تبدیل CRA به Astro
+
+پس از [افزودن اپ موجود به Astro](#افزودن-cra-به-astro)، احتمالاً می‌خواهید خود اپ را به Astro تبدیل کنید!
+
+یک طراحی مشابه مبتنی بر کامپوننت را [با کامپوننت‌های قالب HTML استرو برای ساختار پایه](/fa/basics/astro-components/) بازسازی می‌کنید، در حالی که کامپوننت‌های جداگانهٔ React (که خودشان ممکن است کل یک اپ باشند!) را برای جزایر تعامل درون‌برد و درج می‌کنید.
+
+هر مهاجرت متفاوت به نظر می‌رسد و می‌تواند تدریجی انجام شود بدون اینکه اپ در حال کار مختل شود. قطعات را با سرعت خودتان تبدیل کنید تا به‌مرور بخش بیشتری از اپ با کامپوننت‌های Astro قدرت بگیرد.
+
+هنگام تبدیل اپ React، تصمیم می‌گیرید کدام کامپوننت‌های React را [به‌عنوان کامپوننت‌های Astro بازنویسی کنید](#تبدیل-فایل‌های-jsx-به-فایل‌های-astro). تنها محدودیت این است که کامپوننت‌های Astro می‌توانند کامپوننت‌های React را درون‌برد کنند، اما کامپوننت‌های React باید فقط کامپوننت‌های React دیگر را درون‌برد کنند:
+
+```astro title="src/pages/static-components.astro" ins={2,7}
+---
+import MyReactComponent from '../components/MyReactComponent.jsx';
+---
+<html>
+  <body>
+    <h1>Use React components directly in Astro!</h1>
+    <MyReactComponent />
+  </body>
+</html>
+```
+
+به‌جای درون‌برد کامپوننت‌های Astro داخل کامپوننت‌های React، می‌توانید کامپوننت‌های React را داخل یک کامپوننت Astro تودرتو کنید:
+
+```astro title="src/pages/nested-components.astro" {2,3,5,8,10}
+---
+import MyReactSidebar from '../components/MyReactSidebar.jsx';
+import MyReactButton from '../components/MyReactButton.jsx';
+---
+<MyReactSidebar>
+  <p>Here is a sidebar with some text and a button.</p>
+  <div slot="actions">
+    <MyReactButton client:idle />
+  </div>
+</MyReactSidebar>
+```
+
+
+ممکن است مفید باشد قبل از بازسازی CRA به‌عنوان پروژهٔ Astro، دربارهٔ [جزایر Astro](/fa/concepts/islands/) و [کامپوننت‌های Astro](/fa/basics/astro-components/) یاد بگیرید.
+
+
+### مقایسه: JSX در برابر Astro
+
+کامپوننت CRA زیر را با کامپوننت متناظر Astro مقایسه کنید:
+
+<AstroJSXTabs>
+  <Fragment slot="jsx">
+    ```jsx title="StarCount.jsx"
+    import React, { useState, useEffect } from 'react';
+import Header from './Header';
+import Footer from './Footer';
+
+const Component = () => {
+    const [stars, setStars] = useState(0);
+    const [message, setMessage] = useState('');
+
+    useEffect(() => {
+        const fetchData = async () => {
+            const res = await fetch('https://api.github.com/repos/withastro/astro');
+            const json = await res.json();
+
+            setStars(json.stargazers_count || 0);
+            setMessage(json.message);
+        };
+
+        fetchData();
+    }, []);
+
+    return (
+        <>
+            <Header />
+            <p style={{
+                backgroundColor: `#f4f4f4`,
+                padding: `1em 1.5em`,
+                textAlign: `center`,
+                marginBottom: `1em`
+            }}>Astro has {stars} 🧑‍🚀</p>
+            <Footer />
+        </>
+    )
+};
+
+export default Component;
+    ```
+  </Fragment>
+  <Fragment slot="astro">
+    ```astro title="StarCount.astro"
+    ---
+    import Header from './Header.astro';
+    import Footer from './Footer.astro';
+    import './layout.css';
+    const res = await fetch('https://api.github.com/repos/withastro/astro')
+    const json = await res.json();
+    const message = json.message;
+    const stars = json.stargazers_count || 0;
+    ---
+    <Header />
+    <p class="banner">Astro has {stars} 🧑‍🚀</p>
+    <Footer />
+    <style>
+      .banner {
+        background-color: #f4f4f4; 
+        padding: 1em 1.5em;
+        text-align: center;
+        margin-bottom: 1em;
+      }
+    </style>
+    ```
+  </Fragment>
+</AstroJSXTabs>
+
+
+### تبدیل فایل‌های JSX به فایل‌های `.astro`
+
+در اینجا چند نکته برای تبدیل یک کامپوننت `.js` در CRA به یک کامپوننت `.astro` آمده است:
+
+1. JSX برگشتی تابع کامپوننت موجود CRA را به‌عنوان پایهٔ قالب HTML خود استفاده کنید.
+
+2. هر [نحو CRA یا JSX را به Astro](#مرجع-تبدیل-نحو-cra-به-astro) یا به استانداردهای وب HTML تغییر دهید. این شامل مواردی مثل `{children}` و `className` می‌شود.
+
+3. هر JavaScript لازم، از جمله عبارت‌های درون‌برد، را به یک [«حصار کد» (`---`)](/fa/basics/astro-components/#the-component-script) منتقل کنید. توجه: JavaScript برای [رندر شرطی محتوا](/fa/reference/astro-syntax/#dynamic-html) اغلب مستقیماً داخل قالب HTML در Astro نوشته می‌شود.
+
+4. از [`Astro.props`](/fa/reference/api-reference/#props) برای دسترسی به هر prop اضافی که قبلاً به تابع CRA داده می‌شد استفاده کنید.
+
+5. تصمیم بگیرید آیا کامپوننت‌های درون‌بردشده هم باید به Astro تبدیل شوند. می‌توانید فعلاً، یا برای همیشه، آن‌ها را به‌عنوان کامپوننت‌های React نگه دارید. اما ممکن است در نهایت بخواهید آن‌ها را به کامپوننت‌های `.astro` تبدیل کنید، به‌خصوص اگر نیازی به تعاملی بودن ندارند!
+
+6. `useEffect()` را با عبارت‌های درون‌برد یا [`import.meta.glob()`](/fa/guides/imports/#importmetaglob) جایگزین کنید تا فایل‌های محلی را پرس‌وجو کنید. از `fetch()` برای واکشی دادهٔ خارجی استفاده کنید.
+
+### مهاجرت آزمون‌ها
+
+از آنجا که Astro HTML خام خروجی می‌دهد، می‌توان آزمون‌های سرتاسری را با خروجی مرحلهٔ ساخت نوشت. هر آزمون سرتاسری که قبلاً نوشته شده ممکن است بدون تغییر کار کند اگر توانسته باشید نشانه‌گذاری سایت CRA را مطابقت دهید. کتابخانه‌های آزمون مثل Jest و React Testing Library را می‌توان در Astro درون‌برد و برای آزمون کامپوننت‌های React استفاده کرد.
+
+برای اطلاعات بیشتر [راهنمای آزمون Astro](/fa/guides/testing/) را ببینید.
+
+## مرجع: تبدیل نحو CRA به Astro
+
+### درون‌بردهای CRA به Astro
+
+هر [درون‌برد فایل](/fa/guides/imports/) را به‌روز کنید تا دقیقاً به مسیرهای نسبی فایل ارجاع دهد. این کار را می‌توان با [نام‌های مستعار درون‌برد](/fa/guides/typescript/#import-aliases) یا نوشتن کامل مسیر نسبی انجام داد.
+
+توجه کنید که `.astro` و چند نوع فایل دیگر باید با پسوند کامل فایل درون‌برد شوند.
+
+```astro title="src/pages/authors/Fred.astro"
+---
+import Card from '../../components/Card.astro';
+---
+<Card />
+```
+
+### Propهای Children در CRA به Astro
+
+هر نمونه از `{children}` را به یک `<slot />` در Astro تبدیل کنید. Astro نیاز ندارد `{children}` را به‌عنوان prop تابع دریافت کند و محتوای فرزند را به‌طور خودکار در یک `<slot />` رندر می‌کند.
+
+```astro title="src/components/MyComponent.astro" del={3-9} ins={11-13}
+---
+---
+export default function MyComponent(props) { 
+    return (
+      <div>
+        {props.children}
+      </div>
+    );  
+}
+
+<div>
+  <slot />
+</div>
+```
+
+کامپوننت‌های React که چند مجموعه فرزند پاس می‌دهند می‌توانند با [slotهای نام‌گذاری‌شده](/fa/basics/astro-components/#named-slots) به یک کامپوننت Astro مهاجرت داده شوند.
+
+بیشتر دربارهٔ [کاربرد خاص `<slot />` در Astro](/fa/basics/astro-components/#slots) بخوانید.
+
+### واکشی داده در CRA به Astro
+
+واکشی داده در یک کامپوننت Create React App شبیه Astro است، با چند تفاوت جزئی.
+
+باید هر نمونه از hook اثر جانبی (`useEffect`) را حذف کنید تا با `import.meta.glob()` یا `getCollection()`/`getEntry()` به داده از فایل‌های دیگر در منبع پروژه دسترسی پیدا کنید.
+
+برای [واکشی دادهٔ راه دور](/fa/guides/data-fetching/)، از `fetch()` استفاده کنید.
+
+این درخواست‌های داده در frontmatter کامپوننت Astro انجام می‌شوند و از await سطح بالا استفاده می‌کنند.
+
+```astro title="src/pages/index.astro"
+---
+import { getCollection } from 'astro:content';
+
+// همهٔ ورودی‌های `src/content/blog/` را بگیرید
+const allBlogPosts = await getCollection('blog');
+
+// همهٔ ورودی‌های `src/pages/posts/` را بگیرید
+const allPosts = Object.values(import.meta.glob('../pages/post/*.md', { eager: true }));
+
+// دادهٔ راه دور را واکشی کنید
+const response = await fetch('https://randomuser.me/api/');
+const data = await response.json();
+const randomUser = data.results[0];
+---
+```
+
+بیشتر دربارهٔ درون‌برد فایل‌های محلی با [`import.meta.glob()`](/fa/guides/imports/#importmetaglob)، [پرس‌وجو با مجموعه‌های محتوا](/fa/guides/content-collections/#querying-build-time-collections) یا [واکشی دادهٔ راه دور](/fa/guides/data-fetching/) بخوانید.
+
+### استایل‌دهی CRA به Astro
+
+ممکن است لازم باشد هر [کتابخانهٔ CSS-in-JS](https://github.com/withastro/astro/issues/4432) (مثلاً styled-components) را با سایر گزینه‌های CSS موجود در Astro جایگزین کنید.
+
+در صورت نیاز، هر شیء استایل درون‌خطی (`style={{ fontWeight: "bold" }}`) را به ویژگی‌های استایل HTML درون‌خطی (`style="font-weight:bold;"`) تبدیل کنید. یا از یک [تگ `<style>` در Astro](/fa/guides/styling/#styling-in-astro) برای استایل‌های CSS با محدوده استفاده کنید.
+
+```astro title="src/components/Card.astro" del={1} ins={2}
+<div style={{backgroundColor: `#f4f4f4`, padding: `1em`}}>{message}</div>
+<div style="background-color: #f4f4f4; padding: 1em;">{message}</div>
+```
+
+Tailwind پس از نصب [پلاگین Vite مربوط به Tailwind](/fa/guides/styling/#tailwind) پشتیبانی می‌شود. هیچ تغییری در کد موجود Tailwind لازم نیست!
+
+بیشتر دربارهٔ [استایل‌دهی در Astro](/fa/guides/styling/) بخوانید.
+
+
+## عیب‌یابی
+
+ممکن است CRA شما در Astro «همان‌طور که هست» کار کند! اما احتمالاً لازم است تنظیمات جزئی انجام دهید تا عملکرد و/یا استایل‌های اپ موجود را تکرار کنید.
+
+اگر پاسخ را در این مستندات پیدا نکردید، به [Discord استرو](https://astro.build/chat) سر بزنید و در انجمن پشتیبانی سؤال بپرسید!
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="Code Fix: The SIBA Website's Move from Create-React-App to Astro" href="https://brittanisavery.com/post/move-siba-to-astro"/>
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک Create React App به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-create-react-app.mdx)!
+:::

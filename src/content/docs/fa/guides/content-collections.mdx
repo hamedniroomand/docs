@@ -1,0 +1,1060 @@
+---
+title: مجموعه‌های محتوا
+description: محتوای خود را با ایمنی نوع مدیریت کنید.
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import { FileTree, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+import Since from '~/components/Since.astro'
+import RecipeLinks from "~/components/RecipeLinks.astro"
+import Badge from "~/components/Badge.astro"
+import ReadMore from "~/components/ReadMore.astro"
+
+<p><Since v="2.0.0" /></p>
+
+**مجموعه‌های محتوا (Content collections)** بهترین راه برای مدیریت مجموعه‌هایی از محتوا در هر پروژهٔ Astro هستند: پست‌های وبلاگ، توضیحات محصول، پروفایل شخصیت‌ها، دستورالعمل‌ها، یا هر محتوای ساخت‌یافته. کالکشن‌ها به سازمان‌دهی و پرس‌وجوی اسناد کمک می‌کنند، Intellisense و بررسی نوع را در ویرایشگر فعال می‌کنند، و ایمنی نوع TypeScript خودکار برای همهٔ محتوایتان فراهم می‌کنند.
+
+Astro APIهای کارآمد و مقیاس‌پذیری برای بارگذاری، پرس‌وجو و رندر محتوا از هر جا فراهم می‌کند: ذخیره‌شده به‌صورت محلی در پروژه، میزبانی‌شده از راه دور، یا واکشی زنده از منابعی که مرتب به‌روز می‌شوند.
+
+## مجموعه‌های محتوا چیستند؟ (What are Content Collections?)
+
+یک مجموعهٔ محتوا مجموعه‌ای از داده‌های مرتبط و از نظر ساختاری یکسان است. این داده می‌تواند در یک یا چند فایل محلی ذخیره شود (مثلاً پوشه‌ای از فایل‌های Markdown جداگانه برای پست‌های وبلاگ، یک فایل JSON واحد از توضیحات محصول) یا از منابع راه دور مثل پایگاه داده، CMS یا نقطهٔ پایانی API واکشی شود. هر عضو کالکشن یک ورودی (entry) نامیده می‌شود.
+
+<FileTree>
+- src/
+- **newsletter/** کالکشن «newsletter»
+  - week-1.md یک ورودی کالکشن
+  - week-2.md یک ورودی کالکشن
+  - week-3.md یک ورودی کالکشن
+- **authors/** کالکشن «author»
+  - authors.json یک فایل واحد که همهٔ ورودی‌های کالکشن را دارد
+</FileTree>
+
+کالکشن‌ها با مکان و شکل ورودی‌هایشان تعریف می‌شوند و راهی راحت برای پرس‌وجو و رندر محتوا و فرادادهٔ مرتبط فراهم می‌کنند. هر وقت گروهی از داده یا محتوای مرتبط دارید که در یک مکان ذخیره شده و ساختار مشترکی دارد، می‌توانید یک کالکشن بسازید.
+
+[دو نوع مجموعهٔ محتوا](#types-of-collections) در دسترس است تا بتوانید با داده‌ای کار کنید که یا در زمان ساخت یا در زمان درخواست واکشی می‌شود. هم کالکشن‌های زمان ساخت و هم کالکشن‌های به‌روزرسانی زنده از این‌ها استفاده می‌کنند:
+
+- یک `loader` الزامی برای بازیابی محتوا و فراداده از هر جایی که ذخیره شده و در دسترس قرار دادن آن برای پروژه از طریق APIهای متمرکز بر محتوا.
+- یک `schema` اختیاری کالکشن که به شما امکان می‌دهد شکل مورد انتظار هر ورودی را برای ایمنی نوع، تکمیل خودکار و اعتبارسنجی در ویرایشگر تعریف کنید.
+
+کالکشن‌های ذخیره‌شده به‌صورت محلی در پروژه یا روی فایل‌سیستم می‌توانند از یکی از [loaderهای زمان ساخت ارائه‌شده توسط Astro](#build-time-collection-loaders) برای واکشی داده از فایل‌های Markdown، MDX، Markdoc، YAML، TOML یا JSON استفاده کنند. مکان محتوا را به Astro بگویید، شکل داده را تعریف کنید، و به‌سرعت یک وبلاگ یا سایتی با محتوای زیاد و عمدتاً ایستا آماده دارید!
+
+با [loaderهای ساخته‌شده توسط جامعه](https://astro.build/integrations/?search=&categories%5B%5D=loaders) یا با ساخت [یک loader سفارشی زمان ساخت](#custom-build-time-loaders) یا [loader زنده](#creating-a-live-loader) خودتان، می‌توانید دادهٔ راه دور را از هر منبع خارجی مثل CMS، پایگاه داده یا سیستم پرداخت headless، یا در زمان ساخت یا زنده به‌صورت درخواستی واکشی کنید.
+
+### انواع کالکشن‌ها (Types of collections)
+
+[مجموعه‌های محتوای زمان ساخت](#defining-build-time-content-collections) در زمان ساخت به‌روز می‌شوند و داده در یک لایهٔ ذخیره‌سازی ذخیره می‌شود. این عملکرد عالی برای بیشتر محتوا فراهم می‌کند، اما ممکن است برای منابع داده‌ای که مرتب به‌روز می‌شوند و تازگی لحظه‌ای لازم دارند، مثل قیمت سهام زنده، مناسب نباشد.
+
+برای بهترین عملکرد و مقیاس‌پذیری، وقتی یک یا چند مورد از این‌ها درست است از مجموعه‌های محتوای زمان ساخت استفاده کنید:
+
+- **عملکرد حیاتی است** و می‌خواهید داده را در زمان ساخت پیش‌رندر کنید.
+- **دادهٔ شما نسبتاً ایستا است** (مثلاً پست‌های وبلاگ، مستندات، توضیحات محصول).
+- **می‌خواهید از بهینه‌سازی و کش زمان ساخت بهره ببرید**.
+- **باید MDX را پردازش کنید** یا **بهینه‌سازی تصویر انجام دهید**.
+- **داده می‌تواند یک‌بار واکشی و در چند ساخت دوباره استفاده شود**.
+
+:::tip[شروع سریع]
+[قالب استارتر رسمی وبلاگ Astro](https://github.com/withastro/astro/tree/latest/examples/blog) را ببینید تا سریع با نمونه‌ای از استفاده از [loader داخلی `glob()`](#the-glob-loader) و [تعریف schema](#defining-the-collection-schema) برای کالکشنی از پست‌های وبلاگ Markdown یا MDX محلی راه‌اندازی شوید.
+:::
+
+[مجموعه‌های محتوای زنده](#live-content-collections) داده را در زمان اجرا واکشی می‌کنند نه زمان ساخت. این به شما امکان می‌دهد به دادهٔ مرتب به‌روزشده از CMSها، APIها، پایگاه‌های داده یا منابع دیگر با یک API یکپارچه دسترسی داشته باشید، بدون نیاز به بازسازی سایت وقتی داده تغییر می‌کند. با این حال، این می‌تواند هزینهٔ عملکرد داشته باشد چون داده در هر درخواست واکشی می‌شود و مستقیماً بدون ماندگاری در data store برگردانده می‌شود.
+
+مجموعه‌های محتوای زنده برای داده‌ای طراحی شده‌اند که مرتب تغییر می‌کند و باید هنگام درخواست صفحه به‌روز باشد. وقتی یک یا چند مورد از این‌ها درست است استفاده از آن‌ها را در نظر بگیرید:
+
+- **به اطلاعات لحظه‌ای نیاز دارید** (مثلاً دادهٔ خاص کاربر، سطح موجودی فعلی).
+- **می‌خواهید از بازسازی مداوم** برای محتوایی که اغلب تغییر می‌کند اجتناب کنید.
+- **دادهٔ شما مرتب به‌روز می‌شود** (مثلاً موجودی محصول لحظه‌ای، قیمت‌ها، دسترس‌پذیری).
+- **باید فیلترهای پویا** بر اساس ورودی کاربر یا پارامترهای درخواست به منبع داده بدهید.
+- **در حال ساخت قابلیت پیش‌نمایش** برای CMS هستید که ویرایشگرها باید محتوای پیش‌نویس را فوراً ببینند.
+
+هر دو نوع کالکشن می‌توانند در یک پروژه وجود داشته باشند، پس همیشه می‌توانید بهترین نوع کالکشن را برای هر منبع دادهٔ منفرد انتخاب کنید. مثلاً یک کالکشن زمان ساخت می‌تواند توضیحات محصول را مدیریت کند، در حالی که یک کالکشن زنده موجودی محتوا را مدیریت می‌کند.
+
+هر دو نوع کالکشن از APIهای مشابه استفاده می‌کنند (مثلاً `getCollection()` و `getLiveCollection()`)، تا کار با کالکشن‌ها آشنا باشد صرف‌نظر از اینکه کدام را انتخاب می‌کنید، در حالی که همچنان مطمئن می‌شوید همیشه می‌دانید با کدام نوع کالکشن کار می‌کنید.
+
+پیشنهاد می‌کنیم هر جا ممکن است از مجموعه‌های محتوای زمان ساخت استفاده کنید، و وقتی محتوا نیاز به به‌روزرسانی لحظه‌ای دارد و مصالحهٔ عملکرد قابل قبول است از کالکشن‌های زنده استفاده کنید. علاوه بر این، مجموعه‌های محتوای زنده نسبت به کالکشن‌های زمان ساخت محدودیت‌هایی دارند:
+
+- **بدون پشتیبانی MDX**: MDX نمی‌تواند در زمان اجرا رندر شود
+- **بدون بهینه‌سازی تصویر**: تصاویر نمی‌توانند در زمان اجرا پردازش شوند
+- **ملاحظات عملکرد**: داده در هر درخواست واکشی می‌شود (مگر اینکه کش شود)
+- **بدون ماندگاری data store**: داده در data store لایهٔ محتوا ذخیره نمی‌شود
+
+### چه زمانی کالکشن بسازید (When to create a collection)
+
+داده را به‌عنوان کالکشن تعریف کنید وقتی:
+
+- چند فایل یا داده برای سازمان‌دهی دارید که ساختار کلی یکسانی دارند (مثلاً دایرکتوری از پست‌های وبلاگ نوشته‌شده در Markdown که همه ویژگی‌های frontmatter یکسان دارند).
+- محتوای موجود ذخیره‌شده از راه دور دارید، مثلاً در CMS، و می‌خواهید از توابع کمکی کالکشن‌ها به‌جای `fetch()` یا SDKها بهره ببرید.
+- باید (ده‌ها) هزار قطعهٔ دادهٔ مرتبط را در زمان ساخت واکشی کنید و به روش پرس‌وجو و کشی نیاز دارید که در مقیاس کار کند.
+
+بیشتر مزایای استفاده از کالکشن‌ها از این‌ها می‌آید:
+
+- تعریف شکل دادهٔ مشترک برای اعتبارسنجی اینکه یک ورودی منفرد «درست» یا «کامل» است، و اجتناب از خطا در production.
+- APIهای متمرکز بر محتوا که برای پرس‌وجوی شهودی طراحی شده‌اند (مثلاً `getCollection()` به‌جای `import.meta.glob()`) هنگام import و رندر محتوا در صفحات.
+- دسترسی به loaderهای داخلی و همچنین [Content Loader API](/fa/reference/content-loader-reference/) سطح پایین برای بازیابی محتوا. علاوه بر این چند loader شخص ثالث و ساخته‌شده توسط جامعه در دسترس است، و می‌توانید loader سفارشی خودتان را برای واکشی داده از هر جا بسازید.
+- عملکرد و مقیاس‌پذیری. دادهٔ مجموعه‌های محتوای زمان ساخت می‌تواند بین ساخت‌ها کش شود و برای ده‌ها هزار ورودی محتوا مناسب است.
+
+### چه زمانی کالکشن نسازید (When not to create a collection)
+
+کالکشن‌ها ساختار، ایمنی و سازمان‌دهی عالی فراهم می‌کنند وقتی چند قطعه محتوا دارید که باید ویژگی‌های یکسان را به اشتراک بگذارند.
+
+کالکشن‌ها ممکن است راه‌حل شما نباشند اگر:
+
+- فقط یک یا تعداد کمی صفحهٔ محتوای متفاوت دارید. به‌جای آن [ساخت کامپوننت‌های صفحهٔ منفرد](/fa/basics/astro-pages/) مثل `src/pages/about.astro` با محتوایتان را در نظر بگیرید.
+- فایل‌هایی نمایش می‌دهید که توسط Astro پردازش نمی‌شوند، مثل PDF. این دارایی‌های ایستا را به‌جای آن در [دایرکتوری `public/`](/fa/basics/project-structure/#public) پروژه بگذارید.
+- منبع داده SDK/کتابخانهٔ کلاینت خودش را برای import دارد که با content loader ناسازگار است یا آن را ارائه نمی‌دهد، و ترجیح می‌دهید مستقیماً از آن استفاده کنید.
+
+## پیکربندی TypeScript برای کالکشن‌ها (TypeScript configuration for collections)
+
+مجموعه‌های محتوا به TypeScript برای فراهم کردن اعتبارسنجی Zod، Intellisense و بررسی نوع در ویرایشگر متکی هستند. به‌صورت پیش‌فرض، Astro یک [قالب TypeScript `strict`](/fa/guides/typescript/#tsconfig-templates) را وقتی پروژهٔ جدیدی با دستور `create astro` رابط خط فرمان (CLI) می‌سازید پیکربندی می‌کند. هر دو قالب `strict` و `strictest` آسترو تنظیمات TypeScript لازم برای مجموعه‌های محتوا را شامل می‌شوند.
+
+اگر این تنظیم را به `base` تغییر دادید چون TypeScript در پروژه نمی‌نویسید، یا از هیچ‌یک از قالب‌های داخلی Astro استفاده نمی‌کنید، باید `compilerOptions` زیر را هم در `tsconfig.json` اضافه کنید تا از مجموعه‌های محتوا استفاده کنید:
+
+```json title="tsconfig.json" ins={4-7}
+{
+  "extends": "astro/tsconfigs/base",
+  // برای `strict` یا `strictest` لازم نیست
+  "compilerOptions": {
+    "strictNullChecks": true,
+    "allowJs": true
+  }
+}
+```
+
+## تعریف مجموعه‌های محتوای زمان ساخت (Defining build-time content collections)
+
+همهٔ مجموعه‌های محتوای زمان ساخت در فایل ویژهٔ `src/content.config.ts` تعریف می‌شوند (پسوندهای `.js` و `.mjs` هم پشتیبانی می‌شوند) با استفاده از `defineCollection()`، و سپس یک شیء collections واحد برای استفاده در پروژه export می‌شود.
+
+هر کالکشن منفرد این‌ها را پیکربندی می‌کند:
+- [یک `loader` زمان ساخت](#build-time-collection-loaders) برای منبع داده (الزامی)
+- [یک `schema` زمان ساخت](#defining-the-collection-schema) برای ایمنی نوع (اختیاری، اما بسیار توصیه می‌شود!)
+
+```ts title="src/content.config.ts"
+// 1. ابزارها را از `astro:content` import کنید
+import { defineCollection } from 'astro:content';
+
+// 2. loader(ها) را import کنید
+import { glob, file } from 'astro/loaders';
+
+// 3. Zod را import کنید
+import { z } from 'astro/zod';
+
+// 4. یک `loader` و `schema` برای هر کالکشن تعریف کنید
+const blog = defineCollection({
+  loader: glob({ base: './src/content/blog', pattern: '**/*.{md,mdx}' }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
+  }),
+});
+
+// 5. یک شیء `collections` واحد برای ثبت کالکشن(ها) export کنید
+export const collections = { blog };
+```
+
+سپس می‌توانید از توابع اختصاصی `getCollection()` و `getEntry()` برای [پرس‌وجوی دادهٔ مجموعه‌های محتوا](#querying-build-time-collections) و رندر محتوا استفاده کنید.
+
+می‌توانید انتخاب کنید [مسیرهای صفحه را تولید کنید](#generating-routes-from-content) از ورودی‌های کالکشن زمان ساخت در زمان ساخت برای سایتی کاملاً ایستا و پیش‌رندرشده. یا می‌توانید کالکشن‌های زمان ساخت را به‌صورت درخواستی رندر کنید و ساخت صفحه را تا اولین درخواست به تأخیر بیندازید. این وقتی مفید است که تعداد زیادی صفحه دارید (مثلاً هزاران یا ده‌ها هزار) و می‌خواهید ساخت صفحهٔ ایستا را تا نیاز به تأخیر بیندازید.
+
+## Loaderهای کالکشن زمان ساخت (Build-time collection loaders)
+
+Astro دو loader داخلی (`glob()` و `file()`) برای واکشی محتوای محلی در زمان ساخت فراهم می‌کند. مکان داده در پروژه یا روی فایل‌سیستم را بدهید، و این loaderها به‌صورت خودکار داده را مدیریت می‌کنند و لایهٔ محتوای data store ماندگار را به‌روز می‌کنند.
+
+برای واکشی دادهٔ راه دور در زمان ساخت، می‌توانید [یک loader سفارشی بسازید](#custom-build-time-loaders) تا داده را بازیابی و data store را به‌روز کنید. یا می‌توانید از هر [یکپارچه‌سازی loader شخص ثالث یا منتشرشده توسط جامعه](https://astro.build/integrations/2/?search=&categories%5B%5D=loaders) استفاده کنید. چند مورد از قبل برای سیستم‌های مدیریت محتوای محبوب و همچنین منابع دادهٔ رایج مثل vaultهای Obsidian، مخازن GitHub یا پست‌های Bluesky وجود دارد.
+
+### Loader `glob()` (The `glob()` loader)
+
+[Loader `glob()`](/fa/reference/content-loader-reference/#glob-loader) ورودی‌ها را از دایرکتوری‌های فایل‌های Markdown، MDX، Markdoc، JSON، YAML یا TOML از هر جای فایل‌سیستم واکشی می‌کند. اگر ورودی‌های محتوا را به‌صورت محلی به‌عنوان فایل‌های جداگانه ذخیره می‌کنید، مثل دایرکتوری از پست‌های وبلاگ، آن‌گاه loader `glob()` همهٔ چیزی است که برای دسترسی به محتوا نیاز دارید.
+
+این loader به یک `pattern` از فایل‌های ورودی برای تطبیق با استفاده از الگوهای glob پشتیبانی‌شده توسط [micromatch](https://github.com/micromatch/micromatch#matching-features) و یک مسیر فایل `base` از محل فایل‌ها نیاز دارد. یک `id` یکتا برای هر ورودی به‌صورت خودکار از نام فایل تولید می‌شود، اما در صورت نیاز می‌توانید [IDهای سفارشی تعریف کنید](#defining-custom-ids).
+
+```ts  title="src/content.config.ts" {5}
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+
+const blog = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/data/blog" }),
+});
+
+export const collections = { blog };
+```
+
+#### تعریف IDهای سفارشی (Defining custom IDs)
+
+وقتی از [loader `glob()`](#the-glob-loader) با فایل‌های Markdown، MDX، Markdoc، JSON یا TOML استفاده می‌کنید، [`id`](/fa/reference/modules/astro-content/#collectionentryid) هر ورودی محتوا به‌صورت خودکار در قالبی سازگار با URL بر اساس نام فایل محتوا تولید می‌شود. این `id` یکتا برای پرس‌وجوی مستقیم ورودی از کالکشن استفاده می‌شود. همچنین هنگام [ساخت صفحات و URLهای جدید از محتوا](#generating-routes-from-content) مفید است.
+
+می‌توانید `id` تولیدشدهٔ یک ورودی منفرد را با افزودن ویژگی `slug` خودتان به frontmatter فایل یا شیء داده برای فایل‌های JSON بازنویسی کنید. این شبیه قابلیت «permalink» سایر فریم‌ورک‌های وب است.
+
+```md title="src/blog/1.md" {3}
+---
+title: My Blog Post
+slug: my-custom-id/supports/slashes
+---
+Your blog post content here.
+```
+
+```json title="src/categories/1.json" {3}
+{
+  "title": "My Category",
+  "slug": "my-custom-id/supports/slashes",
+  "description": "Your category description here."
+}
+```
+
+همچنین می‌توانید گزینه‌هایی به [تابع کمکی `generateID()`](/fa/reference/content-loader-reference/#generateid) loader `glob()` بدهید وقتی کالکشن زمان ساخت را تعریف می‌کنید تا نحوهٔ تولید `id`ها را تنظیم کنید. مثلاً ممکن است بخواهید رفتار پیش‌فرض تبدیل حروف بزرگ به کوچک را برای هر ورودی کالکشن برگردانید:
+
+```js title="src/content.config.ts"
+import { glob } from "astro/loaders";
+import { defineCollection } from "astro:content";
+
+const authors = defineCollection({
+  /* همهٔ فایل‌های JSON در دایرکتوری authors را بازیابی کن
+   * در حالی که حروف بزرگ در ID حفظ می‌شوند. */
+  loader: glob({
+    pattern: "**/*.json",
+    base: "./src/data/authors",
+    generateId: ({ entry }) => entry.replace(/\.json$/, ""),
+  }),
+});
+```
+
+### Loader `file()` (The `file()` loader)
+
+[Loader `file()`](/fa/reference/content-loader-reference/#file-loader) چند ورودی را از یک فایل محلی واحد تعریف‌شده در کالکشن واکشی می‌کند. Loader `file()` به‌صورت خودکار یک آرایهٔ واحد از اشیا را از فایل‌های JSON و YAML تشخیص و تجزیه می‌کند (بر اساس پسوند فایل)، و هر جدول سطح بالا را به‌عنوان ورودی مستقل در فایل‌های TOML در نظر می‌گیرد.
+
+```ts  title="src/content.config.ts" {5}
+import { defineCollection } from "astro:content";
+import { file } from "astro/loaders";
+
+const dogs = defineCollection({
+  loader: file("src/data/dogs.json"),
+});
+
+export const collections = { dogs };
+```
+
+هر شیء ورودی در فایل باید ویژگی کلید `id` یکتا داشته باشد تا ورودی قابل شناسایی و پرس‌وجو باشد. برخلاف loader `glob()`، loader `file()` به‌صورت خودکار ID برای هر ورودی تولید نمی‌کند.
+
+می‌توانید ورودی‌ها را به‌صورت آرایه‌ای از اشیا با ویژگی `id` بدهید، یا به‌صورت شیء که `id` یکتا کلید آن است:
+
+```json title="src/data/dogs.json"
+// ویژگی `id` را در هر شیء از آرایه مشخص کنید
+[
+  { "id": "poodle", "coat": "curly", "shedding": "low" },
+  { "id": "afghan", "coat": "short", "shedding": "low" }
+]
+```
+
+```json title="src/data/dogs.json"
+// هر کلید به‌عنوان `id` استفاده می‌شود
+{
+  "poodle": { "coat": "curly", "shedding": "low" },
+  "afghan": { "coat": "silky", "shedding": "low" }
+}
+```
+
+#### تجزیهٔ قالب‌های دادهٔ دیگر (Parsing other data formats)
+
+پشتیبانی از تجزیهٔ فایل‌های JSON، YAML و TOML واحد به ورودی‌های کالکشن با loader `file()` داخلی است (مگر اینکه [سند JSON تو در تو](#nested-json-documents) داشته باشید). برای بارگذاری کالکشن از انواع فایل پشتیبانی‌نشده مثل `.csv`، باید یک [تابع parser](/fa/reference/content-loader-reference/#parser) بسازید. این تابع در صورت نیاز می‌تواند async باشد (مثلاً برای واکشی فایل‌ها از وب، یا اگر parser شما ناهمگام است).
+
+مثال زیر import یک parser CSV شخص ثالث و سپس دادن یک تابع `parser` سفارشی به loader `file()` را نشان می‌دهد:
+
+```typescript title="src/content.config.ts" {3} "parser: (text) => parseCsv(text, { columns: true, skipEmptyLines: true })"
+import { defineCollection } from "astro:content";
+import { file } from "astro/loaders";
+import { parse as parseCsv } from "csv-parse/sync";
+
+const cats = defineCollection({
+  loader: file("src/data/cats.csv", {
+    parser: (text) => parseCsv(text, { columns: true, skipEmptyLines: true }),
+  }),
+});
+```
+
+##### اسناد `.json` تو در تو (Nested `.json` documents)
+
+آرگومان `parser()` می‌تواند برای بارگذاری یک کالکشن واحد از سند JSON تو در تو استفاده شود. مثلاً این فایل JSON چند کالکشن دارد:
+
+```json title="src/data/pets.json"
+{"dogs": [{}], "cats": [{}]}
+```
+
+می‌توانید این کالکشن‌ها را با دادن تابع `parser()` سفارشی به loader `file()` برای هر کالکشن، با استفاده از تجزیهٔ JSON داخلی Astro جدا کنید:
+
+```typescript title="src/content.config.ts"
+import { file } from "astro/loaders";
+import { defineCollection } from "astro:content";
+
+const dogs = defineCollection({
+  loader: file("src/data/pets.json", { parser: (text) => JSON.parse(text).dogs })
+});
+const cats = defineCollection({
+  loader: file("src/data/pets.json", { parser: (text) => JSON.parse(text).cats })
+});
+```
+
+### Loaderهای سفارشی زمان ساخت (Custom build-time loaders)
+
+می‌توانید [یک loader سفارشی بسازید](/fa/reference/content-loader-reference/#building-a-loader) با استفاده از Content Loader API برای واکشی محتوای راه دور از هر منبع داده، مثل CMS، پایگاه داده یا نقطهٔ پایانی API.
+
+سپس می‌توانید loader سفارشی را در پیکربندی کالکشن‌ها import و تعریف کنید و هر مقدار لازم را بدهید:
+
+```ts title="src/content.config.ts"
+import { defineCollection } from "astro:content";
+import { myLoader } from "./loader.ts";
+
+const blog = defineCollection({
+  loader: myLoader({
+    url: "https://api.example.com/posts",
+    apiKey: "my-secret",
+  }),
+});
+```
+
+:::tip
+Loaderهای ساخته‌شده توسط جامعه و شخص ثالث را در [دایرکتوری یکپارچه‌سازی‌های Astro](https://astro.build/integrations/?search=&categories%5B%5D=loaders) پیدا کنید.
+:::
+
+استفاده از loader سفارشی برای واکشی داده به‌صورت خودکار کالکشنی از دادهٔ راه دور می‌سازد. این همهٔ مزایای کالکشن‌های محلی را می‌دهد، از جمله توابع کمکی API خاص کالکشن مثل `getCollection()` و `render()` برای [پرس‌وجو و نمایش داده](#querying-build-time-collections)، و همچنین اعتبارسنجی schema.
+
+مشابه ساخت یکپارچه‌سازی Astro یا پلاگین Vite، می‌توانید [loader را به‌عنوان بستهٔ npm توزیع کنید](/fa/guides/integrations/) تا دیگران در پروژه‌هایشان استفاده کنند.
+
+<ReadMore>مرجع کامل [Content Loader API](/fa/reference/content-loader-reference/) را برای نمونه‌هایی از نحوهٔ ساخت loader خودتان ببینید.</ReadMore>
+
+## تعریف schema کالکشن (Defining the collection schema)
+
+Schemaها frontmatter یا دادهٔ ورودی سازگار را در یک کالکشن از طریق اعتبارسنجی Zod اجبار می‌کنند. یک schema **تضمین می‌کند** که این داده در شکلی قابل پیش‌بینی وجود دارد وقتی نیاز به ارجاع یا پرس‌وجو دارید. اگر هر فایلی schema کالکشن را نقض کند، Astro خطای مفیدی می‌دهد تا بدانید.
+
+Schemaها همچنین تایپ‌های TypeScript خودکار Astro را برای محتوا قدرت می‌دهند. وقتی schema برای کالکشن تعریف می‌کنید، Astro به‌صورت خودکار یک رابط TypeScript تولید و اعمال می‌کند. نتیجه پشتیبانی کامل TypeScript هنگام پرس‌وجوی کالکشن است، از جمله تکمیل خودکار ویژگی و بررسی نوع.
+
+:::tip
+برای اینکه Astro schema جدید یا به‌روزشده را تشخیص دهد، ممکن است لازم باشد سرور توسعه را راه‌اندازی مجدد کنید یا [لایهٔ محتوا را همگام کنید](/fa/reference/cli-reference/#astro-dev) (<code>s + enter</code>) تا ماژول `astro:content` تعریف شود.
+:::
+
+فراهم کردن `schema` اختیاری است، اما بسیار توصیه می‌شود! اگر انتخاب کنید از schema استفاده کنید، آن‌گاه هر ویژگی frontmatter یا دادهٔ ورودی‌های کالکشن باید با یک [نوع دادهٔ Zod](/fa/reference/modules/astro-zod/#common-data-type-validators) تعریف شود:
+
+```ts title="src/content.config.ts" {7-12,16-20}
+import { defineCollection } from "astro:content";
+import { z } from "astro/zod";
+import { glob, file } from "astro/loaders";
+
+const blog = defineCollection({
+  loader: glob({ pattern: "**/*.md", base: "./src/data/blog" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
+  }),
+});
+const dogs = defineCollection({
+  loader: file("src/data/dogs.json"),
+  schema: z.object({
+    id: z.string(),
+    breed: z.string(),
+    temperament: z.array(z.string()),
+  }),
+});
+
+export const collections = { blog, dogs };
+```
+
+### تعریف انواع داده با Zod (Defining datatypes with Zod)
+
+Astro از [Zod](https://github.com/colinhacks/zod) برای قدرت دادن به schemaهای محتوا استفاده می‌کند. با Zod، Astro می‌تواند دادهٔ هر فایل را در یک کالکشن اعتبارسنجی کند *و* انواع TypeScript خودکار فراهم کند وقتی محتوا را از داخل پروژه پرس‌وجو می‌کنید.
+
+برای استفاده از Zod در Astro، ابزار `z` را از `"astro/zod"` import کنید. این یک re-export از کتابخانهٔ Zod است و همهٔ قابلیت‌های Zod 4 را پشتیبانی می‌کند.
+
+<ReadMore>مرجع [ابزار `z`](/fa/reference/modules/astro-zod/) را برای برگهٔ تقلب انواع دادهٔ رایج و یادگیری نحوهٔ کار Zod و قابلیت‌های موجود ببینید.</ReadMore>
+
+#### متدهای schema زود (Zod schema methods)
+
+همهٔ [متدهای schema زود](/fa/reference/modules/astro-zod/#using-zod-methods) (مثلاً `.parse()`، `.transform()`) در دسترس هستند، با برخی محدودیت‌ها. به‌ویژه، انجام بررسی‌های اعتبارسنجی سفارشی روی تصاویر با `image().refine()` پشتیبانی نمی‌شود.
+
+### تعریف ارجاعات کالکشن (Defining collection references)
+
+ورودی‌های کالکشن همچنین می‌توانند به ورودی‌های مرتبط دیگر «ارجاع» دهند.
+
+با [تابع `reference()`](/fa/reference/modules/astro-content/#reference) می‌توانید ویژگی‌ای در schema کالکشن را به‌عنوان ورودی از کالکشن دیگر تعریف کنید. مثلاً می‌توانید الزام کنید که هر ورودی `space-shuttle` ویژگی `pilot` داشته باشد که از schema خود کالکشن `pilot` برای بررسی نوع، تکمیل خودکار و اعتبارسنجی استفاده می‌کند.
+
+یک مثال رایج پست وبلاگی است که به پروفایل‌های نویسندهٔ قابل استفادهٔ مجدد ذخیره‌شده به‌صورت JSON، یا URLهای پست مرتبط ذخیره‌شده در همان کالکشن ارجاع می‌دهد:
+
+```ts title="src/content.config.ts"
+import { defineCollection, reference } from "astro:content";
+import { glob } from "astro/loaders";
+import { z } from "astro/zod";
+
+const blog = defineCollection({
+  loader: glob({ base: "./src/content/blog", pattern: "**/*.{md,mdx}" }),
+  schema: z.object({
+    title: z.string(),
+    // ارجاع به یک نویسندهٔ واحد از کالکشن `authors` با `id`
+    author: reference("authors"),
+    // ارجاع به آرایه‌ای از پست‌های مرتبط از کالکشن `blog` با `id`
+    relatedPosts: z.array(reference("blog")),
+  }),
+});
+
+const authors = defineCollection({
+  loader: glob({ pattern: "**/*.json", base: "./src/data/authors" }),
+  schema: z.object({
+    name: z.string(),
+    portfolio: z.url(),
+  }),
+});
+
+export const collections = { blog, authors };
+```
+
+این نمونه پست وبلاگ `id`های پست‌های مرتبط و `id` نویسندهٔ پست را مشخص می‌کند:
+
+```yaml title="src/content/blog/welcome.md"
+---
+title: "Welcome to my blog"
+author: ben-holmes # به `src/data/authors/ben-holmes.json` ارجاع می‌دهد
+relatedPosts:
+- about-me # به `src/content/blog/about-me.md` ارجاع می‌دهد
+- my-year-in-review # به `src/content/blog/my-year-in-review.md` ارجاع می‌دهد
+---
+```
+
+این ارجاعات به اشیایی حاوی کلید `collection` و کلید `id` تبدیل می‌شوند، که به شما امکان می‌دهد به‌راحتی [آن‌ها را در قالب‌ها پرس‌وجو کنید](#accessing-referenced-data).
+
+## پرس‌وجوی کالکشن‌های زمان ساخت (Querying build-time collections)
+
+Astro توابع کمکی برای پرس‌وجوی کالکشن زمان ساخت و برگرداندن یک یا چند ورودی محتوا فراهم می‌کند.
+
+- [`getCollection()`](/fa/reference/modules/astro-content/#getcollection) کل کالکشن را واکشی می‌کند و آرایه‌ای از ورودی‌ها برمی‌گرداند.
+- [`getEntry()`](/fa/reference/modules/astro-content/#getentry) یک ورودی واحد را از کالکشن واکشی می‌کند.
+
+این‌ها ورودی‌هایی با `id` یکتا، شیء `data` با همهٔ ویژگی‌های تعریف‌شده برمی‌گردانند، و همچنین `body` حاوی بدنهٔ خام و کامپایل‌نشدهٔ سند Markdown، MDX یا Markdoc را برمی‌گردانند.
+
+```astro title="src/pages/index.astro"
+---
+import { getCollection, getEntry } from 'astro:content';
+
+// همهٔ ورودی‌ها را از یک کالکشن بگیر.
+// نام کالکشن را به‌عنوان آرگومان لازم دارد.
+const allBlogPosts = await getCollection('blog');
+
+// یک ورودی واحد را از کالکشن بگیر.
+// نام کالکشن و `id` را لازم دارد
+const poodleData = await getEntry('dogs', 'poodle');
+---
+```
+
+ترتیب مرتب‌سازی کالکشن‌های تولیدشده غیربحثی و وابسته به پلتفرم است. یعنی اگر `getCollection()` را فراخوانی می‌کنید و نیاز دارید ورودی‌ها به ترتیب خاصی برگردند (مثلاً پست‌های وبلاگ مرتب‌شده بر اساس تاریخ)، باید خودتان ورودی‌های کالکشن را مرتب کنید:
+
+```astro title="src/pages/blog.astro"
+---
+import { getCollection } from 'astro:content';
+
+const posts = (await getCollection('blog')).sort(
+  (a, b) => b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
+);
+---
+```
+
+<ReadMore>فهرست کامل ویژگی‌های برگشتی توسط [نوع `CollectionEntry`](/fa/reference/modules/astro-content/#collectionentry) را ببینید.</ReadMore>
+
+### استفاده از محتوا در قالب‌های Astro (Using content in Astro templates)
+
+پس از پرس‌وجوی کالکشن‌ها، می‌توانید به محتوا و فرادادهٔ هر ورودی مستقیماً داخل قالب کامپوننت Astro دسترسی داشته باشید.
+
+مثلاً می‌توانید فهرستی از لینک‌ها به پست‌های وبلاگ بسازید و اطلاعات frontmatter ورودی را با ویژگی `data` نمایش دهید:
+
+
+```astro title="src/pages/index.astro"
+---
+import { getCollection } from 'astro:content';
+const posts = await getCollection('blog');
+---
+<h1>My posts</h1>
+<ul>
+  {posts.map(post => (
+    <li><a href={`/blog/${post.id}`}>{post.data.title}</a></li>
+  ))}
+</ul>
+```
+
+### رندر محتوای بدنه (Rendering body content)
+
+پس از پرس‌وجو، می‌توانید ورودی‌های Markdown و MDX را به HTML با تابع [`render()`](/fa/reference/modules/astro-content/#render) از `astro:content` رندر کنید. فراخوانی این تابع به محتوای HTML رندرشده دسترسی می‌دهد، از جمله هم کامپوننت `<Content />` و هم فهرستی از همهٔ headingهای رندرشده.
+
+```astro title="src/pages/blog/post-1.astro" {2,6,10}
+---
+import { getEntry, render } from "astro:content";
+
+const entry = await getEntry("blog", "post-1");
+
+if (!entry) {
+  throw new Error("Entry not found");
+}
+
+const { Content } = await render(entry);
+---
+
+<h1>{entry.data.title}</h1>
+<p>Published on: {entry.data.pubDate.toDateString()}</p>
+<Content />
+```
+
+<ReadMore>وقتی با ورودی‌های MDX کار می‌کنید، همچنین می‌توانید [کامپوننت‌های خودتان را به `<Content />` بدهید](/fa/guides/integrations-guide/mdx/#passing-components-to-mdx-content) تا عناصر HTML را با جایگزین‌های سفارشی عوض کنید.</ReadMore>
+
+#### دادن محتوا به‌عنوان props (Passing content as props)
+
+یک کامپوننت همچنین می‌تواند کل ورودی کالکشن را به‌عنوان prop بدهد.
+
+می‌توانید از ابزار [`CollectionEntry`](/fa/reference/modules/astro-content/#collectionentry) برای تایپ صحیح props کامپوننت با TypeScript استفاده کنید. این ابزار آرگومان رشته‌ای می‌گیرد که با نام schema کالکشن مطابقت دارد و همهٔ ویژگی‌های schema آن کالکشن را به ارث می‌برد.
+
+```astro title="src/components/BlogCard.astro" /CollectionEntry(?:<.+>)?/
+---
+import type { CollectionEntry } from 'astro:content';
+interface Props {
+  post: CollectionEntry<'blog'>;
+}
+
+// `post` با نوع schema کالکشن 'blog' شما مطابقت خواهد داشت
+const { post } = Astro.props;
+---
+```
+
+### فیلتر کردن پرس‌وجوهای کالکشن (Filtering collection queries)
+
+`getCollection()` یک callback اختیاری «filter» می‌گیرد که به شما امکان می‌دهد پرس‌وجو را بر اساس ویژگی‌های `id` یا `data` ورودی فیلتر کنید.
+
+می‌توانید از این برای فیلتر بر اساس هر معیار محتوایی که می‌خواهید استفاده کنید. مثلاً می‌توانید بر اساس ویژگی‌هایی مثل `draft` فیلتر کنید تا هیچ پست وبلاگ پیش‌نویسی در وبلاگ منتشر نشود:
+
+```astro title="src/pages/blog.astro"
+---
+// مثال: ورودی‌های محتوا با `draft: true` را فیلتر کن
+import { getCollection } from 'astro:content';
+const publishedBlogEntries = await getCollection('blog', ({ data }) => {
+  return data.draft !== true;
+});
+---
+```
+
+همچنین می‌توانید صفحات پیش‌نویس بسازید که هنگام اجرای سرور توسعه در دسترس باشند، اما در production ساخته نشوند:
+
+```astro title="src/pages/blog.astro"
+---
+// مثال: ورودی‌های محتوا با `draft: true` را فقط هنگام ساخت برای production فیلتر کن
+import { getCollection } from 'astro:content';
+const blogEntries = await getCollection('blog', ({ data }) => {
+  return import.meta.env.PROD ? data.draft !== true : true;
+});
+---
+```
+
+آرگومان filter همچنین فیلتر بر اساس دایرکتوری‌های تو در تو داخل کالکشن را پشتیبانی می‌کند. چون `id` مسیر تو در توی کامل را شامل می‌شود، می‌توانید بر اساس شروع هر `id` فیلتر کنید تا فقط آیتم‌ها از دایرکتوری تو در توی خاص برگردند:
+
+```astro title="src/pages/blog.astro"
+---
+// مثال: ورودی‌ها را بر اساس زیردایرکتوری در کالکشن فیلتر کن
+import { getCollection } from 'astro:content';
+const englishDocsEntries = await getCollection('docs', ({ id }) => {
+  return id.startsWith('en/');
+});
+---
+```
+
+### دسترسی به دادهٔ ارجاع‌شده (Accessing referenced data)
+
+برای دسترسی به [ارجاعات تعریف‌شده در schema](#defining-collection-references)، ابتدا ورودی کالکشن را پرس‌وجو کنید. ارجاعات روی شیء `data` برگشتی در دسترس خواهند بود. (مثلاً `entry.data.author` و `entry.data.relatedPosts`)
+
+سپس می‌توانید دوباره از تابع `getEntry()` استفاده کنید (یا `getEntries()` برای بازیابی چند ورودی ارجاع‌شده) با دادن آن مقادیر برگشتی. تابع `reference()` در schema آن مقادیر را به یک یا چند شیء `collection` و `id` تبدیل می‌کند به‌عنوان راهی راحت برای پرس‌وجوی این دادهٔ مرتبط.
+
+
+```astro title="src/pages/blog/adventures-in-space.astro"
+---
+import { getEntry, getEntries } from "astro:content";
+
+// ابتدا، یک پست وبلاگ را پرس‌وجو کن
+const blogPost = await getEntry("blog", "Adventures in Space");
+
+// اگر پست وبلاگ وجود ندارد، خطا پرتاب کن
+if (!blogPost) {
+  throw new Error("Blog post not found");
+}
+
+// یک آیتم ارجاع واحد را بازیابی کن: نویسندهٔ پست وبلاگ
+// معادل پرس‌وجوی `{collection: "authors", id: "ben-holmes"}`
+const author = await getEntry(blogPost.data.author);
+
+// آرایه‌ای از آیتم‌های ارجاع‌شده را بازیابی کن: همهٔ پست‌های مرتبط
+// معادل پرس‌وجوی `[{collection: "blog", id: "visiting-mars"}, {collection: "blog", id: "leaving-earth-for-the-first-time"}]`
+const relatedPosts = await getEntries(blogPost.data.relatedPosts);
+---
+
+<h1>{blogPost.data.title}</h1>
+<p>Author: {author.data.name}</p>
+
+<!-- ... -->
+
+<h2>You might also like:</h2>
+{relatedPosts.map((post) => <a href={post.id}>{post.data.title}</a>)}
+```
+
+## تولید مسیرها از محتوا (Generating Routes from Content)
+
+مجموعه‌های محتوا خارج از دایرکتوری `src/pages/` ذخیره می‌شوند. یعنی به‌صورت پیش‌فرض هیچ صفحه یا مسیری برای آیتم‌های کالکشن توسط [مسیریابی مبتنی بر فایل](/fa/guides/routing/) آسترو تولید نمی‌شود.
+
+اگر می‌خواهید صفحات HTML برای هر ورودی کالکشن تولید کنید، مثل پست‌های وبلاگ منفرد، باید به‌صورت دستی یک [مسیر پویا](/fa/guides/routing/#dynamic-routes) جدید بسازید. مسیر پویا پارامتر درخواست ورودی (مثلاً `Astro.params.id` در `src/pages/blog/[...id].astro`) را نگاشت می‌کند تا ورودی صحیح را برای هر صفحه واکشی کند.
+
+روش دقیق تولید مسیرها بستگی به این دارد که صفحات پیش‌رندر شده‌اند (پیش‌فرض) یا به‌صورت درخواستی توسط سرور رندر می‌شوند.
+
+### ساخت برای خروجی ایستا (پیش‌فرض) (Building for static output (default))
+
+اگر در حال ساخت وب‌سایت ایستا هستید (رفتار پیش‌فرض Astro) با کالکشن‌های زمان ساخت، از تابع [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths) برای ساخت چند صفحه از یک کامپوننت صفحهٔ واحد (مثلاً `src/pages/[id].astro`) در طول ساخت استفاده کنید.
+
+`getCollection()` را داخل `getStaticPaths()` فراخوانی کنید تا دادهٔ کالکشن برای ساخت مسیرهای ایستا در دسترس باشد. سپس مسیرهای URL منفرد را با ویژگی `id` هر ورودی محتوا بسازید. هر صفحه کل ورودی کالکشن را به‌عنوان prop برای [استفاده در قالب صفحه](#using-content-in-astro-templates) دریافت می‌کند.
+
+```astro title="src/pages/posts/[id].astro" "{ id: post.id }" "{ post }"
+---
+import { getCollection, render } from 'astro:content';
+// 1. یک مسیر جدید برای هر ورودی کالکشن تولید کن
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+  return posts.map(post => ({
+    params: { id: post.id },
+    props: { post },
+  }));
+}
+// 2. برای قالب، می‌توانید ورودی را مستقیماً از prop بگیرید
+const { post } = Astro.props;
+const { Content } = await render(post);
+---
+<h1>{post.data.title}</h1>
+<Content />
+```
+
+این یک مسیر صفحه برای هر ورودی در کالکشن `blog` تولید می‌کند. مثلاً ورودی در `src/blog/hello-world.md` دارای `id` برابر `hello-world` خواهد بود، و بنابراین URL نهایی آن `/posts/hello-world/` خواهد بود.
+
+:::note
+اگر slugهای سفارشی کاراکتر `/` دارند تا URLهایی با چند بخش مسیر تولید کنند، باید از [پارامتر rest (مثلاً `[...id]`)](/fa/guides/routing/#rest-parameters) در نام فایل `.astro` برای این صفحهٔ مسیریابی پویا استفاده کنید.
+:::
+
+### ساخت مسیرها به‌صورت درخواستی در زمان درخواست (Building routes on demand at request time)
+
+با آداپتور نصب‌شده برای [رندر درخواستی](/fa/guides/on-demand-rendering/)، می‌توانید مسیرهای صفحهٔ پویا را در زمان درخواست تولید کنید. ابتدا درخواست را بررسی کنید (با `Astro.request` یا `Astro.params`) تا slug را به‌صورت درخواستی پیدا کنید، سپس آن را با یکی از توابع کمکی مجموعهٔ محتوای Astro واکشی کنید:
+
+- [`getEntry()`](/fa/reference/modules/astro-content/#getentry) برای صفحات کالکشن زمان ساخت که یک‌بار، هنگام اولین درخواست تولید می‌شوند.
+- [`getLiveEntry()`](/fa/reference/modules/astro-content/#getliveentry) برای صفحات کالکشن زنده که داده در هر زمان درخواست (دوباره) واکشی می‌شود.
+
+
+```astro title="src/pages/posts/[id].astro"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { getEntry, render } from "astro:content";
+
+// 1. slug را از درخواست سرور ورودی بگیر
+const { id } = Astro.params;
+if (id === undefined) {
+	return Astro.redirect("/404");
+}
+
+// 2. ورودی را مستقیماً با slug درخواست پرس‌وجو کن
+const post = await getEntry("blog", id);
+
+// 3. اگر ورودی وجود ندارد هدایت کن
+if (post === undefined) {
+	return Astro.redirect("/404");
+}
+
+// 4. ورودی را به HTML در قالب رندر کن
+const { Content } = await render(post);
+---
+<h1>{post.data.title}</h1>
+<Content />
+```
+
+:::tip
+پوشهٔ `src/pages/` از [کد دموی آموزش وبلاگ در GitHub](https://github.com/withastro/blog-tutorial-demo/tree/content-collections/src/pages) را کاوش کنید تا نمونه‌های کامل ساخت صفحات پویا از کالکشن‌ها برای قابلیت‌های وبلاگ مثل فهرست پست‌ها، صفحات تگ و بیشتر را ببینید!
+:::
+
+## مجموعه‌های محتوای زنده (Live content collections)
+
+کالکشن‌های زنده از API متفاوتی نسبت به مجموعه‌های محتوای زمان ساخت استفاده می‌کنند، اگرچه پیکربندی و توابع کمکی طوری طراحی شده‌اند که آشنا به نظر برسند.
+
+تفاوت‌های کلیدی شامل این‌هاست:
+
+1. **زمان اجرا**: در زمان درخواست اجرا می‌شوند نه زمان ساخت
+2. **فایل پیکربندی**: از `src/live.config.ts` به‌جای `src/content.config.ts` استفاده کنید
+3. **تعریف کالکشن**: از `defineLiveCollection()` به‌جای `defineCollection()` استفاده کنید
+4. **Loader API**: متدهای `loadCollection` و `loadEntry` را پیاده‌سازی کنید نه متد `load`
+5. **بازگشت داده**: داده را مستقیماً برگردانید نه ذخیره در data store
+6. **توابع رو به کاربر**: از `getLiveCollection()`/`getLiveEntry()` به‌جای `getCollection()`/`getEntry()` استفاده کنید
+
+علاوه بر این، باید آداپتوری برای [رندر درخواستی](/fa/guides/on-demand-rendering/) دادهٔ کالکشن زنده پیکربندی شده باشد.
+
+کالکشن‌های زنده را در فایل ویژهٔ `src/live.config.ts` تعریف کنید (جدا از `src/content.config.ts` برای کالکشن‌های زمان ساخت، اگر دارید).
+
+هر کالکشن منفرد این‌ها را پیکربندی می‌کند:
+- یک [`loader` زنده](#creating-a-live-loader) برای منبع داده، و اختیاری برای ایمنی نوع (الزامی)
+- یک [`schema` کالکشن زنده](#using-zod-schemas-with-live-collections) برای ایمنی نوع (اختیاری)
+
+برخلاف کالکشن‌های زمان ساخت، loader زندهٔ داخلی در دسترس نیست. باید [یک loader زندهٔ سفارشی بسازید](#creating-a-live-loader) برای منبع دادهٔ خاص خودتان یا loader شخص ثالثی پیدا کنید تا به ویژگی `loader` کالکشن زنده بدهید.
+
+می‌توانید اختیاری [ایمنی نوع را در loaderهای زنده بگنجانید](/fa/reference/content-loader-reference/#the-liveloader-object). بنابراین [تعریف یک `schema` زود](#using-zod-schemas-with-live-collections) برای کالکشن‌های زنده اختیاری است. با این حال، اگر یکی فراهم کنید، بر انواع loader زنده اولویت دارد.
+
+```ts title="src/live.config.ts"
+// کالکشن‌های زنده را برای دسترسی به دادهٔ لحظه‌ای تعریف کنید
+import { defineLiveCollection } from 'astro:content';
+import { storeLoader } from '@mystore/astro-loader';
+
+const products = defineLiveCollection({
+  loader: storeLoader({
+    apiKey: process.env.STORE_API_KEY,
+    endpoint: 'https://api.mystore.com/v1',
+  }),
+});
+
+// یک شیء `collections` واحد برای ثبت کالکشن(ها) export کنید
+export const collections = { products };
+```
+
+سپس می‌توانید از توابع اختصاصی `getLiveCollection()` و `getLiveEntry()` برای [دسترسی به دادهٔ زنده](#accessing-live-data) و رندر محتوا استفاده کنید.
+
+می‌توانید [مسیرهای صفحه را تولید کنید](#generating-routes-from-content) از ورودی‌های کالکشن زنده به‌صورت درخواستی، و داده را تازه در زمان اجرا هنگام هر درخواست واکشی کنید بدون نیاز به بازسازی سایت مثل [کالکشن‌های زمان ساخت](#defining-build-time-content-collections). این وقتی مفید است که دسترسی به دادهٔ زنده و لحظه‌ای مهم‌تر از داشتن محتوا در لایهٔ ذخیره‌سازی دادهٔ کارآمد است که بین ساخت‌های سایت ماندگار می‌ماند.
+
+### ساخت loader زنده (Creating a live loader)
+
+می‌توانید یک [loader زنده](/fa/reference/content-loader-reference/#live-loaders) سفارشی با Live Loader API بسازید تا محتوای راه دور را تازه هنگام درخواست از هر منبع داده مثل CMS، پایگاه داده یا نقطهٔ پایانی API واکشی کنید. باید به loader زنده بگویید چگونه ورودی‌های محتوا را از منبع دادهٔ مورد نظر واکشی و برگرداند، و همچنین مدیریت خطا برای درخواست‌های دادهٔ ناموفق فراهم کنید.
+
+استفاده از loader زنده برای واکشی داده به‌صورت خودکار کالکشنی از دادهٔ راه دور می‌سازد. این همهٔ مزایای مجموعه‌های محتوای Astro را می‌دهد، از جمله توابع کمکی API خاص کالکشن مثل `getLiveCollection()` و `render()` برای [پرس‌وجو و نمایش داده](#querying-build-time-collections)، و همچنین مدیریت خطای مفید.
+
+:::tip
+Loaderهای زندهٔ ساخته‌شده توسط جامعه و شخص ثالث را در [دایرکتوری یکپارچه‌سازی‌های Astro](https://astro.build/integrations/?search=&categories%5B%5D=loaders) پیدا کنید.
+:::
+
+<ReadMore>مبانی [ساخت loader زنده](/fa/reference/content-loader-reference/#building-a-live-loader) با Live Loader API را ببینید</ReadMore>
+
+### استفاده از schemaهای Zod با کالکشن‌های زنده (Using Zod schemas with live collections)
+
+می‌توانید از schemaهای Zod با کالکشن‌های زنده برای اعتبارسنجی و تبدیل داده در زمان اجرا استفاده کنید. این اعتبارسنجی Zod همان‌طور کار می‌کند که [schemaها برای کالکشن‌های زمان ساخت](#defining-the-collection-schema).
+
+وقتی schema برای کالکشن زنده تعریف می‌کنید، هنگام پرس‌وجوی کالکشن بر [انواع loader زنده](/fa/reference/content-loader-reference/#the-liveloader-object) اولویت دارد:
+
+```ts title="src/live.config.ts"
+import { defineLiveCollection } from 'astro:content';
+import { z } from 'astro/zod';
+import { apiLoader } from './loaders/api-loader';
+
+const products = defineLiveCollection({
+  loader: apiLoader({ endpoint: process.env.API_URL }),
+  schema: z
+    .object({
+      id: z.string(),
+      name: z.string(),
+      price: z.number(),
+      // قالب دستهٔ API را تبدیل کن
+      category: z.string().transform((str) => str.toLowerCase().replace(/\s+/g, '-')),
+      // تاریخ را به شیء Date تبدیل کن
+      createdAt: z.coerce.date(),
+    })
+    .transform((data) => ({
+      ...data,
+      // فیلد قیمت قالب‌بندی‌شده اضافه کن
+      displayPrice: `$${data.price.toFixed(2)}`,
+    })),
+});
+
+export const collections = { products };
+```
+
+وقتی از schemaهای Zod با کالکشن‌های زنده استفاده می‌کنید، خطاهای اعتبارسنجی به‌صورت خودکار گرفته می‌شوند و به‌عنوان اشیای `AstroError` برمی‌گردند:
+
+```astro title="src/pages/store/index.astro"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { LiveCollectionValidationError } from 'astro/content/runtime';
+import { getLiveEntry } from 'astro:content';
+
+const { entry, error } = await getLiveEntry('products', '123');
+
+// می‌توانید خطاهای اعتبارسنجی را به‌طور خاص مدیریت کنید
+if (LiveCollectionValidationError.is(error)) {
+  console.error(error.message);
+  return Astro.rewrite('/500');
+}
+
+// TypeScript می‌داند entry.data با schema زود شما مطابقت دارد، نه نوع loader
+console.log(entry?.data.displayPrice); // مثلاً "$29.99"
+---
+```
+
+<ReadMore>[README زود](https://github.com/colinhacks/zod) را برای مستندات کامل نحوهٔ کار Zod و قابلیت‌های موجود ببینید.</ReadMore>
+
+
+### دسترسی به دادهٔ زنده (Accessing live data)
+
+Astro توابع کمکی کالکشن زنده فراهم می‌کند تا در هر درخواست به دادهٔ زنده دسترسی داشته باشید و یک (یا چند) ورودی محتوا برگردانید. این‌ها می‌توانند مشابه [همتایان کالکشن زمان ساخت](#querying-build-time-collections) استفاده شوند.
+
+- [`getLiveCollection()`](/fa/reference/modules/astro-content/#getlivecollection) کل کالکشن را واکشی می‌کند و آرایه‌ای از ورودی‌ها برمی‌گرداند.
+- [`getLiveEntry()`](/fa/reference/modules/astro-content/#getliveentry) یک ورودی واحد را از کالکشن واکشی می‌کند.
+
+این‌ها ورودی‌هایی با `id` یکتا و شیء `data` با همهٔ ویژگی‌های تعریف‌شده از loader زنده برمی‌گردانند. وقتی از loaderهای شخص ثالث یا جامعه که به‌عنوان بسته‌های npm توزیع می‌شوند استفاده می‌کنید، مستندات خودشان را برای شکل مورد انتظار دادهٔ برگشتی بررسی کنید.
+
+می‌توانید از این توابع برای دسترسی به دادهٔ زنده استفاده کنید، با دادن نام کالکشن و اختیاری شرایط فیلتر.
+
+```astro title="src/pages/store/[slug].astro"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { getLiveCollection, getLiveEntry } from "astro:content";
+
+if (!Astro.params.slug) {
+  return Astro.redirect('/404');
+}
+
+// از فیلترهای خاص loader استفاده کن
+const { entries: draftArticles } = await getLiveCollection("articles", {
+  status: "draft",
+  author: "john-doe",
+});
+
+// یک محصول خاص را با ID بگیر
+const { entry: product } = await getLiveEntry("products", Astro.params.slug);
+---
+```
+
+#### رندر محتوا (Rendering content)
+
+اگر loader زنده [ویژگی `rendered` برمی‌گرداند](/fa/reference/content-loader-reference/#livedataentryrendered)، می‌توانید از [تابع `render()` و کامپوننت `<Content />`](#rendering-body-content) برای رندر محتوا مستقیماً در صفحات استفاده کنید، با همان روش کالکشن‌های زمان ساخت.
+
+همچنین به هر [خطای برگشتی توسط loader زنده](/fa/reference/content-loader-reference/#error-handling-in-live-loaders) دسترسی دارید، مثلاً برای بازنویسی به صفحهٔ 404 وقتی محتوا نمی‌تواند نمایش داده شود:
+
+```astro title="src/pages/store/[id].astro" "render(entry)" "<Content />"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+if (!Astro.params.id) {
+  return Astro.redirect("/404");
+}
+
+import { getLiveEntry, render } from "astro:content";
+const { entry, error } = await getLiveEntry("articles", Astro.params.id);
+if (!entry || error) {
+  return Astro.rewrite("/404");
+}
+
+const { Content } = await render(entry);
+---
+
+<h1>{entry.data.title}</h1>
+<Content />
+```
+
+#### مدیریت خطا (Error handling)
+
+Loaderهای زنده می‌توانند به‌خاطر مشکلات شبکه، خطاهای API یا مشکلات اعتبارسنجی شکست بخورند. API طوری طراحی شده که مدیریت خطا صریح باشد.
+
+وقتی `getLiveCollection()` یا `getLiveEntry()` را فراخوانی می‌کنید، خطا یکی از این‌ها خواهد بود:
+
+- نوع خطای تعریف‌شده توسط loader (اگر خطا برگرداند)
+- یک `LiveEntryNotFoundError` اگر ورودی پیدا نشد
+- یک `LiveCollectionValidationError` اگر دادهٔ کالکشن با schema مورد انتظار مطابقت ندارد
+- یک `LiveCollectionCacheHintError` اگر راهنمای کش نامعتبر است
+- یک `LiveCollectionError` برای خطاهای دیگر، مثل خطاهای گرفته‌نشده که در loader پرتاب می‌شوند
+
+می‌توانید از `instanceof` برای بررسی نوع خطا در زمان اجرا استفاده کنید:
+
+```astro title="src/pages/store/[id].astro" "LiveEntryNotFoundError.is(error)"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { LiveEntryNotFoundError } from "astro/content/runtime";
+import { getLiveEntry } from "astro:content";
+
+if (!Astro.params.id) {
+  return Astro.redirect("/404");
+}
+
+const { entry, error } = await getLiveEntry("products", Astro.params.id);
+
+if (error) {
+  if (error instanceof LiveEntryNotFoundError) {
+    console.error(`Product not found: ${error.message}`);
+    Astro.response.status = 404;
+  } else {
+    console.error(`Error loading product: ${error.message}`);
+    return Astro.redirect("/500");
+  }
+}
+---
+```
+
+### کش کردن دادهٔ زنده (Caching live data)
+
+<p><Since v="7.0.0" /></p>
+
+وقتی loaderهای زنده [راهنماهای کش](/fa/reference/content-loader-reference/#live-loaders) فراهم می‌کنند، `getLiveEntry()` و `getLiveCollection()` شیء `cacheHint` برمی‌گردانند. این به شما امکان می‌دهد [رفتار کش](/fa/guides/caching/) مسیرها را بدون تنظیم دستی هدرها کنترل کنید.
+
+راهنماهای کش شامل [`tags`](/fa/reference/content-loader-reference/#cachehinttags) برای ابطال هدفمند و [`lastModified`](/fa/reference/content-loader-reference/#cachehintlastmodified) برای تازه نگه داشتن دادهٔ کش‌شده هستند. همچنین می‌توانید راهنماهای کش را با [گزینه‌های کش](/fa/reference/cache-provider-reference/#cacheoptions) خودتان ترکیب کنید تا رفتار کش را بیشتر سفارشی کنید.
+
+<ReadMore>
+مرجع [Content Loader](/fa/reference/content-loader-reference/) را برای اطلاعات بیشتر دربارهٔ پیاده‌سازی راهنماهای کش در loaderهای زنده ببینید.
+</ReadMore>
+
+#### راهنماهای کش سطح ورودی (Entry-level cache hints)
+
+`cacheHint` برگشتی توسط `getLiveEntry()` را به [`Astro.cache.set()`](/fa/reference/api-reference/#cacheset) بدهید تا استراتژی کش توصیه‌شدهٔ loader اعمال شود.
+
+مثال زیر راهنمای کش loader را می‌دهد و `maxAge` اضافه می‌کند تا کنترل کند پاسخ چقدر تازه می‌ماند:
+
+```astro title="src/pages/products/[id].astro" {4,10-12}
+---
+import { getLiveEntry } from 'astro:content';
+
+const { entry, error, cacheHint } = await getLiveEntry('products', Astro.params.id);
+
+if (error) {
+  return Astro.redirect('/404');
+}
+
+if (cacheHint) {
+  Astro.cache.set(cacheHint);
+}
+
+Astro.cache.set({ maxAge: 300 });
+---
+
+<h1>{entry.data.name}</h1>
+```
+
+همچنین می‌توانید یک [`LiveDataEntry`](/fa/reference/content-loader-reference/#livedataentry) را مستقیماً بدهید تا Astro `cacheHint` آن را به‌صورت خودکار استخراج کند:
+
+```astro title="src/pages/products/[id].astro" {4,10}
+---
+import { getLiveEntry } from 'astro:content';
+
+const { entry, error } = await getLiveEntry('products', Astro.params.id);
+
+if (error) {
+  return Astro.redirect('/404');
+}
+
+Astro.cache.set(entry);
+Astro.cache.set({ maxAge: 300, swr: 60 });
+---
+
+<h1>{entry.data.name}</h1>
+```
+
+#### راهنماهای کش سطح کالکشن (Collection-level cache hints)
+
+وقتی کل کالکشن را با `getLiveCollection()` واکشی می‌کنید، Astro راهنماهای کش را از پاسخ کالکشن و همهٔ ورودی‌های منفرد ادغام می‌کند: تگ‌ها انباشته می‌شوند، و جدیدترین `lastModified` برنده است.
+
+مثال زیر راهنمای کش ادغام‌شده از کالکشن را می‌دهد و پنجرهٔ تازگی ۱۰ دقیقه‌ای تنظیم می‌کند:
+
+```astro title="src/pages/products/index.astro" {4,10-12}
+---
+import { getLiveCollection } from 'astro:content';
+
+const { entries, error, cacheHint } = await getLiveCollection('products');
+
+if (error) {
+  return new Response('Error loading products', { status: 500 });
+}
+
+if (cacheHint) {
+  Astro.cache.set(cacheHint);
+}
+Astro.cache.set({ maxAge: 600 });
+---
+
+<ul>
+  {entries.map((p) => <li>{p.data.name}</li>)}
+</ul>
+```
+
+#### ابطال بر اساس ورودی (Invalidating by entry)
+
+می‌توانید ورودی‌های کش‌شده را با دادن یک `LiveDataEntry` به [`cache.invalidate()`](/fa/reference/api-reference/#cacheinvalidate) باطل کنید. این به شما امکان می‌دهد پاسخ‌های کش‌شدهٔ خاص را برای ابطال بر اساس تگ‌های کش ورودی هدف بگیرید، بدون نیاز به پاک کردن کل کش.
+
+مثال زیر پاسخ کش‌شده برای یک ورودی محصول خاص را باطل می‌کند:
+
+```ts title="src/pages/api/revalidate.ts"
+import { getLiveEntry } from 'astro:content';
+
+export async function POST(context) {
+  const { entry } = await getLiveEntry('products', 'featured');
+  if (entry) {
+    await context.cache.invalidate(entry);
+  }
+  return Response.json({ ok: true });
+}
+```
+
+## استفاده از فایل‌های JSON Schema در ویرایشگر (Using JSON Schema files in your editor)
+
+<p><Since v="4.13.0" /></p>
+
+Astro به‌صورت خودکار فایل‌های [JSON Schema](https://json-schema.org/) برای کالکشن‌ها تولید می‌کند، که می‌توانید در ویرایشگر برای IntelliSense و بررسی نوع فایل‌های داده استفاده کنید.
+
+یک فایل JSON Schema برای هر کالکشن در پروژه تولید و به دایرکتوری `.astro/collections/` خروجی داده می‌شود.
+مثلاً اگر دو کالکشن دارید، یکی به نام `authors` و دیگری `posts`، Astro فایل‌های `.astro/collections/authors.schema.json` و `.astro/collections/posts.schema.json` را تولید می‌کند.
+
+<h3>استفاده از JSON Schemaها در فایل‌های JSON (Use JSON Schemas in JSON files)</h3>
+
+می‌توانید به‌صورت دستی به schema تولیدشده توسط Astro با تنظیم فیلد `$schema` در فایل JSON اشاره کنید.
+مقدار باید مسیر فایل نسبی از فایل داده به schema باشد.
+در مثال زیر، فایل داده در `src/data/authors/` از schema تولیدشده برای کالکشن `authors` استفاده می‌کند:
+
+```json title="src/data/authors/armand.json" ins={2}
+{
+  "$schema": "../../../.astro/collections/authors.schema.json",
+  "name": "Armand",
+  "skills": ["Astro", "Starlight"]
+}
+```
+
+<h4>استفاده از schema برای گروهی از فایل‌های JSON در VS Code (Use a schema for a group of JSON files in VS Code)</h4>
+
+در VS Code، می‌توانید schema را برای اعمال به همهٔ فایل‌ها در یک کالکشن با تنظیم [`json.schemas`](https://code.visualstudio.com/docs/languages/json#_json-schemas-and-settings) پیکربندی کنید.
+در مثال زیر، همهٔ فایل‌ها در دایرکتوری `src/data/authors/` از schema تولیدشده برای کالکشن `authors` استفاده می‌کنند:
+
+```json
+{
+  "json.schemas": [
+    {
+      "fileMatch": ["/src/data/authors/**"],
+      "url": "./.astro/collections/authors.schema.json"
+    }
+  ]
+}
+```
+
+<h3>استفاده از schemaها در فایل‌های YAML در VS Code (Use schemas in YAML files in VS Code)</h3>
+
+در VS Code، می‌توانید پشتیبانی از استفاده از JSON schemaها در فایل‌های YAML را با افزونهٔ [Red Hat YAML](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml) اضافه کنید.
+با نصب این افزونه، می‌توانید به schema در فایل YAML با نحو کامنت ویژه ارجاع دهید:
+
+```yaml title="src/data/authors/armand.yml" ins={1}
+# yaml-language-server: $schema=../../../.astro/collections/authors.schema.json
+name: Armand
+skills:
+  - Astro
+  - Starlight
+```
+
+<h4>استفاده از schemaها برای گروهی از فایل‌های YAML در VS Code (Use schemas for a group of YAML files in VS Code)</h4>
+
+با افزونهٔ Red Hat YAML، می‌توانید schema را برای اعمال به همهٔ فایل‌های YAML در یک کالکشن با تنظیم `yaml.schemas` پیکربندی کنید.
+در مثال زیر، همهٔ فایل‌های YAML در دایرکتوری `src/data/authors/` از schema تولیدشده برای کالکشن `authors` استفاده می‌کنند:
+
+```json
+{
+  "yaml.schemas": {
+    "./.astro/collections/authors.schema.json": ["/src/content/authors/*.yml"]
+  }
+}
+```
+
+[«Associating schemas»](https://marketplace.visualstudio.com/items?itemName=redhat.vscode-yaml#associating-schemas) را در مستندات افزونهٔ Red Hat YAML برای جزئیات بیشتر ببینید.

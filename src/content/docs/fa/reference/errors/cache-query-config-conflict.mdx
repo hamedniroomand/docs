@@ -1,0 +1,12 @@
+---
+title: Conflicting cache query configuration.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> `query.include` and `query.exclude` cannot be used together.
+
+## چه مشکلی رخ داده است؟
+گزینه‌های `query.include` و `query.exclude` ارائه‌دهندهٔ کش حافظه متقابلاً انحصاری هستند.
+از `include` برای مجاز کردن پارامترهای query خاصی که روی کلید کش تأثیر می‌گذارند استفاده کنید، یا از `exclude` برای
+مسدود کردن پارامترها. وقتی `include` تنظیم شده باشد، همهٔ پارامترهای دیگر به‌طور خودکار نادیده گرفته می‌شوند.

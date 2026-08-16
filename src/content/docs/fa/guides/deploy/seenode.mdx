@@ -1,0 +1,105 @@
+---
+title: استقرار سایت Astro در Seenode
+description: نحوه استقرار سایت Astro روی وب در Seenode.
+sidebar:
+  label: Seenode
+type: deploy
+logo: seenode
+supports: ['ssr']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+[Seenode](https://seenode.com) یک پلتفرم استقرار برای ساخت و استقرار وب‌اپلیکیشن‌ها با دیتابیس، مشاهده‌پذیری داخلی و مقیاس‌پذیری خودکار است. سایت‌های Astro را می‌توان با رندر سمت سرور (SSR) در Seenode مستقر کرد.
+
+این راهنما شامل دستورالعمل‌هایی برای استقرار در Seenode از طریق رابط وب است.
+
+## پیکربندی پروژه
+
+### آداپتور برای SSR
+
+برای فعال‌سازی رندر درخواستی در پروژه Astro و استقرار در Seenode، [آداپتور Node.js](/fa/guides/integrations-guide/node/) را با دستور `astro add` زیر اضافه کنید. این کار آداپتور را نصب می‌کند و تغییرات مناسب را در فایل `astro.config.mjs` در یک مرحله اعمال می‌کند.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+پس از نصب آداپتور، `astro.config.mjs` را به‌روز کنید تا سرور را برای نیازمندی‌های Seenode پیکربندی کند:
+
+```js title="astro.config.mjs" ins={6-11}
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  output: 'server',
+  adapter: node({
+    mode: 'standalone'
+  }),
+  server: {
+    port: process.env.NODE_ENV === 'production' ? (Number(process.env.PORT) || 80) : 4321,
+    host: true
+  }
+});
+```
+
+`package.json` را به‌روز کنید تا اسکریپت start که سرور بیلدشده را اجرا می‌کند شامل شود:
+
+```json title="package.json" ins={6}
+{
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview",
+    "start": "NODE_ENV=production node ./dist/server/entry.mjs"
+  }
+}
+```
+
+<ReadMore>گزینه‌های پیکربندی بیشتر و عیب‌یابی را در [راهنمای استقرار Astro در Seenode](https://seenode.com/docs/frameworks/javascript/astro/) ببینید.</ReadMore>
+
+## نحوه استقرار
+
+می‌توانید با اتصال مخزن Git از طریق رابط وب در Seenode مستقر کنید.
+
+### استقرار با رابط وب
+
+<Steps>
+1. یک [حساب Seenode](https://cloud.seenode.com) بسازید و وارد شوید.
+
+2. کد را به مخزن Git (GitHub یا GitLab) پوش کنید.
+
+3. از [داشبورد Seenode](https://cloud.seenode.com/dashboard/applications/web/create) یک **Web Service** جدید بسازید و مخزن را وصل کنید.
+
+4. Seenode پروژه Astro را به‌صورت خودکار تشخیص می‌دهد. تنظیمات استقرار را پیکربندی کنید:
+
+   - **دستور بیلد:** `npm ci && npm run build` (یا معادل‌های `pnpm` / `yarn`)
+   - **دستور start:** `npm start`
+   - **پورت:** `80` (برای سرویس‌های وب الزامی است)
+
+5. اندازهٔ اینستنس دلخواه را انتخاب کنید و روی **Create Web Service** کلیک کنید.
+
+6. اپلیکیشن بیلد و مستقر می‌شود. پس از اتمام، URL برای دسترسی به سایت زندهٔ Astro دریافت می‌کنید و سپس می‌توانید دامنه را وصل کنید.
+</Steps>
+
+## منابع رسمی
+
+- [Seenode Cloud](https://cloud.seenode.com) — داشبورد Seenode
+- [مستندات Seenode](https://seenode.com/docs) — مستندات کامل پلتفرم
+- [راهنمای Astro در Seenode](https://seenode.com/docs/frameworks/javascript/astro/) — راهنمای تفصیلی استقرار و عیب‌یابی
+- [قالب Astro در Seenode](https://github.com/seenode/example-astro) — قالب شروع ازپیش‌پیکربندی‌شده

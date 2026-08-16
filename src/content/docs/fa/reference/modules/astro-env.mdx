@@ -1,0 +1,39 @@
+---
+title: مرجع ماژول astro:env
+sidebar:
+  label: 'astro:env'
+description: مستندات API ماژول astro:env برای مدیریت متغیرهای محیطی تایپ‌سیف در سرور و کلاینت.
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 6
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p><Since v="5.0.0" /></p>
+
+ماژول `astro:env` به شما اجازه می‌دهد تا اسکیمای متغیرهای محیطی را با انواع داده مشخص و کنترل دسترسی (سرور یا کلاینت) پیکربندی کنید. برای راهنمای جامع، [راهنمای متغیرهای محیطی تایپ‌سیف](/fa/guides/environment-variables/#متغیرهای-محیطی-تایپسیف-با-astroenv) را ببینید.
+
+## ایمپورت‌ها از `astro:env`
+
+```js
+import { getSecret } from 'astro:env/server';
+```
+
+### `getSecret()`
+
+<p><Since v="5.0.0" /></p>
+
+تابع کمکی `getSecret()` برای دریافت مقدار خام متغیرهای محیطی با نام کلید آن‌ها به کار می‌رود:
+
+```js
+import {
+  FEATURE_FLAG, // boolean
+  getSecret
+} from 'astro:env/server';
+
+getSecret('FEATURE_FLAG'); // string | undefined
+```
+
+استفاده از `getSecret()` به جای `process.env` توصیه می‌شود زیرا رفتار آن به صورت مستقل از پلتفرم توسط آداپتور سرور پیاده‌سازی شده و انتقال میان هاست‌ها را بدون تغییر کد ممکن می‌سازد.

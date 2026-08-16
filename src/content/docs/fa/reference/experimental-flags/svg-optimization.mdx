@@ -1,0 +1,242 @@
+---
+title: بهینه‌سازی آزمایشی SVG
+sidebar:
+  label: بهینه‌سازی SVG
+i18nReady: true
+---
+
+import Since from '~/components/Since.astro'
+
+<p>
+
+**نوع داده:** `SvgOptimizer`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="5.16.0" />
+</p>
+
+این ویژگی آزمایشی بهینه‌سازی خودکار [کامپوننت‌های SVG](/fa/guides/images/#svg-components) شما را در زمان بیلد فعال می‌کند.
+
+وقتی فعال باشد، فایل‌های SVG درون‌بردشده که به‌عنوان کامپوننت استفاده می‌شوند برای اندازهٔ فایل کوچک‌تر و عملکرد بهتر بهینه‌سازی می‌شوند؛ در حالی که کیفیت بصری حفظ می‌شود. این می‌تواند اندازهٔ دارایی‌های SVG را با حذف فرادادهٔ غیرضروری، نظرات و کد تکراری به‌طور قابل توجهی کاهش دهد.
+
+برای فعال‌سازی این ویژگی، تابع کمکی `svgoOptimizer()` را در پیکربندی Astro درون‌برد کنید و آن را به فلگ آزمایشی `svgOptimizer` اختصاص دهید:
+
+```js title="astro.config.mjs" ins={5}
+import { defineConfig, svgoOptimizer } from "astro/config";
+
+export default defineConfig({
+  experimental: {
+    svgOptimizer: svgoOptimizer()
+  }
+});
+```
+
+## استفاده
+
+برای بهره‌مندی از این ویژگی نیازی به تغییر در استفاده از کامپوننت‌های SVG نیست. با فعال بودن بهینه‌سازی آزمایشی SVG، همهٔ فایل‌های درون‌برد کامپوننت SVG به‌طور خودکار بهینه‌سازی می‌شوند:
+
+```astro title="src/pages/index.astro"
+---
+import Logo from '../assets/logo.svg';
+---
+
+<Logo />
+```
+
+SVG در طول فرآیند بیلد بهینه‌سازی می‌شود و در بیلد تولید به اندازهٔ فایل کوچک‌تر منجر می‌شود.
+
+توجه کنید که این بهینه‌سازی روی هر درون‌برد کامپوننت SVG در پروژه اعمال می‌شود. امکان انصراف به‌صورت کامپوننت‌به‌کامپوننت وجود ندارد.
+
+## SVGO
+
+Astro یک بهینه‌ساز داخلی با استفاده از [SVGO](https://svgo.dev/) ارائه می‌دهد:
+
+```js
+import { svgoOptimizer } from "astro/config"
+```
+
+### پیکربندی
+
+می‌توانید شیئی حاوی [گزینه‌های پیکربندی SVGO](https://github.com/svg/svgo#configuration) پاس دهید تا رفتار بهینه‌سازی را سفارشی کنید:
+
+```js
+svgoOptimizer({
+  multipass: true,
+  floatPrecision: 2,
+  plugins: [
+    'preset-default',
+    'removeXMLNS',
+    {
+      name: "removeXlink",
+      params: {
+        includeLegacy: true
+      }
+    }
+  ]
+});
+```
+
+#### `plugins`
+
+**نوع داده:** `Array<string | PluginConfig>`<br />
+**پیش‌فرض:** `[]`
+
+آرایه‌ای از [پلاگین‌های SVGO](https://svgo.dev/docs/plugins/) که برای بهینه‌سازی درون‌بردهای کامپوننت SVG استفاده می‌شوند.
+
+این می‌تواند مجموعهٔ پلاگین [`preset-default`](https://svgo.dev/docs/preset-default/) در SVGO، پلاگین‌های داخلی منفرد، یا [پلاگین‌های سفارشی](https://svgo.dev/docs/plugins-api/) را شامل شود.
+
+برای استفاده از پیکربندی پیش‌فرض یک پلاگین، نام آن را به آرایه اضافه کنید. اگر به کنترل بیشتری نیاز دارید، از پارامتر `overrides` برای سفارشی‌سازی پلاگین‌های خاص داخل `preset-default` استفاده کنید، یا شیئی با `name` پلاگین پاس دهید تا پارامترهای منفرد آن را بازنویسی کنید.
+
+```js
+svgoOptimizer({
+  plugins: [
+    {
+      name: 'preset-default',
+      params: {
+        overrides: {
+          convertPathData: false,
+          convertTransform: {
+            degPrecision: 1,
+            transformPrecision: 3
+          },
+          inlineStyles: false
+        },
+      },
+    },
+    'removeXMLNS',
+    {
+      name: "removeXlink",
+      params: {
+        includeLegacy: true
+      }
+    }
+  ]
+});
+```
+
+#### سایر گزینه‌های پیکربندی
+
+چند [گزینهٔ پیکربندی SVGO](https://github.com/svg/svgo/blob/66d503a48c6c95661726262a3068053c429b06a9/lib/types.ts#L335)، به‌ویژه `floatPrecision` و `multipass`، وجود دارد که می‌توان آن‌ها را مستقیماً به شیء پیکربندی پاس داد:
+
+```js
+svgoOptimizer({
+  multipass: true,
+  floatPrecision: 2,
+});
+```
+
+گزینهٔ `multipass` مشخص می‌کند آیا موتور بهینه‌سازی چند بار اجرا شود تا دیگر بهینه‌سازی‌ای پیدا نشود. گزینهٔ `floatPrecision` تعداد ارقام اعشار را که به‌صورت سراسری حفظ می‌شوند تنظیم می‌کند، اما می‌توان آن را برای یک پلاگین خاص با مشخص کردن مقدار سفارشی در ویژگی `params` آن بازنویسی کرد.
+
+### موارد استفادهٔ رایج
+
+SVGO یک [فهرست پلاگین پیش‌فرض](https://svgo.dev/docs/preset-default/) گسترده با بهینه‌سازی‌های نظرمحور ارائه می‌دهد. هرچند استفاده از این پیش‌تنظیم راحت‌تر از افزودن تک‌تک پلاگین‌هاست، ممکن است لازم باشد آن را بیشتر سفارشی کنید. برای مثال، ممکن است موارد را حذف کند یا برای موقعیت شما، به‌ویژه هنگام استفاده از انیمیشن‌ها، بیش از حد تهاجمی پاک‌سازی کند.
+
+### حفظ ویژگی‌های خاص
+
+ممکن است بخواهید ویژگی‌ها و عناصر SVG خاصی مانند `<style>` را حفظ کنید که SVGO به‌طور پیش‌فرض درون‌خطی می‌کند یا حذف می‌کند:
+
+```js
+svgoOptimizer({
+  plugins: [
+    {
+      name: 'preset-default',
+      params: {
+        overrides: {
+          inlineStyles: false, // عناصر style را برای هش CSP حفظ کنید
+          removeDesc: false // عنصر را صرف‌نظر از محتوا نگه دارید
+        }
+      }
+    }
+  ]
+});
+```
+
+### حذف عناصر خاص
+
+می‌توانید پلاگین‌ها را طوری پیکربندی کنید که عناصر ناخواستهٔ خاصی مانند فراداده یا لایه‌های پنهان را حذف کنند. توجه کنید که بسیاری از پلاگین‌ها از قبل در `preset-default` گنجانده شده‌اند؛ بنابراین معمولاً فقط باید رفتار آن‌ها را پیکربندی کنید:
+
+```js
+svgoOptimizer({
+  plugins: [
+    {
+      name: 'preset-default',
+      params: {
+        overrides: {
+          removeHiddenElems: {
+            isHidden: false,
+            displayNone: false
+          }
+        },
+      },
+    },
+    'removeRasterImages'
+  ]
+});
+```
+
+### بهینه‌سازی برای درون‌خطی کردن در HTML5 مدرن
+
+SVG درون‌خطی به ویژگی `xmlns` نیاز ندارد و می‌توان آن را به‌صورت ایمن به مشخصات SVG 2 تبدیل کرد. پلاگین‌های `removeXMLNS` و `removeXlink` برای این منظور توصیه می‌شوند:
+
+```js
+svgoOptimizer({
+  plugins: [
+    'preset-default',
+    'removeXMLNS',
+    {
+      name: "removeXlink",
+      params: {
+        includeLegacy: true
+      }
+    }
+  ]
+});
+```
+
+## ساخت یک بهینه‌ساز SVG
+
+<p>
+
+<Since v="6.2.0" />
+</p>
+
+روش ترجیحی برای پیاده‌سازی یک بهینه‌ساز SVG سفارشی، برون‌برد تابعی است که شیء `SvgOptimizer` را برمی‌گرداند و پیکربندی را به‌عنوان پارامتر می‌گیرد:
+
+```ts
+import type { SvgOptimizer } from "astro";
+import { optimize, type Options } from "./optimizer";
+
+export function mySvgOptimizer(options?: Options): SvgOptimizer {
+  return {
+    name: "my-optimizer",
+    optimize: (contents) => optimize(contents, options),
+  }
+}
+```
+
+### `name`
+
+<p>
+
+**نوع داده:** `string`
+</p>
+
+نام یکتای بهینه‌ساز که در لاگ‌ها استفاده می‌شود.
+
+### `optimize()`
+
+<p>
+
+**نوع داده:** `(contents: string) => string | Promise<string>`
+</p>
+
+محتوای SVG را پردازش می‌کند.
+
+## نحوهٔ کار
+
+بهینه‌سازی SVG در طول فرآیند بیلد رخ می‌دهد، نه در زمان اجرا:
+
+- در **حالت توسعه**، فایل‌های SVG بهینه‌سازی نمی‌شوند تا زمان بازسازی سریع‌تر و تجربهٔ توسعه روان‌تری تضمین شود.
+- در **بیلدهای تولید**، همهٔ فایل‌های SVG درون‌بردشده یک بار در طول فرآیند بیلد بهینه‌سازی می‌شوند و به اندازهٔ فایل کوچک‌تر منجر می‌شوند.
+- **سربار زمان اجرا وجود ندارد** - SVGهای بهینه‌سازی‌شده به‌عنوان دارایی‌های ایستای از پیش پردازش‌شده سرو می‌شوند.
+
+هرچند فرآیند بهینه‌سازی ممکن است زمان بیلد را کمی افزایش دهد، نتیجه اندازهٔ فایل کوچک‌تر و بارگذاری سریع‌تر صفحه برای کاربران است.

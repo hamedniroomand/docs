@@ -1,0 +1,408 @@
+---
+title: مرجع درون‌بردها
+description: بیاموزید چگونه انواع مختلف فایل را به پروژهٔ Astro درون‌برد کنید.
+i18nReady: true
+---
+import RecipeLinks from "~/components/RecipeLinks.astro";
+import ReadMore from '~/components/ReadMore.astro'
+
+Astro از بیشتر دارایی‌های ایستا بدون نیاز به پیکربندی پشتیبانی می‌کند. می‌توانید از عبارت `import` در هر جای JavaScript پروژه (از جمله frontmatter آسترو) استفاده کنید و Astro یک کپی ساخته‌شده و بهینه‌شده از آن دارایی ایستا را در ساخت نهایی شامل می‌کند. `@import` نیز داخل CSS و تگ‌های `<style>` پشتیبانی می‌شود.
+
+## انواع فایل پشتیبانی‌شده (Supported file types)
+
+انواع فایل زیر به‌صورت پیش‌فرض توسط Astro پشتیبانی می‌شوند:
+
+- کامپوننت‌های Astro (`.astro`)
+- Markdown (`.md`، `.markdown` و غیره)
+- JavaScript (`.js`، `.mjs`)
+- TypeScript (`.ts`)
+- بسته‌های NPM
+- JSON (`.json`)
+- CSS (`.css`)
+- CSS Modules (`.module.css`)
+- تصاویر و دارایی‌ها (`.svg`، `.jpg`، `.png` و غیره)
+
+علاوه بر این، می‌توانید Astro را گسترش دهید تا از [فریم‌ورک‌های UI](/fa/guides/framework-components/) مختلف مثل کامپوننت‌های React، Svelte و Vue پشتیبانی کند. همچنین می‌توانید [یکپارچه‌سازی MDX آسترو](/fa/guides/integrations-guide/mdx/) یا [یکپارچه‌سازی Markdoc آسترو](/fa/guides/integrations-guide/markdoc/) را نصب کنید تا از فایل‌های `.mdx` یا `.mdoc` در پروژه استفاده کنید.
+
+### فایل‌ها در `public/` (Files in `public/`)
+
+می‌توانید هر دارایی ایستا را در [پوشهٔ `public/`](/fa/basics/project-structure/#public) پروژه قرار دهید و Astro آن را مستقیماً و بدون تغییر در ساخت نهایی کپی می‌کند. فایل‌های `public/` توسط Astro ساخته یا باندل نمی‌شوند، یعنی هر نوع فایلی پشتیبانی می‌شود.
+
+می‌توانید به یک فایل `public/` با یک مسیر URL مستقیماً در قالب‌های HTML ارجاع دهید.
+
+```astro
+{/* برای لینک به /public/reports/annual/2024.pdf */}
+Download the <a href="/reports/annual/2024.pdf">2024 annual statement as a PDF</a>.
+
+{/* برای نمایش /public/assets/cats/ginger.jpg */}
+<img src="/assets/cats/ginger.jpg" alt="An orange cat sleeping on a bed.">
+```
+
+## عبارت‌های درون‌برد (Import statements)
+
+Astro از ESM استفاده می‌کند، همان نحو [`import`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/import#syntax) و [`export`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/export) که در مرورگر پشتیبانی می‌شود.
+
+### JavaScript
+
+```js
+import { getUser } from './user.js';
+```
+
+JavaScript را می‌توان با نحو عادی ESM یعنی `import` و `export` درون‌برد کرد.
+
+:::note[درون‌برد فایل‌های JSX]
+
+یک [فریم‌ورک UI](/fa/guides/framework-components/) مناسب ([React](/fa/guides/integrations-guide/react/)، [Preact](/fa/guides/integrations-guide/preact/) یا [Solid](/fa/guides/integrations-guide/solid-js/)) برای رندر فایل‌های JSX/TSX لازم است.
+جایی که مناسب است از پسوندهای `.jsx`/`.tsx` استفاده کنید، چون Astro از JSX در فایل‌های `.js`/`.ts` پشتیبانی نمی‌کند.
+
+:::
+
+### TypeScript
+
+```js
+import { getUser } from './user';
+import type { UserType } from './user';
+```
+
+Astro پشتیبانی داخلی از [TypeScript](https://www.typescriptlang.org/) دارد. می‌توانید فایل‌های `.ts` و `.tsx` را مستقیماً در پروژهٔ Astro درون‌برد کنید و حتی کد TypeScript را مستقیماً داخل [اسکریپت کامپوننت Astro](/fa/basics/astro-components/#the-component-script) و هر [تگ اسکریپت](/fa/guides/client-side-scripts/) بنویسید.
+
+**خود Astro هیچ بررسی نوعی انجام نمی‌دهد.** بررسی نوع باید خارج از Astro انجام شود، یا توسط IDE شما یا از طریق یک اسکریپت جداگانه. برای بررسی نوع فایل‌های Astro، [دستور `astro check`](/fa/reference/cli-reference/#astro-check) فراهم شده است.
+
+:::note[TypeScript و پسوند فایل]
+طبق [قوانین حل ماژول TypeScript](https://www.typescriptlang.org/docs/handbook/module-resolution.html)، پسوندهای فایل `.ts` و `.tsx` نباید هنگام درون‌برد فایل‌های TypeScript استفاده شوند. به‌جای آن یا از پسوندهای `.js`/`.jsx` استفاده کنید یا پسوند فایل را کاملاً حذف کنید.
+
+```ts
+import { getUser } from './user.js'; // user.ts
+import MyComponent from "./MyComponent"; // MyComponent.tsx
+```
+
+:::
+
+<ReadMore>دربارهٔ [پشتیبانی TypeScript در Astro](/fa/guides/typescript/) بیشتر بخوانید.</ReadMore>
+
+
+### بسته‌های NPM (NPM packages)
+
+اگر یک بستهٔ NPM نصب کرده‌اید، می‌توانید آن را در Astro درون‌برد کنید.
+
+```astro
+---
+import { Icon } from 'astro-icon';
+---
+```
+اگر بسته‌ای با قالب قدیمی منتشر شده باشد، Astro سعی می‌کند بسته را به ESM تبدیل کند تا عبارت‌های `import` کار کنند. در بعضی موارد ممکن است لازم باشد [پیکربندی `vite`](/fa/reference/configuration-reference/#vite) را تنظیم کنید تا کار کند.
+
+:::caution
+بعضی بسته‌ها به محیط مرورگر وابسته‌اند. کامپوننت‌های Astro روی سرور اجرا می‌شوند، بنابراین درون‌برد این بسته‌ها در frontmatter ممکن است [به خطا منجر شود](/fa/guides/troubleshooting/#document-or-window-is-not-defined).
+:::
+
+### JSON
+
+```js
+// شیء JSON را از طریق export پیش‌فرض بارگذاری کن
+import json from './data.json';
+```
+
+Astro از درون‌برد مستقیم فایل‌های JSON به برنامه پشتیبانی می‌کند. فایل‌های درون‌بردشده شیء کامل JSON را در درون‌برد پیش‌فرض برمی‌گردانند.
+
+### CSS
+
+```js
+// 'style.css' را بارگذاری و به صفحه تزریق کن
+import './style.css';
+```
+
+Astro از درون‌برد مستقیم فایل‌های CSS به برنامه پشتیبانی می‌کند. سبک‌های درون‌بردشده هیچ exportی در معرض نمی‌گذارند، اما درون‌برد یکی به‌صورت خودکار آن سبک‌ها را به صفحه اضافه می‌کند. این به‌صورت پیش‌فرض برای همهٔ فایل‌های CSS کار می‌کند و می‌تواند از زبان‌های compile-to-CSS مثل Sass و Less از طریق افزونه پشتیبانی کند.
+
+<ReadMore>دربارهٔ موارد استفادهٔ پیشرفتهٔ درون‌برد CSS مثل ارجاع URL مستقیم برای یک فایل CSS یا درون‌برد CSS به‌عنوان رشته در [راهنمای سبک‌دهی](/fa/guides/styling/#advanced) بیشتر بخوانید.</ReadMore>
+
+### CSS Modules
+
+```astro
+---
+// 1. نام‌های کلاس './style.module.css' را به مقادیر منحصربه‌فرد و محدود تبدیل می‌کند.
+// 2. شیئی برمی‌گرداند که نام‌های کلاس اصلی را به مقدار نهایی محدودشده نگاشت می‌کند.
+import styles from './style.module.css';
+---
+
+{/* این مثال از Astro استفاده می‌کند، اما می‌توانید CSS Modules را با هر فریم‌ورکی استفاده کنید. */}
+<div class={styles.error}>Your Error Message</div>
+```
+
+Astro از CSS Modules با قرارداد نام‌گذاری `[name].module.css` پشتیبانی می‌کند. مثل هر فایل CSS، درون‌برد یکی به‌صورت خودکار آن CSS را به صفحه اعمال می‌کند. با این حال CSS Modules یک شیء پیش‌فرض خاص `styles` export می‌کند که نام‌های کلاس اصلی را به شناسه‌های منحصربه‌فرد نگاشت می‌کند.
+
+CSS Modules به شما کمک می‌کنند محدوده و جداسازی کامپوننت را در فرانت‌اند با نام‌های کلاس تولیدشدهٔ منحصربه‌فرد برای استایل‌شیت‌ها اجبار کنید.
+
+### سایر دارایی‌ها (Other assets)
+
+```astro
+---
+// شیئی با `src` و سایر ویژگی‌ها برمی‌گرداند
+import imgReference from './image.png';
+import svgReference from './image.svg';
+---
+
+{/* کامپوننت‌های HTML یا فریم‌ورک UI از این برای رندر تصویر استفاده می‌کنند */}
+<img src={imgReference.src} alt="image description" />
+
+{/* کامپوننت‌های `<Image />` و `<Picture />` آسترو به‌صورت پیش‌فرض به `src` دسترسی دارند */}
+<Image src={imgReference} alt="image description">
+```
+
+همهٔ دارایی‌های دیگری که صریحاً بالا ذکر نشده‌اند را می‌توان از طریق `import` در ESM درون‌برد کرد و به‌جای شیء، یک ارجاع URL به دارایی ساخته‌شدهٔ نهایی (مثلاً `/_astro/my-video.C7vXpQtF.mp4`) برمی‌گردانند.
+
+این می‌تواند برای ارجاع به دارایی‌های غیر-JS با URL مفید باشد، مثل ساخت یک عنصر ویدیو با ویژگی `src` که به آن تصویر اشاره کند.
+
+همچنین می‌تواند مفید باشد تصاویر و سایر دارایی‌ها را در پوشهٔ `public/` قرار دهید همان‌طور که در [صفحهٔ ساختار پروژه](/fa/basics/project-structure/#public) توضیح داده شده است.
+
+<ReadMore>دربارهٔ افزودن پارامترهای درون‌برد Vite (مثلاً `?url`، `?raw`) در [راهنمای مدیریت دارایی ایستای Vite](https://vite.dev/guide/assets.html) بیشتر بخوانید.</ReadMore>
+
+:::note
+افزودن **متن جایگزین** به تگ‌های `<img>` برای دسترس‌پذیری تشویق می‌شود! فراموش نکنید ویژگی `alt="a helpful description"` را به عناصر تصویر اضافه کنید. اگر تصویر صرفاً تزئینی است می‌توانید ویژگی را خالی بگذارید.
+:::
+
+## نام‌های مستعار (Aliases)
+
+یک **نام مستعار** راهی برای ساخت میانبر برای درون‌بردها است.
+
+نام‌های مستعار می‌توانند تجربهٔ توسعه را در پایگاه‌های کد با پوشه‌های زیاد یا درون‌بردهای نسبی بهبود دهند.
+
+```astro title="src/pages/about/company.astro" del="../../components" del="../../assets"
+---
+import Button from '../../components/controls/Button.astro';
+import logoUrl from '../../assets/logo.png?url';
+---
+```
+
+در این مثال، یک توسعه‌دهنده باید رابطهٔ درختی بین `src/pages/about/company.astro`، `src/components/controls/Button.astro` و `src/assets/logo.png` را بفهمد. و سپس اگر فایل `company.astro` جابه‌جا شود، این درون‌بردها هم باید به‌روز شوند.
+
+می‌توانید نام‌های مستعار درون‌برد را در `tsconfig.json` اضافه کنید.
+
+```json title="tsconfig.json" ins={4-5}
+{
+  "compilerOptions": {
+    "paths": {
+      "@components/*": ["./src/components/*"],
+      "@assets/*": ["./src/assets/*"]
+    }
+  }
+}
+```
+
+سرور توسعه پس از این تغییر پیکربندی به‌صورت خودکار راه‌اندازی مجدد می‌شود. حالا می‌توانید در هر جای پروژه با نام‌های مستعار درون‌برد کنید:
+
+```astro title="src/pages/about/company.astro" ins="@components" ins="@assets"
+---
+import Button from '@components/controls/Button.astro';
+import logoUrl from '@assets/logo.png?url';
+---
+```
+
+## `import.meta.glob()`
+
+[`import.meta.glob()` وایت](https://vite.dev/guide/features.html#glob-import) راهی برای درون‌برد همزمان بسیاری از فایل‌ها با استفاده از الگوهای glob برای پیدا کردن مسیرهای فایل منطبق است.
+
+`import.meta.glob()` یک [الگوی glob](#glob-patterns) نسبی که با فایل‌های محلی که می‌خواهید درون‌برد کنید مطابقت دارد به‌عنوان پارامتر می‌گیرد. آرایه‌ای از exportهای هر فایل منطبق برمی‌گرداند. برای بارگذاری همهٔ ماژول‌های منطبق از ابتدا، `{ eager: true }` را به‌عنوان آرگومان دوم بدهید:
+
+```astro title="src/components/my-component.astro" {3,4}
+---
+// همهٔ فایل‌هایی که در `./src/pages/post/` به `.md` ختم می‌شوند را درون‌برد می‌کند
+const matches = import.meta.glob("../pages/post/*.md", { eager: true });
+const posts = Object.values(matches);
+---
+
+<!-- یک <article> برای ۵ پست اول وبلاگ رندر می‌کند -->
+<div>
+  {
+    posts.slice(0, 5).map((post: any) => (
+      <article>
+        <h2>{post.frontmatter.title}</h2>
+        <p>{post.frontmatter.description}</p>
+        <a href={post.url}>Read more</a>
+      </article>
+    ))
+  }
+</div>
+```
+
+کامپوننت‌های Astro درون‌بردشده با `import.meta.glob` از نوع [`AstroInstance`](#astro-files) هستند. می‌توانید هر نمونهٔ کامپوننت را با ویژگی `default` آن رندر کنید:
+
+```astro title="src/pages/component-library.astro" {14}
+---
+import type { AstroInstance } from "astro";
+
+// همهٔ فایل‌هایی که در `./src/components/` به `.astro` ختم می‌شوند را درون‌برد می‌کند
+const components: AstroInstance[] = Object.values(
+  import.meta.glob("../components/*.astro", { eager: true }),
+);
+---
+
+{/* همهٔ کامپوننت‌های ما را نمایش بده */}
+{
+  components.map((component) => (
+    <div>
+      <component.default size={24} />
+    </div>
+  ))
+}
+```
+
+### مقادیر پشتیبانی‌شده (Supported values)
+
+تابع `import.meta.glob()` وایت فقط از لیترال‌های رشتهٔ ایستا پشتیبانی می‌کند. از متغیرهای پویا و درون‌یابی رشته پشتیبانی نمی‌کند.
+
+یک راه‌حل رایج این است که به‌جای آن مجموعهٔ بزرگ‌تری از فایل‌ها را که شامل همهٔ فایل‌های مورد نیاز است درون‌برد کنید، سپس آن‌ها را فیلتر کنید:
+
+```astro {5-10} title="src/components/featured.astro"
+---
+const { postSlug } = Astro.props;
+const pathToMyFeaturedPost = `src/pages/blog/${postSlug}.md`;
+
+const posts = Object.values(
+  import.meta.glob("../pages/blog/*.md", { eager: true }),
+);
+const myFeaturedPost: any = posts.find((post: any) =>
+  post.file.includes(pathToMyFeaturedPost),
+);
+---
+
+<p>
+  Take a look at my favorite post, <a href={myFeaturedPost.url}
+    >{myFeaturedPost.frontmatter.title}</a
+  >!
+</p>
+```
+
+### ابزارهای نوع درون‌برد (Import type utilities)
+
+#### فایل‌های Markdown (Markdown files)
+
+فایل‌های Markdown بارگذاری‌شده با `import.meta.glob()` رابط `MarkdownInstance` زیر را برمی‌گردانند:
+
+```ts
+export interface MarkdownInstance<T extends Record<string, any>> {
+  /* هر داده‌ای که در frontmatter YAML/TOML این فایل مشخص شده */
+	frontmatter: T;
+  /* مسیر مطلق فایل این فایل */
+	file: string;
+  /* مسیر رندرشدهٔ این فایل */
+	url: string | undefined;
+  /* کامپوننت Astro که محتویات این فایل را رندر می‌کند */
+	Content: AstroComponentFactory;
+  /** (فقط Markdown) محتوای خام فایل Markdown، بدون HTML لایه و frontmatter YAML/TOML */
+	rawContent(): string;
+  /** (فقط Markdown) فایل Markdown کامپایل‌شده به HTML، بدون HTML لایه */
+	compiledContent(): string;
+  /* تابعی که آرایه‌ای از عناصر h1...h6 در این فایل برمی‌گرداند */
+	getHeadings(): Promise<{ depth: number; slug: string; text: string }[]>;
+	default: AstroComponentFactory;
+}
+```
+
+می‌توانید به‌صورت اختیاری نوعی برای متغیر `frontmatter` با یک generic تایپ‌اسکریپت فراهم کنید.
+
+```astro
+---
+import type { MarkdownInstance } from 'astro';
+interface Frontmatter {
+    title: string;
+    description?: string;
+}
+
+const posts = Object.values(import.meta.glob<MarkdownInstance<Frontmatter>>('./posts/**/*.md', { eager: true }));
+---
+
+<ul>
+  {posts.map(post => <li>{post.frontmatter.title}</li>)}
+</ul>
+```
+
+#### فایل‌های Astro (Astro files)
+
+فایل‌های Astro رابط زیر را دارند:
+
+```ts
+export interface AstroInstance {
+  /* مسیر فایل این فایل */
+  file: string;
+  /* URL این فایل (اگر در پوشهٔ pages باشد) */
+	url: string | undefined;
+	default: AstroComponentFactory;
+}
+```
+
+#### سایر فایل‌ها (Other files)
+
+سایر فایل‌ها ممکن است رابط‌های مختلفی داشته باشند، اما `import.meta.glob()` اگر دقیقاً بدانید یک نوع فایل ناشناخته چه دارد یک generic تایپ‌اسکریپت می‌پذیرد.
+
+```ts
+---
+interface CustomDataFile {
+  default: Record<string, any>;
+}
+const data = import.meta.glob<CustomDataFile>('../data/**/*.js');
+---
+```
+
+### الگوهای glob (Glob patterns)
+
+یک الگوی glob یک مسیر فایل است که از نویسه‌های wildcard خاص پشتیبانی می‌کند. این برای ارجاع همزمان به چند فایل در پروژه استفاده می‌شود.
+
+مثلاً الگوی glob `./pages/**/*.{md,mdx}` از زیردایرکتوری pages شروع می‌شود، همهٔ زیردایرکتوری‌هایش را می‌گردد (`/**`) و با هر نام فایلی (`/*`) که به `.md` یا `.mdx` ختم شود (`.{md,mdx}`) مطابقت می‌کند.
+
+#### الگوهای glob در Astro (Glob patterns in Astro)
+
+برای استفاده با `import.meta.glob()`، الگوی glob باید یک لیترال رشته باشد و نمی‌تواند هیچ متغیری داشته باشد.
+
+علاوه بر این، الگوهای glob باید با یکی از موارد زیر شروع شوند:
+- `./` (برای شروع از دایرکتوری فعلی)
+- `../` (برای شروع از دایرکتوری والد)
+- `/` (برای شروع از ریشهٔ پروژه)
+ 
+[دربارهٔ نحو الگوی glob بیشتر بخوانید](https://github.com/micromatch/picomatch#globbing-features).
+
+### `import.meta.glob()` در مقابل `getCollection()` (`import.meta.glob()` vs `getCollection()`)
+
+[مجموعه‌های محتوا](/fa/guides/content-collections/) [APIهای کارآمد و محتوا-محور](/fa/reference/modules/astro-content/) برای بارگذاری چند فایل به‌جای `import.meta.glob()` فراهم می‌کنند. از `getCollection()` و `getLiveCollection()` برای پرس‌وجوی کالکشن‌ها و برگرداندن ورودی‌های محتوا استفاده کنید.
+
+## WASM
+
+```js
+// فایل WASM درخواست‌شده را بارگذاری و مقداردهی اولیه می‌کند
+const wasm = await WebAssembly.instantiateStreaming(fetch('/example.wasm'));
+```
+
+Astro از بارگذاری مستقیم فایل‌های WASM به برنامه با API [`WebAssembly`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/WebAssembly) مرورگر پشتیبانی می‌کند.
+
+
+## داخلی‌های Node (Node builtins)
+
+Astro از داخلی‌های Node.js با بعضی محدودیت‌ها، با استفاده از پیشوند جدیدتر `node:` نود پشتیبانی می‌کند. ممکن است بین توسعه و production تفاوت باشد و بعضی قابلیت‌ها ممکن است با رندر درخواستی ناسازگار باشند. بعضی [آداپتورها](/fa/guides/on-demand-rendering/) نیز ممکن است با این ماژول‌های داخلی ناسازگار باشند یا برای پشتیبانی از زیرمجموعه‌ای نیاز به پیکربندی داشته باشند (مثلاً [Cloudflare Workers](/fa/guides/integrations-guide/cloudflare/) یا [Deno](https://github.com/denoland/deno-astro-adapter)).
+
+مثال زیر ماژول `util` را از Node برای تجزیهٔ یک نوع رسانه (MIME) درون‌برد می‌کند:
+
+```astro title="src/components/MyComponent.astro"
+---
+// مثال: داخلی «util» را از Node.js درون‌برد کن
+import util from 'node:util';
+
+export interface Props {
+  mimeType: string,
+}
+
+const mime = new util.MIMEType(Astro.props.mimeType)
+---
+
+<span>Type: {mime.type}</span>
+<span>SubType: {mime.subtype}</span>
+```
+
+## گسترش پشتیبانی نوع فایل (Extending file type support)
+
+با افزونه‌های **Vite** و **Rollup** سازگار، می‌توانید انواع فایلی را که به‌صورت بومی توسط Astro پشتیبانی نمی‌شوند درون‌برد کنید. ببینید افزونه‌های مورد نیاز را کجا پیدا کنید در بخش [Finding Plugins](https://vite.dev/guide/using-plugins.html#finding-plugins) مستندات Vite.
+
+:::note[پیکربندی افزونه]
+برای گزینه‌های پیکربندی و نحوهٔ نصب صحیح به مستندات افزونه مراجعه کنید.
+:::
+
+<RecipeLinks slugs={["fa/recipes/add-yaml-support"]} />

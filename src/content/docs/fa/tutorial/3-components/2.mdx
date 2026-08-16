@@ -1,0 +1,228 @@
+---
+type: tutorial
+title: ساخت یک پاورقی رسانه‌های اجتماعی
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  یک کامپوننت جدید از ابتدا بسازید، سپس آن را به صفحات خود بیفزایید
+i18nReady: true
+---
+import Checklist from '~/components/Checklist.astro';
+import Box from '~/components/tutorial/Box.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+<PreCheck>
+  - یک کامپوننت Footer ایجاد کنید
+  - یک کامپوننت Social Media بسازید و به آن props ارسال کنید
+</PreCheck>
+
+اکنون که از کامپوننت‌های Astro در یک صفحه استفاده کرده‌اید، وقت آن است که از یک کامپوننت درون کامپوننت دیگر استفاده کنید!
+
+## ایجاد یک کامپوننت Footer
+<Steps>
+1. یک فایل جدید در مسیر `src/components/Footer.astro` ایجاد کنید.
+
+2. کد زیر را در فایل جدید `Footer.astro` کپی کنید:
+
+    ```astro title="src/components/Footer.astro"
+    ---
+    const platform = "github";
+    const username = "withastro";
+    ---
+
+    <footer>
+      <p>درباره پروژه‌های من در <a href={`https://www.${platform}.com/${username}`}>{platform}</a> بیشتر بدانید!</p>
+    </footer>
+    ```
+</Steps>
+
+### درون‌برد و استفاده از `Footer.astro`
+
+<Steps>
+1. عبارت import زیر را به frontmatter در هر سه صفحه Astro خود (`index.astro`، `about.astro` و `blog.astro`) اضافه کنید:
+
+    ```js
+    import Footer from '../components/Footer.astro';
+    ```
+
+2. یک کامپوننت جدید `<Footer />` را در قالب Astro خود در هر صفحه، درست قبل از تگ پایانی `</body>` اضافه کنید تا پاورقی شما در پایین صفحه نمایش داده شود:
+
+    ```astro ins={1}
+        <Footer />
+      </body>
+    </html>
+    ```
+
+3. در پیش‌نمایش مرورگر خود بررسی کنید که آیا می‌توانید متن پاورقی جدید خود را در هر صفحه مشاهده کنید یا خیر.
+</Steps>
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - پاورقی خود را شخصی‌سازی کنید
+
+پاورقی خود را سفارشی‌سازی کنید تا چندین شبکه اجتماعی (مانند اینستاگرام، توییتر، لینکدین) را نمایش دهد و نام کاربری خودتان را برای پیوند مستقیم به پروفایلتان قرار دهید.
+
+</Box>
+
+### بررسی کد
+اگر تمام مراحل آموزش را تا اینجا دنبال کرده‌اید، فایل `index.astro` شما باید به این صورت باشد:
+
+```astro title="src/pages/index.astro"
+---
+import Navigation from '../components/Navigation.astro';
+import Footer from '../components/Footer.astro';
+import '../styles/global.css';
+
+const pageTitle = 'صفحه اصلی';
+---
+
+<html lang="fa">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>{pageTitle}</title>
+	</head>
+	<body>
+    <Navigation />
+		<h1>{pageTitle}</h1>
+		<Footer />
+	</body>
+</html>
+```
+
+## ایجاد یک کامپوننت برای شبکه‌های اجتماعی
+
+از آنجا که ممکن است چندین حساب آنلاین داشته باشید که بخواهید به آن‌ها پیوند دهید، می‌توانید یک کامپوننت واحد و قابل استفاده مجدد بسازید و آن را چندین بار نمایش دهید. هر بار، ویژگی‌های (`props`) متفاوتی برای استفاده به آن ارسال خواهید کرد: پلتفرم آنلاین و نام کاربری شما در آن پلتفرم.
+
+<Steps>
+1. یک فایل جدید در مسیر `src/components/Social.astro` ایجاد کنید.
+
+2. کد زیر را در فایل جدید `Social.astro` کپی کنید:
+
+    ```astro title="src/components/Social.astro"
+    ---
+    const { platform, username } = Astro.props;
+    ---
+    <a href={`https://www.${platform}.com/${username}`}>{platform}</a>
+    ```
+</Steps>
+
+### درون‌برد و استفاده از `Social.astro` در Footer
+
+<Steps>
+1. کد موجود در `src/components/Footer.astro` را تغییر دهید تا این کامپوننت جدید وارد شده و سه بار با ارسال **صفت‌های کامپوننت** متفاوت به عنوان props استفاده شود:
+
+    ```astro title="src/components/Footer.astro" del={2,3,8} ins={4,9-11}
+    ---
+    const platform = "github";
+    const username = "withastro";
+    import Social from './Social.astro';
+    ---
+
+    <footer>
+      <p>درباره پروژه‌های من در <a href={`https://www.${platform}.com/${username}`}>{platform}</a> بیشتر بدانید!</p>
+      <Social platform="twitter" username="astrodotbuild" />
+      <Social platform="github" username="withastro" />
+      <Social platform="youtube" username="astrodotbuild" />
+    </footer>
+    ```
+
+2. پیش‌نمایش مرورگر خود را بررسی کنید؛ اکنون باید ببینید که پاورقی جدید شما پیوندهایی به این سه پلتفرم را در هر صفحه نمایش می‌دهد.
+</Steps>
+
+## استایل‌دهی به کامپوننت رسانه‌های اجتماعی
+
+<Steps>
+1. ظاهر پیوندهای خود را با افزودن تگ `<style>` به `src/components/Social.astro` سفارشی‌سازی کنید:
+
+    ```astro title="src/components/Social.astro" ins={6-17} 'class="social-platform'
+    ---
+    const { platform, username } = Astro.props;
+    ---
+    <a href={`https://www.${platform}.com/${username}`}>{platform}</a>
+
+    <style>
+      a {
+        padding: 0.5rem 1rem;
+        color: white;
+        background-color: #4c1d95;
+        text-decoration: none;
+      }
+    </style>
+    ```
+
+2. یک تگ `<style>` به `src/components/Footer.astro` اضافه کنید تا چیدمان محتوای آن بهبود یابد:
+
+    ```astro title="src/components/Footer.astro" ins={4-10}
+    ---
+    import Social from './Social.astro';
+    ---
+    <style>
+      footer {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+      }
+    </style>
+
+    <footer>
+      <Social platform="twitter" username="astrodotbuild" />
+      <Social platform="github" username="withastro" />
+      <Social platform="youtube" username="astrodotbuild" />
+    </footer>
+    ```
+
+3. دوباره پیش‌نمایش مرورگر خود را بررسی کنید و تأیید نمایید که هر صفحه پاورقی به‌روزشده را نمایش می‌دهد.
+</Steps>
+
+<Box icon="question-mark">
+
+### خود را بیازمایید
+
+1. چه خط کدی را باید در frontmatter یک کامپوننت Astro بنویسید تا مقادیر `title`، `author` و `date` را به عنوان props دریافت کنید؟
+
+    <MultipleChoice>
+      <Option isCorrect>
+        `const { title, author, date } = Astro.props;`
+      </Option>
+      <Option>
+        `import BlogPost from '../components/BlogPost.astro'`
+      </Option>
+      <Option>
+        `<BlogPost title="My First Post" author="Dan" date="12 Aug 2022" />`
+      </Option>
+    </MultipleChoice>
+    
+
+2. چگونه **مقادیر را به عنوان props** به یک کامپوننت Astro ارسال می‌کنید؟
+    <MultipleChoice>
+      <Option>
+        `const { title, author, date } = Astro.props;`
+      </Option>
+      <Option>
+        `import BlogPost from '../components/BlogPost.astro'`
+      </Option>
+      <Option isCorrect>
+        `<BlogPost title="My First Post" author="Dan" date="12 Aug 2022" />`
+      </Option>
+    </MultipleChoice>
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم کامپوننت‌های جدید `astro.` در `src/components/` ایجاد کنم.
+- [ ] می‌توانم کامپوننت‌های Astro را درون کامپوننت‌های دیگر Astro وارد کرده و استفاده کنم.
+- [ ] می‌توانم props را به یک کامپوننت Astro ارسال کنم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [مشخصه‌های کامپوننت (Props) در Astro](/fa/basics/astro-components/#مشخصه‌های-کامپوننت-props)

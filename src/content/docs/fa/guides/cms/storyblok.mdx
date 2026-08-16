@@ -1,0 +1,550 @@
+---
+title: Storyblok و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Storyblok به‌عنوان CMS
+sidebar:
+  label: Storyblok
+type: cms
+logo: storyblok
+stub: false
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[Storyblok](https://www.storyblok.com/) یک سیستم مدیریت محتوای بدون رابط (headless) مبتنی بر کامپوننت است که به شما امکان می‌دهد محتوا را با کامپوننت‌های قابل‌استفادهٔ مجدد به نام Blok مدیریت کنید.
+
+## یکپارچه‌سازی با Astro
+
+در این بخش از [یکپارچه‌سازی Storyblok](https://github.com/storyblok/monoblok/tree/main/packages/astro) استفاده می‌کنید تا Storyblok را به Astro متصل کنید.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) خیلی سریع شما را راه می‌اندازد.
+
+2. **یک حساب و space در Storyblok** - اگر هنوز حساب ندارید، [رایگان ثبت‌نام کنید](https://app.storyblok.com/#/signup) و یک space جدید بسازید.
+
+3. **توکن Preview در Storyblok** - این توکن برای واکشی نسخه‌های پیش‌نویس و منتشرشدهٔ محتوا به‌کار می‌رود. می‌توانید API token را در زبانهٔ Access Tokens در تنظیمات space در Storyblok پیدا و تولید کنید.
+
+### تنظیم اعتبارنامه‌ها
+
+برای افزودن اعتبارنامه‌های Storyblok به Astro، فایل `.env` را در ریشهٔ پروژه با متغیر زیر بسازید:
+
+```ini title=".env"
+STORYBLOK_TOKEN=YOUR_PREVIEW_TOKEN
+```
+
+حالا باید بتوانید این متغیرهای محیطی را در پروژه به‌کار ببرید.
+
+دایرکتوری ریشهٔ شما حالا باید این فایل جدید را شامل شود:
+
+<FileTree title="Project Structure">
+- src/
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### نصب وابستگی‌ها
+
+برای اتصال Astro به space در Storyblok، [یکپارچه‌سازی رسمی Storyblok](https://github.com/storyblok/monoblok/tree/main/packages/astro) را با فرمان زیر برای مدیر بستهٔ دلخواهتان نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @storyblok/astro vite
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @storyblok/astro vite
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @storyblok/astro vite
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### پیکربندی Storyblok
+
+فایل پیکربندی Astro را تغییر دهید تا یکپارچه‌سازی Storyblok را شامل شود:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import { storyblok } from '@storyblok/astro';
+import { loadEnv } from 'vite';
+
+const env = loadEnv("", process.cwd(), 'STORYBLOK');
+
+export default defineConfig({
+  integrations: [
+    storyblok({
+      accessToken: env.STORYBLOK_TOKEN,
+      components: {
+        // کامپوننت‌های خود را اینجا اضافه کنید
+      },
+      apiOptions: {
+        // منطقهٔ space در Storyblok را انتخاب کنید
+        region: 'us', // optional,  or 'eu' (default)
+      },
+    })
+  ],
+});
+```
+
+یکپارچه‌سازی Storyblok به شیئی با ویژگی‌های زیر نیاز دارد:
+
+1. `accessToken` - این به API token مربوط به Storyblok اشاره دارد که در مرحلهٔ قبل اضافه کردید.
+
+    :::tip
+    چون فایل پیکربندی Astro معمولاً از متغیرهای محیطی پشتیبانی نمی‌کند، از تابع `loadEnv` در Vite برای بارگذاری آن‌ها استفاده کنید.
+    :::
+
+2. `components` - شیئی که نام کامپوننت‌های Storyblok را به مسیر کامپوننت‌های محلی نگاشت می‌کند. این برای رندر Blokهای Storyblok در Astro لازم است.
+
+    :::note
+    مسیر کامپوننت‌ها نسبت به پوشهٔ `src` است. برای مثال اگر کامپوننت در `src/storyblok/MyComponent.astro` باشد، مسیر برابر `storyblok/MyComponent` خواهد بود (بدون پسوند `.astro`).
+    :::
+
+3. `apiOptions` - شیئی شامل [گزینه‌های API در Storyblok](https://www.storyblok.com/docs/packages/storyblok-astro#api).
+
+    :::caution
+    به‌طور پیش‌فرض منطقه `eu` است. اگر space شما در Storyblok در منطقهٔ US ساخته شده باشد، باید منطقه را روی `us` بگذارید.
+    :::
+
+### اتصال Blokها به کامپوننت‌های Astro
+
+برای اتصال Blokها به Astro، پوشهٔ جدیدی به نام `storyblok` در پوشهٔ `src` بسازید. این پوشه همهٔ کامپوننت‌های Astro را نگه می‌دارد که با Blokهای کتابخانهٔ Blok در Storyblok مطابقت دارند.
+
+در این مثال، نوع محتوای Blok به نام `blogPost` در کتابخانهٔ Storyblok با فیلدهای زیر دارید:
+
+- `title` - یک فیلد متنی
+- `description` - یک فیلد متنی
+- `content` - یک فیلد متن غنی
+
+هدف این است که کامپوننت معادل Astro را بسازیم که از این فیلدها برای رندر محتوا استفاده کند. برای این کار، فایل جدیدی به نام `BlogPost.astro` داخل `src/storyblok` با محتوای زیر بسازید:
+
+```astro title="src/storyblok/BlogPost.astro"
+---
+import { storyblokEditable, renderRichText } from '@storyblok/astro'
+
+const { blok } = Astro.props
+const content = renderRichText(blok.content)
+---
+
+<article {...storyblokEditable(blok)}>
+  <h1>{blok.title}</h1>
+  <p>{blok.description}</p>
+  <Fragment set:html={content} />
+</article>
+```
+
+ویژگی `blok` داده‌ای را دارد که از Storyblok دریافت می‌کنید. همچنین فیلدهایی را دارد که در نوع محتوای Blok مربوط به `blogPost` در Storyblok تعریف شده‌اند.
+
+برای رندر محتوا، یکپارچه‌سازی توابع کمکی مثل موارد زیر را فراهم می‌کند:
+
+- `storyblokEditable` - ویژگی‌های لازم را به عناصر اضافه می‌کند تا بتوانید آن‌ها را در Storyblok ویرایش کنید.
+- `renderRichText` - فیلد متن غنی را به HTML تبدیل می‌کند.
+
+دایرکتوری ریشه باید این فایل جدید را شامل شود:
+
+<FileTree title="Project Structure">
+- src/
+  - storyblok/
+    - **BlogPost.astro**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+در نهایت، برای اتصال Blok مربوط به `blogPost` به کامپوننت `BlogPost`، ویژگی جدیدی به شیء components در فایل پیکربندی Astro اضافه کنید.
+
+- کلید، نام Blok در Storyblok است. در این مورد `blogPost` است.
+- مقدار، مسیر کامپوننت است. در این مورد `storyblok/BlogPost` است.
+
+:::caution
+  مقدار `key` باید دقیقاً با نام Blok در Storyblok مطابقت داشته باشد تا درست ارجاع داده شود. اگر مطابقت نداشته باشند، یا بخواهید به کامپوننتی ارجاع دهید که در Storyblok وجود ندارد، خطا می‌گیرید.
+  :::
+
+```js title="astro.config.mjs" ins={12}
+import { defineConfig } from 'astro/config';
+import { storyblok } from '@storyblok/astro';
+import { loadEnv } from 'vite';
+
+const env = loadEnv("", process.cwd(), 'STORYBLOK');
+
+export default defineConfig({
+  integrations: [
+    storyblok({
+      accessToken: env.STORYBLOK_TOKEN,
+      components: {
+        blogPost: 'storyblok/BlogPost',
+      },
+      apiOptions: { 
+        region: 'us',
+      },
+    })
+  ],
+});
+```
+
+### واکشی داده
+
+برای آزمایش راه‌اندازی، در Storyblok یک story جدید با نوع محتوای `blogPost` به نام `test-post` بسازید.
+در Astro، صفحهٔ جدیدی در پوشهٔ `src/pages/` به نام `test-post.astro` با محتوای زیر بسازید:
+
+```astro title="src/pages/test-post.astro"
+---
+import { useStoryblokApi } from '@storyblok/astro'
+import StoryblokComponent from '@storyblok/astro/StoryblokComponent.astro'
+
+const storyblokApi = useStoryblokApi()
+
+const { data } = await storyblokApi.get("cdn/stories/test-post", {
+  version: import.meta.env.DEV ? "draft" : "published",
+});
+
+const content = data.story.content;
+---
+<StoryblokComponent blok={content} />
+```
+
+برای کوئری داده، از هوک `useStoryblokApi` استفاده کنید. این یک نمونهٔ کلاینت جدید با پیکربندی یکپارچه‌سازی راه‌اندازی می‌کند.
+
+برای رندر محتوا، ویژگی `content` مربوط به Story را به‌عنوان prop به نام `blok` به `StoryblokComponent` پاس دهید. این کامپوننت Blokهایی را رندر می‌کند که داخل ویژگی `content` تعریف شده‌اند. در این مورد، کامپوننت `BlogPost` را رندر می‌کند.
+
+## ساخت وبلاگ با Astro و Storyblok
+
+با راه‌اندازی یکپارچه‌سازی، حالا می‌توانید وبلاگی با Astro و Storyblok بسازید.
+
+### پیش‌نیازها
+
+1. **یک space در Storyblok** - برای این آموزش پیشنهاد می‌کنیم از یک space جدید استفاده کنید. اگر از قبل space با Blok دارید، می‌توانید از آن‌ها استفاده کنید، اما باید کد را با نام Blokها و انواع محتوا هماهنگ کنید.
+
+2. **یک پروژه Astro یکپارچه‌شده با Storyblok** - برای دستورالعمل راه‌اندازی یکپارچه‌سازی، [یکپارچه‌سازی با Astro](#یکپارچه‌سازی-با-astro) را ببینید.
+
+### ساخت کتابخانهٔ blok
+
+برای ساخت Blok، به اپ Storyblok بروید و روی زبانهٔ **Block Library** کلیک کنید. روی دکمهٔ <kbd>+ New blok</kbd> کلیک کنید و Blokهای زیر را بسازید:
+
+1. `blogPost` - یک Blok از نوع محتوا با فیلدهای زیر:
+    - `title` - یک فیلد متنی
+    - `description` - یک فیلد متنی
+    - `content` - یک فیلد متن غنی
+
+2. `blogPostList` - یک Blok تودرتوپذیر خالی
+
+3. `page` - یک Blok از نوع محتوا با فیلدهای زیر:
+    - `body` - یک Blok تودرتوپذیر
+
+### ساخت محتوا
+
+برای افزودن محتوای جدید، با کلیک روی زبانهٔ **Content** به بخش محتوا بروید. با کتابخانهٔ Blok که در مرحلهٔ قبل ساختید، storyهای زیر را بسازید:
+
+1. `home` - یک story از نوع محتوا با Blok مربوط به `page`. داخل فیلد `body` یک Blok مربوط به `blogPostList` اضافه کنید.
+
+2. `blog/no-javascript` - یک story با نوع محتوای `blogPost` داخل پوشهٔ blog.
+    ```yaml
+    title: No JavaScript
+    description: A sample blog post
+    content: Hi there! This blog post doesn't use JavaScript.
+    ```
+3. `blog/astro-is-amazing` - یک story با نوع محتوای `blogPost` داخل پوشهٔ blog.
+    ```yaml
+    title: Astro is amazing
+    description: We love Astro
+    content: Hi there! This blog post was build with Astro.
+    ```
+
+حالا که محتوا آماده است، به پروژه Astro برگردید و ساخت وبلاگ را شروع کنید.
+
+### اتصال Blokها به کامپوننت‌ها
+
+برای اتصال Blokهای تازه‌ساخته به کامپوننت‌های Astro، پوشهٔ جدیدی به نام `storyblok` در پوشهٔ `src` بسازید و فایل‌های زیر را اضافه کنید:
+
+`Page.astro` یک کامپوننت نوع محتوای Block تودرتوپذیر است که همهٔ Blokهای داخل ویژگی `body` مربوط به Blok از نوع `page` را به‌صورت بازگشتی رندر می‌کند. همچنین ویژگی‌های `storyblokEditable` را به عنصر والد اضافه می‌کند تا بتوانیم صفحه را در Storyblok ویرایش کنیم.
+
+```astro title="src/storyblok/Page.astro"
+---
+import { storyblokEditable } from '@storyblok/astro'
+import StoryblokComponent from "@storyblok/astro/StoryblokComponent.astro";
+const { blok } = Astro.props
+---
+
+<main {...storyblokEditable(blok)}>
+  {
+    blok.body?.map((blok) => {
+      return <StoryblokComponent blok={blok} />
+    })
+  }
+</main>
+```
+
+`BlogPost.astro` ویژگی‌های `title`، `description` و `content` مربوط به Blok از نوع `blogPost` را رندر می‌کند.
+
+برای تبدیل ویژگی `content` از فیلد متن غنی به HTML، می‌توانید از تابع کمکی `renderRichText` استفاده کنید.
+
+```astro title="src/storyblok/BlogPost.astro"
+---
+import { storyblokEditable, renderRichText } from '@storyblok/astro'
+const { blok } = Astro.props
+const content = renderRichText(blok.content)
+---
+<article {...storyblokEditable(blok)}>
+  <h1>{blok.title}</h1>
+  <p>{blok.description}</p>
+  <Fragment set:html={content} />
+</article>
+```
+
+`BlogPostList.astro` یک کامپوننت نوع محتوای Blok تودرتوپذیر است که فهرستی از پیش‌نمایش پست‌های وبلاگ را رندر می‌کند.
+
+از هوک `useStoryblokApi` برای واکشی همهٔ storyها با نوع محتوای `blogPost` استفاده می‌کند. از پارامتر کوئری `version` برای واکشی نسخه‌های پیش‌نویس storyها در حالت توسعه و نسخه‌های منتشرشده هنگام بیلد برای production استفاده می‌کند.
+
+`Astro.props` برای راه‌اندازی ویرایشگر در Storyblok به‌کار می‌رود. در صورت نیاز می‌توان props اضافی را هم اینجا به کامپوننت پاس داد.
+```astro title="src/storyblok/BlogPostList.astro"
+---
+import { storyblokEditable } from '@storyblok/astro'
+import { useStoryblokApi } from '@storyblok/astro'
+
+const storyblokApi = useStoryblokApi();
+
+const { data } = await storyblokApi.get('cdn/stories', {
+  version: import.meta.env.DEV ? "draft" : "published",
+  content_type: 'blogPost',
+})
+
+const posts = data.stories.map(story => {
+  return {
+    title: story.content.title,
+    date: new Date(story.published_at).toLocaleDateString("en-US", {dateStyle: "full"}),
+    description: story.content.description,
+    slug: story.full_slug,
+  }
+})
+
+const { blok } = Astro.props
+---
+
+<ul {...storyblokEditable(blok)}>
+  {posts.map(post => (
+    <li>
+      <time>{post.date}</time>
+      <a href={post.slug}>{post.title}</a>
+      <p>{post.description}</p>
+    </li>
+  ))}
+</ul>
+```
+
+در نهایت، کامپوننت‌ها را به ویژگی `components` در شیء پیکربندی `storyblok` در `astro.config.mjs` اضافه کنید. کلید نام Blok در Storyblok است و مقدار مسیر کامپوننت نسبت به `src` است.
+
+```js title="astro.config.mjs" ins={12-14}
+import { defineConfig } from 'astro/config';
+import { storyblok } from '@storyblok/astro';
+import { loadEnv } from 'vite';
+
+const env = loadEnv("", process.cwd(), 'STORYBLOK');
+
+export default defineConfig({
+  integrations: [
+    storyblok({
+      accessToken: env.STORYBLOK_TOKEN,
+      components: {
+        blogPost: 'storyblok/BlogPost',
+        blogPostList: 'storyblok/BlogPostList',
+        page: 'storyblok/Page',
+      },
+      apiOptions: { 
+        region: 'us',
+      },
+    })
+  ],
+});
+```
+
+### تولید صفحات
+
+برای ساخت مسیر برای یک `page` مشخص، می‌توانید محتوایش را مستقیماً از Storyblok API واکشی کنید و به کامپوننت `StoryblokComponent` پاس دهید. یادتان باشد مطمئن شوید کامپوننت `Page` را به astro.config.mjs اضافه کرده‌اید.
+
+فایل `index.astro` را در `src/pages/` بسازید تا صفحهٔ `home` را رندر کند:
+
+```astro title="src/pages/index.astro" {3,7,8,9,17} 
+---
+import { useStoryblokApi } from '@storyblok/astro'
+import StoryblokComponent from '@storyblok/astro/StoryblokComponent.astro'
+import BaseLayout from '../layouts/BaseLayout.astro'
+
+const storyblokApi = useStoryblokApi();
+const { data } = await storyblokApi.get('cdn/stories/home', {
+  version: import.meta.env.DEV ? "draft" : "published",
+});
+const content = data.story.content;
+---
+<html lang="en">
+  <head>
+    <title>Storyblok & Astro</title>
+  </head>
+  <body>
+    <StoryblokComponent blok={content} />
+  </body>
+</html>
+```
+
+برای تولید صفحه برای همهٔ پست‌های وبلاگ، یک صفحهٔ `.astro` بسازید که مسیرهای پویا می‌سازد. این رویکرد بسته به این که مسیرها از پیش رندر می‌شوند (پیش‌فرض در Astro) یا [به‌محض درخواست رندر می‌شوند](/fa/guides/on-demand-rendering/) فرق می‌کند.
+
+#### تولید سایت ایستا
+
+اگر از تولید سایت ایستای پیش‌فرض Astro استفاده می‌کنید، از [مسیرهای پویا](/fa/guides/routing/#dynamic-routes) و تابع `getStaticPaths` برای تولید صفحات پروژه استفاده می‌کنید.
+
+پوشهٔ جدید `src/pages/blog/` را بسازید و فایل جدیدی به نام `[...slug].astro` با کد زیر اضافه کنید:
+
+```astro title="src/pages/blog/[...slug].astro"
+---
+import { useStoryblokApi } from '@storyblok/astro'
+import StoryblokComponent from '@storyblok/astro/StoryblokComponent.astro'
+
+export async function getStaticPaths() {
+  const sbApi = useStoryblokApi();
+
+  const { data } = await sbApi.get("cdn/stories", {
+    content_type: "blogPost",
+    version: import.meta.env.DEV ? "draft" : "published",
+  });
+
+  const stories = Object.values(data.stories);
+
+  return stories.map((story) => {
+    return {
+      params: { slug: story.slug },
+    };
+  });
+}
+
+const sbApi = useStoryblokApi();
+const { slug } = Astro.params;
+const { data } = await sbApi.get(`cdn/stories/blog/${slug}`, {
+  version: import.meta.env.DEV ? "draft" : "published",
+});
+
+const story = data.story;
+---
+
+<html lang="en">
+  <head>
+    <title>Storyblok & Astro</title>
+  </head>
+  <body>
+    <StoryblokComponent blok={story.content} />
+  </body>
+</html>
+```
+
+این فایل برای هر story یک صفحه می‌سازد، با slug و محتوایی که از Storyblok API واکشی شده است.
+
+:::note
+وقتی داخل Storyblok پوشه اضافه می‌کنید، هنگام کار با Storyblok API آن‌ها را در slug بگنجانید. برای مثال در درخواست GET بالا می‌توانیم از **cdn/stories/blog** استفاده کنیم، با یک پوشهٔ blog داخل آن به‌جای استفاده در ریشه.
+:::
+
+#### رندر به‌محض درخواست
+
+اگر [مسیرها را به‌محض درخواست با یک آداپتور رندر می‌کنید](/fa/guides/on-demand-rendering/)، از مسیرهای پویا برای واکشی دادهٔ صفحه از Storyblok استفاده می‌کنید.
+
+پوشهٔ جدید `src/pages/blog/` را بسازید و فایل جدیدی به نام `[...slug].astro` با کد زیر اضافه کنید:
+
+```astro title="src/pages/blog/[...slug].astro"
+---
+import { useStoryblokApi } from '@storyblok/astro'
+import StoryblokComponent from '@storyblok/astro/StoryblokComponent.astro'
+const storyblokApi = useStoryblokApi()
+const slug = Astro.params.slug;
+let content;
+try {
+  const { data } = await storyblokApi.get(`cdn/stories/blog/${slug}`, {
+    version: import.meta.env.DEV ? "draft" : "published",
+  });
+  content = data.story.content
+} catch (error) {
+  return Astro.redirect('/404')
+}
+---
+<html lang="en">
+  <head>
+    <title>Storyblok & Astro</title>
+  </head>
+  <body>
+    <StoryblokComponent blok={content} />
+  </body>
+</html>
+```
+
+این فایل دادهٔ صفحه‌ای را از Storyblok واکشی و رندر می‌کند که با پارامتر پویای `slug` مطابقت دارد.
+
+چون از هدایت به `/404` استفاده می‌کنید، صفحهٔ ۴۰۴ را در `src/pages` بسازید:
+
+```astro title="src/pages/404.astro"
+<html lang="en">
+  <head>
+    <title>Not found</title>
+  </head>
+  <body>
+    <p>Sorry, this page does not exist.</p>
+  </body>
+</html>
+```
+
+اگر story پیدا نشود، درخواست به صفحهٔ ۴۰۴ هدایت می‌شود.
+
+### انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل ارائه‌دهندهٔ میزبانی دلخواهتان را دنبال کنید.
+
+#### بازسازی هنگام تغییر در Storyblok
+
+اگر پروژه از حالت ایستای پیش‌فرض Astro استفاده می‌کند، باید یک webhook راه‌اندازی کنید تا هنگام تغییر محتوا بیلد جدیدی اجرا شود. اگر از Netlify یا Vercel به‌عنوان ارائه‌دهندهٔ میزبانی استفاده می‌کنید، می‌توانید از قابلیت webhook آن‌ها برای اجرای بیلد جدید از رویدادهای Storyblok استفاده کنید.
+
+##### Netlify
+
+برای راه‌اندازی webhook در Netlify:
+
+<Steps>
+1. به داشبورد سایت بروید و روی **Build & deploy** کلیک کنید.
+
+2. زیر زبانهٔ **Continuous Deployment** بخش **Build hooks** را پیدا کنید و روی **Add build hook** کلیک کنید.
+
+3. نامی برای webhook بگذارید و شاخه‌ای را که می‌خواهید بیلد روی آن اجرا شود انتخاب کنید. روی **Save** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### Vercel
+
+برای راه‌اندازی webhook در Vercel:
+
+<Steps>
+1. به داشبورد پروژه بروید و روی **Settings** کلیک کنید.
+
+2. زیر زبانهٔ **Git** بخش **Deploy Hooks** را پیدا کنید.
+
+3. نامی برای webhook و شاخه‌ای که می‌خواهید بیلد روی آن اجرا شود وارد کنید. روی **Add** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### افزودن webhook به Storyblok
+
+در **Settings** مربوط به space در Storyblok روی زبانهٔ **Webhooks** کلیک کنید. URL کپی‌شدهٔ webhook را در فیلد **Story published & unpublished** بچسبانید و برای ساخت webhook روی <kbd>Save</kbd> بزنید.
+
+حالا هر بار که story جدیدی منتشر کنید، بیلد جدیدی اجرا می‌شود و وبلاگ به‌روز می‌شود.
+
+## منابع رسمی
+
+- [یکپارچه‌سازی Storyblok با Astro](https://www.storyblok.com/mp/announcing-storyblok-astro) برای افزودن Storyblok به پروژه.
+- [راهنمای Storyblok برای Astro](https://www.storyblok.com/docs/guides/astro/)
+- [مرجع بستهٔ Storyblok برای Astro](https://www.storyblok.com/docs/packages/storyblok-astro)
+
+## منابع جامعه
+
+- [Getting the Visual Editor to work for Storyblok + Astro](https://dev.to/sandrarodgers/getting-the-visual-editor-to-work-for-storyblok-astro-2gja) نوشتهٔ Sandra Rodgers
+- [Astro + Storyblok: SSR preview for instant visual editing](https://dev.to/jgierer12/astro-storyblok-ssr-preview-for-instant-visual-editing-3g9m) نوشتهٔ Jonas Gierer
+- [Astro-Storyblok Previews Site with Netlify's Branch Deploys Feature](https://dev.to/sandrarodgers/astro-storyblok-previews-site-with-netlifys-branch-deploys-feature-44dh) نوشتهٔ Sandra Rodgers

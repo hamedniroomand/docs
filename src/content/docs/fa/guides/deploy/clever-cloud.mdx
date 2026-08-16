@@ -1,0 +1,115 @@
+---
+title: استقرار سایت Astro در Clever Cloud
+description: نحوه استقرار سایت Astro روی وب در Clever Cloud.
+sidebar:
+  label: Clever Cloud
+type: deploy
+logo: clever-cloud
+supports: ['static', 'ssr']
+i18nReady: true
+---
+import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[Clever Cloud](https://clevercloud.com) یک پلتفرم ابری اروپایی است که سرویس‌های خودکار و مقیاس‌پذیر ارائه می‌دهد.
+
+## پیکربندی پروژه
+
+می‌توانید پروژه‌های کاملاً ایستا و رندرشدهٔ درخواستی Astro را روی Clever Cloud مستقر کنید. صرف‌نظر از حالت `output` (پیش‌رندرشده یا [درخواستی](/fa/guides/on-demand-rendering/))، می‌توانید به‌صورت یک **اپلیکیشن ایستا** که با یک hook پس از بیلد اجرا می‌شود مستقر کنید، یا به‌صورت یک اپلیکیشن **Node.js** که نیازمند پیکربندی دستی در `package.json` است.
+
+### اسکریپت‌ها
+
+اگر یک اپلیکیشن Node.js درخواستی اجرا می‌کنید، اسکریپت `start` را به‌روز کنید تا سرور Node را اجرا کند. اپلیکیشن‌ها در Clever Cloud به پورت **8080** گوش می‌دهند.
+
+```json title="package.json"
+"scripts": {
+  "start": "node ./dist/server/entry.mjs --host 0.0.0.0 --port 8080",
+} 
+```
+
+## استقرار Astro از کنسول
+
+برای استقرار پروژه Astro در Clever Cloud باید **یک اپلیکیشن جدید بسازید**. ویزارد اپلیکیشن شما را در مراحل پیکربندی لازم راهنمایی می‌کند.
+
+<Steps>
+
+1. از نوار کناری روی **Create** > **An application** کلیک کنید
+2. نحوهٔ استقرار را انتخاب کنید:
+
+    - **Create a brand new app**: برای استقرار از یک مخزن محلی با Git
+    
+    یا
+    
+    - **Select a GitHub repository**: برای استقرار از GitHub
+
+3. یک اپلیکیشن **Node.js** یا یک اپلیکیشن **static** انتخاب کنید.
+4. حداقل اندازهٔ اینستنس و گزینه‌های مقیاس‌پذیری را تنظیم کنید. سایت‌های Astro معمولاً با اینستنس **Nano** قابل استقرار هستند. بسته به مشخصات و وابستگی‌های پروژه، ممکن است لازم باشد با پایش متریک‌ها از صفحهٔ **Overview** تنظیمات را تغییر دهید.
+5. یک **region** برای استقرار اینستنس انتخاب کنید.
+6. مگر این‌که از دیتابیس یا Keycloak استفاده می‌کنید، [اتصال **Add-on**ها به اپلیکیشن Clever](https://www.clevercloud.com/developers/doc/addons/) را رد کنید.
+7. **متغیرهای محیطی** را تزریق کنید:
+
+    - برای **Node.js**، متغیرهای محیطی زیر را بر اساس مدیر بسته تنظیم کنید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      CC_NODE_BUILD_TOOL="npm"
+      CC_PRE_BUILD_HOOK="npm install && npm run astro telemetry disable && npm run build"
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      CC_NODE_BUILD_TOOL="custom"
+      CC_PRE_BUILD_HOOK="npm install -g pnpm && pnpm install"
+      CC_CUSTOM_BUILD_TOOL="pnpm run astro telemetry disable && pnpm build"
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      CC_NODE_BUILD_TOOL="yarn"
+      CC_PRE_BUILD_HOOK="yarn && yarn run astro telemetry disable && yarn build"
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+    - برای یک اپلیکیشن **static** این متغیرها را اضافه کنید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      CC_POST_BUILD_HOOK="npm run build"
+      CC_PRE_BUILD_HOOK="npm install && npm run astro telemetry disable"
+      CC_WEBROOT="/dist"
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      CC_POST_BUILD_HOOK="pnpm build"
+      CC_PRE_BUILD_HOOK="npm install -g pnpm && pnpm install && pnpm run astro telemetry disable"
+      CC_WEBROOT="/dist"
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      CC_POST_BUILD_HOOK="yarn build"
+      CC_PRE_BUILD_HOOK="yarn && yarn run astro telemetry disable"
+      CC_WEBROOT="/dist"
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+
+8. **استقرار کنید!** اگر از **GitHub** مستقر می‌کنید، استقرار باید به‌صورت خودکار شروع شود. اگر از **Git** استفاده می‌کنید، remote را کپی کنید و روی شاخهٔ **master** پوش کنید. 
+
+</Steps>
+
+:::tip[سایر شاخه‌ها]
+برای استقرار از شاخه‌هایی غیر از `master` از `git push clever <branch>:master` استفاده کنید.
+
+مثلاً اگر می‌خواهید شاخهٔ محلی `main` را بدون تغییر نام مستقر کنید، از `git push clever main:master` استفاده کنید.
+:::
+
+
+## منابع رسمی
+- [مستندات Clever Cloud برای استقرار اپلیکیشن Node.js](https://www.clevercloud.com/developers/doc/applications/nodejs/)
+- [مستندات Clever Cloud برای استقرار Astro به‌عنوان اپلیکیشن ایستا](https://www.clevercloud.com/developers/guides/astro/)

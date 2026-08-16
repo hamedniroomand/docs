@@ -1,0 +1,229 @@
+---
+title: اسکریپت‌ها و مدیریت رویداد
+description: >-
+  چگونه با APIهای بومی JavaScript مرورگر، تعامل سمت کلاینت را به کامپوننت‌های
+  Astro اضافه کنید.
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro'
+
+می‌توانید JavaScript را به مرورگر بفرستید و با تگ‌های `<script>` در قالب کامپوننت، قابلیت به کامپوننت‌های Astro اضافه کنید.
+
+اسکریپت‌ها تعامل را به سایت شما اضافه می‌کنند، مثل مدیریت رویدادها یا به‌روزرسانی پویای محتوا، بدون نیاز به [فریم‌ورک UI](/fa/guides/framework-components/) مثل React، Svelte یا Vue. این از سربار ارسال JavaScript فریم‌ورک جلوگیری می‌کند و لازم نیست فریم‌ورک دیگری بلد باشید تا یک وب‌سایت یا برنامهٔ کامل بسازید.
+
+## اسکریپت‌های سمت کلاینت (Client-Side Scripts)
+
+اسکریپت‌ها می‌توانند برای افزودن شنوندهٔ رویداد، ارسال دادهٔ analytics، پخش انیمیشن و هر کار دیگری که JavaScript در وب می‌تواند انجام دهد به‌کار روند.
+
+Astro به‌صورت خودکار تگ استاندارد HTML یعنی `<script>` را با باندل، TypeScript و موارد دیگر تقویت می‌کند. برای جزئیات بیشتر [نحوهٔ پردازش اسکریپت‌ها توسط Astro](#script-processing) را ببینید.
+
+```astro title="src/components/ConfettiButton.astro"
+<button data-confetti-button>Celebrate!</button>
+
+<script>
+  // درون‌برد از بستهٔ npm.
+  import confetti from 'canvas-confetti';
+
+  // DOM کامپوننت را در صفحه پیدا کن.
+  const buttons = document.querySelectorAll('[data-confetti-button]');
+
+  // شنوندهٔ رویداد اضافه کن تا با کلیک دکمه confetti شلیک شود.
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => confetti());
+  });
+</script>
+```
+
+<ReadMore>برای عیب‌یابی رفتار اسکریپت یا یادگیری انصراف عمدی از این پردازش، [زمانی که اسکریپت‌های شما پردازش نمی‌شوند](#unprocessed-scripts) را ببینید.</ReadMore>
+
+
+## پردازش اسکریپت (Script processing)
+
+به‌صورت پیش‌فرض، Astro تگ‌های `<script>` که هیچ ویژگی‌ای جز `src` ندارند را به این صورت پردازش می‌کند:
+
+- **پشتیبانی TypeScript:** همهٔ اسکریپت‌ها به‌صورت پیش‌فرض TypeScript هستند.
+- **باندل درون‌برد:** فایل‌های محلی یا ماژول‌های npm را درون‌برد کنید که با هم باندل می‌شوند.
+- **Type Module:** اسکریپت‌های پردازش‌شده به‌صورت خودکار [`type="module"`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Modules) می‌شوند.
+- **حذف تکرار:** اگر کامپوننتی که شامل `<script>` است چند بار در صفحه استفاده شود، اسکریپت فقط یک بار گنجانده می‌شود.
+- **درون‌خط خودکار:** اگر اسکریپت به‌قدر کافی کوچک باشد، Astro آن را مستقیماً در HTML درون‌خط می‌کند تا تعداد درخواست‌ها کم شود.
+```astro title="src/components/Example.astro"
+<script>
+  // پردازش شد! باندل شد! TypeScript!
+  // درون‌برد اسکریپت‌های محلی و از بسته‌های npm کار می‌کند.
+</script>
+```
+
+### اسکریپت‌های پردازش‌نشده (Unprocessed scripts)
+
+Astro تگ `<script>` را پردازش نمی‌کند اگر هر ویژگی دیگری غیر از `src` داشته باشد.
+
+می‌توانید دایرکتیو [`is:inline`](/fa/reference/directives-reference/#isinline) را اضافه کنید تا عمداً از پردازش یک اسکریپت انصراف دهید.
+
+```astro title="src/components/InlineScript.astro" "is:inline"
+<script is:inline>
+  // دقیقاً همان‌طور که نوشته شده در HTML رندر می‌شود!
+  // تبدیل نمی‌شود: بدون TypeScript و بدون حل درون‌برد توسط Astro.
+  // اگر داخل یک کامپوننت استفاده شود، این کد برای هر نمونه تکرار می‌شود.
+</script>
+```
+
+### گنجاندن فایل‌های JavaScript در صفحه (Include JavaScript files on your page)
+
+ممکن است بخواهید اسکریپت‌ها را به‌صورت فایل‌های جداگانهٔ `.js`/`.ts` بنویسید یا به اسکریپت خارجی روی سرور دیگری ارجاع دهید. می‌توانید این کار را با ارجاع به آن‌ها در ویژگی `src` تگ `<script>` انجام دهید.
+
+#### درون‌برد اسکریپت‌های محلی (Import local scripts)
+
+**زمان استفاده:** وقتی اسکریپت شما داخل `src/` است.
+
+Astro این اسکریپت‌ها را طبق [قوانین پردازش اسکریپت](#script-processing) پردازش می‌کند.
+
+```astro title="src/components/LocalScripts.astro"
+<!-- مسیر نسبی به اسکریپت در `src/scripts/local.js` -->
+<script src="../scripts/local.js"></script>
+
+<!-- برای فایل‌های TypeScript محلی هم کار می‌کند -->
+<script src="./script-with-types.ts"></script>
+```
+
+#### بارگذاری اسکریپت‌های خارجی (Load external scripts)
+
+**زمان استفاده:** وقتی فایل JavaScript شما داخل `public/` یا روی یک CDN است.
+
+برای بارگذاری اسکریپت‌های خارج از پوشهٔ `src/` پروژه، دایرکتیو `is:inline` را بگنجانید. این رویکرد پردازش، باندل و بهینه‌سازی‌های JavaScript را که Astro هنگام درون‌برد اسکریپت‌ها همان‌طور که بالا توضیح داده شد فراهم می‌کند، رد می‌کند.
+
+```astro title="src/components/ExternalScripts.astro" "is:inline"
+<!-- مسیر مطلق به اسکریپت در `public/my-script.js` -->
+<script is:inline src="/my-script.js"></script>
+
+<!-- URL کامل به اسکریپت روی یک سرور راه دور -->
+<script is:inline src="https://my-analytics.com/script.js"></script>
+```
+
+## الگوهای رایج اسکریپت (Common script patterns)
+
+### مدیریت `onclick` و سایر رویدادها (Handle `onclick` and other events)
+
+بعضی فریم‌ورک‌های UI از نحو سفارشی برای مدیریت رویداد استفاده می‌کنند مثل `onClick={...}` (React/Preact) یا `@click="..."` (Vue). Astro بیشتر به HTML استاندارد نزدیک است و از نحو سفارشی برای رویدادها استفاده نمی‌کند.
+
+به‌جای آن، می‌توانید از [`addEventListener`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/addEventListener) در یک تگ `<script>` برای مدیریت تعاملات کاربر استفاده کنید.
+
+```astro title="src/components/AlertButton.astro"
+<button class="alert">Click me!</button>
+
+<script>
+  // همهٔ دکمه‌های دارای کلاس `alert` را در صفحه پیدا کن.
+  const buttons = document.querySelectorAll('button.alert');
+
+  // کلیک روی هر دکمه را مدیریت کن.
+  buttons.forEach((button) => {
+    button.addEventListener('click', () => {
+      alert('Button was clicked!');
+    });
+  });
+</script>
+```
+
+اگر چند کامپوننت `<AlertButton />` در یک صفحه داشته باشید، Astro اسکریپت را چند بار اجرا نمی‌کند. اسکریپت‌ها باندل می‌شوند و فقط یک بار در هر صفحه گنجانده می‌شوند. استفاده از `querySelectorAll` تضمین می‌کند که این اسکریپت شنوندهٔ رویداد را به هر دکمه با کلاس `alert` که در صفحه پیدا شود متصل کند.
+
+
+### کامپوننت‌های وب با عناصر سفارشی (Web components with custom elements)
+
+می‌توانید عناصر HTML خودتان را با رفتار سفارشی با استاندارد Web Components بسازید. تعریف یک [عنصر سفارشی](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_custom_elements) در یک کامپوننت `.astro` به شما امکان می‌دهد کامپوننت‌های تعاملی بدون نیاز به کتابخانهٔ فریم‌ورک UI بسازید.
+
+در این مثال، یک عنصر HTML جدید `<astro-heart>` تعریف می‌کنیم که تعداد کلیک روی دکمهٔ قلب را دنبال می‌کند و `<span>` را با آخرین شمارش به‌روز می‌کند.
+
+```astro title="src/components/AstroHeart.astro"
+<!-- عناصر کامپوننت را در عنصر سفارشی «astro-heart» بپیچید. -->
+<astro-heart>
+  <button aria-label="Heart">💜</button> × <span>0</span>
+</astro-heart>
+
+<script>
+  // رفتار نوع جدید عنصر HTML را تعریف کن.
+  class AstroHeart extends HTMLElement {
+    connectedCallback() {
+      let count = 0;
+
+      const heartButton = this.querySelector("button");
+      const countSpan = this.querySelector("span");
+
+      // هر بار که دکمه کلیک شد، شمارش را به‌روز کن.
+      if (heartButton && countSpan) {
+        heartButton.addEventListener("click", () => {
+          count++;
+          countSpan.textContent = count.toString();
+        });
+      }
+    }
+  }
+
+  // به مرورگر بگو از کلاس AstroHeart برای عناصر <astro-heart> استفاده کند.
+  customElements.define("astro-heart", AstroHeart);
+</script>
+```
+
+استفاده از عنصر سفارشی اینجا دو مزیت دارد:
+
+1. به‌جای جستجوی کل صفحه با `document.querySelector()`، می‌توانید از `this.querySelector()` استفاده کنید که فقط داخل نمونهٔ فعلی عنصر سفارشی جستجو می‌کند. این کار با فرزندان یک نمونهٔ کامپوننت در هر زمان آسان‌تر است.
+
+2. اگرچه `<script>` فقط یک بار اجرا می‌شود، مرورگر متد `connectedCallback()` عنصر سفارشی را هر بار که `<astro-heart>` را در صفحه پیدا کند اجرا می‌کند. یعنی می‌توانید با خیال راحت کد را برای یک کامپوننت در هر زمان بنویسید، حتی اگر بخواهید این کامپوننت را چند بار در صفحه استفاده کنید.
+
+<ReadMore>می‌توانید دربارهٔ عناصر سفارشی در [راهنمای کامپوننت‌های وب قابل استفاده مجدد web.dev](https://web.dev/custom-elements-v1/) و [مقدمهٔ MDN بر عناصر سفارشی](https://developer.mozilla.org/en-US/docs/Web/Web_Components/Using_custom_elements) بیشتر بیاموزید.</ReadMore>
+
+
+### ارسال متغیرهای frontmatter به اسکریپت‌ها (Pass frontmatter variables to scripts)
+
+در کامپوننت‌های Astro، کد [frontmatter](/fa/basics/astro-components/#the-component-script) (بین حصارهای `---`) روی سرور اجرا می‌شود و در مرورگر در دسترس نیست.
+
+برای ارسال متغیرهای سمت سرور به اسکریپت‌های سمت کلاینت، آن‌ها را در [ویژگی‌های `data-*`](https://developer.mozilla.org/en-US/docs/Learn/HTML/Howto/Use_data_attributes) روی عناصر HTML ذخیره کنید. سپس اسکریپت‌ها می‌توانند با ویژگی `dataset` به این مقادیر دسترسی داشته باشند.
+
+در این کامپوننت نمونه، یک prop به‌نام `message` در ویژگی `data-message` ذخیره می‌شود تا عنصر سفارشی بتواند `this.dataset.message` را بخواند و مقدار prop را در مرورگر بگیرد.
+
+```astro title="src/components/AstroGreet.astro" {2} /data-message={.+}/ "this.dataset.message"
+---
+const { message = 'Welcome, world!' } = Astro.props;
+---
+
+<!-- prop پیام را به‌عنوان ویژگی data ذخیره کن. -->
+<astro-greet data-message={message}>
+  <button>Say hi!</button>
+</astro-greet>
+
+<script>
+  class AstroGreet extends HTMLElement {
+    connectedCallback() {
+      // پیام را از ویژگی data بخوان.
+      const message = this.dataset.message;
+      const button = this.querySelector('button');
+      button?.addEventListener('click', () => {
+        alert(message);
+      });
+    }
+  }
+
+  customElements.define('astro-greet', AstroGreet);
+</script>
+```
+
+حالا می‌توانیم کامپوننت را چند بار استفاده کنیم و برای هر کدام پیام متفاوتی دریافت کنیم.
+
+```astro title="src/pages/example.astro"
+---
+import AstroGreet from '../components/AstroGreet.astro';
+---
+
+<!-- از پیام پیش‌فرض استفاده کن: «Welcome, world!» -->
+<AstroGreet />
+
+<!-- از پیام‌های سفارشی که به‌صورت props داده شده‌اند استفاده کن. -->
+<AstroGreet message="Lovely day to build components!" />
+<AstroGreet message="Glad you made it! 👋" />
+```
+
+:::tip[می‌دانستید؟]
+این در واقع همان کاری است که Astro پشت صحنه انجام می‌دهد وقتی props را به کامپوننتی که با فریم‌ورک UI مثل React نوشته شده می‌دهید! برای کامپوننت‌های دارای دایرکتیو `client:*`، Astro یک عنصر سفارشی `<astro-island>` با ویژگی `props` می‌سازد که props سمت سرور شما را در خروجی HTML ذخیره می‌کند.
+:::
+
+### ترکیب اسکریپت‌ها و فریم‌ورک‌های UI (Combining scripts and UI Frameworks)
+
+عناصری که توسط یک فریم‌ورک UI رندر می‌شوند ممکن است وقتی تگ `<script>` اجرا می‌شود هنوز در دسترس نباشند. اگر اسکریپت شما همچنین باید [کامپوننت‌های فریم‌ورک UI](/fa/guides/framework-components/) را مدیریت کند، استفاده از عنصر سفارشی توصیه می‌شود.

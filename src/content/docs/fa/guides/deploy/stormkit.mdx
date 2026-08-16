@@ -1,0 +1,30 @@
+---
+title: استقرار سایت Astro در Stormkit
+description: استقرار سایت Astro در Stormkit
+sidebar:
+  label: Stormkit
+type: deploy
+logo: stormkit
+supports: ['static']
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را در [Stormkit](https://stormkit.io/) مستقر کنید؛ پلتفرمی برای استقرار وب‌سایت‌های ایستا، اپلیکیشن‌های تک‌صفحه‌ای (SPA) و توابع سرورلس.
+
+## نحوه استقرار
+
+<Steps>
+1. [وارد Stormkit شوید](https://app.stormkit.io/auth).
+
+2. با رابط کاربری، پروژه Astro را از یکی از سه ارائه‌دهندهٔ Git پشتیبانی‌شده (GitHub، GitLab یا Bitbucket) درون‌برد کنید.
+
+3. به محیط production پروژه در Stormkit بروید یا در صورت نیاز محیط جدیدی بسازید.
+
+4. دستور بیلد را در [پیکربندی Stormkit](https://stormkit.io/docs/deployments/configuration) بررسی کنید. به‌طور پیش‌فرض Stormkit CI دستور `npm run build` را اجرا می‌کند، اما می‌توانید در همین صفحه دستور بیلد سفارشی تعیین کنید.
+
+5. برای استقرار سایت روی دکمهٔ "Deploy Now" کلیک کنید.
+</Steps>
+
+<ReadMore>جزئیات بیشتر را در [مستندات Stormkit](https://stormkit.io/docs) بخوانید.</ReadMore>

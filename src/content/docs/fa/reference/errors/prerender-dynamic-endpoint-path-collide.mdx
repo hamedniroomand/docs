@@ -1,0 +1,16 @@
+---
+title: Prerendered dynamic endpoint has path collision.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **PrerenderDynamicEndpointPathCollide**: Could not render `PATHNAME` with an `undefined` param as the generated path will collide during prerendering. Prevent passing `undefined` as `params` for the endpoint's `getStaticPaths()` function, or add an additional extension to the endpoint's filename.
+
+## چه مشکلی رخ داده است؟
+نقطهٔ پایانی با پارامتر `undefined` پیش‌رندر می‌شود؛ بنابراین مسیر تولیدشده با مسیر دیگری برخورد می‌کند.
+
+اگر نمی‌توانید از پاس دادن `undefined` جلوگیری کنید، می‌توانید پسوند دیگری به نام فایل نقطهٔ پایانی اضافه کنید تا فایل با نام متفاوتی تولید شود. برای مثال، تغییر نام `pages/api/[slug].ts` به `pages/api/[slug].json.ts`.
+
+**مطالعه بیشتر:**
+-  [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths)
+-  [`params`](/fa/reference/api-reference/#params)

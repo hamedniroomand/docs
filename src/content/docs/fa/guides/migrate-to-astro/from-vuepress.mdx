@@ -1,0 +1,70 @@
+---
+title: مهاجرت از VuePress
+description: نکاتی برای مهاجرت یک پروژهٔ موجود VuePress به Astro
+sidebar:
+  label: VuePress
+type: migration
+stub: true
+framework: VuePress
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[VuePress](https://vuePress.vuejs.org) یک مولد سایت ایستای متن‌باز است که روی Vue ساخته شده.
+
+## شباهت‌های کلیدی بین VuePress و Astro
+
+VuePress و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- هم VuePress و هم Astro مولدهای سایت ایستای مدرن JavaScript با ساختار فایل پروژهٔ مشابه‌اند. هر دو از یک [پوشهٔ ویژهٔ `src/pages/` برای مسیریابی مبتنی بر فایل](/fa/basics/astro-pages/) استفاده می‌کنند. ایجاد و مدیریت صفحات سایت باید آشنا به نظر برسد.
+
+- Astro و VuePress هر دو برای [وب‌سایت‌های محتوا‌محور](/fa/concepts/why-astro/#content-driven) طراحی شده‌اند، با پشتیبانی داخلی عالی از فایل‌های Markdown. نوشتن در Markdown آشنا خواهد بود و می‌توانید محتوای موجود خود را نگه دارید.
+
+- Astro [یک یکپارچه‌سازی رسمی برای استفاده از کامپوننت‌های Vue](/fa/guides/integrations-guide/vue/) دارد و از [نصب بسته‌های NPM](/fa/guides/imports/#npm-packages)، از جمله چندین بسته برای Vue، پشتیبانی می‌کند. می‌توانید کامپوننت‌های رابط کاربری Vue بنویسید و ممکن است بتوانید بعضی یا همهٔ کامپوننت‌ها و وابستگی‌های Vue موجود را نگه دارید.
+
+
+## تفاوت‌های کلیدی بین VuePress و Astro
+
+وقتی سایت VuePress خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید.
+
+- VuePress یک برنامهٔ تک‌صفحه‌ای (SPA) مبتنی بر Vue است. سایت‌های Astro برنامه‌های چندصفحه‌ای هستند که با [کامپوننت‌های `.astro`](/fa/basics/astro-components/) ساخته می‌شوند، اما می‌توانند از [React، Preact، Vue.js، Svelte، SolidJS، AlpineJS](/fa/guides/framework-components/) و قالب‌بندی HTML خام هم پشتیبانی کنند.
+
+- [قالب‌های لایه](/fa/basics/layouts/): سایت‌های VuePress با فایل‌های Markdown (`.md`) برای محتوای صفحه و قالب‌های HTML (`.html`) برای لایه ساخته می‌شوند. Astro مبتنی بر کامپوننت است و از کامپوننت‌های Astro استفاده می‌کند که قالب HTML را برای صفحات، لایه‌ها و عناصر جداگانهٔ رابط کاربری شامل می‌شوند. Astro همچنین می‌تواند [صفحات را از فایل‌های `.md` و `.mdx`](/fa/guides/markdown-content/) بسازد، با استفاده از یک کامپوننت لایهٔ Astro برای پوشش محتوای Markdown در یک قالب صفحه.
+
+- VuePress برای ساخت سایت‌های سنگین از نظر محتوا و متمرکز بر Markdown طراحی شده و بعضی قابلیت‌های داخلی مخصوص مستندات دارد که در Astro باید خودتان بسازید. در عوض، Astro بعضی قابلیت‌های مخصوص مستندات را از طریق یک [تم رسمی مستندات](https://starlight.astro.build) ارائه می‌دهد. این وب‌سایت الهام‌بخش آن قالب بود! همچنین می‌توانید [تم‌های مستندات جامعه](https://astro.build/themes?search=&categories%5B%5D=docs) بیشتری با قابلیت‌های داخلی در ویترین قالب‌های ما پیدا کنید.
+
+## مهاجرت از VuePress به Astro
+
+برای تبدیل یک سایت مستندات VuePress به Astro، با [قالب شروع تم مستندات Starlight](https://starlight.astro.build) رسمی ما شروع کنید، یا تم‌های مستندات جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes?search=&categories%5B%5D=docs) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template starlight
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template starlight
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template starlight
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+فایل‌های محتوای Markdown موجود را بیاورید تا [صفحات Markdown بسازید](/fa/guides/markdown-content/). همچنان می‌توانید از [مسیریابی مبتنی بر فایل](/fa/guides/routing/) بهره ببرید با انتقال این اسناد از `docs` در VuePress به `src/pages/` در Astro. پوشه‌هایی با نام‌های متناظر با پروژهٔ موجود VuePress بسازید و باید بتوانید URLهای موجود را نگه دارید.
+
+VuePress، یا هر تمی که نصب کرده‌اید، احتمالاً بخش زیادی از لایه و فرادادهٔ سایت را برای شما مدیریت کرده است. ممکن است بخواهید دربارهٔ [ساخت لایه‌های Astro به‌عنوان پوشش صفحات Markdown](/fa/basics/layouts/#markdown-layouts) بخوانید تا ببینید چگونه قالب‌بندی را خودتان در Astro مدیریت کنید، از جمله `<head>` صفحه.
+
+قالب شروع مستندات Astro و سایر قالب‌ها را در [astro.new](https://astro.new) پیدا می‌کنید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت VuePress به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-vuepress.mdx)!
+:::

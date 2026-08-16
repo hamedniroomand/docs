@@ -1,0 +1,20 @@
+---
+title: Content entry frontmatter does not match schema.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+:::caution[منسوخ‌شده]
+این خطا فقط برای مجموعه‌های محتوای قدیمی اعمال می‌شود که در Astro 6 حذف شدند.
+:::
+
+> **نمونه پیام خطا:**<br/>
+**blog** → **post.md** frontmatter does not match collection schema.<br/>
+"title" is required.<br/>
+"date" must be a valid date.
+
+## چه مشکلی رخ داده است؟
+یک ورودی Markdown یا MDX با اسکیمای مجموعهٔ خود مطابقت ندارد.
+مطمئن شوید همهٔ فیلدهای الزامی موجودند و همهٔ فیلدها از نوع درست هستند.
+می‌توانید با اسکیمای مجموعه در فایل `src/content.config.*` بررسی کنید.
+برای اطلاعات بیشتر [مستندات مجموعه‌های محتوا](/fa/guides/content-collections/) را ببینید.

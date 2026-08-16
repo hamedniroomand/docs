@@ -1,0 +1,199 @@
+---
+type: tutorial
+title: اولین پست وبلاگ خود را با Markdown بنویسید
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  صفحات Markdown را به سایت خود اضافه کنید
+i18nReady: true
+---
+import Checklist from '~/components/Checklist.astro';
+import Blanks from '~/components/tutorial/Blanks.astro';
+import Box from '~/components/tutorial/Box.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro'
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+import Badge from "~/components/Badge.astro"
+
+اکنون که صفحاتی را با استفاده از فایل‌های `astro.` ساخته‌اید، زمان آن رسیده است که با استفاده از فایل‌های `md.` چند پست وبلاگ ایجاد کنید!
+
+<PreCheck>
+  - یک پوشه جدید بسازید و یک پست جدید ایجاد کنید
+  - مقداری محتوای Markdown بنویسید
+  - در صفحه وبلاگ خود به پست‌های وبلاگ پیوند دهید
+</PreCheck>
+
+## ایجاد اولین فایل `md.`
+
+<Steps>
+1. یک پوشه جدید در مسیر `src/pages/posts/` ایجاد کنید.
+
+2. یک فایل جدید (خالی) به نام `post-1.md` درون پوشه جدید `posts/` خود اضافه نمایید.
+
+3. با افزودن `posts/post-1/` به انتهای نشانی پیش‌نمایش موجود، این صفحه را در پیش‌نمایش مرورگر خود بررسی کنید (مانند `http://localhost:4321/posts/post-1`).
+
+4. نشانی پیش‌نمایش مرورگر را تغییر دهید تا به جای آن `posts/post-2/` را مشاهده کنید (این صفحه‌ای است که هنوز ایجاد نکرده‌اید).
+
+    به خروجی متفاوت هنگام پیش‌نمایش یک صفحه «خالی» و صفحه‌ای که وجود ندارد توجه کنید. این کار در عیب‌یابی‌های آینده به شما کمک خواهد کرد.
+</Steps>
+
+## نوشتن محتوای Markdown
+
+<Steps>
+1. کد زیر را کپی کرده یا در `post-1.md` تایپ کنید:
+
+    ```markdown title="src/pages/posts/post-1.md"
+    ---
+    title: 'اولین پست وبلاگ من'
+    pubDate: 2022-07-01
+    description: 'این اولین پست وبلاگ جدید Astro من است.'
+    author: 'یادگیرنده Astro'
+    image:
+        url: 'https://docs.astro.build/assets/rose.webp' 
+        alt: 'لوگوی Astro روی پس‌زمینه تیره با درخشش صورتی.'
+    tags: ["astro", "blogging", "learning in public"]
+    ---
+    # اولین پست وبلاگ من
+
+    تاریخ انتشار: 2022-07-01
+
+    به _وبلاگ جدید_ من درباره یادگیری Astro خوش آمدید! در اینجا، سفر یادگیری خود را هنگام ساخت یک وب‌سایت جدید به اشتراک خواهم گذاشت.
+
+    ## کارهایی که انجام داده‌ام
+
+    1. **نصب Astro**: ابتدا یک پروژه جدید Astro ایجاد کردم و حساب‌های آنلاین خود را راه‌اندازی نمودم.
+
+    2. **ساخت صفحات**: سپس یاد گرفتم چگونه با ایجاد فایل‌های جدید `astro.` و قرار دادن آن‌ها در پوشه `src/pages/` صفحات جدید بسازم.
+
+    3. **ساخت پست‌های وبلاگ**: این اولین پست وبلاگ من است! اکنون هم صفحات Astro دارم و هم پست‌های Markdown!
+
+    ## گام بعدی
+
+    آموزش Astro را تمام خواهم کرد و سپس به افزودن پست‌های بیشتر ادامه می‌دهم. منتظر مطالب بعدی باشید.
+    ```
+
+2. دوباره پیش‌نمایش مرورگر خود را در آدرس `http://localhost:4321/posts/post-1` بررسی کنید. اکنون باید محتوای این صفحه را مشاهده نمایید. ممکن است هنوز به خوبی قالب‌بندی نشده باشد، اما نگران نباشید، بعداً در آموزش آن را به‌روزرسانی خواهید کرد!
+
+3. از ابزارهای توسعه‌دهنده (DevTools) مرورگر خود برای بازرسی این صفحه استفاده کنید. توجه کنید که اگرچه هیچ عنصر HTMLای تایپ نکرده‌اید، Markdown شما به HTML تبدیل شده است. می‌توانید عناصری مانند سربرگ‌ها، پاراگراف‌ها و آیتم‌های لیست را مشاهده کنید.
+</Steps>
+
+:::note[نکته]
+اطلاعات بالای فایل که بین خط‌چین‌های کد قرار دارند، frontmatter نامیده می‌شوند. این داده‌ها — از جمله برچسب‌ها و تصویر پست — اطلاعاتی *درباره* پست شما هستند که Astro می‌تواند از آن‌ها استفاده کند. این اطلاعات به‌طور خودکار در صفحه ظاهر نمی‌شوند، اما بعداً در آموزش به آن‌ها دسترسی خواهید داشت تا سایت خود را بهبود بخشید.
+:::
+
+## پیوند به پست‌های شما
+
+<Steps>
+1. با استفاده از تگ پیوند در `src/pages/blog.astro` به اولین پست خود پیوند دهید:
+    ```astro title="src/pages/blog.astro" ins={16-18}
+    ---
+    ---
+    <html lang="fa">
+      <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width" />
+        <title>Astro</title>
+      </head>
+      <body>
+        <a href="/">خانه</a>
+        <a href="/about/">درباره من</a>
+        <a href="/blog/">وبلاگ</a>
+
+        <h1>وبلاگ یادگیری Astro من</h1>
+        <p>اینجا جایی است که درباره سفر یادگیری‌ام در Astro پست خواهم گذاشت.</p>
+        <ul>
+          <li><a href="/posts/post-1/">پست ۱</a></li>
+        </ul>
+      </body>
+    </html>
+    ```
+
+2. اکنون دو فایل دیگر در `src/pages/posts/` اضافه کنید: `post-2.md` و `post-3.md`. در اینجا نمونه کدهایی آورده شده است که می‌توانید کپی و جای‌گذاری کنید یا محتوای اختصاصی خود را بسازید!
+
+    ```md title="src/pages/posts/post-2.md"
+    ---
+    title: دومین پست وبلاگ من
+    author: یادگیرنده Astro
+    description: "بعد از کمی یادگیری Astro، نتوانستم متوقف شوم!"
+    image: 
+        url: "https://docs.astro.build/assets/arc.webp"
+        alt: "لوگوی Astro روی پس‌زمینه تیره با قوس گرادیان بنفش."
+    pubDate: 2022-07-08
+    tags: ["astro", "blogging", "learning in public", "successes"]
+    ---
+    بعد از یک هفته اول موفقیت‌آمیز در یادگیری Astro، تصمیم گرفتم کارهای بیشتری را امتحان کنم. یک کامپوننت کوچک نوشتم و از حافظه آن را وارد کردم!
+    ```
+
+    ```md title="src/pages/posts/post-3.md"
+    ---
+    title: سومین پست وبلاگ من
+    author: یادگیرنده Astro
+    description: "چالش‌هایی داشتم، اما پرسیدن از جامعه کاربری واقعاً کمک کرد!"
+    image: 
+        url: "https://docs.astro.build/assets/rays.webp"
+        alt: "لوگوی Astro روی پس‌زمینه تیره با پرتوهای رنگین‌کمانی."
+    pubDate: 2022-07-15
+    tags: ["astro", "learning in public", "setbacks", "community"]
+    ---
+    همیشه همه‌چیز روان و ساده نبود، اما از ساخت با Astro لذت می‌برم. و [جامعه کاربری Discord](https://astro.build/chat) واقعاً صمیمی و مفید است!
+    ```
+
+3. پیوندهایی به این پست‌های جدید اضافه کنید:
+
+    ```astro title="src/pages/blog.astro" ins={18-19}
+    ---
+    ---
+    <html lang="fa">
+      <head>
+        <meta charset="utf-8"/>
+        <meta name="viewport" content="width=device-width" />
+        <title>Astro</title>
+      </head>
+      <body>
+        <a href="/">خانه</a>
+        <a href="/about/">درباره من</a>
+        <a href="/blog/">وبلاگ</a>
+
+        <h1>وبلاگ یادگیری Astro من</h1>
+        <p>اینجا جایی است که درباره سفر یادگیری‌ام در Astro پست خواهم گذاشت.</p>
+        <ul>
+          <li><a href="/posts/post-1/">پست ۱</a></li>
+          <li><a href="/posts/post-2/">پست ۲</a></li>
+          <li><a href="/posts/post-3/">پست ۳</a></li>
+        </ul>
+      </body>
+    </html>
+    ```
+
+4. پیش‌نمایش مرورگر خود را بررسی کنید و مطمئن شوید که:
+
+    تمام پیوندهای شما برای پست ۱، پست ۲ و پست ۳ به یک صفحه معتبر در سایت شما منتهی می‌شوند (اگر خطایی دیدید، پیوندهای خود در `blog.astro` یا نام فایل‌های Markdown را بررسی کنید).
+</Steps>
+
+
+<Box icon="question-mark">
+### دانش خود را بسنجید
+
+1. محتوای موجود در یک فایل Markdown (`.md`) به چه چیزی تبدیل می‌شود؟
+    <MultipleChoice>
+        <Option isCorrect>HTML</Option>
+        <Option>CSS</Option>
+        <Option>JavaScript</Option>
+    </MultipleChoice>
+</Box>
+
+<Box icon="check-list">
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم یک پوشه جدید درون `src/pages/` برای پست‌های وبلاگ خود بسازم.
+- [ ] می‌توانم یک فایل پست وبلاگ با فرمت Markdown (`.md`) جدید بسازم.
+- [ ] درک می‌کنم که Markdown زبان دیگری است که مانند Astro، در مرورگر من HTML تولید می‌کند.
+</Checklist>
+</Box>
+
+### منابع
+
+- [راهنمای مختصر Markdown در The Markdown Guide](https://www.markdownguide.org/cheat-sheet/) <Badge class="neutral-badge" text="external" />
+- [ابزارهای توسعه‌دهنده مرورگر چیست؟ MDN](https://developer.mozilla.org/en-US/docs/Learn/Common_questions/What_are_browser_developer_tools) <Badge class="neutral-badge" text="external" />
+- [YAML frontmatter](https://assemble.io/docs/YAML-front-matter.html) <Badge class="neutral-badge" text="external" />

@@ -1,0 +1,701 @@
+---
+title: مهاجرت از NuxtJS
+description: نکاتی برای مهاجرت یک پروژهٔ موجود NuxtJS به Astro
+sidebar:
+  label: NuxtJS
+type: migration
+stub: false
+framework: NuxtJS
+i18nReady: true
+---
+import { Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
+import AstroVueTabs from '~/components/tabs/AstroVueTabs.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { FileTree } from '@astrojs/starlight/components';
+
+در اینجا چند مفهوم کلیدی و استراتژی مهاجرت برای شروع آمده است. از بقیهٔ مستندات ما و [جامعهٔ Discord](https://astro.build/chat) برای ادامه استفاده کنید!
+
+> این راهنما به [Nuxt 2](https://nuxtjs.org/) اشاره دارد، نه Nuxt 3 جدیدتر. اگرچه بعضی مفاهیم مشابه‌اند، Nuxt 3 نسخهٔ جدیدتری از فریم‌ورک است و ممکن است برای بخش‌هایی از مهاجرت به استراتژی‌های متفاوت نیاز داشته باشد.
+
+## شباهت‌های کلیدی بین Nuxt و Astro
+
+Nuxt و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- پروژه‌های Astro هم می‌توانند SSG یا [SSR با پیش‌رندر در سطح صفحه](/fa/guides/on-demand-rendering/) باشند.
+- Astro از مسیریابی مبتنی بر فایل استفاده می‌کند و [به صفحات با نام ویژه اجازه می‌دهد مسیرهای پویا بسازند](/fa/guides/routing/#dynamic-routes).
+- Astro [مبتنی بر کامپوننت](/fa/basics/astro-components/) است و ساختار نشانه‌گذاری شما قبل و بعد از مهاجرت مشابه خواهد بود.
+- Astro [یک یکپارچه‌سازی رسمی برای استفاده از کامپوننت‌های Vue](/fa/guides/integrations-guide/vue/) دارد.
+- Astro از [نصب بسته‌های NPM](/fa/guides/imports/#npm-packages)، از جمله کتابخانه‌های Vue، پشتیبانی می‌کند. ممکن است بتوانید بعضی یا همهٔ کامپوننت‌ها و وابستگی‌های Vue موجود را نگه دارید.
+
+## تفاوت‌های کلیدی بین Nuxt و Astro
+
+وقتی سایت Nuxt خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- Nuxt یک SPA (برنامهٔ تک‌صفحه‌ای) مبتنی بر Vue است. سایت‌های Astro برنامه‌های چندصفحه‌ای هستند که با کامپوننت‌های `.astro` ساخته می‌شوند، اما می‌توانند از React، Preact، Vue.js، Svelte، SolidJS، AlpineJS و قالب‌بندی HTML خام هم پشتیبانی کنند.
+
+- [مسیریابی صفحه](/fa/basics/astro-pages/#file-based-routing): Nuxt از `vue-router` برای مسیریابی SPA و از `vue-meta` برای مدیریت `<head>` استفاده می‌کند. در Astro، مسیرهای صفحهٔ HTML جداگانه می‌سازید و `<head>` صفحه را مستقیماً، یا در یک کامپوننت لایه، کنترل می‌کنید.
+
+- [محتوا‌محور](/fa/concepts/why-astro/#content-driven): Astro برای نمایش محتوا و امکان انتخاب تعامل فقط در صورت نیاز طراحی شده است. یک اپ موجود Nuxt ممکن است برای تعامل بالای سمت کلاینت ساخته شده باشد. Astro قابلیت‌های داخلی برای کار با محتوا مثل تولید صفحه دارد، اما ممکن است برای گنجاندن مواردی که بازسازی‌شان با کامپوننت‌های `.astro` سخت‌تر است، مثل داشبوردها، به تکنیک‌های پیشرفتهٔ Astro نیاز داشته باشید.
+
+## تبدیل پروژهٔ NuxtJS
+
+هر مهاجرت پروژه متفاوت به نظر می‌رسد، اما چند اقدام مشترک هنگام تبدیل از Nuxt به Astro انجام می‌دهید.
+
+### ایجاد یک پروژهٔ جدید Astro
+از دستور `create astro` برای مدیر بستهٔ خود استفاده کنید تا جادوگر CLI استرو را اجرا کنید یا یک تم جامعه را از [ویترین قالب‌های Astro](https://astro.build/themes) انتخاب کنید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما (مثلاً `docs`، `blog`، `portfolio`) آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    # جادوگر CLI استرو را اجرا کنید
+    npm create astro@latest
+
+    # یک پروژهٔ جدید با یک مثال رسمی بسازید
+    npm create astro@latest -- --template <example-name>
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    # جادوگر CLI استرو را اجرا کنید
+    pnpm create astro@latest
+
+    # یک پروژهٔ جدید با یک مثال رسمی بسازید
+    pnpm create astro@latest --template <example-name>
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    # جادوگر CLI استرو را اجرا کنید
+    yarn create astro@latest
+
+    # یک پروژهٔ جدید با یک مثال رسمی بسازید
+    yarn create astro@latest --template <example-name>
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+سپس فایل‌های پروژهٔ موجود Nuxt را به پروژهٔ جدید Astro در یک پوشهٔ جداگانه بیرون از `src` کپی کنید.
+
+:::tip
+برای فهرست کامل قالب‌های شروع رسمی و لینک‌های باز کردن یک پروژهٔ جدید در StackBlitz یا CodeSandbox به https://astro.new سر بزنید.
+:::
+
+### نصب یکپارچه‌سازی‌ها (اختیاری)
+
+ممکن است نصب بعضی از [یکپارچه‌سازی‌های اختیاری Astro](/fa/guides/integrations/) هنگام تبدیل پروژهٔ Nuxt به Astro مفید باشد:
+
+- **@astrojs/vue**: برای استفادهٔ مجدد از بعضی کامپوننت‌های رابط کاربری Vue موجود در سایت جدید Astro، یا ادامهٔ نوشتن با کامپوننت‌های Vue.
+
+- **@astrojs/mdx**: برای آوردن فایل‌های MDX موجود از پروژهٔ Nuxt، یا استفاده از MDX در سایت جدید Astro.
+
+### قرار دادن کد منبع در `src`
+
+<Steps>
+1. محتوای پوشهٔ `static/` ناکست را به `public/` **منتقل کنید**.
+
+    Astro از پوشهٔ `public/` برای دارایی‌های ایستا استفاده می‌کند، مشابه پوشهٔ `static/` ناکست.
+
+2. سایر فایل‌ها و پوشه‌های Nuxt (مثلاً `pages`، `layouts` و غیره) را به پوشهٔ `src/` استرو **کپی یا منتقل کنید**.
+
+    مثل Nuxt، پوشهٔ `src/pages/` استرو یک پوشهٔ ویژه برای مسیریابی مبتنی بر فایل است. همهٔ پوشه‌های دیگر اختیاری هستند و می‌توانید محتوای پوشهٔ `src/` را هر طور که دوست دارید سازمان‌دهی کنید. پوشه‌های رایج دیگر در پروژه‌های Astro شامل `src/layouts/`، `src/components`، `src/styles`، `src/scripts` هستند.
+</Steps>
+
+### تبدیل صفحات Vue SFC به فایل‌های `.astro`
+
+در اینجا چند نکته برای تبدیل یک کامپوننت `.vue` در Nuxt به یک کامپوننت `.astro` آمده است:
+
+1. `<template>` تابع کامپوننت موجود NuxtJS را به‌عنوان پایهٔ قالب HTML خود استفاده کنید.
+
+2. هر [نحو Nuxt یا Vue را به Astro](#مرجع-تبدیل-نحو-nuxtjs-به-astro) یا به استانداردهای وب HTML تغییر دهید. این شامل مواردی مثل `<NuxtLink>`، `:class`، `{{variable}}` و `v-if` می‌شود.
+
+3. JavaScript داخل `<script>` را به یک «حصار کد» (`---`) منتقل کنید. ویژگی‌های واکشی دادهٔ کامپوننت را به JavaScript سمت سرور تبدیل کنید — [واکشی داده در Nuxt به Astro](#واکشی-داده-در-nuxt-به-astro) را ببینید.
+
+4. از `Astro.props` برای دسترسی به هر prop اضافی که قبلاً به کامپوننت Vue داده می‌شد استفاده کنید.
+
+5. تصمیم بگیرید آیا کامپوننت‌های درون‌بردشده هم باید به Astro تبدیل شوند. با نصب یکپارچه‌سازی رسمی، می‌توانید [از کامپوننت‌های Vue موجود در فایل Astro استفاده کنید](/fa/guides/integrations-guide/vue/). اما ممکن است بخواهید آن‌ها را به Astro تبدیل کنید، به‌خصوص اگر نیازی به تعاملی بودن ندارند!
+
+[یک مثال از یک اپ Nuxt را که قدم‌به‌قدم تبدیل شده](#مثال-راهنما-مراحل-را-ببینید) ببینید.
+
+#### مقایسه: Vue در برابر Astro
+
+کامپوننت Nuxt زیر را با کامپوننت متناظر Astro مقایسه کنید:
+
+<AstroVueTabs>
+  <Fragment slot="vue">
+    ```vue title="Page.vue"
+    <template>
+      <div>
+        <p v-if="message === 'Not found'">
+          The repository you're looking up doesn't exist
+        </p>
+        <div v-else>
+          <Header/>
+          <p class="banner">Astro has {{stars}} 🧑‍🚀</p>
+          <Footer />
+        </div>
+      </div>
+    </template>
+
+    <script>
+    import Vue from 'vue'
+    
+    export default Vue.extend({
+      name: 'IndexPage',
+      async asyncData() {
+        const res = await fetch('https://api.github.com/repos/withastro/astro')
+        const json = await res.json();
+        return {
+          message: json.message,
+          stars: json.stargazers_count || 0,
+        };
+      }
+    });
+    </script>
+    
+    <style scoped>
+    .banner {
+      background-color: #f4f4f4;
+      padding: 1em 1.5em;
+      text-align: center;
+      margin-bottom: 1em;
+    }
+    </style>
+    ```
+  </Fragment>
+  <Fragment slot="astro">
+    ```astro title="Page.astro"
+    ---
+    import Header from "./header";
+    import Footer from './footer';
+    import "./layout.css";
+
+    const res = await fetch('https://api.github.com/repos/withastro/astro')
+    const json = await res.json()
+    const message = json.message;
+    const stars = json.stargazers_count || 0;
+    ---
+    
+    {message === "Not Found" ? 
+          <p>The repository you're looking up doesn't exist</p> :
+          <>
+              <Header />
+              <p class="banner">Astro has {stars} 🧑‍🚀</p>
+              <Footer />
+          </> 
+    }
+    
+    <style>
+      .banner {
+        background-color: #f4f4f4; 
+        padding: 1em 1.5em;
+        text-align: center;
+        margin-bottom: 1em;
+      }
+    </style>
+    ```
+  </Fragment>
+</AstroVueTabs>
+
+### مهاجرت فایل‌های لایه
+
+ممکن است مفید باشد ابتدا لایه‌ها و قالب‌های Nuxt را به [کامپوننت‌های لایهٔ Astro](/fa/basics/layouts/) تبدیل کنید.
+
+هر صفحهٔ Astro صراحتاً نیازمند حضور تگ‌های `<html>`، `<head>` و `<body>` است. فایل `layout.vue` و قالب‌های Nuxt این‌ها را شامل نمی‌شوند.
+
+به قالب‌بندی استاندارد HTML و دسترسی مستقیم به `<head>` توجه کنید:
+
+```astro title="src/layouts/Layout.astro"
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Astro</title>
+  </head>
+  <body>
+    <!-- عنصر slot را با قالب‌بندی لایهٔ موجود بپوشانید -->
+    <slot />
+  </body>
+</html>
+```
+
+همچنین ممکن است بخواهید کد [ویژگی `head` صفحهٔ Nuxt](https://nuxtjs.org/docs/configuration-glossary/configuration-head/#the-head-property) را برای گنجاندن فرادادهٔ اضافی سایت استفادهٔ مجدد کنید. توجه کنید که Astro نه از `vue-meta` و نه از ویژگی `head` کامپوننت استفاده می‌کند بلکه `<head>` را مستقیماً می‌سازد. می‌توانید کامپوننت‌ها را حتی داخل `<head>` درون‌برد و استفاده کنید تا محتوای صفحه را جدا و سازمان‌دهی کنید.
+
+### مهاجرت صفحات و پست‌ها
+
+در NuxtJS، [صفحات](/fa/basics/astro-pages/) شما در `/pages` هستند. در Astro، همهٔ محتوای صفحه باید داخل `src/` باشد مگر اینکه از [مجموعه‌های محتوا](/fa/guides/content-collections/) استفاده کنید.
+
+#### صفحات Vue
+
+صفحات Vue (`.vue`) موجود Nuxt باید [از فایل‌های Vue به صفحات `.astro` تبدیل شوند](#تبدیل-صفحات-vue-sfc-به-فایل‌های-astro). نمی‌توانید از یک فایل صفحهٔ Vue موجود در Astro استفاده کنید.
+
+این [صفحات `.astro`](/fa/basics/astro-pages/) باید داخل `src/pages/` قرار بگیرند و مسیر صفحات بر اساس مسیر فایل به‌طور خودکار تولید می‌شود.
+
+##### نام‌گذاری پویای مسیر فایل
+
+در Nuxt، صفحات پویا از یک زیرخط برای نمایش یک ویژگی پویای صفحه استفاده می‌کنند که سپس به تولید صفحه پاس داده می‌شود:
+
+<FileTree>
+- pages/
+  - pokemon/
+    - _name.vue
+  - index.vue
+- nuxt.config.js
+</FileTree>
+
+برای تبدیل به Astro، این ویژگی مسیر پویای با زیرخط (مثلاً `_name.vue`) را به جفت براکت مربعی (مثلاً `[name].astro`) تغییر دهید:
+
+<FileTree>
+- src/
+  - pages/
+    - pokemon/
+      - [name].astro
+    - index.astro
+- astro.config.mjs
+</FileTree>
+
+#### صفحات Markdown و MDX
+
+Astro پشتیبانی داخلی از Markdown و یک یکپارچه‌سازی اختیاری برای فایل‌های MDX دارد. می‌توانید هر صفحهٔ Markdown و MDX موجود را دوباره استفاده کنید، اما ممکن است نیاز به تنظیماتی در frontmatter داشته باشند، مثل افزودن [ویژگی ویژهٔ `layout` در frontmatter استرو](/fa/basics/layouts/#markdown-layouts).
+
+دیگر لازم نیست برای هر مسیر تولیدشده از Markdown به‌صورت دستی صفحه بسازید یا از بسته‌ای خارجی مثل `@nuxt/content` استفاده کنید. این فایل‌ها را می‌توان داخل `src/pages/` قرار داد تا از مسیریابی خودکار مبتنی بر فایل بهره ببرند.
+
+وقتی بخشی از یک [مجموعهٔ محتوا](/fa/guides/content-collections/) باشند، [صفحات را به‌صورت پویا](/fa/guides/content-collections/#generating-routes-from-content) از ورودی‌های محتوا تولید می‌کنید.
+
+### مهاجرت آزمون‌ها
+
+از آنجا که Astro HTML خام خروجی می‌دهد، می‌توان آزمون‌های سرتاسری را با خروجی مرحلهٔ ساخت نوشت. هر آزمون سرتاسری که قبلاً نوشته شده ممکن است بدون تغییر کار کند اگر توانسته باشید نشانه‌گذاری سایت Nuxt را مطابقت دهید. کتابخانه‌های آزمون مثل Jest و Vue Testing Library را می‌توان در Astro درون‌برد و برای آزمون کامپوننت‌های Vue استفاده کرد.
+
+برای اطلاعات بیشتر [راهنمای آزمون Astro](/fa/guides/testing/) را ببینید.
+
+## مرجع: تبدیل نحو NuxtJS به Astro
+
+### متغیرهای محلی Nuxt به Astro
+
+برای استفاده از متغیرهای محلی در HTML یک کامپوننت Astro، مجموعهٔ دو آکولاد را به یک مجموعه آکولاد تغییر دهید:
+
+```astro title="src/components/Component.astro" del={4} add={5}
+---
+const message = "Hello!"
+---
+<p>{{message}}</p>
+<p>{message}</p>
+```
+
+### پاس دادن ویژگی Nuxt به Astro
+
+برای اتصال یک ویژگی یا prop کامپوننت در یک کامپوننت Astro، این نحو را به شکل زیر تغییر دهید:
+
+```astro title="src/components/Component.astro" del={3-7} ins={9-11}
+---
+---
+<p v-bind:aria-label="message">...</p>
+<!-- Or -->
+<p :aria-label="message">...</p>
+<!-- Also support component props -->
+<Header title="Page"/>
+
+<p aria-label={message}>...</p>
+<!-- Also support component props -->
+<Header title="Page"/>
+```
+
+### لینک‌های Nuxt به Astro
+
+هر کامپوننت `<NuxtLink to="">` ناکست را به تگ‌های HTML `<a href="">` تبدیل کنید.
+
+```astro del={1} ins={2}
+<NuxtLink to="/blog">Blog</Link>
+<a href="/blog">Blog</a>
+```
+
+Astro از هیچ کامپوننت ویژه‌ای برای لینک‌ها استفاده نمی‌کند، اگرچه خوشحال می‌شویم کامپوننت‌های لینک سفارشی بسازید. سپس می‌توانید این `<Link>` را مثل هر کامپوننت دیگری درون‌برد و استفاده کنید.
+
+```astro title="src/components/Link.astro"
+---
+const { to } = Astro.props
+---
+<a href={to}><slot /></a>
+```
+
+### درون‌بردهای Nuxt به Astro
+
+در صورت نیاز، هر [درون‌برد فایل](/fa/guides/imports/) را به‌روز کنید تا دقیقاً به مسیرهای نسبی فایل ارجاع دهد. این کار را می‌توان با [نام‌های مستعار درون‌برد](/fa/guides/typescript/#import-aliases) یا نوشتن کامل مسیر نسبی انجام داد.
+
+توجه کنید که `.astro` و چند نوع فایل دیگر باید با پسوند کامل فایل درون‌برد شوند.
+
+```astro title="src/pages/authors/Fred.astro" ".astro"
+---
+import Card from `../../components/Card.astro`;
+---
+<Card />
+```
+
+### تولید پویای صفحه در Nuxt به Astro
+
+در Nuxt، برای تولید یک صفحهٔ پویا باید یکی از این دو را انجام دهید:
+
+- از SSR استفاده کنید.
+- [از تابع `generate` در `nuxt.config.js`](https://nuxtjs.org/docs/configuration-glossary/configuration-generate/) برای تعریف همهٔ مسیرهای ایستای ممکن استفاده کنید.
+
+در Astro، به‌طور مشابه دو انتخاب دارید:
+- [از SSR استفاده کنید](/fa/guides/on-demand-rendering/).
+- یک تابع `getStaticPaths()` در frontmatter یک صفحهٔ Astro برون‌برد کنید تا به فریم‌ورک بگویید کدام [مسیرهای ایستا را به‌صورت پویا تولید کند](/fa/guides/routing/#dynamic-routes).
+
+#### تبدیل یک تابع `generate` در Nuxt به یک تابع `getStaticPaths` در Astro.
+
+برای تولید چند صفحه، تابع ایجاد مسیرها در `nuxt.config.js` را با `getStaticPaths()` مستقیماً داخل خود صفحهٔ مسیریابی پویا جایگزین کنید:
+
+```javascript title="nuxt.config.js"
+{
+	// ...
+    generate: {
+        async routes() {
+          // Axios is required here unless you're using Node 18
+          const res = await axios.get("https://pokeapi.co/api/v2/pokemon?limit=151")
+          const pokemons = res.data.results;
+          return pokemons.map(pokemon => {
+            return '/pokemon/' + pokemon.name
+          })
+        }
+      }
+}
+```
+
+```astro title="src/pages/pokemon/[name].astro"
+---
+export const getStaticPaths = async () => {
+  const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=151");
+  const resJson = await res.json();
+  const pokemons = resJson.results;
+  return pokemons.map((pokemon: any) => ({
+    params: { name: pokemon.name },
+  }));
+};
+// ...
+---
+
+<!-- Your template here -->
+```
+
+### واکشی داده در Nuxt به Astro
+
+Nuxt دو روش برای واکشی دادهٔ سمت سرور دارد:
+
+- [API گزینه‌های `asyncData`](https://nuxtjs.org/docs/features/data-fetching/#async-data)
+- [hook مربوط به `fetch`](https://nuxtjs.org/docs/features/data-fetching/#the-fetch-hook)
+
+در Astro، داده را داخل حصار کد صفحه واکشی کنید.
+
+این را مهاجرت دهید:
+
+```vue title="pages/index.vue"
+{
+  // ...
+  async asyncData() {
+    const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=151")
+    const resJson = await res.json();
+    const pokemons = resJson.results;
+    return {
+      pokemons,
+    }
+  },
+}
+```
+
+به یک حصار کد بدون تابع پوشش:
+
+```astro title="src/pages/index.astro"
+---
+const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=151")
+const resJson = await res.json();
+const pokemons = resJson.results;
+---
+
+<!-- Your template here -->
+```
+
+### استایل‌دهی Nuxt به Astro
+
+Nuxt از استایل‌دهی کامپوننت Vue برای تولید استایل صفحه استفاده می‌کند.
+
+```vue title="pages/index.vue"
+<template>
+	<!-- Your template here -->
+</template>
+
+<script>
+	// Your server logic here
+</script>
+
+<style scoped>
+    .class {
+        color: red;
+    }
+</style>
+```
+
+ به‌طور مشابه، در Astro می‌توانید یک عنصر `<style>` را در قالب صفحه قرار دهید تا استایل‌های با محدوده به کامپوننت بدهید.
+
+```astro title="src/pages/index.astro"
+---
+// Your server logic here
+---
+
+<style>
+    .class {
+        color: red;
+    }
+</style>
+```
+
+#### استایل‌دهی سراسری
+
+تگ‌های `<style>` در Astro به‌طور پیش‌فرض `scoped` هستند. برای سراسری کردن یک تگ `<style>`، آن را با ویژگی `is:global` علامت بزنید:
+
+```astro title="src/pages/index.astro"
+<style is:global> 
+	p {
+		color: red;
+	}
+</style>
+```
+
+#### پشتیبانی از پیش‌پردازنده
+
+[Astro از محبوب‌ترین پیش‌پردازنده‌های CSS](/fa/guides/styling/#css-preprocessors) با نصب آن‌ها به‌عنوان وابستگی توسعه پشتیبانی می‌کند. برای مثال، برای استفاده از SCSS:
+
+```shell
+npm install -D sass
+```
+
+پس از آن، می‌توانید از استایل `.scss` یا `.sass` بدون تغییر از کامپوننت‌های Vue استفاده کنید.
+
+```astro title="src/layouts/Layout.astro"
+<p>Hello, world</p>
+<style lang="scss">
+p {
+   color: black;
+   
+   &:hover {
+       color: red;
+   }
+}
+</style>
+```
+
+بیشتر دربارهٔ [استایل‌دهی در Astro](/fa/guides/styling/) بخوانید.
+
+### پلاگین تصویر Nuxt به Astro
+
+هر [کامپوننت `<nuxt-img/>` یا `<nuxt-picture/>` ناکست](https://image.nuxt.com/usage/nuxt-img) را در فایل‌های `.astro` یا `.mdx` به [کامپوننت تصویر خود Astro](/fa/guides/images/) تبدیل کنید، یا در صورت مناسب بودن در کامپوننت‌های Vue به یک [تگ استاندارد HTML `<img>`](/fa/guides/images/#images-in-ui-framework-components) یا `<picture>`.
+
+کامپوننت `<Image />` استرو فقط در فایل‌های `.astro` و `.mdx` کار می‌کند. [فهرست کامل ویژگی‌های کامپوننت](/fa/reference/modules/astro-assets/#image-) را ببینید و توجه کنید که چند مورد با ویژگی‌های Nuxt فرق دارند.
+
+```astro title="src/pages/index.astro"
+---
+import { Image } from 'astro:assets';
+import rocket from '../assets/rocket.png';
+---
+<Image src={rocket} alt="A rocketship in space." />
+<img src={rocket.src} alt="A rocketship in space.">
+```
+
+در کامپوننت‌های Vue (`.vue`) داخل اپ Astro، از نحو استاندارد تصویر JSX (`<img />`) استفاده کنید. Astro این تصاویر را بهینه‌سازی نمی‌کند، اما می‌توانید بسته‌های NPM را برای انعطاف بیشتر نصب و استفاده کنید.
+
+می‌توانید بیشتر دربارهٔ [استفاده از تصاویر در Astro](/fa/guides/images/) در راهنمای تصاویر یاد بگیرید.
+
+## مثال راهنما: مراحل را ببینید!
+
+در اینجا مثالی از واکشی دادهٔ Pokédex در Nuxt آمده که به Astro تبدیل شده است.
+
+`pages/index.vue` فهرستی از ۱۵۱ پوکمون اول را با [REST PokéAPI](https://pokeapi.co/) واکشی و نمایش می‌دهد.
+
+نحوهٔ بازسازی آن در `src/pages/index.astro` با جایگزینی `asyncData()` با `fetch()` این‌گونه است.
+
+<Steps>
+1. `<template>` و `<style>` را در Vue SFC شناسایی کنید.
+
+    ```jsx title="pages/index.vue" {2-13,47-55}
+    <template>
+      <ul class="plain-list pokeList">
+                <li v-for="pokemon of pokemons" class="pokemonListItem" :key="pokemon.name">
+                    <NuxtLink class="pokemonContainer" :to="`/pokemon/${pokemon.name}`">
+                        <p class="pokemonId">No. {{pokemon.id}}</p>
+                        <img
+                          class="pokemonImage"
+                          :src="`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`" 
+                          :alt="`${pokemon.name} picture`"/>
+                        <h2 class="pokemonName">{{pokemon.name}}</h2>
+                    </NuxtLink>
+                </li>
+        </ul>
+    </template>
+
+    <script>
+    import Vue from 'vue'
+    export default Vue.extend({
+      name: 'IndexPage',
+      layout: 'default',
+      async asyncData() {
+        const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=151")
+        const resJson = await res.json();
+        const pokemons = resJson.results.map(pokemon => {
+            const name = pokemon.name;
+            // https://pokeapi.co/api/v2/pokemon/1/
+            const url = pokemon.url;
+            const id = url.split("/")[url.split("/").length - 2];
+            return {
+                name,
+                url,
+                id
+            }
+        });
+        return {
+          pokemons,
+        }
+      },
+      head() {
+        return {
+          title: "Pokedex: Generation 1"
+        }
+      }
+    });
+    </script>
+
+    <style scoped>
+    .pokeList {
+      display: grid;
+      grid-template-columns: repeat( auto-fit, minmax(250px, 1fr) );
+      gap: 1rem;
+    }
+
+    /* ... */
+    </style>
+    ```
+
+2. `src/pages/index.astro` را بسازید
+
+    از تگ‌های `<template>` و `<style>` در Vue SFC ناکست استفاده کنید. هر نحو Nuxt یا Vue را به Astro تبدیل کنید.
+
+    توجه کنید که:
+
+    - `<template>` حذف می‌شود
+
+    - ویژگی `scoped` از `<style>` حذف می‌شود
+
+    - `v-for` به `.map` تبدیل می‌شود.
+
+    - `:attr="val"` به `attr={val}` تبدیل می‌شود، به‌جز `key` که در Astro ویژگی `li` نیست
+
+    - `<NuxtLink>` به `<a>` تبدیل می‌شود.
+
+    - قطعهٔ `<> </>` در قالب‌بندی Astro لازم نیست.
+
+    ```astro title="src/pages/index.astro" ".map" "</a>" "<a" "key={" "}>" "href={" " {pokemon.id}" "} alt={" "src={" "}/>" ">{pokemon.name}<"
+    ---
+    ---
+
+    <ul class="plain-list pokeList">
+      {
+        pokemons.map((pokemon: any) => (
+          <li class="pokemonListItem">
+            <a class="pokemonContainer" href={`/pokemon/${pokemon.name}`}>
+              <p class="pokemonId">No. {pokemon.id}</p>
+              <img
+                class="pokemonImage"
+                src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`}
+                alt={`${pokemon.name} picture`}
+              />
+              <h2 class="pokemonName">{pokemon.name}</h2>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+
+    <style>
+      .pokeList {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+      }
+
+      /* ... */
+    </style>
+    ```
+
+3. هر درون‌برد، prop و JavaScript لازم را اضافه کنید
+
+    توجه کنید که:
+
+    - تابع `asyncData` دیگر لازم نیست. داده از API مستقیماً در حصار کد واکشی می‌شود.
+    - یک کامپوننت `<Layout>` درون‌برد می‌شود و قالب صفحه را می‌پوشاند.
+      - متد `head()` ناکست به کامپوننت `<Layout>` پاس داده می‌شود، که به‌عنوان یک ویژگی به عنصر `<title>` پاس داده می‌شود.
+
+    ```astro ins={2,4-16,19,37} title="src/pages/index.astro"
+    ---
+    import Layout from "../layouts/layout.astro";
+
+    const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=151");
+    const resJson = await res.json();
+    const pokemons = resJson.results.map((pokemon: any) => {
+      const name = pokemon.name;
+      // https://pokeapi.co/api/v2/pokemon/1/
+      const url = pokemon.url;
+      const id = url.split("/")[url.split("/").length - 2];
+      return {
+        name,
+        url,
+        id,
+      };
+    });
+    ---
+
+    <Layout title="Pokedex: Generation 1">
+      <ul class="plain-list pokeList">
+        {
+          pokemons.map((pokemon: any) => (
+            <li class="pokemonListItem">
+              <a class="pokemonContainer" href={`/pokemon/${pokemon.name}`}>
+                <p class="pokemonId">No. {pokemon.id}</p>
+                <img
+                  class="pokemonImage"
+                  src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`}
+                  alt={`${pokemon.name} picture`}
+                />
+                <h2 class="pokemonName">{pokemon.name}</h2>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </Layout>
+
+    <style>
+      .pokeList {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+        gap: 1rem;
+      }
+
+      /* ... */
+    </style>
+    ```
+</Steps>
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="From Nuxt to Astro - rebuilding with Astro" href="https://dev.to/lindsaykwardell/from-nuxt-to-astro-rebuilding-with-astro-5ann"/>
+
+  <LinkCard title="Nuxt 2 to Astro 3 Replatforming – from Setup to Production" href="https://stevenwoodson.com/blog/replatforming-from-nuxtjs-2-to-astro/"/>
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت Nuxt به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-nuxtjs.mdx)!
+:::

@@ -1,0 +1,151 @@
+---
+title: افزودن زمان آخرین تغییر
+description: ساخت یک پلاگین remark برای افزودن زمان آخرین تغییر به Markdown و MDX.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+یاد بگیرید چگونه یک [پلاگین remark](https://github.com/remarkjs/remark) بسازید که زمان آخرین تغییر را به‌عنوان یک [ویژگی سفارشی frontmatter](/fa/guides/markdown-content/#modifying-frontmatter-programmatically) به فایل‌های Markdown و MDX اضافه کند. از این ویژگی برای نمایش زمان تغییر در صفحات خود استفاده کنید.
+
+:::note[از تاریخچهٔ Git استفاده می‌کند]
+این دستورالعمل زمان را بر اساس تاریخچهٔ Git مخزن شما محاسبه می‌کند و ممکن است روی برخی پلتفرم‌های استقرار دقیق نباشد. میزبان شما ممکن است **shallow clone** انجام دهد که تاریخچهٔ کامل git را دریافت نمی‌کند.
+:::
+
+## دستورالعمل
+
+<Steps>
+1. [`Day.js`](https://www.npmjs.com/package/dayjs) را برای تغییر و قالب‌بندی زمان، و [`@astrojs/markdown-remark`](https://www.npmjs.com/package/@astrojs/markdown-remark) را برای استفاده از [پردازشگر `unified()`](/fa/guides/markdown-content/#setting-up-a-markdown-processor) نصب کنید:
+
+   <PackageManagerTabs>
+     <Fragment slot="npm">
+       ```shell
+       npm install dayjs @astrojs/markdown-remark
+       ```
+     </Fragment>
+     <Fragment slot="pnpm">
+       ```shell
+       pnpm add dayjs @astrojs/markdown-remark
+       ```
+     </Fragment>
+     <Fragment slot="yarn">
+       ```shell
+       yarn add dayjs @astrojs/markdown-remark
+       ```
+     </Fragment>
+   </PackageManagerTabs>
+
+2. یک پلاگین Remark بسازید
+
+    این پلاگین از `execSync` برای اجرای یک دستور Git استفاده می‌کند که برچسب زمانی آخرین commit را در قالب ISO 8601 برمی‌گرداند. سپس این برچسب زمانی به frontmatter فایل اضافه می‌شود.
+
+     ```js title="remark-modified-time.mjs"
+     import { execSync } from "node:child_process";
+
+     export function remarkModifiedTime() {
+       return function (tree, file) {
+         const filepath = file.history[0];
+         const result = execSync(`git log -1 --pretty="format:%cI" "${filepath}"`);
+         file.data.astro.frontmatter.lastModified = result.toString();
+       };
+     }
+     ```
+		<details>
+		<summary>استفاده از سیستم فایل به‌جای Git</summary>
+
+		 هرچند استفاده از Git روش توصیه‌شده برای گرفتن برچسب زمانی آخرین تغییر فایل است، می‌توان از زمان تغییر سیستم فایل نیز استفاده کرد.
+     این پلاگین از `statSync` برای گرفتن `mtime` (زمان تغییر) فایل در قالب ISO 8601 استفاده می‌کند. سپس این برچسب زمانی به frontmatter فایل اضافه می‌شود.
+     
+     ```js title="remark-modified-time.mjs"
+     import { statSync } from "fs";
+
+     export function remarkModifiedTime() {
+       return function (tree, file) {
+         const filepath = file.history[0];
+         const result = statSync(filepath);
+         file.data.astro.frontmatter.lastModified = result.mtime.toISOString();
+       };
+     }
+     ```
+		</details>
+
+3. پلاگین را به پیکربندی اضافه کنید
+
+   ```js title="astro.config.mjs"
+   import { unified } from '@astrojs/markdown-remark';
+   import { defineConfig } from 'astro/config';
+   import { remarkModifiedTime } from './remark-modified-time.mjs';
+
+   export default defineConfig({
+     markdown: {
+       processor: unified({
+         remarkPlugins: [remarkModifiedTime],
+       }),
+     },
+   });
+   ```
+
+   اکنون همهٔ اسناد Markdown ویژگی `lastModified` را در frontmatter خود خواهند داشت.
+
+4. نمایش زمان آخرین تغییر
+
+   اگر محتوا در یک [مجموعه محتوا](/fa/guides/content-collections/) ذخیره شده باشد، از تابع `render(entry)` به `remarkPluginFrontmatter` دسترسی پیدا کنید. سپس `lastModified` را هر جا که می‌خواهید در قالب ظاهر شود رندر کنید.
+
+   ```astro title="src/pages/posts/[slug].astro" {3-4,6,17,19-21,28}
+   ---
+   import { getCollection, render } from 'astro:content';
+   import dayjs from "dayjs";
+   import utc from "dayjs/plugin/utc";
+
+   dayjs.extend(utc);
+
+   export async function getStaticPaths() {
+     const blog = await getCollection('blog');
+     return blog.map(entry => ({
+       params: { slug: entry.id },
+       props: { entry },
+     }));
+   }
+
+   const { entry } = Astro.props;
+   const { Content, remarkPluginFrontmatter } = await render(entry);
+
+   const lastModified = dayjs(remarkPluginFrontmatter.lastModified)
+     .utc()
+     .format("HH:mm:ss DD MMMM YYYY UTC");
+   ---
+
+   <html>
+     <head>...</head>
+     <body>
+       ...
+       <p>Last Modified: {lastModified}</p>
+       ...
+     </body>
+   </html>
+   ```
+
+   اگر از یک [لایهٔ Markdown](/fa/basics/layouts/#markdown-layouts) استفاده می‌کنید، ویژگی frontmatter با نام `lastModified` را از `Astro.props` در قالب لایه به کار ببرید.
+
+   ```astro title="src/layouts/BlogLayout.astro" {2-3,5,7-9,15}
+   ---
+   import dayjs from "dayjs";
+   import utc from "dayjs/plugin/utc";
+
+   dayjs.extend(utc);
+
+   const lastModified = dayjs()
+     .utc(Astro.props.frontmatter.lastModified)
+     .format("HH:mm:ss DD MMMM YYYY UTC");
+   ---
+
+   <html>
+     <head>...</head>
+     <body>
+       <p>{lastModified}</p>
+       <slot />
+     </body>
+   </html>
+   ```
+</Steps>

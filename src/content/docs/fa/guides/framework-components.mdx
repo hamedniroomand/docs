@@ -1,0 +1,245 @@
+---
+title: فریم‌ورک‌های فرانت‌اند
+description: وب‌سایت Astro خود را با React، Svelte و موارد دیگر بسازید.
+i18nReady: true
+---
+import IntegrationsNav from '~/components/IntegrationsNav.astro'
+import ReadMore from '~/components/ReadMore.astro'
+
+وب‌سایت Astro خود را بدون کنار گذاشتن فریم‌ورک کامپوننت مورد علاقه‌تان بسازید. [جزایر](/fa/concepts/islands/) Astro را با فریم‌ورک‌های UI دلخواه بسازید.
+
+## یکپارچه‌سازی‌های رسمی فریم‌ورک فرانت‌اند (Official front-end framework integrations)
+
+Astro از انواع فریم‌ورک‌های محبوب از جمله [React](https://react.dev/)، [Preact](https://preactjs.com/)، [Svelte](https://svelte.dev/)، [Vue](https://vuejs.org/)، [SolidJS](https://www.solidjs.com/) و [AlpineJS](https://alpinejs.dev/) با یکپارچه‌سازی‌های رسمی پشتیبانی می‌کند.
+
+یکپارچه‌سازی‌های فریم‌ورک [نگهداری‌شده توسط جامعه](https://astro.build/integrations/?search=&categories%5B%5D=frameworks) بیشتری (مثلاً Angular، Qwik، Elm) را در فهرست یکپارچه‌سازی‌ها پیدا کنید.
+
+<IntegrationsNav category="renderer" />
+
+## نصب یکپارچه‌سازی‌ها (Installing integrations)
+
+یک یا چند مورد از این یکپارچه‌سازی‌های Astro را می‌توان در پروژه نصب و پیکربندی کرد.
+
+برای جزئیات بیشتر دربارهٔ نصب و پیکربندی یکپارچه‌سازی‌های Astro [راهنمای یکپارچه‌سازی‌ها](/fa/guides/integrations/) را ببینید.
+
+:::tip
+می‌خواهید نمونه‌ای برای فریم‌ورک دلخواه ببینید؟ به [astro.new](https://astro.new/latest/frameworks) بروید و یکی از قالب‌های فریم‌ورک را انتخاب کنید.
+:::
+
+## استفاده از کامپوننت‌های فریم‌ورک (Using framework components)
+
+از کامپوننت‌های فریم‌ورک JavaScript در صفحات، لایه‌ها و کامپوننت‌های Astro درست مثل کامپوننت‌های Astro استفاده کنید! همهٔ کامپوننت‌های شما می‌توانند با هم در `/src/components` زندگی کنند، یا به هر شکلی که دوست دارید سازماندهی شوند.
+
+برای استفاده از یک کامپوننت فریم‌ورک، آن را از مسیر نسبی‌اش در اسکریپت کامپوننت Astro درون‌برد کنید. سپس کامپوننت را کنار سایر کامپوننت‌ها، عناصر HTML و عبارت‌های شبیه JSX در قالب کامپوننت استفاده کنید.
+
+```astro title="src/pages/static-components.astro" ins={2,7}
+---
+import MyReactComponent from '../components/MyReactComponent.jsx';
+---
+<html>
+  <body>
+    <h1>Use React components directly in Astro!</h1>
+    <MyReactComponent />
+  </body>
+</html>
+```
+
+به‌صورت پیش‌فرض، کامپوننت‌های فریم‌ورک شما فقط روی سرور، به‌صورت HTML ایستا، رندر می‌شوند. این برای قالب‌بندی کامپوننت‌هایی که تعاملی نیستند مفید است و از ارسال JavaScript غیرضروری به کلاینت جلوگیری می‌کند.
+
+## hydrate کردن کامپوننت‌های تعاملی (Hydrating interactive components)
+
+یک کامپوننت فریم‌ورک می‌تواند با یک [دایرکتیو `client:*`](/fa/reference/directives-reference/#client-directives) تعاملی (hydrate) شود. این‌ها ویژگی‌های کامپوننت هستند که تعیین می‌کنند JavaScript کامپوننت چه زمانی به مرورگر ارسال شود.
+
+با همهٔ دایرکتیوهای کلاینت به‌جز `client:only`، کامپوننت شما ابتدا روی سرور رندر می‌شود تا HTML ایستا تولید کند. JavaScript کامپوننت طبق دایرکتیوی که انتخاب کرده‌اید به مرورگر ارسال می‌شود. سپس کامپوننت hydrate می‌شود و تعاملی می‌گردد.
+
+```astro title="src/pages/interactive-components.astro" /client:\S+/
+---
+// مثال: hydrate کردن کامپوننت‌های فریم‌ورک در مرورگر.
+import InteractiveButton from '../components/InteractiveButton.jsx';
+import InteractiveCounter from '../components/InteractiveCounter.jsx';
+import InteractiveModal from '../components/InteractiveModal.svelte';
+---
+<!-- JS این کامپوننت وقتی صفحه بارگذاری شود شروع به درون‌برد می‌کند -->
+<InteractiveButton client:load />
+
+<!-- JS این کامپوننت تا وقتی کاربر اسکرول کند و کامپوننت در صفحه دیده شود
+به کلاینت ارسال نمی‌شود -->
+<InteractiveCounter client:visible />
+
+<!-- این کامپوننت روی سرور رندر نمی‌شود، اما وقتی صفحه بارگذاری شود روی کلاینت رندر می‌شود -->
+<InteractiveModal client:only="svelte" />
+```
+
+فریم‌ورک JavaScript (React، Svelte و غیره) لازم برای رندر کامپوننت همراه با JavaScript خود کامپوننت به مرورگر ارسال می‌شود. اگر دو یا چند کامپوننت در یک صفحه از همان فریم‌ورک استفاده کنند، فریم‌ورک فقط یک بار ارسال می‌شود.
+
+:::note[دسترس‌پذیری]
+بیشتر الگوهای دسترس‌پذیری مخصوص فریم‌ورک باید هنگام استفاده از این کامپوننت‌ها در Astro به همان شکل کار کنند. مطمئن شوید دایرکتیو کلاینتی انتخاب می‌کنید که تضمین کند هر JavaScript مرتبط با دسترس‌پذیری در زمان مناسب بارگذاری و اجرا شود!
+:::
+
+### دایرکتیوهای hydrate موجود (Available hydration directives)
+
+چند دایرکتیو hydrate برای کامپوننت‌های فریم‌ورک UI موجود است: `client:load`، `client:idle`، `client:visible`، `client:media={QUERY}` و `client:only={FRAMEWORK}`.
+
+<ReadMore>برای توضیح کامل این دایرکتیوهای hydrate و نحوهٔ استفاده، صفحهٔ [مرجع دایرکتیوها](/fa/reference/directives-reference/#client-directives) را ببینید.</ReadMore>
+
+## ترکیب فریم‌ورک‌ها (Mixing frameworks)
+
+می‌توانید کامپوننت‌هایی از چند فریم‌ورک را در همان کامپوننت Astro درون‌برد و رندر کنید.
+
+```astro title="src/pages/mixing-frameworks.astro"
+---
+// مثال: ترکیب چند کامپوننت فریم‌ورک در همان صفحه.
+import MyReactComponent from '../components/MyReactComponent.jsx';
+import MySvelteComponent from '../components/MySvelteComponent.svelte';
+import MyVueComponent from '../components/MyVueComponent.vue';
+---
+<div>
+  <MySvelteComponent />
+  <MyReactComponent />
+  <MyVueComponent />
+</div>
+```
+
+Astro کامپوننت شما را بر اساس پسوند فایل تشخیص می‌دهد و رندر می‌کند. برای تمایز بین فریم‌ورک‌هایی که از همان پسوند فایل استفاده می‌کنند، [پیکربندی اضافی هنگام رندر چند فریم‌ورک JSX](/fa/guides/integrations-guide/react/#combining-multiple-jsx-frameworks) (مثلاً React و Preact) لازم است.
+
+:::caution
+فقط کامپوننت‌های **Astro** (`.astro`) می‌توانند کامپوننت‌هایی از چند فریم‌ورک داشته باشند.
+:::
+
+## دادن props به کامپوننت‌های فریم‌ورک (Passing props to framework components)
+
+می‌توانید props را از کامپوننت‌های Astro به کامپوننت‌های فریم‌ورک بدهید:
+
+```astro title="src/pages/frameworks-props.astro"
+---
+import TodoList from '../components/TodoList.jsx';
+import Counter from '../components/Counter.svelte';
+---
+<div>
+  <TodoList initialTodos={["learn Astro", "review PRs"]} />
+  <Counter startingCount={1} />
+</div>
+```
+
+
+
+
+Propsی که به کامپوننت‌های فریم‌ورک تعاملی [با دایرکتیو `client:*`](/fa/reference/directives-reference/#client-directives) داده می‌شوند باید [سریالایز](https://developer.mozilla.org/en-US/docs/Glossary/Serialization) شوند: به قالبی مناسب برای انتقال روی شبکه یا ذخیره‌سازی ترجمه شوند. با این حال Astro هر نوع ساختار داده را سریالایز نمی‌کند. بنابراین محدودیت‌هایی برای آنچه می‌توان به‌عنوان props به کامپوننت‌های hydrateشده داد وجود دارد.
+
+انواع prop زیر پشتیبانی می‌شوند:
+شیء ساده، `number`، `string`، `Array`، `Map`، `Set`، `RegExp`، `Date`، `BigInt`، `URL`، `Uint8Array`، `Uint16Array`، `Uint32Array` و `Infinity`
+
+ساختارهای دادهٔ پشتیبانی‌نشده که به کامپوننت‌ها داده می‌شوند، مثل توابع، فقط هنگام رندر سرور کامپوننت قابل استفاده هستند و نمی‌توانند برای فراهم کردن تعامل به‌کار روند. مثلاً دادن توابع به کامپوننت‌های hydrateشده پشتیبانی نمی‌شود چون Astro نمی‌تواند توابع را از سرور به‌صورتی بفرستد که روی کلاینت قابل اجرا باشند.
+
+## دادن فرزندان به کامپوننت‌های فریم‌ورک (Passing children to framework components)
+
+داخل یک کامپوننت Astro، **می‌توانید** فرزندان را به کامپوننت‌های فریم‌ورک بدهید. هر فریم‌ورک الگوی خودش را برای ارجاع به این فرزندان دارد: React، Preact و Solid همه از یک prop خاص به‌نام `children` استفاده می‌کنند، در حالی که Svelte و Vue از عنصر `<slot />` استفاده می‌کنند.
+
+
+```astro title="src/pages/component-children.astro" {5}
+---
+import MyReactSidebar from '../components/MyReactSidebar.jsx';
+---
+<MyReactSidebar>
+  <p>Here is a sidebar with some text and a button.</p>
+</MyReactSidebar>
+```
+
+علاوه بر این، می‌توانید از [Slotهای نام‌گذاری‌شده](/fa/basics/astro-components/#named-slots) برای گروه‌بندی فرزندان خاص با هم استفاده کنید.
+
+برای React، Preact و Solid، این Slotها به یک prop سطح بالا تبدیل می‌شوند. نام Slotهایی که از `kebab-case` استفاده می‌کنند به `camelCase` تبدیل می‌شوند.
+
+```astro title="src/pages/named-slots.astro" /slot="(.*)"/
+---
+import MySidebar from '../components/MySidebar.jsx';
+---
+<MySidebar>
+  <h2 slot="title">Menu</h2>
+  <p>Here is a sidebar with some text and a button.</p>
+  <ul slot="social-links">
+    <li><a href="https://twitter.com/astrodotbuild">Twitter</a></li>
+    <li><a href="https://github.com/withastro">GitHub</a></li>
+  </ul>
+</MySidebar>
+```
+
+```jsx /{props.(title|socialLinks)}/
+// src/components/MySidebar.jsx
+export default function MySidebar(props) {
+  return (
+    <aside>
+      <header>{props.title}</header>
+      <main>{props.children}</main>
+      <footer>{props.socialLinks}</footer>
+    </aside>
+  )
+}
+```
+
+برای Svelte و Vue این Slotها را می‌توان با عنصر `<slot>` و ویژگی `name` ارجاع داد. نام Slotهایی که از `kebab-case` استفاده می‌کنند حفظ می‌شوند.
+
+```jsx /slot name="(.*)"/
+// src/components/MySidebar.svelte
+<aside>
+  <header><slot name="title" /></header>
+  <main><slot /></main>
+  <footer><slot name="social-links" /></footer>
+</aside>
+```
+
+## تودرتو کردن کامپوننت‌های فریم‌ورک (Nesting framework components)
+
+داخل یک فایل Astro، فرزندان کامپوننت فریم‌ورک نیز می‌توانند کامپوننت‌های hydrateشده باشند. یعنی می‌توانید کامپوننت‌هایی از هر یک از این فریم‌ورک‌ها را به‌صورت بازگشتی تودرتو کنید.
+
+```astro title="src/pages/nested-components.astro" {9-10}
+---
+import MyReactSidebar from '../components/MyReactSidebar.jsx';
+import MyReactButton from '../components/MyReactButton.jsx';
+import MySvelteButton from '../components/MySvelteButton.svelte';
+---
+<MyReactSidebar>
+  <p>Here is a sidebar with some text and a button.</p>
+  <div slot="actions">
+    <MyReactButton client:idle />
+    <MySvelteButton client:idle />
+  </div>
+</MyReactSidebar>
+```
+
+:::caution
+به یاد داشته باشید: خود فایل‌های کامپوننت فریم‌ورک (مثلاً `.jsx`، `.svelte`) نمی‌توانند چند فریم‌ورک را ترکیب کنند.
+:::
+
+این به شما امکان می‌دهد کل «برنامه‌ها» را در فریم‌ورک JavaScript مورد علاقه‌تان بسازید و آن‌ها را از طریق یک کامپوننت والد در یک صفحهٔ Astro رندر کنید.
+
+:::note
+کامپوننت‌های Astro همیشه به HTML ایستا رندر می‌شوند، حتی وقتی شامل کامپوننت‌های فریم‌ورکی باشند که hydrate می‌شوند. یعنی فقط می‌توانید propsی بدهید که هیچ رندر HTML انجام ندهند. دادن «render props» ری‌اکت به کامپوننت‌های فریم‌ورک از یک کامپوننت Astro کار نمی‌کند، چون کامپوننت‌های Astro نمی‌توانند رفتار زمان اجرای کلاینت را که این الگو نیاز دارد فراهم کنند. به‌جای آن از Slotهای نام‌گذاری‌شده استفاده کنید.
+:::
+
+## آیا می‌توانم از کامپوننت‌های Astro داخل کامپوننت‌های فریم‌ورک استفاده کنم؟ (Can I use Astro components inside my framework components?)
+
+هر کامپوننت فریم‌ورک UI به یک «جزیره» از آن فریم‌ورک تبدیل می‌شود. این کامپوننت‌ها باید کاملاً به‌عنوان کد معتبر آن فریم‌ورک نوشته شوند و فقط از درون‌بردها و بسته‌های خودش استفاده کنند. نمی‌توانید کامپوننت‌های `.astro` را در یک کامپوننت فریم‌ورک UI (مثلاً `.jsx` یا `.svelte`) درون‌برد کنید.
+
+با این حال می‌توانید از [الگوی `<slot />` آسترو](/fa/basics/astro-components/#slots) برای دادن محتوای ایستای تولیدشده توسط کامپوننت‌های Astro به‌عنوان فرزند به کامپوننت‌های فریم‌ورک **داخل یک کامپوننت `.astro`** استفاده کنید.
+
+```astro title="src/pages/astro-children.astro" {6}
+---
+import MyReactComponent from  '../components/MyReactComponent.jsx';
+import MyAstroComponent from '../components/MyAstroComponent.astro';
+---
+<MyReactComponent>
+  <MyAstroComponent slot="name" />
+</MyReactComponent>
+```
+
+## آیا می‌توانم کامپوننت‌های Astro را hydrate کنم؟ (Can I hydrate Astro components?)
+
+اگر سعی کنید یک کامپوننت Astro را با اصلاح‌کنندهٔ `client:` hydrate کنید، خطا می‌گیرید.
+
+[کامپوننت‌های Astro](/fa/basics/astro-components/) کامپوننت‌های قالب HTML-only بدون زمان اجرای سمت کلاینت هستند. اما می‌توانید از تگ `<script>` در قالب کامپوننت Astro استفاده کنید تا JavaScript را به مرورگر بفرستید که در محدودهٔ سراسری اجرا شود.
+
+<ReadMore>دربارهٔ [تگ‌های `<script>` سمت کلاینت در کامپوننت‌های Astro](/fa/guides/client-side-scripts/) بیشتر بیاموزید</ReadMore>
+
+[mdn-io]: https://developer.mozilla.org/en-US/docs/Web/API/Intersection_Observer_API
+[mdn-ric]: https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback
+[mdn-mm]: https://developer.mozilla.org/en-US/docs/Web/API/Window/matchMedia

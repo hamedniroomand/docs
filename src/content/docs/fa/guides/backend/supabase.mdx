@@ -1,0 +1,517 @@
+---
+title: Supabase و Astro
+description: افزودن بک‌اند به پروژه با Supabase
+sidebar:
+  label: Supabase
+type: backend
+logo: supabase
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { FileTree } from '@astrojs/starlight/components';
+
+[Supabase](https://supabase.com/) یک جایگزین متن‌باز برای Firebase است. یک پایگاه داده Postgres، احراز هویت، توابع edge، اشتراک‌های بلادرنگ و ذخیره‌سازی فراهم می‌کند.
+
+<h2 id="initializing-supabase-in-astro">راه‌اندازی Supabase در Astro</h2>
+
+### پیش‌نیازها
+
+- یک پروژه Supabase. اگر ندارید، می‌توانید به‌صورت رایگان در [supabase.com](https://supabase.com/) ثبت‌نام کنید و یک پروژه جدید بسازید.
+- یک پروژه Astro با [`output: 'server'` برای رندر درخواستی](/fa/guides/on-demand-rendering/) فعال.
+- اعتبارنامه‌های Supabase برای پروژه شما. این موارد را در زبانه **Settings > API** پروژه Supabase پیدا می‌کنید.
+  - `SUPABASE_URL`: URL پروژه Supabase شما.
+  - `SUPABASE_ANON_KEY`: کلید ناشناس پروژه Supabase شما.
+
+### افزودن اعتبارنامه‌های Supabase
+
+برای افزودن اعتبارنامه‌های Supabase به پروژه Astro، موارد زیر را به فایل `.env` خود اضافه کنید:
+
+```ini title=".env"
+SUPABASE_URL=YOUR_SUPABASE_URL
+SUPABASE_ANON_KEY=YOUR_SUPABASE_ANON_KEY
+```
+
+اکنون این متغیرهای محیطی در پروژه شما در دسترس هستند.
+
+اگر می‌خواهید برای متغیرهای محیطی IntelliSense داشته باشید، فایل `env.d.ts` را در پوشه `src/` ویرایش یا ایجاد کنید و موارد زیر را اضافه کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly SUPABASE_URL: string
+  readonly SUPABASE_ANON_KEY: string
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv
+}
+```
+
+:::tip
+دربارهٔ [متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بخوانید.
+:::
+
+پروژه شما اکنون باید این فایل‌ها را شامل شود:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### نصب وابستگی‌ها
+
+برای اتصال به Supabase، باید `@supabase/supabase-js` را در پروژه خود نصب کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @supabase/supabase-js
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @supabase/supabase-js
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @supabase/supabase-js
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس پوشه‌ای به نام `lib` در پوشه `src/` بسازید. اینجا جایی است که کلاینت Supabase را اضافه می‌کنید.
+
+در `supabase.ts`، موارد زیر را برای مقداردهی کلاینت Supabase اضافه کنید:
+
+```ts title="src/lib/supabase.ts"
+import { createClient } from "@supabase/supabase-js";
+
+export const supabase = createClient(
+  import.meta.env.SUPABASE_URL,
+  import.meta.env.SUPABASE_ANON_KEY,
+);
+```
+
+اکنون پروژه شما باید این فایل‌ها را شامل شود:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - **supabase.ts**
+  - env.d.ts
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+<h2 id="adding-authentication-with-supabase">افزودن احراز هویت با Supabase</h2>
+
+Supabase احراز هویت را از ابتدا فراهم می‌کند. از احراز هویت ایمیل/رمز عبور و احراز هویت OAuth با بسیاری از ارائه‌دهندگان از جمله GitHub، Google و چندین مورد دیگر پشتیبانی می‌کند.
+
+### پیش‌نیازها
+
+- یک پروژه Astro [راه‌اندازی‌شده با Supabase](#initializing-supabase-in-astro).
+- یک پروژه Supabase با احراز هویت ایمیل/رمز عبور فعال. می‌توانید این را در زبانه **Authentication > Providers** پروژه Supabase فعال کنید.
+
+### ایجاد نقاط پایانی سرور احراز هویت
+
+برای افزودن احراز هویت به پروژه، باید چند نقطهٔ پایانی سرور بسازید. این نقاط پایانی برای ثبت‌نام، ورود و خروج کاربران استفاده می‌شوند.
+
+- `POST /api/auth/register`: برای ثبت‌نام یک کاربر جدید.
+- `POST /api/auth/signin`: برای ورود یک کاربر.
+- `GET /api/auth/signout`: برای خروج یک کاربر.
+
+این نقاط پایانی را در پوشه `src/pages/api/auth` پروژه خود بسازید. اگر از حالت رندر `static` استفاده می‌کنید، باید `export const prerender = false` را در بالای هر فایل مشخص کنید تا این نقاط پایانی به‌صورت درخواستی رندر شوند. پروژه شما اکنون باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - supabase.ts
+  - pages/
+    - api/
+      - auth/
+        - **signin.ts**
+        - **signout.ts**
+        - **register.ts**
+  - env.d.ts
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+`register.ts` یک کاربر جدید در Supabase می‌سازد. یک درخواست `POST` با ایمیل و رمز عبور می‌پذیرد. سپس از SDK مربوط به Supabase برای ایجاد یک کاربر جدید استفاده می‌کند.
+
+```ts title="src/pages/api/auth/register.ts"
+// با پیکربندی `output: 'static'`:
+// export const prerender = false;
+import type { APIRoute } from "astro";
+import { supabase } from "../../../lib/supabase";
+
+export const POST: APIRoute = async ({ request, redirect }) => {
+  const formData = await request.formData();
+  const email = formData.get("email")?.toString();
+  const password = formData.get("password")?.toString();
+
+  if (!email || !password) {
+    return new Response("Email and password are required", { status: 400 });
+  }
+
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+  });
+
+  if (error) {
+    return new Response(error.message, { status: 500 });
+  }
+
+  return redirect("/signin");
+};
+```
+
+`signin.ts` یک کاربر را وارد می‌کند. یک درخواست `POST` با ایمیل و رمز عبور می‌پذیرد. سپس از SDK مربوط به Supabase برای ورود کاربر استفاده می‌کند.
+
+```ts title="src/pages/api/auth/signin.ts"
+// با پیکربندی `output: 'static'`:
+// export const prerender = false;
+import type { APIRoute } from "astro";
+import { supabase } from "../../../lib/supabase";
+
+export const POST: APIRoute = async ({ request, cookies, redirect }) => {
+  const formData = await request.formData();
+  const email = formData.get("email")?.toString();
+  const password = formData.get("password")?.toString();
+
+  if (!email || !password) {
+    return new Response("Email and password are required", { status: 400 });
+  }
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    return new Response(error.message, { status: 500 });
+  }
+
+  const { access_token, refresh_token } = data.session;
+  cookies.set("sb-access-token", access_token, {
+    path: "/",
+  });
+  cookies.set("sb-refresh-token", refresh_token, {
+    path: "/",
+  });
+  return redirect("/dashboard");
+};
+```
+
+`signout.ts` یک کاربر را خارج می‌کند. یک درخواست `GET` می‌پذیرد و توکن‌های دسترسی و تازه‌سازی کاربر را حذف می‌کند.
+
+```ts title="src/pages/api/auth/signout.ts"
+// با پیکربندی `output: 'static'`:
+// export const prerender = false;
+import type { APIRoute } from "astro";
+
+export const GET: APIRoute = async ({ cookies, redirect }) => {
+  cookies.delete("sb-access-token", { path: "/" });
+  cookies.delete("sb-refresh-token", { path: "/" });
+  return redirect("/signin");
+};
+```
+
+### ایجاد صفحات احراز هویت
+
+اکنون که نقاط پایانی سرور را ساخته‌اید، صفحاتی را بسازید که از آن‌ها استفاده می‌کنند.
+
+- `src/pages/register`: شامل فرمی برای ثبت‌نام یک کاربر جدید.
+- `src/pages/signin`: شامل فرمی برای ورود یک کاربر.
+- `src/pages/dashboard`: شامل صفحه‌ای که فقط برای کاربران احراز هویت‌شده در دسترس است.
+
+این صفحات را در پوشه `src/pages` بسازید. پروژه شما اکنون باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - supabase.ts
+  - pages/
+    - api/
+      - auth/
+        - signin.ts
+        - signout.ts
+        - register.ts
+    - **register.astro**
+    - **signin.astro**
+    - **dashboard.astro**
+  - env.d.ts
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+`register.astro` شامل فرمی برای ثبت‌نام یک کاربر جدید است. ایمیل و رمز عبور می‌پذیرد و یک درخواست `POST` به `/api/auth/register` می‌فرستد.
+
+```astro title="src/pages/register.astro"
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Register">
+  <h1>Register</h1>
+  <p>Already have an account? <a href="/signin">Sign in</a></p>
+  <form action="/api/auth/register" method="post">
+    <label for="email">Email</label>
+    <input type="email" name="email" id="email" />
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" />
+    <button type="submit">Register</button>
+  </form>
+</Layout>
+```
+
+`signin.astro` شامل فرمی برای ورود یک کاربر است. ایمیل و رمز عبور می‌پذیرد و یک درخواست `POST` به `/api/auth/signin` می‌فرستد. همچنین وجود توکن‌های دسترسی و تازه‌سازی را بررسی می‌کند. اگر حاضر باشند، به داشبورد هدایت می‌کند.
+
+```astro title="src/pages/signin.astro"
+---
+import Layout from "../layouts/Layout.astro";
+
+const { cookies, redirect } = Astro;
+
+const accessToken = cookies.get("sb-access-token");
+const refreshToken = cookies.get("sb-refresh-token");
+
+if (accessToken && refreshToken) {
+  return redirect("/dashboard");
+}
+---
+
+<Layout title="Sign in">
+  <h1>Sign in</h1>
+  <p>New here? <a href="/register">Create an account</a></p>
+  <form action="/api/auth/signin" method="post">
+    <label for="email">Email</label>
+    <input type="email" name="email" id="email" />
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" />
+    <button type="submit">Login</button>
+  </form>
+</Layout>
+```
+
+`dashboard.astro` شامل صفحه‌ای است که فقط برای کاربران احراز هویت‌شده در دسترس است. وجود توکن‌های دسترسی و تازه‌سازی را بررسی می‌کند. اگر حاضر نباشند یا نامعتبر باشند، به صفحه ورود هدایت می‌کند.
+
+```astro title="src/pages/dashboard.astro"
+---
+import Layout from "../layouts/Layout.astro";
+import { supabase } from "../lib/supabase";
+
+const accessToken = Astro.cookies.get("sb-access-token");
+const refreshToken = Astro.cookies.get("sb-refresh-token");
+
+if (!accessToken || !refreshToken) {
+  return Astro.redirect("/signin");
+}
+
+let session;
+try {
+  session = await supabase.auth.setSession({
+    refresh_token: refreshToken.value,
+    access_token: accessToken.value,
+  });
+  if (session.error) {
+    Astro.cookies.delete("sb-access-token", {
+      path: "/",
+    });
+    Astro.cookies.delete("sb-refresh-token", {
+      path: "/",
+    });
+    return Astro.redirect("/signin");
+  }
+} catch (error) {
+  Astro.cookies.delete("sb-access-token", {
+    path: "/",
+  });
+  Astro.cookies.delete("sb-refresh-token", {
+    path: "/",
+  });
+  return Astro.redirect("/signin");
+}
+
+const email = session.data.user?.email;
+---
+<Layout title="dashboard">
+  <h1>Welcome {email}</h1>
+  <p>We are happy to see you here</p>
+  <form action="/api/auth/signout">
+    <button type="submit">Sign out</button>
+  </form>
+</Layout>
+```
+
+### افزودن احراز هویت OAuth
+
+برای افزودن احراز هویت OAuth به پروژه، باید کلاینت Supabase را ویرایش کنید تا جریان احراز هویت با `"pkce"` فعال شود. می‌توانید دربارهٔ جریان‌های احراز هویت در [مستندات Supabase](https://supabase.com/docs/guides/auth/server-side-rendering#understanding-the-authentication-flow) بیشتر بخوانید.
+
+```ts title="src/lib/supabase.ts" ins={6-10}
+import { createClient } from "@supabase/supabase-js";
+
+export const supabase = createClient(
+  import.meta.env.SUPABASE_URL,
+  import.meta.env.SUPABASE_ANON_KEY,
+  {
+    auth: {
+      flowType: "pkce",
+    },
+  },
+);
+```
+
+سپس در داشبورد Supabase، ارائه‌دهنده OAuth مورد نظر خود را فعال کنید. فهرست ارائه‌دهندگان پشتیبانی‌شده را در زبانه **Authentication > Providers** پروژه Supabase پیدا می‌کنید.
+
+مثال زیر از GitHub به‌عنوان ارائه‌دهنده OAuth استفاده می‌کند. برای اتصال پروژه به GitHub، مراحل [مستندات Supabase](https://supabase.com/docs/guides/auth/social-login/auth-github) را دنبال کنید.
+
+سپس یک نقطهٔ پایانی سرور جدید برای مدیریت بازگشت OAuth در `src/pages/api/auth/callback.ts` بسازید. این نقطهٔ پایانی برای مبادله کد OAuth با توکن دسترسی و تازه‌سازی استفاده می‌شود.
+
+```ts title="src/pages/api/auth/callback.ts"
+import type { APIRoute } from "astro";
+import { supabase } from "../../../lib/supabase";
+
+export const GET: APIRoute = async ({ url, cookies, redirect }) => {
+  const authCode = url.searchParams.get("code");
+
+  if (!authCode) {
+    return new Response("No code provided", { status: 400 });
+  }
+
+  const { data, error } = await supabase.auth.exchangeCodeForSession(authCode);
+
+  if (error) {
+    return new Response(error.message, { status: 500 });
+  }
+
+  const { access_token, refresh_token } = data.session;
+
+  cookies.set("sb-access-token", access_token, {
+    path: "/",
+  });
+  cookies.set("sb-refresh-token", refresh_token, {
+    path: "/",
+  });
+
+  return redirect("/dashboard");
+};
+```
+
+سپس صفحه ورود را ویرایش کنید تا دکمه جدیدی برای ورود با ارائه‌دهنده OAuth اضافه شود. این دکمه باید یک درخواست `POST` به `/api/auth/signin` با `provider` تنظیم‌شده به نام ارائه‌دهنده OAuth بفرستد.
+
+```astro title="src/pages/signin.astro" ins={23}
+---
+import Layout from "../layouts/Layout.astro";
+
+const { cookies, redirect } = Astro;
+
+const accessToken = cookies.get("sb-access-token");
+const refreshToken = cookies.get("sb-refresh-token");
+
+if (accessToken && refreshToken) {
+  return redirect("/dashboard");
+}
+---
+
+<Layout title="Sign in">
+  <h1>Sign in</h1>
+  <p>New here? <a href="/register">Create an account</a></p>
+  <form action="/api/auth/signin" method="post">
+    <label for="email">Email</label>
+    <input type="email" name="email" id="email" />
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" />
+    <button type="submit">Login</button>
+    <button value="github" name="provider" type="submit">Sign in with GitHub</button>
+  </form>
+</Layout>
+```
+
+در نهایت، نقطهٔ پایانی سرور ورود را ویرایش کنید تا ارائه‌دهنده OAuth را مدیریت کند. اگر `provider` حاضر باشد، به ارائه‌دهنده OAuth هدایت می‌کند. در غیر این صورت، کاربر را با ایمیل و رمز عبور وارد می‌کند.
+
+```ts title="src/pages/api/auth/signin.ts" ins={10-23}
+import type { APIRoute } from "astro";
+import { supabase } from "../../../lib/supabase";
+import type { Provider } from "@supabase/supabase-js";
+
+export const POST: APIRoute = async ({ request, cookies, redirect }) => {
+  const formData = await request.formData();
+  const email = formData.get("email")?.toString();
+  const password = formData.get("password")?.toString();
+  const provider = formData.get("provider")?.toString();
+
+  const validProviders = ["google", "github", "discord"];
+
+  if (provider && validProviders.includes(provider)) {
+    const { data, error } = await supabase.auth.signInWithOAuth({
+      provider: provider as Provider,
+      options: {
+        redirectTo: "http://localhost:4321/api/auth/callback"
+      },
+    });
+
+    if (error) {
+      return new Response(error.message, { status: 500 });
+    }
+
+    return redirect(data.url);
+  }
+
+  if (!email || !password) {
+    return new Response("Email and password are required", { status: 400 });
+  }
+
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email,
+    password,
+  });
+
+  if (error) {
+    return new Response(error.message, { status: 500 });
+  }
+
+  const { access_token, refresh_token } = data.session;
+  cookies.set("sb-access-token", access_token, {
+    path: "/",
+  });
+  cookies.set("sb-refresh-token", refresh_token, {
+    path: "/",
+  });
+  return redirect("/dashboard");
+};
+```
+
+پس از ایجاد نقطهٔ پایانی بازگشت OAuth و ویرایش صفحه ورود و نقطهٔ پایانی سرور، پروژه شما باید ساختار فایل زیر را داشته باشد:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - supabase.ts
+  - pages/
+    - api/
+      - auth/
+        - signin.ts
+        - signout.ts
+        - register.ts
+        - callback.ts
+    - register.astro
+    - signin.astro
+    - dashboard.astro
+  - env.d.ts
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+## منابع جامعه
+
+- [ورود به حال‌وهوای تعطیلات با Astro، React و Supabase](https://www.aleksandra.codes/astro-supabase)
+- [دمو احراز هویت Astro و Supabase](https://github.com/kevinzunigacuellar/astro-supabase)

@@ -1,0 +1,300 @@
+---
+title: Flotiq و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Flotiq به‌عنوان CMS
+sidebar:
+  label: Flotiq
+type: cms
+logo: flotiq
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+[Flotiq](https://flotiq.com?utm_campaign=flotiq_at_astro_headless_cms&utm_medium=referral&utm_source=astro) یک سیستم مدیریت محتوای بدون رابط (headless) است که برای فرانت‌اندهای مختلف مانند سایت‌های ایستا، موبایل و برنامه‌های وب طراحی شده است. توسعه‌دهندگان و سازندگان محتوا از طریق APIهای مبتنی بر REST و GraphQL محتوا را مدیریت و تحویل می‌دهند.
+
+## یکپارچه‌سازی با Astro
+
+این راهنما از Flotiq headless CMS API با یک پروژه Astro استفاده می‌کند تا محتوا را در وب‌سایت نمایش دهد.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک پروژه Astro** - می‌توانید با دستور `npm create astro@latest` یک پروژهٔ جدید بسازید.
+2. **یک حساب Flotiq** - اگر حساب ندارید، [رایگان ثبت‌نام کنید](https://editor.flotiq.com/register?utm_campaign=flotiq_at_astro_headless_cms&utm_medium=referral&utm_source=astro).
+3. **کلید API فقط‌خواندنی Flotiq** - ببینید [چگونه کلید را دریافت کنید](https://flotiq.com/docs/API/?utm_campaign=flotiq_at_astro_headless_cms&utm_medium=referral&utm_source=astro).
+
+### راه‌اندازی متغیرهای محیطی
+
+کلید API فقط‌خواندنی حساب Flotiq را به فایل `.env` در ریشهٔ پروژه Astro اضافه کنید:
+
+```ini title=".env"
+FLOTIQ_API_KEY=__YOUR_FLOTIQ_API_KEY__
+```
+
+### تعریف یک نوع محتوا در Flotiq
+
+ابتدا باید یک [Content Type Definition](https://flotiq.com/docs/panel/content-types/?utm_campaign=flotiq_at_astro_headless_cms&utm_medium=referral&utm_source=astro) نمونه در Flotiq تعریف کنید تا داده ذخیره شود.
+
+وارد حساب Flotiq شوید و یک Content Type Definition سفارشی با پیکربندی نمونهٔ `Blog Post` زیر بسازید:
+- **Label**: Blog Post
+- **API Name**: blogpost
+- **Fields**:
+  - **Title**: text, required
+  - **Slug**: text, required
+  - **Content**: rich text, required
+
+سپس یک یا چند [Content Object](https://flotiq.com/docs/panel/content-objects/?utm_campaign=flotiq_at_astro_headless_cms&utm_medium=referral&utm_source=astro) نمونه با این نوع `Blog Post` بسازید.
+
+### نصب Flotiq TypeScript SDK
+
+برای اتصال پروژه به Flotiq، [Flotiq SDK](https://github.com/flotiq/flotiq-api-ts) را با مدیر بستهٔ مورد نظرتان نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+    ```sh
+    npm install flotiq-api-ts
+    ```
+  </Fragment>
+  <Fragment slot="pnpm">
+    ```sh
+    pnpm add flotiq-api-ts
+    ```
+  </Fragment>
+  <Fragment slot="yarn">
+    ```sh
+    yarn add flotiq-api-ts
+    ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس SDK را با اعتبارنامه‌های خود پیکربندی کنید. فایل جدیدی به نام `flotiq.ts` داخل پوشهٔ `src/lib` پروژه بسازید:
+
+```ts title="src/lib/flotiq.ts"
+import { FlotiqApi } from "flotiq-api-ts";
+
+export const flotiq = new FlotiqApi(import.meta.env.FLOTIQ_API_KEY);
+```
+
+حالا می‌توان از این پیکربندی در سراسر پروژه استفاده کرد.
+
+### واکشی و نمایش داده از Flotiq
+
+<Steps>
+
+1. دادهٔ `Blog Post` را در یک صفحه Astro با استفاده از API سفارشی محتوا یعنی `BlogpostAPI` واکشی کنید:
+
+    ```astro title="src/pages/index.astro"
+    ---
+    import { flotiq } from "../lib/flotiq";
+    
+    const posts = await flotiq.BlogpostAPI.list();
+    ---
+    ```
+
+2. محتوا را در قالب Astro نمایش دهید. به `title`، `slug` و `content` پست‌ها و همچنین سایر داده‌های `internal` پست دسترسی خواهید داشت:
+
+    ```astro title="src/pages/index.astro" ins={6-21}
+    ---
+    import { flotiq } from "../lib/flotiq";
+    
+    const posts = await flotiq.BlogpostAPI.list();
+    ---
+    <html lang="en">
+    	<head>
+    		<title>Astro</title>
+    	</head>
+    	<body>
+    		{posts.data?.map((post) => (
+    			<section>
+    				<a href={`/posts/${post.slug}`}>
+    				  <h2>{post.title}</h2>
+            </a>
+    				<div>{post.internal?.createdAt}</div>
+    				<div set:html={post.content}/>
+    			</section>
+    		))}
+    	</body>
+    </html>
+    ```
+
+3. سرور توسعه را شروع کنید و پیش‌نمایش صفحه را در `http://localhost:4321` ببینید تا فهرست پست‌های وبلاگ را مشاهده کنید. هر پست به صفحه‌ای لینک می‌شود که هنوز وجود ندارد. این صفحات در گام بعد ساخته می‌شوند.
+
+</Steps>
+
+### تولید صفحات منفرد
+
+Astro هم از پیش‌رندر همهٔ صفحات از قبل پشتیبانی می‌کند و هم از ساخت مسیرها به‌محض درخواست. دستورالعمل‌های [تولید سایت ایستا](#static-site-generation) یا [رندر به‌محض درخواست](#on-demand-rendering) را دنبال کنید تا مسیرهای صفحه برای پست‌های وبلاگ ساخته شوند.
+
+<h4 id="static-site-generation">تولید سایت ایستا</h4>
+
+در حالت تولید سایت ایستا (SSG)، از متد `getStaticPaths()` استفاده کنید تا همهٔ مسیرهای ممکن پست وبلاگ را از Flotiq واکشی کنید.
+
+<Steps>
+
+1. فایل جدیدی به نام `[slug].astro` در پوشهٔ `/src/pages/posts/` بسازید. همهٔ پست‌های وبلاگ را واکشی کنید و آن‌ها را داخل متد `getStaticPaths()` برگردانید:
+
+    ```astro title="src/pages/posts/[slug].astro" 
+    ---
+    import type { Blogpost } from "flotiq-api-ts";
+    import { flotiq } from "../../lib/flotiq";
+    
+    export async function getStaticPaths() {
+      const posts = await flotiq.BlogpostAPI.list();
+      return posts.data?.map((post) => ({
+        params: { slug: post.slug },
+        props: post
+      })) || []
+    }
+    ---
+    ```
+
+2. قالب‌بندی را برای نمایش یک پست منفرد اضافه کنید:
+
+    ```astro title="src/pages/posts/[slug].astro" ins={12-20}
+    ---
+    import type { Blogpost } from "flotiq-api-ts";
+    import { flotiq } from "../../lib/flotiq";
+    
+    export async function getStaticPaths() {
+      const posts = await flotiq.BlogpostAPI.list();
+      return posts.data?.map((post) => ({
+        params: { slug: post.slug },
+        props: post
+      })) || []
+    }
+    const post: Blogpost = Astro.props;
+    ---
+    <html lang="en">
+      <title>{post.title}</title>
+      <body>
+        <h1>{post.title}</h1>
+        <div set:html={post.content}/>
+      </body>
+    </html>
+    ```
+
+3. به `http://localhost:4321` بروید و روی یک پست وبلاگ لینک‌شده در فهرست کلیک کنید. حالا می‌توانید به صفحهٔ منفرد پست بروید.
+
+</Steps>
+
+<h4 id="on-demand-rendering">رندر به‌محض درخواست</h4>
+
+اگر از حالت [SSR](/fa/guides/on-demand-rendering/) استفاده می‌کنید، باید یک پست منفرد را بر اساس `slug` آن واکشی کنید.
+
+<Steps>
+
+1. فایل جدیدی به نام `[slug].astro` در پوشهٔ `/src/pages/posts/` بسازید. پست را بر اساس فیلد `slug` واکشی کنید، از جمله منطق نمایش صفحهٔ 404 وقتی مسیر پیدا نشد:
+
+    ```astro title="src/pages/posts/[slug].astro"
+    ---
+    import type { Blogpost } from "flotiq-api-ts";
+    import { flotiq } from "../../lib/flotiq";
+    
+    const { slug } = Astro.params;
+    let post: Blogpost;
+    
+    const blogpostList = await flotiq.BlogpostAPI.list({
+      filters: JSON.stringify({
+        slug: {
+          type: 'equals',
+          filter: slug,
+        }
+      }),
+      limit: 1
+    });
+    
+    if (blogpostList.data?.[0]) {
+      post = blogpostList.data[0]
+    } else {
+      return Astro.redirect('/404');
+    }
+    ---
+    ```
+
+2. قالب‌بندی را برای نمایش یک پست منفرد اضافه کنید:
+
+    ```astro title="src/pages/posts/[slug].astro" ins={24-30}
+    ---
+    import type { Blogpost } from "flotiq-api-ts";
+    import { flotiq } from "../../lib/flotiq";
+    
+    const { slug } = Astro.params;
+    let post: Blogpost;
+    
+    const blogpostList = await flotiq.BlogpostAPI.list({
+      filters: JSON.stringify({
+        slug: {
+          type: 'equals',
+          filter: slug,
+        }
+      }),
+      limit: 1
+    });
+    
+    if (blogpostList.data?.[0]) {
+      post = blogpostList.data[0]
+    } else {
+      return Astro.redirect('/404');
+    }
+    ---
+    <html lang="en">
+      <title>{post.title}</title>
+      <body>
+        <h1>{post.title}</h1>
+        <div set:html={post.content}/>
+      </body>
+    </html>
+    ```
+
+3. به `http://localhost:4321` بروید و روی یک پست وبلاگ لینک‌شده در فهرست کلیک کنید. حالا می‌توانید به صفحهٔ منفرد پست بروید.
+
+</Steps>
+
+### تازه‌سازی SDK پس از تغییر نوع محتوا
+
+هنگام استفاده از Flotiq TypeScript SDK (`flotiq-api-ts`)، همهٔ انواع داده به‌دقت در پروژه Astro نگاشت می‌شوند.
+
+اگر ساختار انواع محتوا را تغییر دهید (مانند افزودن فیلد جدید یا تغییر فیلد موجود)، باید SDK را تازه‌سازی کنید تا پروژه آخرین به‌روزرسانی‌های مدل را منعکس کند.
+
+برای این کار، دستور rebuild را برای مدیر بسته اجرا کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+    ```sh
+    npm rebuild flotiq-api-ts
+    ```
+  </Fragment>
+  <Fragment slot="pnpm">
+    ```sh
+    pnpm rebuild flotiq-api-ts
+    ```
+  </Fragment>
+  <Fragment slot="yarn">
+    ```sh
+    yarn rebuild flotiq-api-ts 
+    // برای yarn نسخه ۱ (Classic):
+    // yarn add flotiq-api-ts
+    ```
+  </Fragment>
+</PackageManagerTabs>
+
+این کار SDK را به‌روز می‌کند و انواع شیء، فیلدها و متدهای API را با مدل دادهٔ فعلی هم‌تراز می‌کند.
+
+## انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) Astro را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+### استقرار مجدد هنگام تغییرات Flotiq
+
+برای به‌روزرسانی سایت منتشرشده، Flotiq را طوری پیکربندی کنید که یک webhook به ارائه‌دهندهٔ میزبانی بفرستد تا هر زمان محتوا تغییر کرد بیلد راه‌اندازی شود.
+
+در Flotiq می‌توانید تعریف کنید کدام Content Type و رویدادها باید آن را راه‌اندازی کنند و مطابق آن پیکربندی کنید. برای جزئیات بیشتر [مستندات Webhookهای Flotiq](https://flotiq.com/docs/panel/webhooks/async-co-webhook/?utm_campaign=flotiq_at_astro_headless_cms&utm_medium=referral&utm_source=astro) را ببینید.
+
+## منابع رسمی
+
+- [مستندات Flotiq](https://flotiq.com/docs/?utm_campaign=flotiq_at_astro_headless_cms&utm_medium=referral&utm_source=astro)
+
+## منابع جامعه
+- [Flotiq x Astro](https://maciekpalmowski.dev/blog/flotiq-cms-astro/) نوشتهٔ Maciek Palmowski

@@ -1,0 +1,82 @@
+---
+title: مهاجرت از SvelteKit
+description: نکاتی برای مهاجرت یک پروژهٔ موجود SvelteKit به Astro
+sidebar:
+  label: SvelteKit
+type: migration
+stub: true
+framework: SvelteKit
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+[SvelteKit](https://kit.svelte.dev) یک فریم‌ورک برای ساخت برنامه‌های وب روی Svelte است.
+
+## شباهت‌های کلیدی بین SvelteKit و Astro
+
+SvelteKit و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- هم SvelteKit و هم Astro مولدهای سایت ایستای مدرن JavaScript و فریم‌ورک‌های رندر سمت سرور هستند.
+
+- هم SvelteKit و هم Astro از یک [پوشهٔ `src/` برای فایل‌های پروژه](/fa/basics/project-structure/#src) و یک [پوشهٔ ویژه برای مسیریابی مبتنی بر فایل](/fa/basics/astro-pages/) استفاده می‌کنند. ایجاد و مدیریت صفحات سایت باید آشنا به نظر برسد.
+
+- Astro [یک یکپارچه‌سازی رسمی برای استفاده از کامپوننت‌های Svelte](/fa/guides/integrations-guide/svelte/) دارد و از [نصب بسته‌های NPM](/fa/guides/imports/#npm-packages)، از جمله چندین بسته برای Svelte، پشتیبانی می‌کند. می‌توانید کامپوننت‌های رابط کاربری Svelte بنویسید و ممکن است بتوانید بعضی یا همهٔ کامپوننت‌ها و وابستگی‌های موجود را نگه دارید.
+
+- Astro و SvelteKit هر دو به شما امکان می‌دهند از [CMS بدون رابط، APIها یا فایل‌های Markdown برای داده](/fa/guides/data-fetching/) استفاده کنید. می‌توانید سیستم نگارش محتوای ترجیحی خود را ادامه دهید و محتوای موجود خود را نگه دارید.
+
+## تفاوت‌های کلیدی بین SvelteKit و Astro
+
+وقتی سایت SvelteKit خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- سایت‌های Astro برنامه‌های چندصفحه‌ای هستند، در حالی که SvelteKit به‌طور پیش‌فرض SPA (برنامهٔ تک‌صفحه‌ای) با رندر سمت سرور است، اما می‌تواند MPA، SPA سنتی، یا ترکیبی از این تکنیک‌ها را داخل یک اپ هم بسازد.
+
+- [کامپوننت‌ها](/fa/basics/astro-components/): SvelteKit از [Svelte](https://svelte.dev) استفاده می‌کند. صفحات Astro با [کامپوننت‌های `.astro`](/fa/basics/astro-components/) ساخته می‌شوند، اما می‌توانند از [React، Preact، Vue.js، Svelte، SolidJS، AlpineJS](/fa/guides/framework-components/) و قالب‌بندی HTML خام هم پشتیبانی کنند.
+
+- [محتوا‌محور](/fa/concepts/why-astro/#content-driven): Astro برای نمایش محتوا و امکان انتخاب تعامل فقط در صورت نیاز طراحی شده است. یک اپ موجود SvelteKit ممکن است برای تعامل بالای سمت کلاینت ساخته شده باشد. Astro قابلیت‌های داخلی برای کار با محتوا مثل تولید صفحه دارد، اما ممکن است برای گنجاندن مواردی که بازسازی‌شان با کامپوننت‌های `.astro` سخت‌تر است، مثل داشبوردها، به تکنیک‌های پیشرفتهٔ Astro نیاز داشته باشید.
+
+- [آماده برای Markdown](/fa/guides/markdown-content/): Astro پشتیبانی داخلی از Markdown دارد و شامل یک [ویژگی ویژهٔ YAML در frontmatter به نام `layout`](/fa/basics/layouts/#markdown-layouts) است که به‌ازای هر فایل برای قالب‌بندی صفحه استفاده می‌شود. اگر یک وبلاگ مبتنی بر Markdown در SvelteKit را تبدیل می‌کنید، لازم نیست یکپارچه‌سازی جداگانهٔ Markdown نصب کنید و لایه را از طریق فایل پیکربندی تنظیم نمی‌کنید. می‌توانید فایل‌های Markdown موجود را بیاورید، اما ممکن است لازم باشد سازمان‌دهی را تغییر دهید چون مسیریابی مبتنی بر فایل در Astro برای هر مسیر صفحه به یک پوشه نیاز ندارد.
+
+
+## مهاجرت از SvelteKit به Astro
+
+برای تبدیل یک وبلاگ SvelteKit به Astro، با قالب شروع تم وبلاگ ما شروع کنید، یا تم‌های وبلاگ جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes/) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template blog
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template blog
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template blog
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+فایل‌های Markdown موجود (یا MDX، با یکپارچه‌سازی اختیاری ما) را به‌عنوان محتوا بیاورید تا [صفحات Markdown یا MDX بسازید](/fa/guides/markdown-content/).
+
+در حالی که مسیریابی مبتنی بر فایل و کامپوننت‌های لایه در Astro مشابه‌اند، ممکن است بخواهید دربارهٔ [ساختار پروژهٔ Astro](/fa/basics/project-structure/) بخوانید تا ببینید فایل‌ها باید کجا قرار بگیرند.
+
+برای تبدیل انواع دیگر سایت‌ها، مثل نمونه‌کار یا سایت مستندات، قالب‌های شروع رسمی بیشتری را در [astro.new](https://astro.new) ببینید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="Rewriting my blog from SvelteKit to Astro" href="https://kharann.com/blog/rewriting-my-blog/"/>
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت SvelteKit به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-sveltekit.mdx)!
+:::

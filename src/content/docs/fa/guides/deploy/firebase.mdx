@@ -1,0 +1,136 @@
+---
+title: استقرار سایت Astro در Firebase Hosting گوگل
+description: نحوه استقرار سایت Astro روی وب با Firebase Hosting گوگل.
+sidebar:
+  label: Firebase
+type: deploy
+logo: firebase
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[Firebase Hosting](https://firebase.google.com/products/hosting) سرویسی از پلتفرم توسعهٔ اپلیکیشن [Firebase](https://firebase.google.com/) گوگل است که می‌توان از آن برای استقرار سایت Astro استفاده کرد. 
+
+راهنمای جداگانهٔ ما را برای [افزودن سرویس‌های بک‌اند Firebase](/fa/guides/backend/firebase/) مانند دیتابیس، احراز هویت و ذخیره‌سازی ببینید.
+
+## پیکربندی پروژه
+
+پروژه Astro را می‌توان در Firebase به‌صورت سایت ایستا یا سایت رندرشده در سمت سرور (SSR) مستقر کرد.
+
+### سایت ایستا
+
+پروژه Astro به‌طور پیش‌فرض یک سایت ایستا است. برای استقرار سایت ایستای Astro در Firebase به پیکربندی اضافی نیاز ندارید.
+
+### آداپتور برای SSR
+
+برای فعال‌سازی SSR در پروژه Astro و استقرار در Firebase، [آداپتور Node.js](/fa/guides/integrations-guide/node/) را اضافه کنید. 
+
+:::note
+استقرار سایت SSR مربوط به Astro در Firebase نیازمند [طرح Blaze](https://firebase.google.com/pricing) یا بالاتر است.
+:::
+
+## نحوه استقرار
+
+<Steps>
+1. [رابط خط فرمان Firebase (CLI)](https://github.com/firebase/firebase-tools) را نصب کنید. این ابزار خط فرمان به شما اجازه می‌دهد از ترمینال با Firebase تعامل کنید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install firebase-tools
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add firebase-tools
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add firebase-tools
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. Firebase CLI را با حساب Google احراز هویت کنید. یک پنجرهٔ مرورگر باز می‌شود تا وارد حساب Google شوید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npx firebase login
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm exec firebase login
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn firebase login
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+3. پشتیبانی آزمایشی از فریم‌ورک‌های وب را فعال کنید. این قابلیت آزمایشی به Firebase CLI اجازه می‌دهد تنظیمات استقرار را برای Astro تشخیص دهد و پیکربندی کند.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npx firebase experiments:enable webframeworks
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm exec firebase experiments:enable webframeworks
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn firebase experiments:enable webframeworks
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+4. Firebase Hosting را در پروژه مقداردهی اولیه کنید. این کار فایل‌های `firebase.json` و `.firebaserc` را در ریشهٔ پروژه می‌سازد.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npx firebase init hosting
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm exec firebase init hosting
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn firebase init hosting
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+5. سایت را در Firebase Hosting مستقر کنید. این کار سایت Astro را بیلد می‌کند و در Firebase مستقر می‌سازد.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npx firebase deploy --only hosting
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm exec firebase deploy --only hosting
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn firebase deploy --only hosting
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+</Steps>

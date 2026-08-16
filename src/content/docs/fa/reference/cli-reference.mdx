@@ -1,0 +1,573 @@
+---
+title: دستورهای رابط خط فرمان (CLI)
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import ReadMore from '~/components/ReadMore.astro'
+
+می‌توانید از رابط خط فرمان (CLI) ارائه‌شده توسط Astro برای توسعه، ساخت و پیش‌نمایش پروژهٔ خود از یک پنجرهٔ ترمینال استفاده کنید.
+
+<h3 id="astro-commands">دستورهای `astro`</h3>
+
+از CLI با اجرای یکی از **دستورهای** مستندشده در این صفحه با مدیر بستهٔ دلخواه خود استفاده کنید، که به‌صورت اختیاری هر **پرچمی** می‌تواند بعد از آن بیاید. پرچم‌ها رفتار یک دستور را سفارشی می‌کنند.
+
+یکی از دستورهایی که بیشتر از همه استفاده می‌کنید `astro dev` است. این دستور سرور توسعه را شروع می‌کند و یک پیش‌نمایش زنده و به‌روز از سایت شما در مرورگر هنگام کار به شما می‌دهد:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # شروع سرور توسعه
+  npx astro dev
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # شروع سرور توسعه
+  pnpm astro dev
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # شروع سرور توسعه
+  yarn astro dev
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+می‌توانید `astro --help` را در ترمینال خود تایپ کنید تا فهرستی از همهٔ دستورهای موجود نمایش داده شود:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro --help
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro --help
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro --help
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+پیام زیر در ترمینال شما نمایش داده می‌شود:
+
+```bash
+astro [command] [...flags]
+
+Commands
+              add  Add an integration.
+            build  Build your project and write it to disk.
+            check  Check your project for errors.
+       create-key  Create a cryptography key
+              dev  Start the development server.
+             docs  Open documentation in your web browser.
+             info  List info about your current Astro setup.
+          preview  Preview your build locally.
+             sync  Generate TypeScript types for all Astro modules.
+      preferences  Configure user preferences.
+        telemetry  Configure telemetry settings.
+
+Global Flags
+  --config <path>  Specify your config file.
+    --root <path>  Specify your project root folder.
+     --site <url>  Specify your project site.
+--base <pathname>  Specify your project base.
+        --verbose  Enable verbose logging.
+         --silent  Disable all logging.
+        --version  Show the version number and exit.
+           --help  Show this help message.
+           --json  Enables JSON logging.
+```
+
+
+می‌توانید پرچم `--help` را بعد از هر دستور اضافه کنید تا فهرستی از همهٔ پرچم‌های آن دستور بگیرید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # گرفتن فهرستی از همهٔ پرچم‌های دستور `dev`
+  npm run dev -- --help
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # گرفتن فهرستی از همهٔ پرچم‌های دستور `dev`
+  pnpm dev --help
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # گرفتن فهرستی از همهٔ پرچم‌های دستور `dev`
+  yarn dev --help
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+پیام زیر در ترمینال شما نمایش داده می‌شود:
+
+```bash
+astro dev [command] [...flags]
+
+Commands
+                    stop  Stop a running background dev server.
+                  status  Check if a dev server is running.
+         logs [--follow]  View logs from a background dev server.
+
+Flags
+            --background  Start the dev server as a background process.
+                  --mode  Specify the mode of the project. Defaults to "development".
+                  --port  Specify which port to run on. Defaults to 4321.
+                  --host  Listen on all addresses, including LAN and public addresses.
+ --host <custom-address>  Expose on a network IP address at <custom-address>
+                  --open  Automatically open the app in the browser on server start
+                 --force  Clear the content layer cache, forcing a full rebuild.
+           --ignore-lock  Start the dev server even if another one is already running, without checking or writing the lock file.
+         --allowed-hosts  Specify a comma-separated list of allowed hosts or allow any hostname.
+             --help (-h)  See all available flags.
+```
+
+:::note
+`--` اضافی قبل از هر پرچم برای `npm` لازم است تا پرچم‌های شما را به دستور `astro` ارسال کند.
+:::
+
+<h3 id="packagejson-scripts">اسکریپت‌های `package.json`</h3>
+
+همچنین می‌توانید از اسکریپت‌ها در `package.json` برای نسخه‌های کوتاه‌تر این دستورها استفاده کنید. استفاده از یک اسکریپت به شما امکان می‌دهد از همان دستورهایی که ممکن است از پروژه‌های دیگر با آن‌ها آشنا باشید، مثل `npm run build`، استفاده کنید.
+
+اسکریپت‌های زیر برای رایج‌ترین دستورهای `astro` (`astro dev`، `astro build` و `astro preview`) وقتی پروژه‌ای را با [راهنمای `create astro`](/fa/install-and-setup/) می‌سازید به‌صورت خودکار برای شما اضافه می‌شوند.
+
+وقتی دستورالعمل‌های [نصب دستی Astro](/fa/install-and-setup/#manual-setup) را دنبال می‌کنید، از شما خواسته می‌شود این اسکریپت‌ها را خودتان اضافه کنید. همچنین می‌توانید اسکریپت‌های بیشتری را برای هر دستوری که زیاد استفاده می‌کنید به‌صورت دستی به این فهرست اضافه کنید.
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  }
+}
+```
+
+اغلب این دستورهای `astro`، یا اسکریپت‌هایی که آن‌ها را اجرا می‌کنند، را بدون هیچ پرچمی استفاده می‌کنید. وقتی می‌خواهید رفتار دستور را سفارشی کنید، پرچم‌ها را به دستور اضافه کنید. برای مثال، ممکن است بخواهید سرور توسعه را روی پورت دیگری شروع کنید، یا سایت خود را با لاگ‌های پرجزئیات برای اشکال‌زدایی بسازید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # اجرای سرور توسعه روی پورت 8080 با استفاده از اسکریپت `dev` در `package.json`
+  npm run dev -- --port 8080
+
+  # ساخت سایت با لاگ‌های پرجزئیات با استفاده از اسکریپت `build` در `package.json`
+  npm run build -- --verbose
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # اجرای سرور توسعه روی پورت 8080 با استفاده از اسکریپت `dev` در `package.json`
+  pnpm dev --port 8080
+
+  # ساخت سایت با لاگ‌های پرجزئیات با استفاده از اسکریپت `build` در `package.json`
+  pnpm build --verbose
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # اجرای سرور توسعه روی پورت 8080 با استفاده از اسکریپت `dev` در `package.json`
+  yarn dev --port 8080
+
+  # ساخت سایت با لاگ‌های پرجزئیات با استفاده از اسکریپت `build` در `package.json`
+  yarn build --verbose
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+## `astro dev`
+
+سرور توسعهٔ Astro را اجرا می‌کند. این یک سرور HTTP محلی است که دارایی‌ها را باندل نمی‌کند. از Hot Module Replacement (HMR) برای به‌روزرسانی مرورگر شما هنگام ذخیرهٔ تغییرات در ویرایشگر استفاده می‌کند.
+
+کلیدهای میانبر زیر را می‌توان در ترمینالی که سرور توسعهٔ Astro در آن در حال اجراست به‌کار برد:
+
+- `s + enter` برای همگام‌سازی داده‌های لایهٔ محتوا (محتوا و نوع‌ها).
+- `o + enter` برای باز کردن سایت Astro شما در مرورگر.
+- `q + enter` برای خروج از سرور توسعه.
+
+<h3 id="flags">پرچم‌ها</h3>
+
+<p><Since v="7.0.0" /></p>
+
+این دستور [پرچم‌های رایج](#common-flags) و پرچم‌های اضافی زیر را می‌پذیرد.
+
+#### `--ignore-lock`
+
+<p><Since v="7.1.0" /></p>
+
+سرور توسعه را بدون بررسی یا نوشتن فایل قفل که برای تشخیص سایر سرورهای توسعهٔ در حال اجرا به‌کار می‌رود شروع می‌کند. این اجازه می‌دهد یک سرور توسعهٔ جدید در کنار سروری که از قبل برای همان پروژه در حال اجراست شروع شود، به‌جای این‌که خطا بدهد.
+
+```shell
+astro dev --ignore-lock --port 4322
+```
+
+سرور جدید توسط [زیردستورهای `stop`، `status` یا `logs`](#common-subcommands) پیگیری نمی‌شود.
+
+وقتی با `--background` ترکیب شود (از جمله وقتی توسط یک عامل کدنویسی هوش مصنوعی راه‌اندازی شود) یا با `--force`، خطا پرتاب می‌شود چون هر دو به فایل قفل وابسته‌اند.
+
+## `astro build`
+
+سایت شما را برای استقرار می‌سازد. به‌صورت پیش‌فرض، فایل‌های ایستا تولید می‌کند و آن‌ها را در یک پوشهٔ `dist/` قرار می‌دهد. اگر هر مسیری [به‌صورت درخواستی رندر شود](/fa/guides/on-demand-rendering/)، فایل‌های سرور لازم برای سرو کردن سایت شما را تولید می‌کند.
+
+<h3>پرچم‌ها</h3>
+
+این دستور [پرچم‌های رایج](#common-flags) و پرچم‌های اضافی زیر را می‌پذیرد:
+
+#### `--devOutput`
+
+<p><Since v="5.0.0" /></p>
+
+یک ساخت مبتنی بر توسعه، شبیه کد تبدیل‌شده در `astro dev`، خروجی می‌دهد. این می‌تواند برای آزمودن مسائل فقط-ساخت با اطلاعات اشکال‌زدایی اضافی مفید باشد.
+
+## `astro preview`
+
+یک سرور محلی برای سرو کردن محتوای پوشهٔ ایستای شما (`dist/` به‌صورت پیش‌فرض) که با اجرای `astro build` ساخته شده شروع می‌کند.
+
+این دستور به شما امکان می‌دهد سایت خود را به‌صورت محلی [پس از ساخت](#astro-build) پیش‌نمایش کنید تا هر خطایی در خروجی ساخت را قبل از استقرار بگیرید. برای اجرا در تولید طراحی نشده است. برای کمک دربارهٔ میزبانی تولید، راهنمای [استقرار یک وب‌سایت Astro](/fa/guides/deploy/) را ببینید.
+
+کلیدهای میانبر زیر را می‌توان در ترمینالی که سرور پیش‌نمایش Astro در آن در حال اجراست به‌کار برد:
+- `o` + `enter` برای باز کردن سایت Astro شما در مرورگر.
+- `q` + `enter` برای خروج از سرور پیش‌نمایش.
+
+دستور `astro preview` را می‌توان با [پرچم‌های رایج](#common-flags) مستندشده در زیر ترکیب کرد تا تجربهٔ پیش‌نمایش را بیشتر کنترل کنید. از نسخهٔ v7.2.0، همچنین [پرچم `--background`](#--background) و [زیردستورهای `stop`، `status` و `logs`](#common-subcommands) را برای مدیریت یک سرور پیش‌نمایش پس‌زمینه می‌پذیرد.
+
+## `astro check`
+
+تشخیص‌ها (مثل بررسی نوع داخل فایل‌های `.astro`) را روی پروژهٔ شما اجرا می‌کند و خطاها را به کنسول گزارش می‌دهد. اگر خطایی پیدا شود، فرایند با کد **1** خارج می‌شود.
+
+این دستور برای استفاده در گردش‌کارهای CI در نظر گرفته شده است.
+
+<h3>پرچم‌ها</h3>
+
+از این پرچم‌ها برای سفارشی کردن رفتار دستور استفاده کنید.
+
+#### `--watch`
+
+دستور هر تغییری در پروژهٔ شما را زیر نظر می‌گیرد و هر خطایی را گزارش می‌دهد.
+
+#### `--root <path-to-dir>`
+
+یک پوشهٔ ریشهٔ متفاوت برای بررسی مشخص می‌کند. به‌صورت پیش‌فرض از پوشهٔ کاری فعلی استفاده می‌کند.
+
+#### `--tsconfig <path-to-file>`
+
+یک فایل `tsconfig.json` را برای استفادهٔ دستی مشخص می‌کند. اگر ارائه نشود، Astro سعی می‌کند یک پیکربندی پیدا کند، یا پیکربندی پروژه را به‌صورت خودکار استنباط کند.
+
+#### `--minimumFailingSeverity <error|warning|hint>`
+
+حداقل شدت لازم برای خروج با کد خطا را مشخص می‌کند. پیش‌فرض `error` است.
+
+برای مثال، اجرای `astro check --minimumFailingSeverity warning` باعث می‌شود دستور در صورت تشخیص هر هشداری با خطا خارج شود.
+
+#### `--minimumSeverity <error|warning|hint>`
+
+حداقل شدت برای خروجی را مشخص می‌کند. پیش‌فرض `hint` است.
+
+برای مثال، اجرای `astro check --minimumSeverity warning` خطاها و هشدارها را نشان می‌دهد، اما راهنمایی‌ها را نه.
+
+#### `--preserveWatchOutput`
+
+مشخص می‌کند که در حالت watch، خروجی بین بررسی‌ها پاک نشود.
+
+#### `--noSync`
+
+مشخص می‌کند که قبل از بررسی پروژه، `astro sync` اجرا نشود.
+
+<ReadMore>دربارهٔ [بررسی نوع در Astro](/fa/guides/typescript/#type-checking) بیشتر بخوانید.</ReadMore>
+
+## `astro sync`
+
+<p><Since v="2.0.0" /></p>
+
+:::tip
+اجرای `astro dev`، `astro build` یا `astro check` دستور `sync` را نیز اجرا می‌کند.
+:::
+
+نوع‌های TypeScript را برای همهٔ ماژول‌های Astro تولید می‌کند. این یک [فایل `.astro/types.d.ts`](/fa/guides/typescript/#setup) برای استنباط نوع راه‌اندازی می‌کند و ماژول‌هایی را برای قابلیت‌هایی که به نوع‌های تولیدشده وابسته‌اند تعریف می‌کند:
+- ماژول `astro:content` برای [API مجموعه‌های محتوا](/fa/guides/content-collections/).
+- ماژول `astro:env` برای [Astro Env](/fa/guides/environment-variables/).
+- ماژول `astro:actions` برای [Astro Actions](/fa/guides/actions/)
+
+## `astro add`
+
+یک یکپارچه‌سازی را به پیکربندی شما اضافه می‌کند. در [راهنمای یکپارچه‌سازی‌ها](/fa/guides/integrations/#automatic-integration-setup) بیشتر بخوانید.
+
+## `astro docs`
+
+وب‌سایت مستندات Astro را مستقیماً از ترمینال باز می‌کند.
+
+## `astro info`
+
+اطلاعات مفیدی دربارهٔ محیط فعلی Astro شما گزارش می‌دهد. برای ارائهٔ اطلاعات هنگام باز کردن یک issue مفید است.
+
+```shell
+astro info
+```
+
+نمونه خروجی:
+
+```
+Astro                    v5.14.1
+Vite                     v6.3.6
+Node                     v22.17.1
+System                   macOS (arm64)
+Package Manager          npm
+Output                   static
+Adapter                  none
+Integrations             @astrojs/starlight (v0.35.3)
+```
+
+<h3>پرچم‌ها</h3>
+
+از پرچم‌های زیر برای سفارشی کردن رفتار دستور استفاده کنید.
+
+#### `--copy`
+
+دستور خروجی را بدون پرسش به کلیپ‌بورد کپی می‌کند.
+
+## `astro preferences`
+
+ترجیحات کاربر را با دستور `astro preferences` مدیریت کنید. ترجیحات کاربر مخصوص کاربران منفرد Astro است، برخلاف فایل `astro.config.mjs` که رفتار را برای همهٔ کسانی که روی یک پروژه کار می‌کنند تغییر می‌دهد.
+
+ترجیحات کاربر به‌صورت پیش‌فرض به پروژهٔ فعلی محدود می‌شوند و در یک فایل محلی `.astro/settings.json` ذخیره می‌شوند.
+
+با استفاده از پرچم `--global`، ترجیحات کاربر را می‌توان به هر پروژهٔ Astro روی ماشین فعلی نیز اعمال کرد. ترجیحات سراسری کاربر در مکانی وابسته به سیستم‌عامل ذخیره می‌شوند.
+
+<h3 id="available-preferences">ترجیحات موجود</h3>
+
+- `devToolbar` — فعال یا غیرفعال کردن نوار ابزار توسعه در مرورگر. (پیش‌فرض: `true`)
+- `checkUpdates` — فعال یا غیرفعال کردن بررسی خودکار به‌روزرسانی برای CLI مربوط به Astro. (پیش‌فرض: `true`)
+
+دستور `list` تنظیمات فعلی همهٔ ترجیحات قابل پیکربندی کاربر را چاپ می‌کند. همچنین از خروجی ماشین‌خوان `--json` پشتیبانی می‌کند.
+
+```shell
+astro preferences list
+```
+
+نمونه خروجی ترمینال:
+
+| Preference               | Value |
+| ------------------------ | ----- |
+| devToolbar.enabled       | true  <tr></tr>|
+| checkUpdates.enabled     | true  |
+
+
+می‌توانید ترجیحات را `enable`، `disable` یا به پیش‌فرض `reset` کنید.
+
+برای مثال، برای غیرفعال کردن devToolbar در یک پروژهٔ مشخص Astro:
+
+```shell
+astro preferences disable devToolbar
+```
+
+برای غیرفعال کردن devToolbar در همهٔ پروژه‌های Astro روی ماشین فعلی:
+
+```shell
+astro preferences disable --global devToolbar
+```
+
+بعداً می‌توان devToolbar را با این دستور فعال کرد:
+
+```shell
+astro preferences enable devToolbar
+```
+
+دستور `reset` یک ترجیح را به مقدار پیش‌فرضش بازنشانی می‌کند:
+
+```shell
+astro preferences reset devToolbar
+```
+
+## `astro telemetry`
+
+پیکربندی تلمتری را برای کاربر فعلی CLI تنظیم می‌کند. تلمتری داده‌های ناشناس است که به تیم Astro بینش می‌دهد که کدام قابلیت‌های Astro بیشتر استفاده می‌شوند. برای اطلاعات بیشتر [صفحهٔ تلمتری Astro](https://astro.build/telemetry/) را ببینید.
+
+تلمتری را می‌توان با این دستور CLI غیرفعال کرد:
+
+```shell
+astro telemetry disable
+```
+
+بعداً می‌توان تلمتری را دوباره فعال کرد با:
+
+```shell
+astro telemetry enable
+```
+
+دستور `reset` داده‌های تلمتری را بازنشانی می‌کند:
+
+```shell
+astro telemetry reset
+```
+
+:::tip[می‌خواهید تلمتری را در محیط‌های CI غیرفعال کنید؟]
+دستور `astro telemetry disable` را به اسکریپت‌های CI خود اضافه کنید یا متغیر محیطی `ASTRO_TELEMETRY_DISABLED` را تنظیم کنید.
+:::
+
+## `astro create-key`
+
+یک کلید برای رمزنگاری props ارسال‌شده به جزایر سرور تولید می‌کند.
+
+```shell
+astro create-key
+```
+
+این کلید را به‌عنوان متغیر محیطی `ASTRO_KEY` تنظیم کنید (مثلاً در یک فایل `.env`) و آن را در تنظیمات ساخت CI/CD یا میزبان خود بگنجانید وقتی به [یک کلید رمزنگاری ثابت برای جزایر سرور](/fa/guides/server-islands/#reusing-the-encryption-key) نیاز دارید برای موقعیت‌هایی مثل استقرارهای چرخشی، میزبانی چندمنطقه‌ای یا یک CDN که صفحاتی حاوی جزایر سرور را کش می‌کند.
+
+<h2 id="common-subcommands">زیردستورهای رایج</h2>
+
+<p><Since v="7.0.0" /></p>
+
+دستورهای [`astro dev`](#astro-dev) و از نسخهٔ v7.2.0، [`astro preview`](#astro-preview) زیردستورهای زیر را برای مدیریت یک [سرور پس‌زمینه](#--background) می‌پذیرند.
+
+### `stop`
+
+یک سرور پس‌زمینهٔ در حال اجرا را متوقف می‌کند. `SIGTERM` می‌فرستد و تا ۵ ثانیه منتظر خروج آرام سرور می‌ماند. اگر فرایند بعد از آن هنوز در حال اجرا باشد، به `SIGKILL` ارتقا می‌یابد.
+
+### `status`
+
+بررسی می‌کند که آیا یک سرور پس‌زمینه در حال اجراست و URL، PID و مدت زمان اجرای آن را نمایش می‌دهد.
+
+### `logs`
+
+لاگ‌های یک سرور پس‌زمینه را نمایش می‌دهد. فقط وقتی کار می‌کند که سرور با [پرچم `--background`](#--background) شروع شده باشد، چون سرورهای پیش‌زمینه لاگ‌ها را مستقیماً به ترمینال می‌نویسند.
+
+<h4 id="flags-1">پرچم‌ها</h4>
+
+##### `--follow` (`-f`)
+
+خروجی لاگ جدید را همان‌طور که نوشته می‌شود جریان می‌دهد، شبیه `tail -f`. بدون این پرچم، محتوای فعلی فایل لاگ چاپ می‌شود و دستور خارج می‌شود.
+
+<h2 id="common-flags">پرچم‌های رایج</h2>
+
+### `--root <path>`
+
+مسیر ریشهٔ پروژه را مشخص می‌کند. اگر مشخص نشود، پوشهٔ کاری فعلی به‌عنوان ریشه در نظر گرفته می‌شود.
+
+ریشه برای پیدا کردن فایل پیکربندی Astro به‌کار می‌رود.
+
+```shell
+astro --root myRootFolder/myProjectFolder dev
+```
+
+### `--config <path>`
+
+مسیر فایل پیکربندی را نسبت به ریشهٔ پروژه مشخص می‌کند. پیش‌فرض `astro.config.mjs` است. اگر از نام دیگری برای فایل پیکربندی استفاده می‌کنید یا فایل پیکربندی را در پوشهٔ دیگری دارید، از این استفاده کنید.
+
+```shell
+astro --config config/astro.config.mjs dev
+```
+
+### `--force <string>`
+
+<p><Since v="5.0.0" /></p>
+
+کش لایهٔ محتوا را پاک می‌کند و یک بازسازی کامل را اجبار می‌کند.
+
+### `--mode <string>`
+
+<p><Since v="5.0.0" /></p>
+
+[`mode`](/fa/reference/programmatic-reference/#astroinlineconfigmode) پیکربندی درون‌خطی را برای پروژهٔ شما پیکربندی می‌کند.
+
+### `--outDir <path>`
+
+<p><Since v="3.3.0" /></p>
+
+[`outDir`](/fa/reference/configuration-reference/#outdir) را برای پروژهٔ شما پیکربندی می‌کند. ارسال این پرچم مقدار `outDir` در فایل `astro.config.mjs` شما را، در صورت وجود، بازنویسی می‌کند.
+
+### `--site <url>`
+
+[`site`](/fa/reference/configuration-reference/#site) را برای پروژهٔ شما پیکربندی می‌کند. ارسال این پرچم مقدار `site` در فایل `astro.config.mjs` شما را، در صورت وجود، بازنویسی می‌کند.
+
+### `--base <pathname>`
+
+<p><Since v="1.4.1" /></p>
+
+[`base`](/fa/reference/configuration-reference/#base) را برای پروژهٔ شما پیکربندی می‌کند. ارسال این پرچم مقدار `base` در فایل `astro.config.mjs` شما را، در صورت وجود، بازنویسی می‌کند.
+
+### `--port <number>`
+
+مشخص می‌کند سرور توسعه و سرور پیش‌نمایش روی کدام پورت اجرا شوند. پیش‌فرض `4321` است.
+
+### `--host [optional host address]`
+
+تنظیم می‌کند سرور توسعه و سرور پیش‌نمایش روی کدام آدرس‌های IP شبکه گوش دهند (یعنی IPهای غیر-localhost). این می‌تواند برای آزمودن پروژهٔ شما روی دستگاه‌های محلی مثل تلفن همراه هنگام توسعه مفید باشد.
+
+- `--host` — گوش دادن روی همهٔ آدرس‌ها، از جمله آدرس‌های LAN و عمومی
+- `--host <custom-address>` — در معرض گذاشتن روی یک آدرس IP شبکه در `<custom-address>`
+
+:::caution
+از پرچم `--host` برای در معرض گذاشتن سرور توسعه و سرور پیش‌نمایش در یک محیط تولید استفاده نکنید. این سرورها فقط برای استفادهٔ محلی هنگام توسعهٔ سایت شما طراحی شده‌اند.
+:::
+
+### `--allowed-hosts`
+
+<p><Since v="5.4.0" /></p>
+
+نام‌های میزبانی را که Astro مجاز است در حالت‌های `dev` یا `preview` به آن‌ها پاسخ دهد مشخص می‌کند. می‌توان یک فهرست جداشده با ویرگول از نام‌های میزبان یا `true` برای اجازه به هر نام میزبانی ارسال کرد.
+
+برای اطلاعات بیشتر، از جمله پیامدهای امنیتی اجازه دادن به نام‌های میزبان، به [قابلیت `allowedHosts` در Vite](https://vite.dev/config/server-options.html#server-allowedhosts) مراجعه کنید.
+
+### `--verbose`
+
+لاگ‌گذاری پرجزئیات را فعال می‌کند که هنگام اشکال‌زدایی یک مسئله مفید است.
+
+### `--silent`
+
+لاگ‌گذاری بی‌صدا را فعال می‌کند که سرور را بدون هیچ خروجی کنسول اجرا می‌کند.
+
+### `--open`
+
+به‌صورت خودکار برنامه را هنگام شروع سرور در مرورگر باز می‌کند. می‌توان یک رشتهٔ URL کامل (مثلاً `--open http://example.com`) یا یک pathname (مثلاً `--open /about`) برای مشخص کردن URL مورد نظر برای باز شدن ارسال کرد.
+
+### `--background`
+
+<p><Since v="7.0.0" /></p>
+
+سرور توسعه، یا از نسخهٔ v7.2.0 سرور پیش‌نمایش را، به‌عنوان یک فرایند پس‌زمینهٔ جداشده شروع می‌کند و [لاگ‌گذاری JSON](#--json) را فعال می‌کند.
+
+وقتی سرور شروع می‌شود، Astro یک فایل قفل (`.astro/dev.json` یا `.astro/preview.json`) می‌نویسد تا URL، پورت و PID سرور را ثبت کند. این از راه‌اندازی نمونه‌های زیاد سرور برای همان پروژه جلوگیری می‌کند.
+
+این پرچم وقتی یک عامل هوش مصنوعی تشخیص داده شود به‌صورت خودکار ارائه می‌شود. همچنین می‌توانید آن را به‌صورت دستی استفاده کنید:
+
+```shell
+astro dev --background
+```
+
+اگر سروری از قبل برای پروژه در حال اجرا باشد، دستور اطلاعات سرور موجود را چاپ می‌کند و بدون شروع یک سرور جدید خارج می‌شود. از پرچم `--force` برای متوقف کردن سرور موجود و شروع یک سرور جدید استفاده کنید.
+
+```shell
+astro dev --background --force
+```
+
+<ReadMore>[حالت پس‌زمینه برای عامل‌های کدنویسی هوش مصنوعی](/fa/guides/build-with-ai/#background-mode) را برای اطلاعات بیشتر دربارهٔ تشخیص خودکار عامل و نقطهٔ پایانی سلامت ببینید.</ReadMore>
+
+### `--json`
+
+<p><Since v="7.0.0" /></p>
+
+[لاگ‌گذاری JSON](/fa/reference/logger-reference/#loghandlersjson) را فعال می‌کند که برای خروجی ماشین‌خوان مفید است.
+
+<h2 id="global-flags">پرچم‌های سراسری</h2>
+
+از این پرچم‌ها برای گرفتن اطلاعات دربارهٔ CLI مربوط به `astro` استفاده کنید.
+
+### `--version`
+
+شمارهٔ نسخهٔ Astro را چاپ می‌کند و خارج می‌شود.
+
+### `--help`
+
+پیام راهنما را چاپ می‌کند و خارج می‌شود.

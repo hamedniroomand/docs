@@ -1,0 +1,14 @@
+---
+title: No client entrypoint specified in renderer.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **NoClientEntrypoint**: `COMPONENT_NAME` component has a `client:CLIENT_DIRECTIVE` directive, but no client entrypoint was provided by `RENDERER_NAME`.
+
+## چه مشکلی رخ داده است؟
+Astro سعی کرد کامپوننتی را روی کلاینت هیدراته کند، اما رندرر استفاده‌شده نقطهٔ ورود کلاینتی برای هیدراته کردن فراهم نمی‌کند.
+
+**مطالعه بیشتر:**
+-  [گزینهٔ addRenderer](/fa/reference/integrations-reference/#addrenderer-option)
+-  [هیدراته کردن کامپوننت‌های فریم‌ورک](/fa/guides/framework-components/#hydrating-interactive-components)

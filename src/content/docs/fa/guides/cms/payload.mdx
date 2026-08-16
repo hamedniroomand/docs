@@ -1,0 +1,224 @@
+---
+title: Payload CMS و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Payload به‌عنوان CMS
+sidebar:
+  label: Payload CMS
+type: cms
+stub: true
+logo: payload
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+[PayloadCMS](https://payloadcms.com/) یک سیستم مدیریت محتوای متن‌باز و بدون رابط (headless) است که می‌تواند برای ارائهٔ محتوا به پروژه Astro استفاده شود.
+
+## یکپارچه‌سازی با Astro
+
+### پیش‌نیازها
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) ما خیلی سریع شما را راه می‌اندازد.
+2. **یک پایگاه داده MongoDB** - PayloadCMS هنگام ساخت پروژهٔ جدید از شما رشتهٔ اتصال MongoDB را می‌پرسد. می‌توانید یکی را به‌صورت محلی راه‌اندازی کنید یا از [MongoDBAtlas](https://www.mongodb.com/) برای میزبانی رایگان پایگاه داده در وب استفاده کنید.
+3. **یک PayloadCMS REST API** - یک پروژه [PayloadCMS](https://payloadcms.com/docs/getting-started/installation) بسازید و هنگام راه‌اندازی آن را به پایگاه داده MongoDB متصل کنید.
+
+:::note[انتخاب قالب]
+هنگام نصب PayloadCMS از شما پرسیده می‌شود که آیا می‌خواهید از یک قالب استفاده کنید.
+
+انتخاب هر کدام از قالب‌های موجود در این مرحله (مانند 'blog') به‌طور خودکار کالکشن‌های بیشتری برای استفاده می‌سازد. در غیر این صورت باید کالکشن‌های PayloadCMS را به‌صورت دستی بسازید.
+:::
+
+### پیکربندی Astro برای کالکشن PayloadCMS
+
+قالب پروژه Payload فایلی به نام Posts.ts در `src/collections/` خواهد داشت. اگر هنگام نصب قالبی انتخاب نکرده‌اید که کالکشن محتوا برایتان بسازد، می‌توانید با افزودن دستی این فایل پیکربندی یک کالکشن جدید Payload CMS بسازید. مثال زیر این فایل را برای کالکشنی به نام `posts` نشان می‌دهد که فیلدهای `title`، `content` و `slug` را الزامی می‌کند:
+
+```ts title="src/collections/Posts.ts"
+import { CollectionConfig } from "payload/types";
+
+const Posts: CollectionConfig = {
+  slug: "posts",
+  admin: {
+    useAsTitle: "title",
+  },
+  access: {
+    read: () => true,
+  },
+
+  fields: [
+    {
+      name: "title",
+      type: "text",
+      required: true,
+    },
+    {
+      name: "content",
+      type: "text",
+      required: true,
+    },
+    {
+      name: "slug",
+      type: "text",
+      required: true,
+    },
+  ],
+};
+
+export default Posts;
+```
+
+<Steps>
+1. هم `Users` (که در همهٔ پروژه‌های PayloadCMS موجود است) و هم هر کالکشن دیگری (مثلاً `Posts`) را در فایل `payload.config.ts` درون‌برد کنید و به کالکشن‌های موجود اضافه کنید.
+    ```ts title="src/payload.config.ts" ins={4, 5, 12}
+    import { buildConfig } from "payload/config";
+    import path from "path";
+
+    import Users from "./collections/Users";
+    import Posts from "./collections/Posts";
+
+    export default buildConfig({
+      serverURL: "http://localhost:4321",
+      admin: {
+        user: Users.slug,
+      },
+      collections: [Users, Posts],
+      typescript: {
+        outputFile: path.resolve(__dirname, "payload-types.ts"),
+      },
+      graphQL: {
+        schemaOutputFile: path.resolve(__dirname, "generated-schema.graphql"),
+      },
+    });
+    ```
+
+    این کار باعث می‌شود کالکشن جدیدی به نام "Posts" در داشبورد PayloadCMS کنار کالکشن "Users" ظاهر شود. 
+
+2. وارد کالکشن "Posts" شوید و یک پست جدید بسازید. پس از ذخیره، URL مربوط به API را در گوشهٔ پایین راست خواهید دید.
+
+3. با در حال اجرا بودن سرور توسعه، `http://localhost:4321/api/posts` را در مرورگر باز کنید. باید یک فایل JSON ببینید که پست ساخته‌شده را به‌صورت یک شیء دارد.
+    ```json
+    {
+      "docs":[
+          {
+            "id":"64098b16483b0f06a7e20ed4",
+            "title":"Astro & PayloadCMS Title 🚀",
+            "content":"Astro & PayloadCMS Content",
+            "slug":"astro-payloadcms-slug",
+            "createdAt":"2023-03-09T07:30:30.837Z",
+            "updatedAt":"2023-03-09T07:30:30.837Z"
+          }
+      ],
+      "totalDocs":1,
+      "limit":10,
+      "totalPages":1,
+      "page":1,
+      "pagingCounter":1,
+      "hasPrevPage":false,
+      "hasNextPage":false,
+      "prevPage":null,
+      "nextPage":null
+    }
+    ```
+</Steps>
+
+:::tip
+به‌طور پیش‌فرض، هم Astro و هم PayloadCMS از پورت 4321 استفاده می‌کنند. شاید بخواهید پورت PayloadCMS را در فایل `src/server.ts` تغییر دهید. فراموش نکنید `serverURL` را در `src/payload.config.ts` هم به‌روز کنید.
+:::
+
+### واکشی داده
+
+داده‌های PayloadCMS را از طریق URL منحصربه‌فرد REST API سایت و مسیر محتوا واکشی کنید. (به‌طور پیش‌فرض، PayloadCMS همهٔ مسیرها را از طریق `/api` سوار می‌کند.) سپس می‌توانید ویژگی‌های داده را با دایرکتیو `set:html=""` در Astro رندر کنید.
+
+همراه با پست، PayloadCMS مقداری فراداده در سطح بالا برمی‌گرداند. اسناد واقعی داخل آرایهٔ `docs` تو در تو هستند.
+
+برای مثال، برای نمایش فهرستی از عنوان پست‌ها و محتوای آن‌ها:
+
+```astro title="src/pages/index.astro"
+---
+import HomeLayout from "../layouts/HomeLayout.astro";
+
+const res = await fetch("http://localhost:5000/api/posts") // به‌طور پیش‌فرض http://localhost:4321/api/posts
+const posts = await res.json()
+---
+
+<HomeLayout title='Astro Blog'>
+	{
+    posts.docs.map((post) => (
+        <h2 set:html={post.title} />
+        <p set:html={post.content} />
+    ))
+	}
+</HomeLayout>
+```
+
+## ساخت وبلاگ با PayloadCMS و Astro
+
+یک صفحهٔ فهرست وبلاگ `src/pages/index.astro` بسازید تا هر پست را با لینک به صفحهٔ خودش فهرست کند.
+
+واکشی از طریق API آرایه‌ای از اشیاء (پست‌ها) برمی‌گرداند که از جمله این ویژگی‌ها را دارند:
+
+- `title`
+- `content`
+- `slug`
+
+```astro title="src/pages/index.astro"
+---
+import HomeLayout from "../layouts/HomeLayout.astro";
+
+const res = await fetch("http://localhost:5000/api/posts") // به‌طور پیش‌فرض http://localhost:4321/api/posts
+const posts = await res.json()
+---
+
+<HomeLayout title='Astro Blog'>
+	<h1>Astro + PayloadCMS 🚀</h1>
+	<h2>Blog posts list:</h2>
+	<ul>
+		{
+			posts.docs.map((post) =>(
+				<li>
+					<a href={`posts/${post.slug}`} set:html={post.title} />
+				</li>
+			))
+		}
+	</ul>
+</HomeLayout>
+```
+
+### استفاده از PayloadCMS API برای تولید صفحات
+
+صفحهٔ `src/pages/posts/[slug].astro` را بسازید تا [به‌صورت پویا یک صفحه تولید کند](/fa/guides/routing/#dynamic-routes) برای هر پست.
+
+```astro title="src/pages/posts/[slug].astro"
+---
+import PostLayout from "../../layouts/PostLayout.astro"
+
+const {title, content} = Astro.props
+
+// getStaticPaths() برای سایت‌های ایستای Astro لازم است.
+// اگر از SSR استفاده می‌کنید، به این تابع نیاز ندارید.
+export async function getStaticPaths() {
+    let data = await fetch("http://localhost:5000/api/posts")
+    let posts = await data.json()
+
+    return posts.docs.map((post) => {
+        return {
+            params: {slug: post.slug},
+            props: {title: post.title, content: post.content},
+        };
+    });
+} 
+---
+<PostLayout title={title}>
+    <article>
+        <h1 set:html={title} />
+        <p set:html={content} />
+    </article>
+</PostLayout>
+```
+
+### انتشار سایت
+
+برای استقرار سایت، [راهنمای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+## منابع جامعه
+
+- [یکپارچه‌سازی رسمی Astro Payload CMS](https://github.com/payloadcms/payload/tree/main/examples/astro) را ببینید.
+- این [قالب Payload CMS و Astro](https://github.com/Lambdo-Labs/payloadcms-astro-template) را امتحان کنید.
+- [Astroad](https://github.com/mooxl/astroad) را برای توسعهٔ آسان و استقرار VPS با Docker ببینید.

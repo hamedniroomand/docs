@@ -1,0 +1,77 @@
+---
+title: استقرار سایت Astro با Railway
+description: نحوه استقرار سایت Astro با رابط وب Railway.
+sidebar:
+  label: Railway
+type: deploy
+i18nReady: true
+logo: railway
+supports: ['ssr', 'static']
+stub: true
+---
+
+import { Steps } from '@astrojs/starlight/components';
+
+[Railway](https://railway.com?utm_medium=integration&utm_source=button&utm_campaign=astro) یک پلتفرم استقرار است که برای ساده‌سازی پشتهٔ زیرساخت از سرورها تا مشاهده‌پذیری، با تجربهٔ یکپارچهٔ توسعه‌دهنده ساخته شده است.
+
+این راهنما برای استقرار سایت ایستای Astro در Railway با رابط وب یا ابزار Railway CLI است.
+
+:::tip
+برای استقرار سایت Astro با رندر درخواستی (SSR) با آداپتور Node، می‌توانید [راهنمای Railway برای استقرار سایت Astro](https://docs.railway.com/guides/astro?utm_medium=integration&utm_source=button&utm_campaign=astro) را دنبال کنید.
+:::
+
+## پیکربندی پروژه
+
+سیستم بیلد پیش‌فرض Railway یعنی [Railpack](https://docs.railway.com/reference/railpack) پروژه Astro را به‌صورت خودکار به‌عنوان سایت ایستا بیلد می‌کند.
+
+## استقرار با قالب Railway
+
+اگر هنوز پروژه Astro ندارید و از صفر شروع می‌کنید:
+
+<Steps>
+  1. به قالب Astro در Railway بروید: [railway.com/deploy/astro-starter](https://railway.com/deploy/astro-starter?utm_medium=integration&utm_source=docs&utm_campaign=astro).
+
+  2. روی "Deploy Now" کلیک کنید و با حساب GitHub وارد شوید تا به Railway مجوز دهید. این کار قالب Astro را در حساب جدید Railway مستقر می‌کند.
+
+  3. کد سرویس را با دنبال کردن [این راهنما](https://docs.railway.com/guides/deploy#eject-from-template-repository?utm_medium=integration&utm_source=docs&utm_campaign=astro) به مخزن Github خودتان بیرون بکشید. این کار اجازه می‌دهد مخزن مستقر بماند اما آن را با کد خودتان سفارشی کنید.
+</Steps>
+
+## استقرار از رابط وب
+
+اگر پروژه Astro موجودی دارید که می‌خواهید مستقر کنید اما هنوز حساب Railway ندارید:
+
+<Steps>
+  1. یک [حساب Railway](https://railway.com/dashboard) بسازید و وارد شوید.
+
+  2. از داشبورد Railway یک [پروژه](https://docs.railway.com/guides/projects) جدید بسازید.
+  
+  3. گزینهٔ استقرار از مخزن GitHub را انتخاب کنید و پروژه Astro را برگزینید.
+  
+  4. از [تنظیمات شبکه](https://docs.railway.com/guides/public-networking#railway-provided-domain) پروژه یک دامنهٔ سفارشی بسازید یا اضافه کنید.
+</Steps>
+
+## استقرار با Railway CLI
+
+اگر پروژه Astro موجودی دارید که می‌خواهید مستقر کنید و حساب Railway هم دارید:
+
+<Steps>
+  1. ابزار Railway CLI را [نصب](https://docs.railway.com/guides/cli#installing-the-cli) کنید.
+
+  2. با دستور `railway login` وارد شوید.
+  
+  3. از داخل پروژه Astro دستور `railway init` را اجرا کنید و یک workspace و نام پروژه انتخاب کنید.
+  
+  4. برای استقرار پروژه در Railway دستور `railway up` را اجرا کنید.
+  
+  5. برای ساخت دامنهٔ سرویس ارائه‌شده توسط Railway دستور `railway domain` را اجرا کنید.
+</Steps>
+
+
+## منابع رسمی 
+
+- [راهنمای Railway برای استقرار اپلیکیشن Astro](https://docs.railway.com/guides/astro?utm_medium=integration&utm_source=docs&utm_campaign=astro)
+- [قالب شروع Astro در Railway](https://railway.com/deploy/astro-starter?utm_medium=integration&utm_source=docs&utm_campaign=astro)
+
+## منابع جامعه 
+
+[نحوهٔ میزبانی سایت Astro در Railway](https://jacksmith.xyz/blog/how-to-host-astro-site-on-railway)

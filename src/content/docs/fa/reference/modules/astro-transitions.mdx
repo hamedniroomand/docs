@@ -1,0 +1,595 @@
+---
+title: مرجع API مسیریاب گذار نما
+sidebar:
+  label: 'astro:transitions'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 6
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p><Since v="3.0.0" /></p>
+
+این ماژول‌ها توابعی برای کنترل و تعامل با View Transitions API و مسیریاب سمت کلاینت فراهم می‌کنند.
+
+:::note
+این API با `<ClientRouter />` موجود در `astro:transitions` سازگار است، اما نمی‌توان آن را با مسیریابی بومی MPA مرورگر استفاده کرد.
+:::
+
+برای قابلیت‌ها و مثال‌های استفاده، [راهنمای گذار نما را ببینید](/fa/guides/view-transitions/).
+
+## درون‌بردها از `astro:transitions`
+
+```ts
+import {
+  ClientRouter,
+  fade,
+  slide,
+} from 'astro:transitions';
+```
+
+### `<ClientRouter />`
+
+<p><Since v="5.0.0" /></p>
+
+با درون‌برد و افزودن کامپوننت مسیریابی `<ClientRouter />` به `<head>` در هر صفحهٔ مورد نظر، به استفاده از گذار نما در صفحات فردی بپیوندید.
+
+```astro title="src/pages/index.astro" ins={2,7}
+---
+import { ClientRouter } from 'astro:transitions';
+---
+<html lang="en">
+  <head>
+    <title>My Homepage</title>
+    <ClientRouter />
+  </head>
+  <body>
+    <h1>Welcome to my website!</h1>
+  </body>
+</html>
+```
+
+دربارهٔ نحوهٔ [کنترل مسیریاب](/fa/guides/view-transitions/#router-control) و [افزودن دایرکتیوهای گذار](/fa/guides/view-transitions/#transition-directives) به عناصر و کامپوننت‌های صفحه بیشتر ببینید.
+
+کامپوننت `<ClientRouter />` props زیر را می‌پذیرد:
+
+<h4>`fallback`</h4>
+
+<p>
+
+**نوع:** [`Fallback`](#fallback)<br />
+**پیش‌فرض:** `animate`
+</p>
+
+استراتژی جایگزین را برای مرورگرهایی که [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) را پشتیبانی نمی‌کنند تعریف می‌کند.
+
+### `fade`
+
+<p>
+
+**نوع:** `(opts: { duration?: string | number }) => TransitionDirectionalAnimations`
+<Since v="3.0.0" />
+</p>
+
+تابع ابزاری برای پشتیبانی از سفارشی‌سازی مدت انیمیشن داخلی `fade`.
+
+```astro {2} /fade\\(.+\\)/
+---
+import { fade } from 'astro:transitions';
+---
+
+<!-- Fade transition with the default duration -->
+<div transition:animate="fade" />
+
+<!-- Fade transition with a duration of 400 milliseconds -->
+<div transition:animate={fade({ duration: '0.4s' })} />
+```
+
+### `slide`
+
+<p>
+
+**نوع:** `(opts: { duration?: string | number }) => TransitionDirectionalAnimations`
+<Since v="3.0.0" />
+</p>
+
+تابع ابزاری برای پشتیبانی از سفارشی‌سازی مدت انیمیشن داخلی `slide`.
+
+```astro {2} /slide\\(.+\\)/
+---
+import { slide } from 'astro:transitions';
+---
+
+<!-- Slide transition with the default duration -->
+<div transition:animate="slide" />
+
+<!-- Slide transition with a duration of 400 milliseconds -->
+<div transition:animate={slide({ duration: '0.4s' })} />
+```
+
+## درون‌بردها از `astro:transitions/client`
+
+```ts
+import {
+  navigate,
+  supportsViewTransitions,
+  swapFunctions,
+  transitionEnabledOnThisPage,
+} from 'astro:transitions/client';
+```
+
+### `navigate()`
+
+<p>
+
+**نوع:** `(href: string, options?: Options) => void`<br />
+<Since v="3.2.0" />
+</p>
+
+یک ناوبری به `href` داده‌شده را با استفاده از View Transitions API اجرا می‌کند.
+
+امضای این تابع بر اساس [تابع `navigate` از Navigation API مرورگر](https://developer.mozilla.org/en-US/docs/Web/API/Navigation/navigate) است. اگرچه بر اساس Navigation API است، این تابع روی [History API](https://developer.mozilla.org/en-US/docs/Web/API/History_API) پیاده‌سازی شده تا ناوبری بدون بارگذاری مجدد صفحه ممکن شود.
+
+`navigate()` روی پارامتر `href` پاک‌سازی انجام نمی‌دهد. اگر از آن برای تعیین URL ناوبری استفاده می‌کنید [ورودی کاربر را پاک‌سازی کنید](/fa/guides/view-transitions/#navigating-with-user-input).
+
+#### گزینهٔ `history`
+
+<p>
+
+**نوع:** `'auto' | 'push' | 'replace'`<br />
+**پیش‌فرض:** `'auto'`<br />
+<Since v="3.2.0" />
+</p>
+
+تعریف می‌کند چگونه این ناوبری باید به تاریخچهٔ مرورگر اضافه شود.
+
+- `'push'`: مسیریاب از `history.pushState` برای ساخت یک ورودی جدید در تاریخچهٔ مرورگر استفاده خواهد کرد.
+- `'replace'`: مسیریاب از `history.replaceState` برای به‌روزرسانی URL بدون افزودن یک ورودی جدید به ناوبری استفاده خواهد کرد.
+- `'auto'` (پیش‌فرض): مسیریاب سعی می‌کند `history.pushState` را انجام دهد، اما اگر نتوان به URL گذار کرد، URL فعلی بدون تغییری در تاریخچهٔ مرورگر باقی می‌ماند.
+
+این گزینه از [گزینهٔ `history`](https://developer.mozilla.org/en-US/docs/Web/API/Navigation/navigate#history) از Navigation API مرورگر پیروی می‌کند اما برای مواردی که می‌تواند در یک پروژهٔ Astro رخ دهد ساده‌سازی شده است.
+
+#### گزینهٔ `formData`
+
+<p>
+
+**نوع:** `FormData`<br />
+<Since v="3.5.0" />
+</p>
+
+یک آبجکت `FormData` برای درخواست‌های `POST`.
+
+وقتی این گزینه فراهم شود، درخواست‌ها به صفحهٔ هدف ناوبری به‌عنوان یک درخواست `POST` با آبجکت دادهٔ فرم به‌عنوان محتوا ارسال خواهند شد.
+
+ارسال یک فرم HTML با گذار نمای فعال به‌جای ناوبری پیش‌فرض با بارگذاری مجدد صفحه از این متد استفاده خواهد کرد. فراخوانی این متد اجازه می‌دهد همان رفتار را به‌صورت برنامه‌ای راه‌اندازی کنید.
+
+#### گزینهٔ `info`
+
+<p>
+
+**نوع:** `any`<br />
+<Since v="3.6.0" />
+</p>
+
+دادهٔ اختیاری که باید در رویدادهای `astro:before-preparation` و `astro:before-swap` ناشی از این ناوبری گنجانده شود.
+
+این گزینه از [گزینهٔ `info`](https://developer.mozilla.org/en-US/docs/Web/API/Navigation/navigate#info) از Navigation API مرورگر تقلید می‌کند.
+
+#### گزینهٔ `state`
+
+<p>
+
+**نوع:** `any`<br />
+<Since v="3.6.0" />
+</p>
+
+دادهٔ اختیاری که باید با آبجکت `NavigationHistoryEntry` ساخته‌شده توسط این ناوبری مرتبط شود. سپس می‌توان این داده را با استفاده از [تابع `history.getState`](https://developer.mozilla.org/en-US/docs/Web/API/NavigationHistoryEntry/getState) از History API بازیابی کرد.
+
+این گزینه از [گزینهٔ `state`](https://developer.mozilla.org/en-US/docs/Web/API/Navigation/navigate#state) از Navigation API مرورگر تقلید می‌کند.
+
+#### گزینهٔ `sourceElement`
+
+<p>
+
+**نوع:** `Element`<br />
+<Since v="3.6.0" />
+</p>
+
+عنصری که این ناوبری را راه‌اندازی کرده، در صورت وجود. این عنصر در رویدادهای زیر در دسترس خواهد بود:
+- [رویداد `astro:before-preparation`](#رویداد-astrobefore-preparation)
+- [رویداد `astro:before-swap`](#رویداد-astrobefore-swap)
+
+### `supportsViewTransitions`
+
+<p>
+
+**نوع:** `boolean`<br />
+<Since v="3.2.0" />
+</p>
+
+اینکه آیا گذار نما در مرورگر فعلی پشتیبانی و فعال است.
+
+### `transitionEnabledOnThisPage()`
+
+<p>
+
+**نوع:** `() => boolean`<br />
+<Since v="3.2.0" />
+</p>
+
+اینکه آیا صفحهٔ فعلی گذار نما را برای ناوبری سمت کلاینت فعال کرده است. این می‌تواند برای ساخت کامپوننت‌هایی استفاده شود که وقتی در صفحات با گذار نما استفاده می‌شوند رفتار متفاوتی دارند.
+
+### `swapFunctions`
+
+<p>
+
+**نوع:** `object`<br />
+<Since v="4.15.0" />
+</p>
+
+یک آبجکت حاوی توابع ابزاری استفاده‌شده برای ساخت تابع swap پیش‌فرض Astro.
+این‌ها می‌توانند هنگام [ساخت یک تابع swap سفارشی](/fa/guides/view-transitions/#building-a-custom-swap-function) مفید باشند.
+
+`swapFunctions` متدهای زیر را فراهم می‌کند:
+
+#### `deselectScripts()`
+
+<p>
+
+**نوع:** `(newDocument: Document) => void`
+</p>
+
+اسکریپت‌هایی را در سند جدید علامت‌گذاری می‌کند که نباید اجرا شوند. آن اسکریپت‌ها از قبل در سند فعلی هستند و با استفاده از [`data-astro-rerun`](/fa/guides/view-transitions/#data-astro-rerun) برای اجرای مجدد پرچم‌گذاری نشده‌اند.
+
+#### `swapRootAttributes()`
+
+<p>
+
+**نوع:** `(newDocument: Document) => void`
+</p>
+
+ویژگی‌ها را بین ریشه‌های سند جابه‌جا می‌کند، مانند ویژگی `lang`. این همچنین شامل ویژگی‌های داخلی تزریق‌شده توسط Astro مانند `data-astro-transition` است که جهت گذار را برای قوانین CSS تولیدشده توسط Astro در دسترس قرار می‌دهد.
+
+هنگام ساخت یک تابع swap سفارشی، فراخوانی این تابع مهم است تا انیمیشن‌های گذار نما نشکند.
+
+#### `swapHeadElements()`
+
+<p>
+
+**نوع:** `(newDocument: Document) => void`
+</p>
+
+هر عنصری را از `<head>` سند فعلی که به سند جدید پایدار نشده حذف می‌کند. سپس همهٔ عناصر جدید از `<head>` سند جدید را به `<head>` سند فعلی اضافه می‌کند.
+
+#### `saveFocus()`
+
+<p>
+
+**نوع:** `() => () => void`
+</p>
+
+عنصر در فوکوس روی صفحهٔ فعلی را ذخیره می‌کند و تابعی برمی‌گرداند که وقتی فراخوانی شود، اگر عنصر فوکوس‌شده پایدار شده باشد، فوکوس را به آن برمی‌گرداند.
+
+
+#### `swapBodyElement()`
+
+<p>
+
+**نوع:** `(newBody: Element, oldBody: Element) => void`
+</p>
+
+بدنهٔ قدیمی را با بدنهٔ جدید جایگزین می‌کند. سپس از هر عنصری در بدنهٔ قدیمی که باید پایدار شود و عنصر منطبقی در بدنهٔ جدید دارد عبور می‌کند و عنصر قدیمی را دوباره در جای خود قرار می‌دهد.
+
+## نوع‌های `astro:transitions/client`
+
+```ts
+import type {
+  Direction,
+  Fallback,
+  NavigationTypeString,
+  Options,
+  TransitionBeforePreparationEvent,
+  TransitionBeforeSwapEvent,
+} from 'astro:transitions/client';
+```
+
+### `Direction`
+
+<p>
+
+**نوع:** `'forward' | 'back'`<br />
+<Since v="3.2.0" />
+</p>
+
+یک اتحاد از جهت‌های انیمیشن:
+- `forward`: ناوبری به صفحهٔ بعدی در تاریخچه یا به یک صفحهٔ جدید.
+- `back`: ناوبری به صفحهٔ قبلی در تاریخچه.
+
+### `Fallback`
+
+<p>
+
+**نوع:** `'none' | 'animate' | 'swap'`<br />
+<Since v="3.2.0" />
+</p>
+
+یک اتحاد از استراتژی‌های جایگزین برای استفاده در مرورگرهایی که گذار نما را پشتیبانی نمی‌کنند:
+- `animate`: Astro گذار نما را با استفاده از ویژگی‌های سفارشی قبل از به‌روزرسانی محتوای صفحه شبیه‌سازی خواهد کرد.
+- `swap`: Astro سعی نخواهد کرد صفحه را انیمیت کند. به‌جای آن، صفحهٔ قدیمی فوراً با صفحهٔ جدید جایگزین می‌شود.
+- `none`: Astro هیچ گذار صفحهٔ انیمیت‌شده‌ای انجام نخواهد داد. به‌جای آن، در مرورگرهای غیرپشتیبان ناوبری کامل صفحه خواهید داشت.
+
+<ReadMore>دربارهٔ [کنترل استراتژی جایگزین](/fa/guides/view-transitions/#fallback-control) با `ClientRouter` بیشتر بدانید.</ReadMore>
+
+### `NavigationTypeString`
+
+<p>
+
+**نوع:** `'push' | 'replace' | 'traverse'`<br />
+<Since v="3.6.0" />
+</p>
+
+یک اتحاد از رویدادهای ناوبری تاریخچهٔ پشتیبانی‌شده.
+
+### `TransitionBeforePreparationEvent`
+
+<p>
+
+**نوع:** `Event`<br />
+<Since v="3.6.0" />
+</p>
+
+یک [رویداد `astro:before-preparation`](#رویداد-astrobefore-preparation) را نشان می‌دهد. این می‌تواند برای نوع‌گذاری رویداد دریافت‌شده توسط یک شنونده مفید باشد:
+
+```astro title="src/pages/index.astro" "TransitionBeforePreparationEvent"
+---
+---
+
+<script>
+  import type { TransitionBeforePreparationEvent } from "astro:transitions/client";
+
+  function listener(event: TransitionBeforePreparationEvent) {
+    /* do something */
+  }
+
+  document.addEventListener("astro:before-preparation", listener);
+</script>
+```
+
+### `TransitionBeforeSwapEvent`
+
+<p>
+
+**نوع:** `Event`<br />
+<Since v="3.6.0" />
+</p>
+
+یک [رویداد `astro:before-swap`](#رویداد-astrobefore-swap) را نشان می‌دهد. این می‌تواند برای نوع‌گذاری رویداد دریافت‌شده توسط یک شنونده مفید باشد:
+
+```astro title="src/pages/index.astro" "TransitionBeforeSwapEvent"
+---
+---
+
+<script>
+  import type { TransitionBeforeSwapEvent } from "astro:transitions/client";
+
+  function listener(event: TransitionBeforeSwapEvent) {
+    /* do something */
+  }
+
+  document.addEventListener("astro:before-swap", listener);
+</script>
+```
+
+## رویدادهای چرخهٔ حیات
+
+### رویداد `astro:before-preparation`
+
+<p>
+
+**نوع:** [`TransitionBeforePreparationEvent`](#transitionbeforepreparationevent)<br />
+<Since v="3.6.0" />
+</p>
+
+رویدادی که در ابتدای یک ناوبری با استفاده از مسیریاب گذار نما ارسال می‌شود. این رویداد قبل از هر درخواستی و قبل از تغییر هر حالت مرورگر رخ می‌دهد.
+
+این رویداد ویژگی‌های زیر را دارد:
+- [`info`](#info)
+- [`sourceElement`](#sourceelement)
+- [`navigationType`](#navigationtype)
+- [`direction`](#direction-1)
+- [`from`](#from)
+- [`to`](#to)
+- [`formData`](#formdata)
+- [`loader()`](#loader)
+
+<ReadMore>دربارهٔ نحوهٔ استفاده از این رویداد در [راهنمای گذار نما](/fa/guides/view-transitions/#astrobefore-preparation) بیشتر بخوانید.</ReadMore>
+
+### رویداد `astro:after-preparation`
+
+<p>
+
+**نوع:** `Event`<br />
+<Since v="3.6.0" />
+</p>
+
+رویدادی که پس از بارگذاری صفحهٔ بعدی در یک ناوبری با استفاده از مسیریاب گذار نما ارسال می‌شود.
+
+این رویداد هیچ ویژگی‌ای ندارد.
+
+<ReadMore>دربارهٔ نحوهٔ استفاده از این رویداد در [راهنمای گذار نما](/fa/guides/view-transitions/#astroafter-preparation) بیشتر بخوانید.</ReadMore>
+
+### رویداد `astro:before-swap`
+
+<p>
+
+**نوع:** [`TransitionBeforeSwapEvent`](#transitionbeforeswapevent)<br />
+<Since v="3.6.0" />
+</p>
+
+رویدادی که پس از پارس، آماده‌سازی و پیوند صفحهٔ بعدی به یک سند در آماده‌سازی برای گذار اما قبل از جابه‌جایی هر محتوا بین اسناد ارسال می‌شود.
+
+این رویداد قابل لغو نیست. فراخوانی `preventDefault()` یک no-op است.
+
+این رویداد ویژگی‌های زیر را دارد:
+- [`info`](#info)
+- [`sourceElement`](#sourceelement)
+- [`navigationType`](#navigationtype)
+- [`direction`](#direction-1)
+- [`from`](#from)
+- [`to`](#to)
+- [`viewTransition`](#viewtransition)
+- [`swap()`](#swap)
+
+<ReadMore>دربارهٔ نحوهٔ استفاده از این رویداد در [راهنمای گذار نما](/fa/guides/view-transitions/#astrobefore-swap) بیشتر بخوانید.</ReadMore>
+
+### رویداد `astro:after-swap`
+
+<p>
+
+**نوع:** `Event`
+</p>
+
+رویدادی که پس از جابه‌جایی محتوای صفحه اما قبل از پایان گذار نما ارسال می‌شود.
+
+ورودی تاریخچه و موقعیت اسکرول وقتی این رویداد راه‌اندازی می‌شود از قبل به‌روزرسانی شده‌اند.
+
+### رویداد `astro:page-load`
+
+<p>
+
+**نوع:** `Event`
+</p>
+
+رویدادی که پس از تکمیل بارگذاری یک صفحه ارسال می‌شود؛ چه از یک ناوبری با استفاده از گذار نما و چه بومی مرورگر.
+
+وقتی گذار نما روی صفحه فعال باشد، کدی که معمولاً روی `DOMContentLoaded` اجرا می‌شود باید تغییر کند تا روی این رویداد اجرا شود.
+
+### ویژگی‌های رویدادهای چرخهٔ حیات
+
+<p><Since v="3.6.0" /></p>
+
+ویژگی‌های زیر برای هر دو رویداد [`astro:before-preparation`](#رویداد-astrobefore-preparation) و [`astro:before-swap`](#رویداد-astrobefore-swap) مشترک هستند، به‌جز برخی که فقط با یکی از آن‌ها در دسترس هستند.
+
+#### `info`
+
+<p>
+
+**نوع:** `any`
+</p>
+
+دادهٔ اختیاری تعریف‌شده هنگام ناوبری.
+
+این مقدار تحت‌اللفظی پاس‌داده‌شده روی [گزینهٔ `info`](#گزینهٔ-info) از [تابع `navigate()`](#navigate) است.
+
+#### `sourceElement`
+
+<p>
+
+**نوع:** `Element | undefined`
+</p>
+
+عنصری که ناوبری را راه‌اندازی کرده است. این می‌تواند برای مثال یک عنصر `<a>` باشد که کلیک شده است.
+
+هنگام استفاده از [تابع `navigate()`](#navigate)، این عنصری خواهد بود که در فراخوانی مشخص شده است.
+
+#### `newDocument`
+
+<p>
+
+**نوع:** `Document`
+</p>
+
+سند صفحهٔ بعدی در ناوبری. محتوای این سند به‌جای محتوای سند فعلی جابه‌جا خواهد شد.
+
+#### `navigationType`
+
+<p>
+
+**نوع:** [`NavigationTypeString`](#navigationtypestring)
+</p>
+
+چه نوع ناوبری تاریخچه‌ای در حال رخ دادن است.
+- `push`: یک `NavigationHistoryEntry` جدید برای صفحهٔ جدید در حال ساخته شدن است.
+- `replace`: `NavigationHistoryEntry` فعلی با یک ورودی برای صفحهٔ جدید جایگزین می‌شود.
+- `traverse`: هیچ `NavigationHistoryEntry` ساخته نمی‌شود. موقعیت در تاریخچه در حال تغییر است. جهت پیمایش روی [ویژگی `direction`](#direction-1) داده می‌شود.
+
+#### `direction`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+جهت گذار:
+* در یک [رویداد `astro:before-preparation`](#رویداد-astrobefore-preparation)، این می‌تواند برای تعریف جهت‌های سفارشی استفاده شود. ویژگی قابل نوشتن است و هر رشته‌ای را می‌پذیرد.
+* در یک [رویداد `astro:before-swap`](#رویداد-astrobefore-swap)، این می‌تواند برای بازیابی جهت گذار استفاده شود. ویژگی فقط‌خواندنی است و مقدار آن می‌تواند یک [`Direction`](#direction) از پیش تعریف‌شده یا هر رشته‌ای باشد که یک شنوندهٔ رویداد `astro:before-preparation` ممکن است تنظیم کرده باشد.
+
+#### `from`
+
+<p>
+
+**نوع:** `URL`
+</p>
+
+URL صفحه‌ای که ناوبری را آغاز کرده است.
+
+#### `to`
+
+<p>
+
+**نوع:** `URL`
+</p>
+
+URL صفحه‌ای که به آن ناوبری می‌شود. این ویژگی قابل تغییر است؛ مقدار در پایان چرخهٔ حیات در `NavigationHistoryEntry` برای صفحهٔ بعدی استفاده خواهد شد.
+
+#### `formData`
+
+<p>
+
+**نوع:** `FormData | undefined`<br />
+**در دسترس در:** [رویداد `astro:before-preparation`](#رویداد-astrobefore-preparation)
+</p>
+
+وقتی تنظیم شود، یک درخواست `POST` به [URL مربوط به `to`](#to) با آبجکت `FormData` داده‌شده به‌عنوان محتوا به‌جای درخواست عادی `GET` ارسال خواهد شد.
+
+هنگام ارسال یک فرم HTML با گذار نمای فعال، این فیلد به‌صورت خودکار به دادهٔ فرم تنظیم می‌شود. هنگام استفاده از [تابع `navigate()`](#navigate)، این مقدار همان مقداری است که در گزینه‌ها داده شده است.
+
+#### `loader()`
+
+<p>
+
+**نوع:** `() => Promise<void>`<br />
+**در دسترس در:** [رویداد `astro:before-preparation`](#رویداد-astrobefore-preparation)
+</p>
+
+پیاده‌سازی فاز بعدی در ناوبری (بارگذاری صفحهٔ بعدی). این پیاده‌سازی را می‌توان برای افزودن رفتار اضافی بازنویسی کرد.
+
+#### `viewTransition`
+
+<p>
+
+**نوع:** [`ViewTransition`](https://developer.mozilla.org/en-US/docs/Web/API/ViewTransition)<br />
+**در دسترس در:** [رویداد `astro:before-swap`](#رویداد-astrobefore-swap)
+</p>
+
+آبجکت گذار نما استفاده‌شده در این ناوبری. در مرورگرهایی که [View Transitions API](https://developer.mozilla.org/en-US/docs/Web/API/View_Transitions_API) را پشتیبانی نمی‌کنند، این یک آبجکت پیاده‌کنندهٔ همان API برای راحتی اما بدون یکپارچه‌سازی DOM است.
+
+#### `swap()`
+
+<p>
+
+**نوع:** `() => void`<br />
+**در دسترس در:** [رویداد `astro:before-swap`](#رویداد-astrobefore-swap)
+</p>
+
+منطق پیش‌فرض جابه‌جایی سند را فراخوانی می‌کند. به‌طور پیش‌فرض، این پیاده‌سازی توابع زیر را به‌ترتیب فراخوانی خواهد کرد:
+
+1. [`deselectScripts()`](#deselectscripts)
+2. [`swapRootAttributes()`](#swaprootattributes)
+3. [`swapHeadElements()`](#swapheadelements)
+4. [`saveFocus()`](#savefocus)
+5. [`swapBodyElement()`](#swapbodyelement)
+
+<ReadMore>دربارهٔ [ساخت یک تابع swap سفارشی](/fa/guides/view-transitions/#building-a-custom-swap-function) در راهنمای گذار نما بیشتر بخوانید.</ReadMore>

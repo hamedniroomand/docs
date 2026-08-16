@@ -1,0 +1,17 @@
+---
+title: An invalid Action query string was passed by a form.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+:::caution[منسوخ‌شده]
+از نسخهٔ ۴.۱۳.۲ منسوخ شده است.
+:::
+
+> **ActionsUsedWithForGetError**: Action ACTION_NAME was called from a form using a GET request, but only POST requests are supported. This often occurs if `method="POST"` is missing on the form.
+
+## چه مشکلی رخ داده است؟
+اکشن از فرمی با درخواست GET فراخوانی شد، اما فقط درخواست‌های POST پشتیبانی می‌شوند. این اغلب وقتی رخ می‌دهد که `method="POST"` روی فرم نباشد.
+
+**مطالعه بیشتر:**
+-  [RFC مربوط به Actions](https://github.com/withastro/roadmap/blob/actions/proposals/0046-actions.md)

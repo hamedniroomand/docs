@@ -1,0 +1,83 @@
+---
+title: ساختار پروژه (Project Structure)
+description: راهنمای ساختار فایل‌ها و پوشه‌های استاندارد در یک پروژه Astro.
+i18nReady: true
+---
+import { FileTree } from '@astrojs/starlight/components';
+
+پروژه‌های جدید ایجادشده توسط جادوگر خط فرمان `create astro` شامل ساختار پیش‌فرضی از فایل‌ها و پوشه‌ها هستند. در این راهنما با نحوه سازمان‌دهی فایل‌ها و دایرکتوری‌های یک پروژه استاندارد Astro آشنا می‌شوید.
+
+---
+
+## دایرکتوری‌ها و فایل‌های اصلی
+
+هر ریشه پروژه در Astro معمولاً شامل پوشه‌ها و فایل‌های کلیدی زیر است:
+
+- **`src/*`**: کدهای منبع پروژه (کامپوننت‌ها، صفحات، استایل‌ها، تصاویر و...).
+- **`public/*`**: دارایی‌های ایستا و بدون نیاز به پردازش (فونت‌ها، آیکون‌ها، فایل‌های PDF).
+- **`package.json`**: مانیفست پکیج‌ها و اسکریپت‌های اجرایی npm.
+- **`astro.config.mjs`**: فایل اصلی پیکربندی Astro.
+- **`tsconfig.json`**: تنظیمات کامپایلر TypeScript.
+
+### نمونه ساختار درختی پروژه
+
+```astro
+<FileTree>
+- public/
+  - robots.txt
+  - favicon.svg
+  - my-cv.pdf
+- src/
+  - blog/
+    - post1.md
+    - post2.md
+    - post3.md
+  - components/
+    - Header.astro
+    - Button.jsx
+  - images/
+    - image1.jpg
+    - image2.jpg
+    - image3.jpg
+  - layouts/
+    - PostLayout.astro
+  - pages/
+    - posts/
+      - [post].astro
+    - about.astro
+    - index.astro
+    - rss.xml.js
+  - styles/
+    - global.css
+  - content.config.ts
+- astro.config.mjs
+- package.json
+- tsconfig.json
+</FileTree>
+```
+
+---
+
+### پوشه `src/`
+
+بخش عمده کدهای پروژه در پوشه `src/` قرار می‌گیرند. فریم‌ورک Astro فایل‌های این پوشه را در طول فرآیند بیلد بهینه‌سازی و باندل می‌کند:
+
+- **[صفحات (Pages)](/fa/basics/astro-pages/)**: مسئول مسیریابی در `src/pages/`. (تنها پوشه با نام رزرو شده اجباری).
+- **[کامپوننت‌ها (Components)](/fa/basics/astro-components/)**: المان‌های رابط کاربری قابل استفاده مجدد در `src/components/`.
+- **[لایه‌ها (Layouts)](/fa/basics/layouts/)**: ساختار ظاهری صفحات در `src/layouts/`.
+- **[استایل‌ها (Styles)](/fa/guides/styling/)**: فایل‌های CSS و Sass در `src/styles/`.
+- **[تصاویر (Images)](/fa/guides/images/)**: تصاویری که می‌خواهید توسط موتور بهینه‌ساز Astro پردازش شوند.
+
+---
+
+### پوشه `public/`
+
+پوشه `public/` برای فایل‌هایی است که نباید در طول فرآیند بیلد دستخوش تغییر شوند. این فایل‌ها مستقیماً و بدون پردازش در پوشه خروجی `dist/` کپی می‌شوند (نظیر `robots.txt`، `favicon.ico` یا فایل‌های دانلودی).
+
+---
+
+### فایل‌های پیکربندی
+
+- **`package.json`**: مدیریت وابستگی‌ها (`dependencies`) و اسکریپت‌ها (`npm run dev`، `npm run build`).
+- **`astro.config.mjs`**: تعیین گزینه‌های بیلد، یکپارچه‌سازی‌ها، آداپتورهای SSR و دامنه `site`.
+- **`tsconfig.json`**: تنظیمات تایپ‌سیف و مسیرهای مستعار (Import Aliases) برای TypeScript.

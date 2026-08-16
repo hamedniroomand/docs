@@ -1,0 +1,465 @@
+---
+title: ApostropheCMS و Astro
+description: ویرایش محتوا روی صفحه در پروژه Astro با استفاده از Apostrophe به‌عنوان CMS
+sidebar:
+  label: ApostropheCMS
+type: cms
+stub: true
+logo: apostrophecms
+i18nReady: true
+---
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[ApostropheCMS](https://apostrophecms.com/) یک سیستم مدیریت محتوا است که از ویرایش روی صفحه در Astro پشتیبانی می‌کند.
+
+## یکپارچه‌سازی با Astro
+
+در این بخش از [یکپارچه‌سازی Apostrophe](https://apostrophecms.com/extensions/astro-integration) استفاده می‌کنید تا ApostropheCMS را به Astro متصل کنید.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک پروژه Astro با رندر به‌محض درخواست** با [آداپتور Node.js](/fa/guides/integrations-guide/node/) نصب‌شده و `output: 'server'` پیکربندی‌شده - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) خیلی سریع شما را راه می‌اندازد.
+
+2. **یک پروژه ApostropheCMS با متغیر محیطی پیکربندی‌شده به نام `APOS_EXTERNAL_FRONT_KEY`** - این متغیر محیطی می‌تواند هر رشتهٔ تصادفی باشد. اگر هنوز پروژه ApostropheCMS ندارید، [راهنمای نصب](https://docs.apostrophecms.org/guide/development-setup.html) خیلی سریع یکی راه‌اندازی می‌کند. اکیداً پیشنهاد می‌کنیم از [ابزار Apostrophe CLI](https://apostrophecms.com/extensions/apos-cli) برای تسهیل این کار استفاده کنید.
+
+
+### راه‌اندازی ارتباط پروژه
+
+پروژه Astro باید متغیر محیطی `APOS_EXTERNAL_FRONT_KEY` را با همان مقدار پروژهٔ ApostropheCMS داشته باشد تا ارتباط بین این دو ممکن شود. این کلید مشترک راهی برای تأیید درخواست‌ها بین فرانت‌اند (Astro) و بک‌اند (ApostropheCMS) است.
+
+فایل `.env` را در ریشهٔ پروژه Astro با متغیر زیر بسازید:
+
+```ini title=".env"
+APOS_EXTERNAL_FRONT_KEY='RandomStrongString'
+```
+
+دایرکتوری ریشهٔ شما حالا باید این فایل جدید را شامل شود:
+
+<FileTree title="Project Structure">
+- src/
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### نصب وابستگی‌ها
+
+برای اتصال Astro به پروژهٔ ApostropheCMS، یکپارچه‌سازی رسمی Apostrophe را در پروژه Astro با فرمان زیر برای مدیر بستهٔ دلخواهتان نصب کنید.
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @apostrophecms/apostrophe-astro vite @astrojs/node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @apostrophecms/apostrophe-astro vite @astrojs/node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @apostrophecms/apostrophe-astro vite @astrojs/node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### پیکربندی Astro
+
+هم یکپارچه‌سازی `apostrophe-astro` و هم `vite` را در فایل `astro.config.mjs` پیکربندی کنید.
+
+مثال زیر URL پایهٔ نمونهٔ Apostrophe و مسیر پوشه‌های پروژه را فراهم می‌کند تا بین انواع [ویجت](https://docs.apostrophecms.org/guide/core-widgets.html) و [قالب صفحه](https://docs.apostrophecms.org/guide/pages.html) در ApostropheCMS و پروژه Astro نگاشت انجام شود. همچنین رندر سمت سرور Vite را پیکربندی می‌کند.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+import apostrophe from '@apostrophecms/apostrophe-astro';
+import { loadEnv } from 'vite';
+
+const env = loadEnv("", process.cwd(), 'APOS');
+
+export default defineConfig({
+  output: 'server',
+  adapter: node({
+    mode: 'standalone'
+  }),
+  integrations: [
+    apostrophe({
+      aposHost: 'http://localhost:3000',
+      widgetsMapping: './src/widgets',
+      templatesMapping: './src/templates'
+    })
+  ],
+  vite: {
+    ssr: {
+      // پلاگین @apostrophecms/apostrophe-astro را externalize نکنید؛ باید بتوانیم
+      // از URLهای virtual: آنجا استفاده کنیم
+      noExternal: [ '@apostrophecms/apostrophe-astro' ],
+    },
+    define: {
+      'process.env.APOS_EXTERNAL_FRONT_KEY': JSON.stringify(env.APOS_EXTERNAL_FRONT_KEY),
+      'process.env.APOS_HOST': JSON.stringify(env.APOS_HOST)
+    }
+  }
+});
+```
+
+برای گزینه‌های کامل پیکربندی و توضیحات، [مستندات `apostrophe-astro`](https://apostrophecms.com/extensions/astro-integration#configuration-astro) را ببینید.
+
+### اتصال ویجت‌های ApostropheCMS به کامپوننت‌های Astro
+ویجت‌های ApostropheCMS بلوک‌های محتوای ساخت‌یافته‌ای هستند که می‌توان به صفحه اضافه کرد، مثل ستون‌های لایه، تصاویر و بلوک‌های متن. باید برای هر ویجت در پروژهٔ Apostrophe یک کامپوننت Astro بسازید، به‌علاوه فایلی که آن کامپوننت‌ها را به ویجت متناظر Apostrophe نگاشت کند.
+
+پوشهٔ جدیدی در `src/widgets/` برای کامپوننت‌های Astro و فایل نگاشت `index.js` بسازید.
+
+کامپوننت‌های نگاشت‌شده در این پوشه از طریق `Astro.props` ویژگی `widget` شامل فیلدهای اسکیمای ویجت و هر props سفارشی را دریافت می‌کنند. سپس این مقادیر برای ویرایش روی صفحه در دسترس هستند.
+
+مثال زیر کامپوننت `RichTextWidget.astro` را نشان می‌دهد که به محتوا از ویجت متناظر ApostropheCMS دسترسی دارد تا ویرایش در بافت صفحه ممکن شود:
+
+```js title="src/widgets/RichTextWidget.astro"
+---
+const { widget } = Astro.props;
+const { content } = widget;
+---
+<Fragment set:html={ content }></Fragment>
+```
+
+بعضی ویجت‌های استاندارد Apostrophe مثل تصاویر و ویدئوها به **placeholder** نیاز دارند چون به‌طور پیش‌فرض محتوای قابل‌ویرایش ندارند. مثال زیر یک کامپوننت استاندارد `ImageWidget.astro` می‌سازد که مقدار `src` را به‌صورت شرطی روی مقدار تصویر `aposPlaceholder` پاس‌داده‌شده توسط ویجت، یک تصویر جایگزین از پروژه Astro، یا تصویر انتخاب‌شده توسط مدیر محتوا با کمک `attachment` در Apostrophe می‌گذارد:
+
+```js title="src/widgets/ImageWidget.astro"
+---
+const { widget } = Astro.props;
+const placeholder = widget?.aposPlaceholder;
+const src = placeholder ?
+  '/images/image-widget-placeholder.jpg' :
+  widget?._image[0]?.attachment?._urls['full'];
+---
+<style>
+  .img-widget {
+    width: 100%;
+  }
+</style>
+<img class="img-widget" {src} />
+```
+
+برای مثال‌های بیشتر، [نمونه‌های ویجت پروژهٔ شروع `astro-frontend`](https://github.com/apostrophecms/astro-frontend/tree/main/src/widgets) را ببینید.
+
+هر کامپوننت `.astro` باید در `src/widgets/index.js` به ویجت هستهٔ متناظر Apostrophe نگاشت شود.
+
+مثال زیر دو کامپوننت قبلی را به این فایل اضافه می‌کند:
+
+```js title="src/widgets/index.js"
+import RichTextWidget from './RichTextWidget.astro';
+import ImageWidget from './ImageWidget.astro';
+
+const widgetComponents = {
+  '@apostrophecms/rich-text': RichTextWidget,
+  '@apostrophecms/image': ImageWidget
+};
+
+export default widgetComponents;
+```
+
+[مستندات ApostropheCMS](https://apostrophecms.com/extensions/astro-integration) را برای قراردادهای نام‌گذاری ویجت‌های استاندارد، pro و سطح پروژهٔ سفارشی ببینید.
+
+دایرکتوری پروژه حالا باید شبیه این باشد:
+
+<FileTree title="Project Structure">
+- src/
+  - widgets/
+    - **index.js**
+    - **ImageWidget.astro**
+    - **RichTextWidget.astro**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### افزودن انواع صفحه
+
+درست مثل ویجت‌ها، هر قالب نوع صفحه در پروژهٔ ApostropheCMS باید کامپوننت قالب متناظری در پروژه Astro داشته باشد. همچنین به فایلی نیاز دارید که انواع صفحهٔ Apostrophe را به کامپوننت‌های جداگانه نگاشت کند.
+
+پوشهٔ جدیدی در `src/templates/` برای کامپوننت‌های Astro و فایل نگاشت `index.js` بسازید. کامپوننت‌های نگاشت‌شده در این پوشه از طریق `Astro.props` ویژگی `page` شامل فیلدهای اسکیمای صفحه و هر props سفارشی را دریافت می‌کنند. این کامپوننت‌ها همچنین می‌توانند به کامپوننت `AposArea` برای رندر areaهای Apostrophe دسترسی داشته باشند.
+
+مثال زیر کامپوننت `HomePage.astro` را نشان می‌دهد که قالب صفحه را از نوع صفحهٔ متناظر `home-page` در ApostropheCMS رندر می‌کند، از جمله فیلد اسکیمای area به نام `main`:
+
+```js title="src/templates/HomePage.astro"
+---
+import AposArea from '@apostrophecms/apostrophe-astro/components/AposArea.astro';
+const { page, user, query } = Astro.props.aposData;
+const { main } = page;
+---
+
+<section class="bp-content">
+  <h1>{ page.title }</h1>
+  <AposArea area={main} />
+</section>
+```
+
+هر کامپوننت `.astro` باید در `src/templates/index.js` به نوع صفحهٔ هستهٔ متناظر Apostrophe نگاشت شود.
+
+مثال زیر کامپوننت قبلی `HomePage.astro` را به این فایل اضافه می‌کند:
+
+```js title="src/templates/index.js"
+import HomePage from './HomePage.astro';
+
+const templateComponents = {
+  '@apostrophecms/home-page': HomePage
+};
+
+export default templateComponents;
+```
+
+[مستندات ApostropheCMS](https://apostrophecms.com/extensions/astro-integration/#how-apostrophe-template-names-work) را برای قراردادهای نام‌گذاری قالب ببینید، از جمله صفحات ویژه و انواع piece page.
+
+دایرکتوری پروژه حالا باید شبیه این باشد:
+
+<FileTree title="Project Structure">
+- src/
+  - widgets/
+    - index.js
+    - ImageWidget.astro
+    - RichTextWidget.astro
+  - templates/
+    - **HomePage.astro**
+    - **index.js**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### ساخت کامپوننت [...slug.astro] و واکشی دادهٔ Apostrophe
+
+چون Apostrophe مسئول اتصال URLها به محتواست، از جمله ساخت محتوای جدید و صفحات در لحظه، فقط به یک کامپوننت صفحهٔ سطح بالای Astro نیاز دارید: مسیر `[...slug].astro`.
+
+مثال زیر یک کامپوننت حداقلی `[...slug].astro` را نشان می‌دهد:
+
+```js title="src/pages/[...slug].astro"
+---
+import aposPageFetch from '@apostrophecms/apostrophe-astro/lib/aposPageFetch.js';
+import AposLayout from '@apostrophecms/apostrophe-astro/components/layouts/AposLayout.astro';
+import AposTemplate from '@apostrophecms/apostrophe-astro/components/AposTemplate.astro';
+
+const aposData = await aposPageFetch(Astro.request);
+const bodyClass = `myclass`;
+
+if (aposData.redirect) {
+  return Astro.redirect(aposData.url, aposData.status);
+}
+if (aposData.notFound) {
+  Astro.response.status = 404;
+}
+---
+<AposLayout title={aposData.page?.title} {aposData} {bodyClass}>
+    <Fragment slot="standardHead">
+      <meta name="description" content={aposData.page?.seoDescription} />
+      <meta name="viewport" content="width=device-width, initial-scale=1" />
+      <meta charset="UTF-8" />
+    </Fragment>
+    <AposTemplate {aposData} slot="main"/>
+</AposLayout>
+```
+[مستندات ApostropheCMS](https://apostrophecms.com/extensions/astro-integration#creating-the-slugastro-component-and-fetching-apostrophe-data) را برای گزینه‌های بیشتر قالب‌بندی ببینید، از جمله slotهای موجود در کامپوننت `AposTemplate`.
+
+## ساخت وبلاگ با Astro و ApostropheCMS
+
+با راه‌اندازی یکپارچه‌سازی، حالا می‌توانید وبلاگی با Astro و ApostropheCMS بسازید. وبلاگ شما از یک piece در Apostrophe استفاده می‌کند؛ نوع محتوای مستقلی که می‌توان در هر صفحه گنجاند، و یک نوع piece page؛ نوع صفحهٔ تخصصی که برای نمایش آن pieceها به‌صورت تکی یا جمعی به‌کار می‌رود.
+
+### پیش‌نیازها
+
+1. **یک پروژه ApostropheCMS با ابزار Apostrophe CLI نصب‌شده** - می‌توانید پروژهٔ جدید بسازید یا از پروژهٔ موجود استفاده کنید. با این حال این آموزش فقط نحوهٔ ساخت یک piece وبلاگ و نوع piece page را نشان می‌دهد. باید هر کد پروژهٔ موجود دیگر را جداگانه یکپارچه کنید. اگر ابزار CLI را نصب ندارید، [دستورالعمل نصب Apostrophe CLI](https://docs.apostrophecms.org/guide/setting-up.html#the-apostrophe-cli-tool) را ببینید.
+2. **یک پروژه Astro یکپارچه‌شده با ApostropheCMS** - برای ساخت پروژه از صفر، [یکپارچه‌سازی با Astro](#یکپارچه‌سازی-با-astro) را برای دستورالعمل راه‌اندازی یکپارچه‌سازی ببینید، یا از پروژهٔ شروع [astro-frontend](https://github.com/apostrophecms/astro-frontend) استفاده کنید.
+
+### ساخت piece وبلاگ و نوع piece page
+
+برای ساخت piece وبلاگ و نوع piece page برای نمایش آن‌ها، در ترمینال به ریشهٔ پروژهٔ ApostropheCMS بروید. با ابزار ApostropheCMS CLI قطعه و نوع piece page جدید را با فرمان زیر بسازید:
+
+```sh
+apos add piece blog --page
+```
+
+این دو ماژول جدید در پروژه می‌سازد؛ یکی برای نوع piece وبلاگ و یکی برای نوع piece page متناظر. سپس فایل `app.js` را در ریشهٔ پروژهٔ ApostropheCMS در ویرایشگر کد باز کنید و ماژول‌های جدید را اضافه کنید.
+
+```js title="app.js"
+require('apostrophe')({
+  // سایر گزینه‌های پیکربندی
+  modules: {
+    // سایر ماژول‌های پروژه
+    blog: {},
+    'blog-page': {}
+  }
+});
+```
+
+ماژول `blog-page` باید به آرایهٔ گزینهٔ `types` در ماژول `@apostrophecms/page` هم اضافه شود تا در مودال ساخت صفحه قابل انتخاب باشد. در پروژهٔ ApostropheCMS فایل `modules/@apostrophecms/page/index.js` را باز کنید و `blog-page` را اضافه کنید.
+
+```js title="modules/@apostrophecms/page/index.js"
+module.exports = {
+  options: {
+    types: [
+      {
+        name: '@apostrophecms/home-page',
+        label: 'Home'
+      },
+      // سایر صفحات پروژه
+      {
+        name: 'blog-page',
+        label: 'Blog'
+      }
+    ]
+  }
+};
+```
+
+### ساخت اسکیمای وبلاگ
+
+در پروژهٔ ApostropheCMS، ویرایشگران مجموعه‌ای از فیلدهای ورودی برای افزودن محتوا دارند. اینجا مثالی از یک پست وبلاگ ساده است که سه فیلد ورودی اضافه می‌کند: `authorName`، `publicationDate` و area مربوط به `content` که مدیران محتوا می‌توانند چند نمونه ویجت به آن اضافه کنند. در این مورد مشخص می‌کنیم که می‌توانند ویجت‌های تصویر و متن غنی را که هنگام [راه‌اندازی یکپارچه‌سازی](#اتصال-ویجت‌های-apostrophecms-به-کامپوننت‌های-astro) ساختیم اضافه کنند.
+
+```js title="modules/blog/index.js"
+module.exports = {
+  extend: '@apostrophecms/piece-type',
+  options: {
+    label: 'Blog',
+    // در صورت نیاز گزینهٔ `pluralLabel` را هم اضافه کنید.
+  },
+  fields: {
+    add: {
+      authorName: {
+        type: 'string',
+        label: 'Author'
+      },
+      publicationDate: {
+        type: 'date',
+        label: 'Publication date'
+      },
+      content: {
+        type: 'area',
+        label: 'Content',
+        options: {
+          widgets: {
+            '@apostrophecms/rich-text': {},
+            '@apostrophecms/image': {}
+          }
+        }
+      }
+    },
+    group: {
+      basics: {
+        label: 'Basic',
+        fields: [ 'authorName', 'publicationDate', 'content' ]
+      }
+    }
+  }
+};
+```
+
+در این نقطه همهٔ کامپوننت‌های آمده از پروژهٔ ApostropheCMS راه‌اندازی شده‌اند. سایت محلی را از خط فرمان با `npm run dev` شروع کنید و مطمئن شوید متغیر محیطی `APOS_EXTERNAL_FRONT_KEY` را با رشتهٔ انتخابی‌تان پاس می‌دهید:
+
+```bash
+APOS_EXTERNAL_FRONT_KEY='MyRandomString' npm run dev
+```
+
+### نمایش پست‌های وبلاگ
+برای نمایش صفحه‌ای با همهٔ پست‌های وبلاگ، فایل کامپوننت `BlogIndex.astro` را در پوشهٔ `src/templates` پروژه Astro بسازید و کد زیر را اضافه کنید:
+
+پس از واکشی دادهٔ صفحه و pieceها از prop مربوط به `aposData`، این کامپوننت نشانه‌گذاری را هم با فیلدهای اسکیمای piece وبلاگ که ساختیم و هم با `piece.title` و `piece._url` که Apostrophe به هر piece اضافه می‌کند می‌سازد.
+
+```js title="src/templates/BlogIndex.astro"
+---
+import dayjs from 'dayjs';
+
+const { page, pieces } = Astro.props.aposData;
+---
+
+<section class="bp-content">
+  <h1>{ page.title }</h1>
+
+  <h2>Blog Posts</h2>
+
+  {pieces.map(piece => (
+    <h4>
+      Released On { dayjs(piece.publicationDate).format('MMMM D, YYYY') }
+    </h4>
+    <h3>
+      <a href={ piece._url }>{ piece.title }</a>
+    </h3>
+    <h4>{ piece.authorName }</h4>
+  ))}
+</section>
+```
+
+برای نمایش پست‌های جداگانهٔ وبلاگ، فایل `BlogShow.astro` را در پوشهٔ `src/templates` پروژه Astro با کد زیر بسازید:
+
+این کامپوننت از کامپوننت `<AposArea>` برای نمایش هر ویجت اضافه‌شده به area مربوط به `content` و محتوای `authorName` و `publicationDate` واردشده در فیلدهای هم‌نام استفاده می‌کند.
+
+```js title="src/templates/BlogShow.astro"
+---
+import AposArea from '@apostrophecms/apostrophe-astro/components/AposArea.astro';
+import dayjs from 'dayjs';
+
+const { page, piece } = Astro.props.aposData;
+const { main } = piece;
+---
+
+<section class="bp-content">
+  <h1>{ piece.title }</h1>
+  <h3>Created by: { piece.authorName }
+  <h4>
+    Released On { dayjs(piece.publicationDate).format('MMMM D, YYYY') }
+  </h4>
+  <AposArea area={content} />
+</section>
+```
+
+در نهایت این کامپوننت‌های Astro باید به انواع صفحهٔ متناظر ApostropheCMS نگاشت شوند. فایل `src/templates/index.js` پروژه Astro را باز کنید و آن را طوری تغییر دهید که کد زیر را داشته باشد:
+
+```js title="src/templates/index.js"
+import HomePage from './HomePage.astro';
+import BlogIndexPage from './BlogIndexPage.astro';
+import BlogShowPage from './BlogShowPage.astro';
+
+const templateComponents = {
+  '@apostrophecms/home-page': HomePage,
+  '@apostrophecms/blog-page:index': BlogIndexPage,
+  '@apostrophecms/blog-page:show': BlogShowPage
+};
+
+export default templateComponents;
+```
+
+### ساخت پست‌های وبلاگ
+
+افزودن پست‌های وبلاگ به سایت با استفاده از ابزارهای محتوا و مدیریت ApostropheCMS برای ساخت آن پست‌ها و با انتشار حداقل یک صفحهٔ فهرست برای نمایش آن‌ها انجام می‌شود.
+
+با اجرای سرور توسعهٔ Astro، در پیش‌نمایش مرورگر به صفحهٔ ورود در [http://localhost:4321/login](http://localhost:4321/login) بروید. از اعتبارنامه‌هایی که هنگام [ساخت پروژهٔ ApostropheCMS](https://docs.apostrophecms.org/guide/development-setup.html#creating-a-project) اضافه شدند به‌عنوان مدیر وارد شوید. پروژهٔ ApostropheCMS باید همچنان در حال اجرا باشد.
+
+پس از ورود، مرورگر به صفحهٔ اصلی پروژه هدایت می‌شود و نوار مدیریت در بالا برای ویرایش محتوا و مدیریت پروژه نمایش داده می‌شود.
+
+برای افزودن اولین پست وبلاگ، روی دکمهٔ `Blogs` در نوار مدیریت کلیک کنید تا مودال ساخت piece وبلاگ باز شود. کلیک روی دکمهٔ `New Blog` در بالا سمت راست مودال ویرایش را باز می‌کند که می‌توانید محتوا اضافه کنید. فیلد area مربوط به `content` به شما امکان می‌دهد هر تعداد ویجت تصویر و متن غنی که می‌خواهید اضافه کنید.
+
+می‌توانید این مرحله را تکرار کنید و هر تعداد پست که می‌خواهید اضافه کنید. هر بار که بخواهید پست جدیدی اضافه کنید هم همین مراحل را دنبال می‌کنید.
+
+برای انتشار صفحه‌ای که همهٔ پست‌ها را نشان می‌دهد، روی دکمهٔ `Pages` در نوار مدیریت کلیک کنید. از مودال درخت صفحات روی دکمهٔ `New Page` کلیک کنید. در کشویی `Type` در ستون راست `Blog` را انتخاب کنید. عنوانی برای صفحه بگذارید و سپس روی `Publish and View` کلیک کنید. این کار را فقط یک بار لازم دارید.
+
+هر پست وبلاگ جدیدی که ساخته شود به‌صورت خودکار در این صفحه نمایش داده می‌شود. پست‌های جداگانهٔ وبلاگ را می‌توان با کلیک روی پیوند ساخته‌شده در صفحهٔ فهرست نمایش داد.
+
+area مربوط به `content` در پست‌های جداگانه را می‌توان مستقیماً روی صفحه ویرایش کرد؛ با رفتن به پست و کلیک روی `edit` در نوار مدیریت. فیلدهای دیگر را می‌توان با مودال ویرایش بازشده هنگام کلیک روی آیتم منوی `Blogs` در نوار مدیریت ویرایش کرد.
+
+### استقرار سایت
+برای استقرار وب‌سایت، باید هم پروژه Astro و هم پروژهٔ ApostropheCMS را میزبانی کنید.
+
+برای Astro، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل ارائه‌دهندهٔ میزبانی دلخواهتان را دنبال کنید.
+
+برای پروژهٔ ApostropheCMS، دستورالعمل نوع میزبانی را در [راهنمای میزبانی](https://docs.apostrophecms.org/guide/hosting.html) دنبال کنید. در نهایت باید متغیر محیطی `APOS_HOST` را به پروژه Astro بدهید تا URL درست جایی که سایت ApostropheCMS مستقر شده را منعکس کند.
+
+## منابع رسمی
+
+- [یکپارچه‌سازی Astro برای ApostropheCMS](https://apostrophecms.com/extensions/astro-integration) - پلاگین Astro برای ApostropheCMS، راهنمای یکپارچه‌سازی و پروژه‌های شروع برای Apostrophe و Astro
+- [نمونه پروژه Astro برای استفاده با ApostropheCMS](https://github.com/apostrophecms/astro-frontend) - یک پروژهٔ سادهٔ Astro با چند صفحه و ویجت Apostrophe از قبل ساخته‌شده.
+- [نمونه کیت شروع ApostropheCMS برای استفاده با Astro](https://apostrophecms.com/starter-kits/astro-integration-starter-kit) - یک پروژه ApostropheCMS با تغییرات صفحهٔ هسته برای استفاده با Astro.
+
+## منابع جامعه
+- [Integrating ApostropheCMS with Astro, Pt. 1](https://apostrophecms.com/blog/how-to-integrate-astro-with-apostrophecms-pt-1) نوشتهٔ Antonello Zaini
+- [Integrating ApostropheCMS with Astro, Pt. 2](https://apostrophecms.com/blog/how-to-integrate-astro-with-apostrophecms-pt-2) نوشتهٔ Antonello Zaini
+- [Show & Tell Live | Astro & Apostrophe](https://youtu.be/cwJhtJhAhwA?si=6iUU9EjidfdnOdCh)

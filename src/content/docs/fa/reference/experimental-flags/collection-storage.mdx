@@ -1,0 +1,50 @@
+---
+title: ذخیره‌سازی آزمایشی مجموعه‌ها
+sidebar:
+  label: ذخیره‌سازی مجموعه‌ها
+i18nReady: true
+---
+
+import Since from '~/components/Since.astro'
+
+<p>
+
+  **نوع داده:** `"single-file" | "chunked" | { type: "chunked", chunkSize: number }`<br />
+  **پیش‌فرض:** `"single-file"`<br />
+  <Since v="7.1.0" />
+</p>
+
+این ویژگی آزمایشی به شما اجازه می‌دهد نحوهٔ ذخیرهٔ دادهٔ مجموعه‌های محتوا را تغییر دهید.
+
+به‌طور پیش‌فرض، Astro این داده را در یک فایل واحد در `.astro/data-store.json` ذخیره می‌کند. وقتی روی `"chunked"` تنظیم شود، Astro داده را در چند فایل داخل پوشهٔ `.astro/data-store/` تقسیم می‌کند.
+
+```js title="astro.config.mjs" ins={5}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  experimental: {
+    collectionStorage: "chunked"
+  }
+});
+```
+
+در حالت تکه‌تکه، فایل‌ها در چند تکه تقسیم می‌شوند. Astro وقتی تکهٔ فعلی بزرگ‌تر از ۲۰ مگابایت باشد یک تکهٔ جدید می‌سازد.
+
+به‌عنوان جایگزین، می‌توانید این حد را تغییر دهید. این وقتی مفید است که محدودیت‌های خاصی توسط زمان اجرا یا میزبان شما تنظیم شده باشد.
+
+مثال زیر حد را به ۱ مگابایت کاهش می‌دهد:
+
+```js title="astro.config.mjs" ins="chunkSize" ins={6-7}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  experimental: {
+    collectionStorage: {
+      type: "chunked",
+      chunkSize: 1024 * 1024
+    }
+  }
+});
+```
+
+این گزینه هنگام استقرار روی پلتفرم‌هایی که محدودیت اندازه برای دارایی‌های منفرد دارند توصیه می‌شود.

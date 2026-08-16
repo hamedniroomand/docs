@@ -1,0 +1,91 @@
+---
+title: استقرار سایت Astro در Google Cloud
+description: نحوه استقرار سایت Astro روی وب با Google Cloud.
+sidebar:
+  label: Google Cloud
+type: deploy
+logo: google-cloud
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+[Google Cloud](https://cloud.google.com/) یک پلتفرم میزبانی وب‌اپلیکیشن با امکانات کامل است که می‌توان از آن برای استقرار سایت Astro استفاده کرد.
+
+## نحوه استقرار
+
+### Cloud Storage (فقط ایستا)
+
+<Steps>
+1. [یک پروژه جدید GCP بسازید](https://console.cloud.google.com/projectcreate) یا یکی از پروژه‌های موجود را انتخاب کنید.
+
+2. یک باکت جدید در [Cloud Storage](https://cloud.google.com/storage) بسازید.
+
+3. نام و سایر تنظیمات لازم را وارد کنید.
+
+4. پوشهٔ `dist` را در آن آپلود کنید یا با [Cloud Build](https://cloud.google.com/build) آپلود کنید.
+
+5. با افزودن مجوز جدید `Storage Object Viewer` به `allUsers` دسترسی عمومی را فعال کنید.
+
+6. پیکربندی وب‌سایت را ویرایش کنید و `ìndex.html` را به‌عنوان نقطهٔ ورود و `404.html` را به‌عنوان صفحهٔ خطا اضافه کنید.
+</Steps>
+
+### Cloud Run (SSR و ایستا)
+
+Cloud Run یک پلتفرم سرورلس است که اجازه می‌دهد یک کانتینر را بدون مدیریت زیرساخت اجرا کنید. می‌توان از آن برای استقرار سایت‌های ایستا و SSR استفاده کرد.
+
+#### آماده‌سازی سرویس
+
+<Steps>
+1. [یک پروژه جدید GCP بسازید](https://console.cloud.google.com/projectcreate) یا یکی از پروژه‌های موجود را انتخاب کنید.
+
+2. مطمئن شوید [Cloud Run API](https://console.cloud.google.com/apis/library/run.googleapis.com) فعال است.
+
+3. یک سرویس جدید بسازید.
+</Steps>
+
+#### ساخت Dockerfile و بیلد کانتینر
+
+قبل از استقرار سایت Astro در Cloud Run باید یک Dockerfile بسازید که برای بیلد کانتینر استفاده شود. اطلاعات بیشتر دربارهٔ [نحوهٔ استفاده از Docker با Astro](/fa/recipes/docker/#creating-a-dockerfile) را در بخش دستورالعمل‌ها ببینید.
+
+پس از ساخت Dockerfile، آن را به یک ایمیج بیلد کنید و به Google Cloud پوش کنید. چند راه برای این کار وجود دارد:
+
+**بیلد محلی با Docker**:
+
+از دستور `docker build` برای بیلد ایمیج، از `docker tag` برای دادن تگ، و سپس از `docker push` برای پوش کردن به یک registry استفاده کنید. در مورد Google Cloud، [`Artifact Registry`](https://cloud.google.com/artifact-registry/docs/docker/pushing-and-pulling) ساده‌ترین گزینه است، اما می‌توانید از [Docker Hub](https://hub.docker.com/) هم استفاده کنید.
+
+```bash
+# کانتینر را بیلد کنید
+docker build .
+
+docker tag SOURCE_IMAGE HOSTNAME/PROJECT-ID/TARGET-IMAGE:TAG
+
+# ایمیج را به یک registry پوش کنید
+docker push HOSTNAME/PROJECT-ID/IMAGE:TAG
+```
+
+مقادیر زیر را در دستورهای بالا با پروژه تطبیق دهید:
+
+- `SOURCE_IMAGE`: نام ایمیج محلی یا شناسهٔ ایمیج.
+- `HOSTNAME`: میزبان registry (`gcr.io`، `eu.gcr.io`، `asia.gcr.io`، `us.gcr.io`، `docker.io`).
+- `PROJECT`: شناسهٔ پروژه Google Cloud.
+- `TARGET-IMAGE`: نام ایمیج وقتی در registry ذخیره می‌شود.
+- `TAG` نسخه‌ای است که به ایمیج مرتبط است.
+
+[در مستندات Google Cloud بیشتر بخوانید.](https://cloud.google.com/artifact-registry/docs/docker/pushing-and-pulling)
+
+**استفاده از ابزار دیگر**:
+
+می‌توانید از یک ابزار CI/CD که از Docker پشتیبانی می‌کند مانند [GitHub Actions](https://github.com/marketplace/actions/push-to-gcr-github-action) استفاده کنید.
+
+**بیلد با [Cloud Build](https://cloud.google.com/build)**:
+
+به‌جای بیلد محلی Dockerfile، می‌توانید از Google Cloud بخواهید ایمیج را از راه دور بیلد کند. [مستندات Google Cloud Build را اینجا ببینید](https://cloud.google.com/build/docs/build-push-docker-image).
+
+#### استقرار کانتینر
+
+استقرار را می‌توان دستی در ترمینال [با `gcloud`](https://cloud.google.com/run/docs/deploying#service) یا به‌صورت خودکار با [Cloud Build](https://cloud.google.com/build) یا هر سیستم CI/CD دیگری انجام داد.
+
+:::note[به دسترسی عمومی نیاز دارید؟]
+فراموش نکنید مجوز `Cloud Run Invoker` را به گروه `allUsers` در تنظیمات مجوزهای Cloud Run اضافه کنید!
+:::

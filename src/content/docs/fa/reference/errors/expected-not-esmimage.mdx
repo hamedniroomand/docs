@@ -1,0 +1,20 @@
+---
+title: Expected image options, not an ESM-imported image.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **ExpectedNotESMImage**: An ESM-imported image cannot be passed directly to `getImage()`. Instead, pass an object with the image in the `src` property.
+
+## چه مشکلی رخ داده است؟
+نمی‌توان تصویر درون‌بردشده با ESM را مستقیماً به `getImage()` پاس داد. به‌جای آن، شیئی با تصویر در ویژگی `src` پاس دهید.
+
+```diff
+import { getImage } from "astro:assets";
+import myImage from "../assets/my_image.png";
+- const optimizedImage = await getImage( myImage );
++ const optimizedImage = await getImage({ src: myImage });
+```
+
+**مطالعه بیشتر:**
+-  [تصاویر](/fa/guides/images/)

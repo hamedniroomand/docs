@@ -1,0 +1,334 @@
+---
+type: integration
+title: '@astrojs/node'
+description: بیاموزید چگونه از آداپتور @astrojs/node برای استقرار پروژه Astro خود استفاده کنید.
+sidebar:
+  label: Node
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/node/'
+category: adapter
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import Since from '~/components/Since.astro';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+
+این آداپتور به Astro اجازه می‌دهد [مسیرها و ویژگی‌های دارای رندر درخواستی](/fa/guides/on-demand-rendering/) شما را روی هدف‌های Node مستقر کند، از جمله [جزایر سرور](/fa/guides/server-islands/)، [اکشن‌ها](/fa/guides/actions/) و [نشست‌ها](/fa/guides/sessions/).
+
+اگر از Astro به‌عنوان سازندهٔ سایت ایستا استفاده می‌کنید، به آداپتور نیاز ندارید.
+
+## چرا Astro Node.js
+
+[Node.js](https://nodejs.org/en/) یک زمان اجرای JavaScript برای کد سمت سرور است. می‌توان از @astrojs/node هم در حالت standalone و هم به‌عنوان middleware برای سرورهای http دیگر، مانند [Express](https://expressjs.com/)، استفاده کرد.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+آداپتور Node را با دستور `astro add` اضافه کنید تا رندر درخواستی در پروژه Astro شما فعال شود.
+این دستور `@astrojs/node` را نصب می‌کند و تغییرات لازم را در یک مرحله در فایل `astro.config.*` شما اعمال می‌کند.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اکنون می‌توانید [رندر درخواستی را برای هر صفحه فعال کنید](/fa/guides/on-demand-rendering/#enabling-on-demand-rendering)، یا پیکربندی خروجی بیلد را روی `output: 'server'` تنظیم کنید تا [همهٔ صفحات به‌طور پیش‌فرض در سرور رندر شوند](/fa/guides/on-demand-rendering/#server-mode).
+
+### نصب دستی
+
+ابتدا آداپتور Node را با مدیر بستهٔ دلخواه خود به وابستگی‌های پروژه اضافه کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس آداپتور را به فایل `astro.config.*` خود اضافه کنید:
+
+```js title="astro.config.mjs" ins={2,5-7}
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({
+    mode: 'standalone',
+  }),
+});
+```
+
+## پیکربندی
+
+می‌توان @astrojs/node را با پاس دادن گزینه‌ها به تابع آداپتور پیکربندی کرد. گزینه‌های زیر در دسترس هستند:
+
+### `mode`
+<p>
+**Type:** `'middleware' | 'standalone'` <br />
+</p>
+
+کنترل می‌کند که آداپتور به حالت `middleware` بیلد شود یا `standalone`.
+
+* حالت `middleware` اجازه می‌دهد خروجی بیلد به‌عنوان middleware برای یک سرور Node.js دیگر، مانند Express.js یا Fastify، استفاده شود.
+* حالت `standalone` سروری می‌سازد که هنگام اجرای ماژول ورودی به‌طور خودکار شروع می‌شود. این کار استقرار بیلد شما روی یک میزبان را بدون نیاز به کد اضافی آسان‌تر می‌کند.
+
+```js title="astro.config.mjs" {6}
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({
+    mode: 'middleware',
+  }),
+});
+```
+
+### `staticHeaders`
+
+<p>
+  **Type:** `boolean` <br />
+  **Default:** `false`<br />
+  <Since v="10.0.0"  pkg="@astrojs/node"/>
+</p>
+
+اگر فعال باشد، آداپتور هدرهای صفحات پیش‌رندرشده را با استفاده از شیء `Response` وقتی توسط ویژگی‌های Astro مانند Content Security Policy ارائه می‌شوند، سرو می‌کند.
+
+برای مثال، وقتی [Content Security Policy](/fa/reference/configuration-reference/#securitycsp) فعال است، می‌توان از `staticHeaders` برای افزودن هدرهای CSP به شیء `Response` به‌جای ایجاد یک عنصر `<meta>` استفاده کرد:
+
+```js title="astro.config.mjs" {10}
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  security: {
+    csp: true
+  },
+  adapter: node({
+    mode: 'standalone',
+    staticHeaders: true,
+  })
+});
+```
+
+### `experimentalDisableStreaming`
+
+<p>
+**Type:** `boolean` <br />
+**Default:** `false`<br />
+<Since v="9.3.0" pkg="@astrojs/node" />
+</p>
+
+[HTML streaming](/fa/guides/on-demand-rendering/#html-streaming) پیش‌فرض Astro را برای صفحاتی که به‌صورت درخواستی رندر می‌شوند غیرفعال می‌کند.
+
+HTML streaming به عملکرد کمک می‌کند و معمولاً تجربهٔ بهتری برای بازدیدکننده فراهم می‌کند. در بیشتر موارد، غیرفعال کردن streaming توصیه نمی‌شود.
+
+با این حال، وقتی نیاز دارید HTML streaming را غیرفعال کنید (مثلاً میزبان شما فقط از کش HTML غیرstream در سطح CDN پشتیبانی می‌کند)، می‌توانید از رفتار پیش‌فرض خارج شوید:
+
+```js title="astro.config.mjs" {7}
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({
+    mode: 'standalone',
+    experimentalDisableStreaming: true,
+  }),
+});
+```
+
+### `bodySizeLimit`
+
+<p>
+**Type:** `number` <br />
+**Default:** `1073741824` (1 GB)<br />
+<Since pkg="@astrojs/node" v="10.0.0" />
+</p>
+
+حداکثر اندازهٔ مجاز بدنهٔ درخواست را بر حسب بایت تنظیم می‌کند. وقتی بدنهٔ یک درخواست ورودی از این حد بیشتر شود، هنگام مصرف بدنه خطایی پرتاب می‌شود.
+
+برای غیرفعال کردن کامل این محدودیت، آن را روی `Infinity` یا `0` تنظیم کنید. این کار می‌تواند مفید باشد اگر نیاز دارید بدنه‌های بسیار بزرگ درخواست، مانند آپلود ویدیو، را بپذیرید.
+
+```js title="astro.config.mjs" {7}
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({
+    mode: 'standalone',
+    bodySizeLimit: 5 * 1024 * 1024 * 1024, // ۵ گیگابایت
+  }),
+});
+```
+
+## استفاده
+
+ابتدا [یک بیلد اجرا کنید](/fa/guides/deploy/#building-your-site-locally). بسته به اینکه کدام `mode` انتخاب شده است (بالا را ببینید) مراحل مناسب زیر را دنبال کنید:
+
+### Middleware
+
+نقطهٔ ورود سرور به‌طور پیش‌فرض به `./dist/server/entry.mjs` بیلد می‌شود. این ماژول یک تابع `handler` برون‌برد می‌کند که می‌توان آن را با هر فریم‌ورکی که از اشیاء `request` و `response` در Node پشتیبانی می‌کند استفاده کرد.
+
+برای مثال، با Express:
+
+```js title="run-server.mjs"
+import express from 'express';
+import { handler as ssrHandler } from './dist/server/entry.mjs';
+
+const app = express();
+// این را بر اساس گزینهٔ `base` در astro.config.mjs خود تغییر دهید.
+// باید مطابقت داشته باشند. مقدار پیش‌فرض "/" است.
+const base = '/';
+app.use(base, express.static('dist/client/'));
+app.use(ssrHandler);
+
+app.listen(8080);
+```
+
+یا با Fastify (نسخهٔ بالاتر از ۴):
+
+```js title="run-server.mjs"
+import Fastify from 'fastify';
+import fastifyMiddie from '@fastify/middie';
+import fastifyStatic from '@fastify/static';
+import { fileURLToPath } from 'node:url';
+import { handler as ssrHandler } from './dist/server/entry.mjs';
+
+const app = Fastify({ logger: true });
+
+await app
+  .register(fastifyStatic, {
+    root: fileURLToPath(new URL('./dist/client', import.meta.url)),
+  })
+  .register(fastifyMiddie);
+app.use(ssrHandler);
+
+app.listen({ port: 8080 });
+```
+
+علاوه بر این، می‌توانید یک شیء نیز پاس دهید تا با `Astro.locals` یا در middleware آسترو در دسترس باشد:
+
+```js title="run-server.mjs"
+import express from 'express';
+import { handler as ssrHandler } from './dist/server/entry.mjs';
+
+const app = express();
+app.use(express.static('dist/client/'));
+app.use((req, res, next) => {
+  const locals = {
+    title: 'New title',
+  };
+
+  ssrHandler(req, res, next, locals);
+});
+
+app.listen(8080);
+```
+
+توجه کنید که حالت middleware سرو فایل انجام نمی‌دهد. باید فریم‌ورک HTTP خود را برای این کار پیکربندی کنید. به‌طور پیش‌فرض دارایی‌های کلاینت در `./dist/client/` نوشته می‌شوند.
+
+### Standalone
+
+در حالت standalone وقتی نقطهٔ ورود سرور اجرا شود، یک سرور شروع می‌شود. به‌طور پیش‌فرض به `./dist/server/entry.mjs` بیلد می‌شود. می‌توانید آن را این‌گونه اجرا کنید:
+
+```sh
+node ./dist/server/entry.mjs
+```
+
+در حالت standalone سرور علاوه بر مسیرهای صفحه و API، سرو فایل را نیز انجام می‌دهد.
+
+#### میزبان و پورت سفارشی
+
+می‌توانید میزبان و پورتی که سرور standalone روی آن اجرا می‌شود را با پاس دادن آن‌ها به‌عنوان متغیرهای محیطی در زمان اجرا بازنویسی کنید:
+
+```sh
+HOST=0.0.0.0 PORT=4321 node ./dist/server/entry.mjs
+```
+
+#### HTTPS
+
+به‌طور پیش‌فرض سرور standalone از HTTP استفاده می‌کند. اگر یک سرور پروکسی در مقابل آن دارید که HTTPS را انجام می‌دهد، این کار به‌خوبی عمل می‌کند. اگر نیاز دارید خود سرور standalone HTTPS را اجرا کند، باید کلید و گواهی SSL خود را فراهم کنید.
+
+می‌توانید مسیر کلید و گواهی را از طریق متغیرهای محیطی `SERVER_CERT_PATH` و `SERVER_KEY_PATH` پاس دهید. نحوهٔ پاس دادن آن‌ها در bash این‌گونه است:
+
+```bash
+SERVER_KEY_PATH=./private/key.pem SERVER_CERT_PATH=./private/cert.pem node ./dist/server/entry.mjs
+```
+
+#### دارایی‌ها (Assets)
+
+در حالت standalone، دارایی‌های پوشهٔ `dist/client/` از طریق سرور standalone سرو می‌شوند. ممکن است این دارایی‌ها را روی یک CDN مستقر کنید که در آن صورت سرور هرگز آن‌ها را سرو نخواهد کرد. اما در برخی موارد، مانند سایت‌های اینترانت، سرو مستقیم دارایی‌های ایستا از سرور برنامه مشکلی ندارد.
+
+دارایی‌های پوشهٔ `dist/client/_astro/` همان‌هایی هستند که Astro بیلد کرده است. همهٔ این دارایی‌ها با یک هش نام‌گذاری شده‌اند و بنابراین می‌توان هدرهای کش طولانی به آن‌ها داد. در داخل، آداپتور این هدر را برای این دارایی‌ها اضافه می‌کند:
+
+```
+Cache-Control: public, max-age=31536000, immutable
+```
+
+## نشست‌ها
+
+[API نشست‌های](/fa/guides/sessions/) Astro به شما امکان می‌دهد به‌راحتی داده‌های کاربر را بین درخواست‌ها ذخیره کنید. این کار می‌تواند برای مواردی مانند داده‌ها و ترجیحات کاربر، سبد خرید و اعتبارنامه‌های احراز هویت استفاده شود. برخلاف ذخیره‌سازی کوکی، محدودیتی در اندازهٔ داده وجود ندارد و می‌توان آن را روی دستگاه‌های مختلف بازیابی کرد.
+
+Astro هنگام استفاده از آداپتور Node از فایل‌سیستم محلی برای ذخیره‌سازی نشست استفاده می‌کند. اگر ترجیح می‌دهید از درایور ذخیره‌سازی نشست دیگری استفاده کنید، می‌توانید آن را در پیکربندی Astro مشخص کنید. برای جزئیات بیشتر [مرجع پیکربندی `session`](/fa/reference/configuration-reference/#sessiondriver) را ببینید.
+
+اگر پروژهٔ شما از نشست‌ها استفاده نمی‌کند، می‌توانید [`session: false`](/fa/guides/sessions/#disabling-sessions) را در پیکربندی Astro تنظیم کنید. آداپتور درایور نشست فایل‌سیستم را پیکربندی نخواهد کرد و زمان اجرای نشست از باندل سرور شما حذف می‌شود.
+
+## متغیرهای محیطی
+
+هنگام استفاده از secretهای [`astro:env`](/fa/guides/environment-variables/#type-safe-environment-variables) یا `process.env` در زمان اجرا، نه Astro و نه آداپتور متغیرهای محیطی را برای شما بارگذاری نمی‌کنند.
+
+برخی میزبان‌ها ممکن است متغیرهای محیطی را که از طریق داشبوردشان پیکربندی می‌کنید در زمان بیلد و زمان اجرا در دسترس قرار دهند. مستندات میزبان خود را برای تنظیم و استفاده از متغیرهای محیطی در آن پلتفرم بررسی کنید.
+
+هنگام self-hosting، می‌توانید متغیرهای محیطی را از طریق دستورهای رابط خط فرمان (CLI) یا فایل‌های پیکربندی، بر حسب مورد، بارگذاری کنید:
+
+<Tabs>
+  <TabItem label="Inline">
+  ```shell
+  DB_HOST=... DB_PASSWORD=... node ./dist/server/entry.mjs
+  ```
+  </TabItem>
+  <TabItem label="dotenvx">
+  ```shell
+  npx @dotenvx/dotenvx run -- node ./dist/server/entry.mjs
+  ```
+  </TabItem>
+  <TabItem label="Docker">
+  ```docker title="Dockerfile"
+  FROM node:lts AS runtime
+  WORKDIR /app
+
+  COPY . .
+
+  RUN npm install
+  RUN npm run build
+
+  ENV DB_HOST=...
+  ENV DB_PASSWORD=...
+  CMD node ./dist/server/entry.mjs
+  ```
+  </TabItem>
+</Tabs>

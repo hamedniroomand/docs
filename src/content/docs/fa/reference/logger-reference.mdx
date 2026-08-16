@@ -1,0 +1,300 @@
+---
+title: مرجع API لاگر Astro
+sidebar:
+  label: Logger API
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+
+<p>
+  <Since v="7.0.0" />
+</p>
+
+
+API لاگر کنترل بیشتری روی زیرساخت ثبت‌وقایع Astro فراهم می‌کند. این به شما اجازه می‌دهد خروجی پیش‌فرض کنسول را با پیاده‌سازی‌های سفارشی ثبت‌وقایع جایگزین کنید و به سرویس‌های تجمیع لاگ متصل شوید.
+
+این API شامل سه لاگر آمادهٔ استفاده است و به شما اجازه می‌دهد لاگرهای خود را یکپارچه کنید و آن‌ها را ترکیب کنید.
+
+## لاگرهای سفارشی
+
+اگر نمی‌خواهید از یکی از [لاگرهای داخلی](#لاگرهای-داخلی) استفاده کنید، می‌توانید لاگر خود را بسازید.
+
+یک لاگر سفارشی از دو بخش تشکیل شده است:
+
+- [پیکربندی لاگر](#پیکربندی-لاگر) که به Astro می‌گوید از کدام پیاده‌سازی استفاده کند و چه پیکربندی‌ای را ارسال کند
+- [پیاده‌سازی لاگر](#پیاده‌سازی-لاگر) که منطق ثبت‌وقایع را مدیریت می‌کند
+
+وقتی یک لاگر سفارشی تعریف می‌کنید، مسئول همهٔ لاگ‌ها هستید؛ حتی آن‌هایی که Astro منتشر می‌کند.
+
+### پیکربندی لاگر
+
+[پیکربندی `logger`](/fa/reference/configuration-reference/#logger-options) یک آبجکت است که شامل یک [`entrypoint`](/fa/reference/configuration-reference/#loggerentrypoint) اجباری و یک [`config`](/fa/reference/configuration-reference/#loggerconfig) اختیاری است.
+
+مثال زیر یک لاگر سفارشی برون‌بردشده توسط بستهٔ `@org/custom-logger` را پیکربندی می‌کند و گزینهٔ `level` را به آن می‌دهد:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  logger: {
+    entrypoint: "@org/custom-logger",
+    config: {
+      level: "warn"
+    }
+  }
+});
+```
+
+### پیاده‌سازی لاگر
+
+پیاده‌سازی لاگر منطق ثبت‌وقایع را مدیریت می‌کند. آن را در ماژول لاگر خود با برون‌برد یک تابع پیش‌فرض پیاده‌سازی می‌کنید که [پیکربندی](#پیکربندی-لاگر) را به‌عنوان پارامتر می‌گیرد و یک [آبجکت `AstroLoggerDestination`](#astrologgerdestination) با تابع اجباری `write()` برمی‌گرداند.
+
+مثال زیر یک لاگر حداقلی را پیاده‌سازی می‌کند که `level` لاگ را از پیکربندی‌اش در نظر می‌گیرد:
+
+```ts title="@org/custom-logger/index.js"
+import { matchesLevel } from "astro/logger";
+
+/**
+ * نمونهٔ حداقلی از یک پیاده‌سازی لاگر سفارشی.
+ *
+ * @param {Object} [options] - گزینه‌های لاگر.
+ * @param {import("astro").AstroLoggerLevel} [options.level] - حداقل سطح لاگ‌ها. پیش‌فرض «info».
+ * @returns {import("astro").AstroLoggerDestination} مقصد لاگر سفارشی.
+ */
+function orgLogger({ level } = { level: "info" }) {
+  return {
+    write(message) {
+      // از این ابزار استفاده کنید تا بفهمید آیا پیام باید چاپ شود
+      if (matchesLevel(message.level, level)) {
+        // پیام را جایی ثبت کنید و سطح را در نظر بگیرید
+      }
+    },
+  };
+}
+
+export default orgLogger;
+```
+
+اکنون می‌توانید هنگام رندر یک صفحه با استفاده از [APIهای زمان اجرا](/fa/reference/api-reference/#logger) لاگ‌های خود را اضافه کنید.
+
+## سطح لاگ
+
+یک سطح یک امتیاز داخلی و اختیاری است که به هر پیام اختصاص داده می‌شود. وقتی یک لاگر با سطح مشخصی پیکربندی شود، فقط پیام‌هایی با سطح برابر یا بالاتر چاپ می‌شوند.
+
+سه سطح وجود دارد، از بالاترین تا پایین‌ترین امتیاز:
+1. `error`
+2. `warn`
+3. `info`
+
+مثال زیر لاگر JSON را طوری پیکربندی می‌کند که فقط پیام‌هایی با سطح `warn` یا بالاتر را چاپ کند:
+
+```js title="astro.config.mjs" {4} ins='level: "warn"'
+import { defineConfig, logHandlers } from 'astro/config';
+
+export default defineConfig({
+  logger: logHandlers.json({ level: "warn" })
+});
+```
+
+بستهٔ `astro/logger` یک کمک‌کنندهٔ [`matchesLevel()`](#matcheslevel) برای بررسی سطح لاگ در معرض می‌گذارد. این می‌تواند هنگام [ساخت یک لاگر سفارشی](#لاگرهای-سفارشی) مفید باشد.
+
+```js
+import { matchesLevel } from "astro/logger";
+
+matchesLevel("error", "info");
+```
+
+## لاگرهای داخلی
+
+Astro لاگرهای داخلی ارائه می‌دهد که برنامه‌ها می‌توانند استفاده کنند.
+
+### `logHandlers.json()`
+
+لاگری که پیام‌ها را در قالب JSON خروجی می‌دهد. یک لاگ شبیه این خواهد بود:
+
+```json
+{ "message": "<the message>", "label": "router", "level": "info", "time": "<UNIX timestamp>"  }
+```
+
+#### گزینه‌های لاگر JSON
+
+<p>
+  **نوع:** `{ pretty: boolean; level: AstroLoggerLevel; }`<br />
+  **پیش‌فرض:** `{ pretty: false, level: 'info' }`
+  <Since v="7.0.0" />
+</p>
+
+لاگر `json` گزینه‌های زیر را می‌پذیرد:
+
+- `pretty`: وقتی `true` باشد، لاگ JSON در چند خط چاپ می‌شود. پیش‌فرض `false` است.
+- `level`: [سطح](#سطح-لاگ) لاگ‌هایی که باید چاپ شوند.
+
+```js title="astro.config.mjs" {4} ins="json"
+import { defineConfig, logHandlers } from 'astro/config';
+
+export default defineConfig({
+  logger: logHandlers.json({ pretty: true })
+});
+```
+
+### `logHandlers.console()`
+
+لاگری که پیام‌ها را با استفاده از `console` به‌عنوان مقصد چاپ می‌کند. بر اساس سطح پیام، از کانال‌های متفاوتی استفاده می‌کند:
+
+- پیام‌های `error` با `console.error()` چاپ می‌شوند.
+- پیام‌های `warn` با `console.warn()` چاپ می‌شوند.
+- پیام‌های `info` با `console.info()` چاپ می‌شوند.
+
+#### گزینه‌های لاگر Console
+
+<p>
+  **نوع:** `{ level: AstroLoggerLevel }`<br />
+  **پیش‌فرض:** `{ level: 'info' }`
+  <Since v="7.0.0" />
+</p>
+
+لاگر `console` گزینه‌های زیر را می‌پذیرد:
+
+- `level`: [سطح](#سطح-لاگ) لاگ‌هایی که باید چاپ شوند.
+
+```js title="astro.config.mjs" {4} ins="console"
+import { defineConfig, logHandlers } from 'astro/config';
+
+export default defineConfig({
+  logger: logHandlers.console({ level: 'warn' })
+});
+```
+
+### `logHandlers.node()`
+
+لاگری که پیام‌ها را به [`process.stdout`](https://nodejs.org/api/process.html#processstdout) و [`process.stderr`](https://nodejs.org/api/process.html#processstderr) چاپ می‌کند. پیام‌های سطح `error` به `stderr` چاپ می‌شوند و بقیه به `stdout`.
+
+این لاگر پیش‌فرض Astro است.
+
+#### گزینه‌های لاگر Node
+
+<p>
+  **نوع:** `{ level: AstroLoggerLevel }`<br />
+  **پیش‌فرض:** `{ level: 'info' }`
+  <Since v="7.0.0" />
+</p>
+
+لاگر `node` گزینه‌های زیر را می‌پذیرد:
+
+- `level`: [سطح](#سطح-لاگ) لاگ‌هایی که باید چاپ شوند.
+
+```js title="astro.config.mjs" {4} ins="node"
+import { defineConfig, logHandlers } from 'astro/config';
+
+export default defineConfig({
+  logger: logHandlers.node({ level: 'warn' })
+});
+```
+
+### `logHandlers.compose()`
+
+تابعی خاص که اجازه می‌دهد چند لاگر را به ترتیب دلخواه پیکربندی کنید. همان پیام به همهٔ لاگرها پخش می‌شود.
+
+مثال زیر لاگر کنسول و لاگر JSON را با سطح لاگ پیش‌فرض ترکیب می‌کند:
+
+```js title="astro.config.mjs"
+import { defineConfig, logHandlers } from 'astro/config';
+
+export default defineConfig({
+  logger: logHandlers.compose(
+    logHandlers.console(),
+    logHandlers.json()
+  )
+});
+```
+
+## مرجع نوع‌ها
+
+نوع‌های زیر را می‌توان از مشخص‌کنندهٔ `astro` درون‌برد کرد.
+
+### `AstroRuntimeLogger`
+
+<p>
+
+**نوع:** `{ info: (message: string) => void; warn: (message: string) => void; error: (message: string) => void; }`<br />
+<Since v="7.0.8" />
+</p>
+
+[متدهای `logger` موجود در زمان اجرا](/fa/reference/api-reference/#logger) را برای افزودن لاگ‌های اضافی هنگام رندر صفحه توصیف می‌کند.
+
+### `AstroLoggerDestination`
+
+این اینترفیسی است که لاگرهای سفارشی باید پیاده‌سازی کنند.
+
+#### `AstroLoggerDestination.write()`
+
+<p>
+
+  **نوع:** `(message: AstroLoggerMessage) => void`
+</p>
+
+یک متد اجباری که برای هر لاگ فراخوانی می‌شود و یک [`AstroLoggerMessage`](#astrologgermessage) می‌پذیرد.
+
+#### `AstroLoggerDestination.flush()`
+
+<p>
+
+  **نوع:** `() => Promise<void> | void`
+</p>
+
+یک تابع اختیاری که در پایان هر درخواست فراخوانی می‌شود. این برای لاگرهای پیشرفته‌ای مفید است که باید پیام‌های لاگ را flush کنند در حالی که اتصال به مقصد را زنده نگه می‌دارند.
+
+#### `AstroLoggerDestination.close()`
+
+<p>
+
+  **نوع:** `() => Promise<void> | void`
+</p>
+
+یک تابع اختیاری که قبل از خاموش شدن سرور فراخوانی می‌شود. این تابع معمولاً توسط آداپتورهایی مانند `@astrojs/node` فراخوانی می‌شود.
+
+### `AstroLoggerLevel`
+
+<p>
+
+**نوع:** `'debug' |'info' |'warn' | 'error' | 'silent'`
+</p>
+
+سطح پرحرفی لاگ‌ها را مشخص می‌کند:
+- `info`، `warn` و `error`: حداقل [سطح لاگ](#سطح-لاگ) برای چاپ را تعریف می‌کنند.
+- `silent`: معادل [فلگ `--silent` رابط خط فرمان (CLI)](/fa/reference/cli-reference/#--silent) است و ثبت‌وقایع بی‌صدا را فعال می‌کند.
+- `debug`: معادل [فلگ `--debug` رابط خط فرمان (CLI)](/fa/reference/cli-reference/#--verbose) است و ثبت‌وقایع پرحرف، از جمله لاگ Vite، را فعال می‌کند.
+
+### `AstroLoggerMessage`
+
+<p>
+
+  **نوع:** `{ label: string | null; level: AstroLoggerLevel; message: string;	newLine: boolean; }`
+</p>
+
+آبجکت ورودی از تابع [`AstroLoggerDestination.write()`](#astrologgerdestinationwrite):
+- `message`: پیامی که ثبت می‌شود.
+- `level`: سطح پیام.
+- `label`: یک برچسب اختیاری که به پیام لاگ اختصاص داده شده است.
+- `newLine`: اینکه آیا این پیام باید یک خط جدید انتهایی اضافه کند.
+
+## مرجع APIها
+
+APIهای زیر را می‌توان از مشخص‌کنندهٔ `astro/logger` درون‌برد کرد.
+
+### `matchesLevel()`
+
+<p>
+
+  **نوع:** `matchesLevel(messageLevel: AstroLoggerLevel, configuredLevel: AstroLoggerLevel) => boolean`
+</p>
+
+با دادن دو [سطح لاگ](#سطح-لاگ)، برمی‌گرداند که آیا سطح اول با سطح دوم مطابقت دارد.
+
+```js
+import { matchesLevel } from "astro/logger";
+
+matchesLevel("error", "info"); // true
+matchesLevel("info", "error"); // false
+
+```

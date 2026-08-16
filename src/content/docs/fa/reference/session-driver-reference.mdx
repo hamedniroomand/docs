@@ -1,0 +1,191 @@
+---
+title: مرجع API درایور نشست Astro
+sidebar:
+  label: Session Driver API
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+---
+import Since from '~/components/Since.astro';
+
+[نشست‌های](/fa/guides/sessions/) Astro به شما اجازه می‌دهند داده را بین درخواست‌ها برای صفحاتی که به‌صورت درخواستی رندر می‌شوند به اشتراک بگذارید. آن‌ها به یک درایور نشست Astro برای ذخیرهٔ دادهٔ نشست نیاز دارند.
+
+## درایورهای داخلی
+
+Astro درایورهای نشست داخلی را از `astro/config` برون‌برد می‌کند:
+
+```js
+import { sessionDrivers } from 'astro/config'
+```
+
+هر [درایور unstorage](https://unstorage.unjs.io/drivers) را می‌توان استفاده کرد؛ برای مثال:
+
+```js title="astro.config.mjs" ins={5-7} ins=" sessionDrivers "
+import { defineConfig, sessionDrivers } from 'astro/config'
+
+export default defineConfig({
+    session: {
+        driver: sessionDrivers.redis({
+            url: process.env.REDIS_URL
+        }),
+    }
+})
+```
+
+:::note
+برخی درایورها ممکن است به نصب بسته‌های اضافی نیاز داشته باشند. برخی درایورها همچنین ممکن است به تنظیم متغیرهای محیطی یا اعتبارنامه‌ها نیاز داشته باشند. برای اطلاعات بیشتر [مستندات Unstorage](https://unstorage.unjs.io/drivers) را ببینید.
+:::
+
+## ساخت یک درایور نشست
+
+یک درایور نشست از دو بخش تشکیل شده است:
+
+- [پیکربندی درایور](#پیکربندی-درایور-نشست) که به Astro می‌گوید در زمان اجرا از کدام پیاده‌سازی استفاده کند و چه پیکربندی‌ای را ارسال کند
+- [پیاده‌سازی درایور](#پیاده‌سازی-درایور-نشست) که منطق ذخیره‌سازی را در زمان اجرا مدیریت می‌کند
+
+### پیکربندی درایور نشست
+
+یک `SessionDriverConfig` یک آبجکت است که شامل یک [`entrypoint`](#entrypoint) زمان اجرا اجباری و یک [`config`](#config) اختیاری است. روش ترجیحی برای پیاده‌سازی آن، برون‌برد یک تابع است که این آبجکت را برمی‌گرداند و پیکربندی را به‌عنوان یک پارامتر اختیاری می‌گیرد.
+
+مثال زیر یک پیکربندی درایور حافظه تعریف می‌کند:
+
+```ts title="driver/config.ts"
+import type { SessionDriverConfig } from 'astro'
+
+export interface Config {
+    max?: number;
+}
+
+export function memoryDriver(config: Config = {}): SessionDriverConfig {
+    return {
+        entrypoint: new URL('./runtime.js', import.meta.url),
+        config,
+    }
+}
+```
+
+سپس در پیکربندی Astro ثبت می‌شود:
+
+```ts title="astro.config.ts"
+import { defineConfig } from 'astro/config'
+import { memoryDriver } from './driver/config'
+
+export default defineConfig({
+    session: {
+        driver: memoryDriver({
+            max: 500
+        })
+    }
+})
+```
+
+#### `entrypoint`
+
+<p>
+
+**نوع:** `string | URL`
+<Since v="6.0.0" />
+</p>
+
+نقطهٔ ورود برای [پیاده‌سازی درایور](#پیاده‌سازی-درایور-نشست) را تعریف می‌کند.
+
+#### `config`
+
+<p>
+
+**نوع:** `Record<string, any> | undefined`
+<Since v="6.0.0" />
+</p>
+
+پیکربندی قابل‌سریال‌سازی را تعریف می‌کند که در زمان اجرا به [پیاده‌سازی درایور](#پیاده‌سازی-درایور-نشست) ارسال می‌شود.
+
+### پیاده‌سازی درایور نشست
+
+یک `SessionDriver` یک آبجکت مسئول [ذخیره](#setitem)، [بازیابی](#getitem) و [حذف](#removeitem) داده هنگام [استفاده از نشست‌ها در زمان اجرا](/fa/reference/api-reference/#session) است (مثلاً `context.session.set()`). می‌توانید آن را در ماژول درایور نشست خود با برون‌برد یک تابع پیش‌فرض که [پیکربندی درایور](#config) را به‌عنوان پارامتر می‌گیرد پیاده‌سازی کنید.
+
+مثال زیر یک درایور حافظه را پیاده‌سازی می‌کند:
+
+```ts title="driver/runtime.ts"
+import type { SessionDriver } from 'astro'
+import type { Config } from './config'
+import { LRUCache } from 'lru-cache'
+
+export default function(config: Config): SessionDriver {
+    const cache = new LRUCache({ max: config.max })
+    return {
+        setItem: async (key, value) => {
+            cache.set(key, value)
+        },
+        getItem: async (key) => {
+            return cache.get(key)
+        },
+        removeItem: async (key) => {
+            cache.delete(key)
+        },
+    }
+}
+```
+
+#### `setItem()`
+
+<p>
+
+**نوع:** `(key: string, value: any) => Promise<void>`
+<Since v="6.0.0" />
+</p>
+
+تابعی تعریف می‌کند که دادهٔ نشست را بر اساس کلید تنظیم می‌کند.
+
+#### `getItem()`
+
+<p>
+
+**نوع:** `(key: string) => Promise<any>`
+<Since v="6.0.0" />
+</p>
+
+تابعی تعریف می‌کند که دادهٔ نشست را بر اساس کلید بازیابی می‌کند.
+
+#### `removeItem()`
+
+<p>
+
+**نوع:** `(key: string) => Promise<void>`
+<Since v="6.0.0" />
+</p>
+
+تابعی تعریف می‌کند که دادهٔ نشست را بر اساس کلید حذف می‌کند.
+
+## سازگاری با Unstorage
+
+نوع‌های درایور Unstorage با نوع `SessionDriver` در Astro سازگار هستند.
+
+یعنی می‌توانید یک برون‌برد بستهٔ unstorage را به‌عنوان [`entrypoint`](#entrypoint) استفاده کنید. برای مثال:
+
+```ts title="driver/config.ts" {5}
+import type { SessionDriverConfig } from 'astro'
+
+export function configuredRedisDriver(): SessionDriverConfig {
+    return {
+        entrypoint: 'unstorage/drivers/redis',
+        config: {
+            tls: true
+        }
+    }
+}
+```
+
+به‌صورت جایگزین، می‌توانید یک درایور unstorage را مستقیماً در پیاده‌سازی درون‌برد و استفاده کنید. برای مثال:
+
+```ts title="driver/runtime.ts" {2}
+import type { SessionDriver } from 'astro'
+import redisDriver from "unstorage/drivers/redis";
+
+export default function(config): SessionDriver {
+    return redisDriver({
+        ...config,
+        tls: true
+    })
+}
+```

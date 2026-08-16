@@ -1,0 +1,770 @@
+---
+title: Actionها
+description: بیاموزید چگونه توابع سرور با ایمنی نوع بسازید که از هر جا قابل فراخوانی باشند.
+i18nReady: true
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p><Since v="4.15" /></p>
+
+Astro Actions به شما امکان می‌دهند توابع بک‌اند را با ایمنی نوع تعریف و فراخوانی کنید. Actionها واکشی داده، تجزیهٔ JSON و اعتبارسنجی ورودی را برای شما انجام می‌دهند. این می‌تواند مقدار boilerplate لازم را در مقایسه با استفاده از یک [نقطهٔ پایانی API](/fa/guides/endpoints/) بسیار کاهش دهد.
+
+به‌جای نقطه‌های پایانی API از actionها برای ارتباط یکپارچه بین کد کلاینت و سرور استفاده کنید تا:
+
+- ورودی‌های JSON و دادهٔ فرم را به‌صورت خودکار با [اعتبارسنجی Zod](/fa/reference/modules/astro-zod/) اعتبارسنجی کنید.
+- توابع با ایمنی نوع برای فراخوانی بک‌اند از کلاینت و حتی [از actionهای فرم HTML](#call-actions-from-an-html-form-action) تولید کنید. نیازی به فراخوانی دستی `fetch()` نیست.
+- خطاهای بک‌اند را با شیء [`ActionError`](/fa/reference/modules/astro-actions/#actionerror) استاندارد کنید.
+
+## استفادهٔ پایه (Basic usage)
+
+Actionها در یک شیء `server` exportشده از `src/actions/index.ts` تعریف می‌شوند:
+
+```ts title="src/actions/index.ts"
+import { defineAction } from 'astro:actions';
+import { z } from 'astro/zod';
+
+export const server = {
+  myAction: defineAction({ /* ... */ })
+}
+```
+
+Actionهای شما به‌عنوان توابع از ماژول `astro:actions` در دسترس هستند. `actions` را درون‌برد کنید و آن‌ها را سمت کلاینت داخل یک [کامپوننت فریم‌ورک UI](/fa/guides/framework-components/)، [یک درخواست POST فرم](#call-actions-from-an-html-form-action)، یا با استفاده از تگ `<script>` در یک کامپوننت Astro فراخوانی کنید.
+
+وقتی یک action را فراخوانی می‌کنید، شیئی برمی‌گرداند که یا `data` حاوی نتیجهٔ سریالایزشدهٔ JSON دارد، یا `error` حاوی خطاهای پرتاب‌شده.
+
+```astro title="src/pages/index.astro"
+---
+---
+
+<script>
+import { actions } from 'astro:actions';
+
+async () => {
+  const { data, error } = await actions.myAction({ /* ... */ });
+}
+</script>
+```
+
+### نوشتن اولین action (Write your first action)
+
+این گام‌ها را دنبال کنید تا یک action تعریف کنید و آن را در یک تگ `script` در صفحهٔ Astro فراخوانی کنید.
+
+<Steps>
+
+1. یک فایل `src/actions/index.ts` بسازید و یک شیء `server` export کنید.
+
+    ```ts title="src/actions/index.ts"
+    export const server = {
+      // اعلان‌های action
+    }
+    ```
+
+2. ابزار `defineAction()` را از `astro:actions` و شیء `z` را از `astro/zod` درون‌برد کنید.
+
+    ```ts ins={1-2} title="src/actions/index.ts"
+    import { defineAction } from 'astro:actions';
+    import { z } from 'astro/zod';
+
+    export const server = {
+      // اعلان‌های action
+    }
+    ```
+
+3. از ابزار `defineAction()` برای تعریف یک action به‌نام `getGreeting` استفاده کنید. ویژگی `input` برای اعتبارسنجی پارامترهای ورودی با یک [schema زود](/fa/reference/modules/astro-zod/#common-data-type-validators) استفاده می‌شود و تابع `handler()` منطق بک‌اند را که روی سرور اجرا می‌شود شامل می‌شود.
+
+    ```ts ins={5-12} title="src/actions/index.ts"
+    import { defineAction } from 'astro:actions';
+    import { z } from 'astro/zod';
+
+    export const server = {
+      getGreeting: defineAction({
+        input: z.object({
+          name: z.string(),
+        }),
+        handler: async (input) => {
+          return `Hello, ${input.name}!`
+        }
+      })
+    }
+    ```
+
+4. یک کامپوننت Astro با دکمه‌ای بسازید که هنگام کلیک با action `getGreeting` شما یک سلام واکشی کند.
+
+    ```astro title="src/pages/index.astro"
+    ---
+    ---
+
+    <button>Get greeting</button>
+
+    <script>
+    const button = document.querySelector('button');
+    button?.addEventListener('click', async () => {
+      // پنجرهٔ alert را با سلام از action نشان بده
+    });
+    </script>
+    ```
+
+5. برای استفاده از action، `actions` را از `astro:actions` درون‌برد کنید و سپس `actions.getGreeting()` را در handler کلیک فراخوانی کنید. گزینهٔ `name` به `handler()` اکشن روی سرور ارسال می‌شود و اگر خطایی نباشد، نتیجه به‌عنوان ویژگی `data` در دسترس خواهد بود.
+
+    ```astro title="src/pages/index.astro" ins={7, 12-13}
+    ---
+    ---
+
+    <button>Get greeting</button>
+
+    <script>
+    import { actions } from 'astro:actions';
+
+    const button = document.querySelector('button');
+    button?.addEventListener('click', async () => {
+      // پنجرهٔ alert را با سلام از action نشان بده
+      const { data, error } = await actions.getGreeting({ name: "Houston" });
+      if (!error) alert(data);
+    })
+    </script>
+    ```
+
+</Steps>
+
+<ReadMore>مستندات کامل API اکشن‌ها را برای جزئیات [`defineAction()`](/fa/reference/modules/astro-actions/#defineaction) و ویژگی‌هایش ببینید.</ReadMore>
+
+## سازماندهی actionها (Organizing actions)
+
+همهٔ actionها در پروژه باید از شیء `server` در فایل `src/actions/index.ts` export شوند. می‌توانید actionها را درون‌خط تعریف کنید یا تعاریف action را به فایل‌های جداگانه منتقل و درون‌برد کنید. حتی می‌توانید توابع مرتبط را در اشیای تودرتو گروه‌بندی کنید.
+
+مثلاً برای قرار دادن همهٔ actionهای کاربر در یک جا، می‌توانید فایل `src/actions/user.ts` بسازید و تعاریف `getUser` و `createUser` را داخل یک شیء واحد `user` تودرتو کنید.
+
+```ts title="src/actions/user.ts"
+import { defineAction } from 'astro:actions';
+
+export const user = {
+  getUser: defineAction(/* ... */),
+  createUser: defineAction(/* ... */),
+}
+```
+
+سپس می‌توانید این شیء `user` را به فایل `src/actions/index.ts` درون‌برد کنید و آن را به‌عنوان کلید سطح بالا به شیء `server` در کنار سایر actionها اضافه کنید:
+
+```ts title="src/actions/index.ts" ins={1,5}
+import { user } from './user';
+
+export const server = {
+  myAction: defineAction({ /* ... */ }),
+  user,
+}
+```
+
+حالا همهٔ actionهای کاربر از شیء `actions.user` قابل فراخوانی هستند:
+
+- `actions.user.getUser()`
+- `actions.user.createUser()`
+
+
+## مدیریت دادهٔ برگشتی (Handling returned data)
+
+Actionها شیئی برمی‌گردانند که یا `data` با مقدار برگشتی با ایمنی نوع از `handler()` دارد، یا `error` با هر خطای بک‌اند. خطاها ممکن است از خطاهای اعتبارسنجی روی ویژگی `input` یا خطاهای پرتاب‌شده داخل `handler()` بیایند.
+
+Actionها قالب دادهٔ سفارشی برمی‌گردانند که می‌تواند Dateها، Mapها، Setها و URLها را [با کتابخانهٔ Devalue](https://github.com/Rich-Harris/devalue) مدیریت کند. بنابراین نمی‌توانید به‌راحتی پاسخ را از شبکه مثل JSON معمولی بازرسی کنید. برای اشکال‌زدایی، به‌جای آن می‌توانید شیء `data` برگشتی توسط actionها را بازرسی کنید.
+
+<ReadMore>[مرجع API `handler()`](/fa/reference/modules/astro-actions/#handler-property) را برای جزئیات کامل ببینید.</ReadMore>
+
+### بررسی خطاها (Checking for errors)
+
+بهتر است قبل از استفاده از ویژگی `data` بررسی کنید آیا `error` وجود دارد. این به شما امکان می‌دهد خطاها را از قبل مدیریت کنید و تضمین می‌کند `data` بدون بررسی `undefined` تعریف شده است.
+
+```ts
+const { data, error } = await actions.example();
+
+if (error) {
+  // موارد خطا را مدیریت کن
+  return;
+}
+// از `data` استفاده کن
+```
+
+### دسترسی مستقیم به `data` بدون بررسی خطا (Accessing `data` directly without an error check)
+
+برای رد شدن از مدیریت خطا، مثلاً هنگام نمونه‌سازی یا استفاده از کتابخانه‌ای که خطاها را برای شما می‌گیرد، از ویژگی `.orThrow()` روی فراخوانی action استفاده کنید تا به‌جای برگرداندن `error` خطا پرتاب کند. این مستقیماً `data` اکشن را برمی‌گرداند.
+
+این مثال یک action `likePost()` را فراخوانی می‌کند که تعداد به‌روزشدهٔ لایک‌ها را به‌صورت `number` از `handler` اکشن برمی‌گرداند:
+
+```ts ins="orThrow"
+const updatedLikes = await actions.likePost.orThrow({ postId: 'example' });
+//    ^ type: number
+```
+
+### مدیریت خطاهای بک‌اند در action (Handling backend errors in your action)
+
+می‌توانید از `ActionError` فراهم‌شده برای پرتاب خطا از `handler()` اکشن استفاده کنید، مثل «یافت نشد» وقتی ورودی پایگاه داده گم شده، یا «غیرمجاز» وقتی کاربر وارد نشده. این دو مزیت اصلی نسبت به برگرداندن `undefined` دارد:
+
+
+- می‌توانید کد وضعیتی مثل `404 - Not found` یا `401 - Unauthorized` تنظیم کنید. این اشکال‌زدایی خطاها را هم در توسعه و هم در production با دیدن کد وضعیت هر درخواست بهبود می‌دهد.
+
+- در کد برنامه، همهٔ خطاها به شیء `error` روی نتیجهٔ action داده می‌شوند. این نیاز به بررسی `undefined` روی داده را از بین می‌برد و به شما امکان می‌دهد بازخورد هدفمند به کاربر بسته به آنچه اشتباه شده نمایش دهید.
+
+#### ساخت یک `ActionError` (Creating an `ActionError`)
+
+برای پرتاب خطا، [کلاس `ActionError()`](/fa/reference/modules/astro-actions/#actionerror) را از ماژول `astro:actions` درون‌برد کنید. یک `code` وضعیت خوانا برای انسان (مثلاً `"NOT_FOUND"` یا `"BAD_REQUEST"`) و یک `message` اختیاری برای اطلاعات بیشتر دربارهٔ خطا به آن بدهید.
+
+این مثال وقتی کاربر وارد نشده، پس از بررسی یک کوکی فرضی «user-session» برای احراز هویت، از action `likePost` خطا پرتاب می‌کند:
+
+```ts title="src/actions/index.ts" ins=/ActionError(?= )/ ins={9-12}
+import { defineAction, ActionError } from "astro:actions";
+import { z } from "astro/zod";
+
+export const server = {
+  likePost: defineAction({
+    input: z.object({ postId: z.string() }),
+    handler: async (input, ctx) => {
+      if (!ctx.cookies.has('user-session')) {
+        throw new ActionError({
+          code: "UNAUTHORIZED",
+          message: "User must be logged in.",
+        });
+      }
+      // در غیر این صورت، پست را لایک کن
+    },
+  }),
+};
+```
+
+#### مدیریت یک `ActionError` (Handling an `ActionError`)
+
+برای مدیریت این خطا، می‌توانید action را از برنامه فراخوانی کنید و بررسی کنید آیا ویژگی `error` وجود دارد. این ویژگی از نوع `ActionError` خواهد بود و `code` و `message` شما را خواهد داشت.
+
+در مثال زیر، یک کامپوننت `LikeButton.tsx` هنگام کلیک `likePost()` را فراخوانی می‌کند. اگر خطای احراز هویت رخ دهد، ویژگی `error.code` برای تعیین نمایش لینک ورود استفاده می‌شود:
+
+```tsx title=src/components/LikeButton.tsx ins="if (error?.code === 'UNAUTHORIZED') setShowLogin(true);"
+import { actions } from 'astro:actions';
+import { useState } from 'preact/hooks';
+
+export function LikeButton({ postId }: { postId: string }) {
+  const [showLogin, setShowLogin] = useState(false);
+  return (
+    <>
+      {
+        showLogin && <a href="/signin">Log in to like a post.</a>
+      }
+      <button onClick={async () => {
+        const { data, error } = await actions.likePost({ postId });
+        if (error?.code === 'UNAUTHORIZED') setShowLogin(true);
+        // بازگشت زودهنگام برای خطاهای غیرمنتظره
+        else if (error) return;
+        // لایک‌ها را به‌روز کن
+      }}>
+        Like
+      </button>
+    </>
+  )
+}
+```
+
+### مدیریت تغییر مسیرهای کلاینت (Handling client redirects)
+
+وقتی actionها را از کلاینت فراخوانی می‌کنید، می‌توانید با یک کتابخانهٔ سمت کلاینت مثل `react-router` یکپارچه شوید، یا از [تابع `navigate()`](/fa/guides/view-transitions/#trigger-navigation) آسترو برای هدایت به صفحهٔ جدید وقتی action موفق می‌شود استفاده کنید.
+
+این مثال پس از بازگشت موفق action `logout` به صفحهٔ اصلی می‌رود:
+
+```tsx title=src/pages/LogoutButton.tsx {2,7-8}
+import { actions } from 'astro:actions';
+import { navigate } from 'astro:transitions/client';
+
+export function LogoutButton() {
+  return (
+    <button onClick={async () => {
+      const { error } = await actions.logout();
+      if (!error) navigate('/');
+    }}>
+      Logout
+    </button>
+  );
+}
+```
+
+## پذیرش دادهٔ فرم از یک action (Accepting form data from an action)
+
+Actionها به‌صورت پیش‌فرض دادهٔ JSON می‌پذیرند. برای پذیرش دادهٔ فرم از یک فرم HTML، `accept: 'form'` را در فراخوانی `defineAction()` تنظیم کنید:
+
+```ts title="src/actions/index.ts" ins={6}
+import { defineAction } from 'astro:actions';
+import { z } from 'astro/zod';
+
+export const server = {
+  comment: defineAction({
+    accept: 'form',
+    input: z.object(/* ... */),
+    handler: async (input) => { /* ... */ },
+  })
+}
+```
+
+### استفاده از اعتبارسنج‌ها با ورودی‌های فرم (Using validators with form inputs)
+
+وقتی action شما [برای پذیرش دادهٔ فرم پیکربندی شده](/fa/reference/modules/astro-actions/#accept-property)، می‌توانید از هر اعتبارسنج Zod برای اعتبارسنجی فیلدها استفاده کنید (مثلاً `z.coerce.date()` برای ورودی‌های تاریخ). توابع گسترش از جمله `.refine()`، `.transform()` و `.pipe()` نیز روی اعتبارسنج `z.object()` پشتیبانی می‌شوند.
+
+علاوه بر این، Astro برای راحتی شما مدیریت خاصی در پشت صحنه برای اعتبارسنجی انواع زیر از ورودی‌های فیلد فراهم می‌کند:
+
+- ورودی‌های نوع `number` را می‌توان با `z.number()` اعتبارسنجی کرد
+- ورودی‌های نوع `checkbox` را می‌توان با `z.coerce.boolean()` اعتبارسنجی کرد
+- ورودی‌های نوع `file` را می‌توان با `z.instanceof(File)` اعتبارسنجی کرد
+- چند ورودی با همان `name` را می‌توان با `z.array(/* validator */)` اعتبارسنجی کرد
+- همهٔ ورودی‌های دیگر را می‌توان با `z.string()` اعتبارسنجی کرد
+
+وقتی فرم با ورودی‌های خالی ارسال شود، نوع خروجی ممکن است با اعتبارسنج `input` مطابقت نداشته باشد. مقادیر خالی به `null` تبدیل می‌شوند مگر هنگام اعتبارسنجی آرایه‌ها یا booleanها. مثلاً اگر ورودی نوع `text` با مقدار خالی ارسال شود، نتیجه `null` خواهد بود نه یک رشتهٔ خالی (`""`).
+
+برای اعمال اتحاد اعتبارسنج‌های مختلف، از پوشش `z.discriminatedUnion()` برای محدود کردن نوع بر اساس یک فیلد فرم خاص استفاده کنید. این مثال ارسال فرم برای «ایجاد» یا «به‌روزرسانی» کاربر را می‌پذیرد و از فیلد فرم با نام `type` برای تعیین اینکه کدام شیء اعتبارسنجی شود استفاده می‌کند:
+
+```ts title="src/actions/index.ts" {7-21} "create" "update"
+import { defineAction } from 'astro:actions';
+import { z } from 'astro/zod';
+
+export const server = {
+  changeUser: defineAction({
+    accept: 'form',
+    input: z.discriminatedUnion('type', [
+      z.object({
+        // وقتی فیلد `type` مقدار `create` دارد مطابقت می‌کند
+        type: z.literal('create'),
+        name: z.string(),
+        email: z.email(),
+      }),
+      z.object({
+        // وقتی فیلد `type` مقدار `update` دارد مطابقت می‌کند
+        type: z.literal('update'),
+        id: z.number(),
+        name: z.string(),
+        email: z.email(),
+      }),
+    ]),
+    async handler(input) {
+      if (input.type === 'create') {
+        // input برابر { type: 'create', name: string, email: string } است
+      } else {
+        // input برابر { type: 'update', id: number, name: string, email: string } است
+      }
+    },
+  }),
+};
+```
+
+### اعتبارسنجی دادهٔ فرم (Validating form data)
+
+Actionها دادهٔ فرم ارسال‌شده را به یک شیء تجزیه می‌کنند و از مقدار ویژگی `name` هر ورودی به‌عنوان کلیدهای شیء استفاده می‌کنند. مثلاً فرمی حاوی `<input name="search">` به شیئی مثل `{ search: 'user input' }` تجزیه می‌شود. schema `input` اکشن برای اعتبارسنجی این شیء استفاده می‌شود.
+
+برای دریافت شیء خام `FormData` در handler اکشن به‌جای شیء تجزیه‌شده، ویژگی `input` را در تعریف action حذف کنید.
+
+مثال زیر یک فرم ثبت خبرنامهٔ اعتبارسنجی‌شده نشان می‌دهد که ایمیل کاربر را می‌پذیرد و یک چک‌باکس توافق «شرایط خدمات» لازم دارد.
+
+<Steps>
+
+1. یک کامپوننت فرم HTML با ویژگی‌های `name` منحصربه‌فرد روی هر ورودی بسازید:
+
+    ```astro title="src/components/Newsletter.astro" /name="\w+"/
+    <form>
+      <label for="email">E-mail</label>
+      <input id="email" required type="email" name="email" />
+      <label>
+        <input required type="checkbox" name="terms">
+        I agree to the terms of service
+      </label>
+      <button>Sign up</button>
+    </form>
+    ```
+
+2. یک action `newsletter` برای مدیریت فرم ارسال‌شده تعریف کنید. فیلد `email` را با اعتبارسنج `z.email()` و چک‌باکس `terms` را با `z.boolean()` اعتبارسنجی کنید:
+
+    ```ts title="src/actions/index.ts" ins={5-12}
+    import { defineAction } from 'astro:actions';
+    import { z } from 'astro/zod';
+
+    export const server = {
+      newsletter: defineAction({
+        accept: 'form',
+        input: z.object({
+          email: z.email(),
+          terms: z.boolean(),
+        }),
+        handler: async ({ email, terms }) => { /* ... */ },
+      })
+    }
+    ```
+
+    <ReadMore>[مرجع API `input`](/fa/reference/modules/astro-actions/#input-validator) را برای همهٔ اعتبارسنج‌های فرم موجود ببینید.</ReadMore>
+
+3. یک `<script>` به فرم HTML اضافه کنید تا ورودی کاربر را ارسال کند. این مثال رفتار پیش‌فرض ارسال فرم را بازنویسی می‌کند تا `actions.newsletter()` را فراخوانی کند و با تابع `navigate()` به `/confirmation` هدایت کند:
+
+    ```astro title=src/components/Newsletter.astro ins={11-22} collapse={2-8}
+    <form>
+      <label for="email">E-mail</label>
+      <input id="email" required type="email" name="email" />
+      <label>
+        <input required type="checkbox" name="terms">
+        I agree to the terms of service
+      </label>
+      <button>Sign up</button>
+    </form>
+
+    <script>
+      import { actions } from 'astro:actions';
+      import { navigate } from 'astro:transitions/client';
+
+      const form = document.querySelector('form');
+      form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        const formData = new FormData(form);
+        const { error } = await actions.newsletter(formData);
+        if (!error) navigate('/confirmation');
+      })
+    </script>
+    ```
+
+    <ReadMore>[«فراخوانی actionها از یک action فرم HTML»](#call-actions-from-an-html-form-action) را برای راه جایگزین ارسال دادهٔ فرم ببینید.</ReadMore>
+
+</Steps>
+
+### نمایش خطاهای ورودی فرم (Displaying form input errors)
+
+می‌توانید ورودی‌های فرم را قبل از ارسال با [ویژگی‌های اعتبارسنجی بومی فرم HTML](https://developer.mozilla.org/en-US/docs/Learn/Forms/Form_validation#using_built-in_form_validation) مثل `required`، `type="email"` و `pattern` اعتبارسنجی کنید. برای اعتبارسنجی پیچیده‌تر `input` در بک‌اند، می‌توانید از تابع کمکی [`isInputError()`](/fa/reference/modules/astro-actions/#isinputerror) استفاده کنید.
+
+برای گرفتن خطاهای ورودی، از ابزار `isInputError()` استفاده کنید تا بررسی کنید آیا خطا ناشی از ورودی نامعتبر بوده. خطاهای ورودی یک شیء `fields` با پیام‌هایی برای هر نام ورودی که اعتبارسنجی نشده دارند. می‌توانید از این پیام‌ها برای ترغیب کاربر به اصلاح ارسال استفاده کنید.
+
+مثال زیر خطا را با `isInputError()` بررسی می‌کند، سپس بررسی می‌کند آیا خطا در فیلد ایمیل است، و در نهایت پیامی از خطاها می‌سازد. می‌توانید از دستکاری DOM جاوااسکریپت یا فریم‌ورک UI مورد علاقه برای نمایش این پیام به کاربران استفاده کنید.
+
+```js /isInputError(?= )/ {5-12}
+import { actions, isInputError } from 'astro:actions';
+
+const form = document.querySelector('form');
+const formData = new FormData(form);
+const { error } = await actions.newsletter(formData);
+if (isInputError(error)) {
+  // خطاهای ورودی را مدیریت کن.
+  if (error.fields.email) {
+    const message = error.fields.email.join(', ');
+  }
+}
+```
+
+## فراخوانی actionها از یک action فرم HTML (Call actions from an HTML form action)
+
+:::note
+صفحات باید وقتی actionها را با یک action فرم فراخوانی می‌کنید به‌صورت درخواستی رندر شوند. [مطمئن شوید پیش‌رندر در صفحه غیرفعال است](/fa/guides/on-demand-rendering/#enabling-on-demand-rendering) قبل از استفاده از این API.
+:::
+
+می‌توانید ارسال فرم بدون JS را با ویژگی‌های استاندارد روی هر عنصر `<form>` فعال کنید. ارسال فرم بدون JavaScript سمت کلاینت هم به‌عنوان پشتیبان وقتی JavaScript بارگذاری نشود مفید است، یا اگر ترجیح می‌دهید فرم‌ها را کاملاً از سرور مدیریت کنید.
+
+فراخوانی [Astro.getActionResult()](/fa/reference/api-reference/#getactionresult) روی سرور نتیجهٔ ارسال فرم (`data` یا `error`) را برمی‌گرداند و می‌تواند برای هدایت پویا، مدیریت خطاهای فرم، به‌روزرسانی UI و بیشتر استفاده شود.
+
+برای فراخوانی یک action از یک فرم HTML، `method="POST"` را به `<form>` اضافه کنید، سپس ویژگی `action` فرم را با action خود تنظیم کنید، مثلاً `action={actions.logout}`. این ویژگی `action` را طوری تنظیم می‌کند که از یک query string استفاده کند که به‌صورت خودکار توسط سرور مدیریت می‌شود.
+
+مثلاً این کامپوننت Astro action `logout` را وقتی دکمه کلیک شود فراخوانی می‌کند و صفحهٔ فعلی را دوباره بارگذاری می‌کند:
+
+```astro title="src/components/LogoutButton.astro"
+---
+import { actions } from 'astro:actions';
+---
+
+<form method="POST" action={actions.logout}>
+  <button>Log out</button>
+</form>
+```
+
+ویژگی‌های اضافی روی عنصر `<form>` ممکن است برای اعتبارسنجی صحیح schema با Zod لازم باشد. مثلاً برای گنجاندن بارگذاری فایل، `enctype="multipart/form-data"` را اضافه کنید تا تضمین شود فایل‌ها در قالبی ارسال می‌شوند که به‌درستی توسط `z.instanceof(File)` شناخته شود:
+
+```astro title="src/components/FileUploadForm.astro"
+---
+import { actions } from 'astro:actions';
+---
+<form method="POST" action={actions.upload} enctype="multipart/form-data" >
+  <label for="file">Upload File</label>
+  <input type="file" id="file" name="file" />
+  <button type="submit">Submit</button>
+</form>
+```
+
+### تغییر مسیر هنگام موفقیت action (Redirect on action success)
+
+اگر نیاز دارید هنگام موفقیت به مسیر جدیدی هدایت شوید، می‌توانید از نتیجهٔ action روی سرور استفاده کنید. مثال رایج ساخت یک رکورد محصول و هدایت به صفحهٔ محصول جدید است، مثلاً `/products/[id]`.
+
+مثلاً فرض کنید یک action `createProduct` دارید که شناسهٔ محصول تولیدشده را برمی‌گرداند:
+
+```ts title="src/actions/index.ts" mark={10}
+import { defineAction } from 'astro:actions';
+import { z } from 'astro/zod';
+
+export const server = {
+  createProduct: defineAction({
+    accept: 'form',
+    input: z.object({ /* ... */ }),
+    handler: async (input) => {
+      const product = await persistToDatabase(input);
+      return { id: product.id };
+    },
+  })
+}
+```
+
+می‌توانید نتیجهٔ action را از کامپوننت Astro با فراخوانی `Astro.getActionResult()` بگیرید. این وقتی action فراخوانی شده شیئی حاوی ویژگی‌های `data` یا `error` برمی‌گرداند، یا اگر action در این درخواست فراخوانی نشده `undefined` برمی‌گرداند.
+
+از ویژگی `data` برای ساخت URL برای استفاده با `Astro.redirect()` استفاده کنید:
+
+```astro title="src/pages/products/create.astro" {4-7}
+---
+import { actions } from 'astro:actions';
+
+const result = Astro.getActionResult(actions.createProduct);
+if (result && !result.error) {
+  return Astro.redirect(`/products/${result.data.id}`);
+}
+---
+
+<form method="POST" action={actions.createProduct}>
+  <!--...-->
+</form>
+```
+
+### مدیریت خطاهای action فرم (Handle form action errors)
+
+فراخوانی `Astro.getActionResult()` در کامپوننت Astro حاوی فرم به شما دسترسی به اشیای `data` و `error` برای مدیریت خطای سفارشی می‌دهد.
+
+مثال زیر وقتی action `newsletter` شکست می‌خورد یک پیام شکست عمومی نمایش می‌دهد:
+
+```astro title="src/pages/index.astro" {4,7-9}
+---
+import { actions } from 'astro:actions';
+
+const result = Astro.getActionResult(actions.newsletter);
+---
+
+{result?.error && (
+  <p class="error">Unable to sign up. Please try again later.</p>
+)}
+<form method="POST" action={actions.newsletter}>
+  <label>
+    E-mail
+    <input required type="email" name="email" />
+  </label>
+  <button>Sign up</button>
+</form>
+```
+
+برای سفارشی‌سازی بیشتر، می‌توانید [از ابزار `isInputError()`](#displaying-form-input-errors) استفاده کنید تا بررسی کنید آیا خطا ناشی از ورودی نامعتبر است.
+
+مثال زیر وقتی ایمیل نامعتبر ارسال شود یک بنر خطا زیر فیلد ورودی `email` رندر می‌کند:
+
+```astro title="src/pages/index.astro" ins={5,13} ins='aria-describedby="error"'
+---
+import { actions, isInputError } from 'astro:actions';
+
+const result = Astro.getActionResult(actions.newsletter);
+const inputErrors = isInputError(result?.error) ? result.error.fields : {};
+---
+
+<form method="POST" action={actions.newsletter}>
+  <label>
+    E-mail
+    <input required type="email" name="email" aria-describedby="error" />
+  </label>
+  {inputErrors.email && <p id="error">{inputErrors.email.join(',')}</p>}
+  <button>Sign up</button>
+</form>
+```
+
+#### حفظ مقادیر ورودی هنگام خطا (Preserve input values on error)
+
+ورودی‌ها هر زمان فرم ارسال شود پاک می‌شوند. برای پایدار نگه داشتن مقادیر ورودی، می‌توانید [گذار نما را فعال کنید](/fa/guides/view-transitions/#enabling-view-transitions-spa-mode) و دایرکتیو `transition:persist` را به هر ورودی اعمال کنید:
+
+```astro ins="transition:persist"
+<input transition:persist required type="email" name="email" />
+```
+
+### به‌روزرسانی UI با نتیجهٔ action فرم (Update the UI with a form action result)
+
+برای استفاده از مقدار برگشتی action برای نمایش اعلان به کاربر هنگام موفقیت، action را به `Astro.getActionResult()` بدهید. از ویژگی `data` برگشتی برای رندر UI مورد نظر استفاده کنید.
+
+این مثال از ویژگی `productName` برگشتی توسط action `addToCart` برای نمایش پیام موفقیت استفاده می‌کند.
+
+```astro title="src/pages/products/[slug].astro"
+---
+import { actions } from 'astro:actions';
+
+const result = Astro.getActionResult(actions.addToCart);
+---
+
+{result && !result.error && (
+  <p class="success">Added {result.data.productName} to cart</p>
+)}
+
+<!--...-->
+```
+
+### پیشرفته: پایدار کردن نتایج action با نشست (Advanced: Persist action results with a session)
+
+<p><Since v="5.0.0" /></p>
+
+نتایج action به‌صورت ارسال POST نمایش داده می‌شوند. یعنی نتیجه وقتی کاربر صفحه را ببندد و دوباره بازدید کند به `undefined` بازنشانی می‌شود. کاربر همچنین اگر سعی کند صفحه را تازه‌سازی کند دیالوگ «confirm form resubmission?» را می‌بیند.
+
+برای سفارشی‌سازی این رفتار، می‌توانید میان‌افزار اضافه کنید تا نتیجهٔ action را به‌صورت دستی مدیریت کند. ممکن است انتخاب کنید نتیجهٔ action را با کوکی یا ذخیره‌سازی نشست پایدار کنید.
+
+با [ساخت یک فایل میان‌افزار](/fa/guides/middleware/) شروع کنید و [ابزار `getActionContext()`](/fa/reference/modules/astro-actions/#getactioncontext) را از `astro:actions` درون‌برد کنید. این تابع یک شیء `action` با اطلاعات دربارهٔ درخواست action ورودی برمی‌گرداند، از جمله handler اکشن و اینکه آیا action از یک فرم HTML فراخوانی شده. `getActionContext()` همچنین توابع `setActionResult()` و `serializeActionResult()` را برمی‌گرداند تا مقدار برگشتی توسط `Astro.getActionResult()` را به‌صورت برنامه‌ای تنظیم کنید:
+
+```ts title="src/middleware.ts" {2,5}
+import { defineMiddleware } from 'astro:middleware';
+import { getActionContext } from 'astro:actions';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const { action, setActionResult, serializeActionResult } = getActionContext(context);
+  if (action?.calledFrom === 'form') {
+    const result = await action.handler();
+    // ... نتیجهٔ action را مدیریت کن
+    setActionResult(action.name, serializeActionResult(result));
+  }
+  return next();
+});
+```
+
+یک روش رایج برای پایدار کردن نتایج فرم HTML الگوی [POST / Redirect / GET](https://en.wikipedia.org/wiki/Post/Redirect/Get) است. این تغییر مسیر دیالوگ «confirm form resubmission?» را هنگام تازه‌سازی صفحه حذف می‌کند و به نتایج action امکان می‌دهد در طول نشست کاربر پایدار بمانند.
+
+این مثال الگوی POST / Redirect / GET را به همهٔ ارسال‌های فرم با ذخیره‌سازی نشست با [آداپتور سرور Netlify](/fa/guides/integrations-guide/netlify/) نصب‌شده اعمال می‌کند. نتایج action با [Netlify Blob](https://docs.netlify.com/blobs/overview/) در یک فروشگاه نشست نوشته می‌شوند و پس از تغییر مسیر با یک شناسهٔ نشست گرفته می‌شوند:
+
+```ts title="src/middleware.ts"
+import { defineMiddleware } from 'astro:middleware';
+import { getActionContext } from 'astro:actions';
+import { randomUUID } from "node:crypto";
+import { getStore } from "@netlify/blobs";
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  // درخواست‌های صفحات پیش‌رندرشده را رد کن
+  if (context.isPrerendered) return next();
+  
+  const { action, setActionResult, serializeActionResult } =
+    getActionContext(context);
+  // یک فروشگاه Blob برای پایدار کردن نتایج action با Netlify Blob بساز
+  const actionStore = getStore("action-session");
+  
+  // اگر نتیجهٔ action به‌عنوان کوکی جلو برده شده، نتیجه را
+  // طوری تنظیم کن که از `Astro.getActionResult()` در دسترس باشد
+  const sessionId = context.cookies.get("action-session-id")?.value;
+  const session = sessionId
+    ? await actionStore.get(sessionId, {
+        type: "json",
+      })
+    : undefined;
+  
+  if (session) {
+    setActionResult(session.actionName, session.actionResult);
+  
+    // اختیاری: نشست را پس از رندر صفحه حذف کن.
+    // آزادید استراتژی پایداری خودتان را پیاده‌سازی کنید
+    await actionStore.delete(sessionId);
+    context.cookies.delete("action-session-id");
+    return next();
+  }
+  
+  // اگر action از یک action فرم HTML فراخوانی شده،
+  // handler اکشن را فراخوانی کن و به صفحهٔ مقصد هدایت کن
+  if (action?.calledFrom === "form") {
+    const actionResult = await action.handler();
+  
+    // نتیجهٔ action را با ذخیره‌سازی نشست پایدار کن
+    const sessionId = randomUUID();
+    await actionStore.setJSON(sessionId, {
+      actionName: action.name,
+      actionResult: serializeActionResult(actionResult),
+    });
+  
+    // شناسهٔ نشست را به‌عنوان کوکی بفرست
+    // تا پس از هدایت به صفحه گرفته شود
+    context.cookies.set("action-session-id", sessionId);
+  
+    // هنگام خطا به صفحهٔ قبلی هدایت کن
+    if (actionResult.error) {
+      const referer = context.request.headers.get("Referer");
+      if (!referer) {
+        throw new Error(
+          "Internal: Referer unexpectedly missing from Action POST request.",
+        );
+      }
+      return context.redirect(referer);
+    }
+    // هنگام موفقیت به صفحهٔ مقصد هدایت کن
+    return context.redirect(context.originPathname);
+  }
+  
+  return next();
+});
+```
+
+## امنیت هنگام استفاده از actionها (Security when using actions)
+
+Actionها بر اساس نام action به‌عنوان نقطه‌های پایانی عمومی در دسترس هستند. مثلاً action `blog.like()` از `/_actions/blog.like` در دسترس خواهد بود. این برای آزمون واحد نتایج action و اشکال‌زدایی خطاهای production مفید است. با این حال یعنی شما **باید** از همان بررسی‌های مجوز که برای نقطه‌های پایانی API و صفحات رندرشده به‌صورت درخواستی در نظر می‌گیرید استفاده کنید.
+
+### مجوز کاربران از handler اکشن (Authorize users from an action handler)
+
+برای مجوز درخواست‌های action، یک بررسی احراز هویت به handler اکشن اضافه کنید. ممکن است بخواهید از [یک کتابخانهٔ احراز هویت](/fa/guides/authentication/) برای مدیریت نشست و اطلاعات کاربر استفاده کنید.
+
+Actionها [زیرمجموعه‌ای از شیء `APIContext`](/fa/reference/modules/astro-actions/#actionapicontext) را برای دسترسی به ویژگی‌های داده‌شده از میان‌افزار با `context.locals` در معرض می‌گذارند. وقتی کاربر مجاز نیست، می‌توانید یک `ActionError` با کد `UNAUTHORIZED` بالا ببرید:
+
+```ts title="src/actions/index.ts" {6-8}
+import { defineAction, ActionError } from 'astro:actions';
+
+export const server = {
+  getUserSettings: defineAction({
+    handler: async (_input, context) => {
+      if (!context.locals.user) {
+        throw new ActionError({ code: 'UNAUTHORIZED' });
+      }
+      return { /* داده هنگام موفقیت */ };
+    }
+  })
+}
+```
+
+### محدود کردن actionها از میان‌افزار (Gate actions from middleware)
+
+<p><Since v="5.0.0" /></p>
+
+Astro توصیه می‌کند نشست‌های کاربر را از handler اکشن مجوز دهید تا سطوح مجوز و محدودیت نرخ به‌ازای هر action رعایت شود. با این حال می‌توانید درخواست‌ها به همهٔ actionها (یا زیرمجموعه‌ای از actionها) را نیز از میان‌افزار محدود کنید.
+
+از [تابع `getActionContext()`](/fa/reference/modules/astro-actions/#getactioncontext) از میان‌افزار استفاده کنید تا اطلاعات دربارهٔ هر درخواست action ورودی را بگیرید. این شامل نام action و اینکه آیا آن action با یک تابع فراخوانی رویهٔ راه دور (RPC) سمت کلاینت (مثلاً `actions.blog.like()`) یا یک فرم HTML فراخوانی شده است.
+
+مثال زیر همهٔ درخواست‌های action را که توکن نشست معتبر ندارند رد می‌کند. اگر بررسی شکست بخورد، پاسخ «Forbidden» برگردانده می‌شود. توجه: این روش تضمین می‌کند actionها فقط وقتی نشست وجود دارد در دسترس باشند، اما _جایگزین_ مجوز امن نیست.
+
+```ts title="src/middleware.ts"
+import { defineMiddleware } from "astro:middleware";
+import { getActionContext } from "astro:actions";
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const { action } = getActionContext(context);
+  // بررسی کن آیا action از یک تابع سمت کلاینت فراخوانی شده
+  if (action?.calledFrom === "rpc") {
+    // اگر چنین است، توکن نشست کاربر را بررسی کن
+    if (!context.cookies.has("user-session")) {
+      return new Response("Forbidden", { status: 403 });
+    }
+  }
+
+  context.cookies.set("user-session", "session-token-value");
+  return next();
+});
+```
+
+## فراخوانی actionها از کامپوننت‌های Astro و نقطه‌های پایانی سرور (Call actions from Astro components and server endpoints)
+
+می‌توانید actionها را مستقیماً از اسکریپت‌های کامپوننت Astro با پوشش `Astro.callAction()` فراخوانی کنید (یا `context.callAction()` وقتی از [نقطهٔ پایانی سرور](/fa/guides/endpoints/#server-endpoints-api-routes) استفاده می‌کنید). این رایج است برای استفادهٔ مجدد از منطق actionها در سایر کد سرور.
+
+Action را به‌عنوان آرگومان اول و هر پارامتر ورودی را به‌عنوان آرگومان دوم بدهید. این همان اشیای `data` و `error` را برمی‌گرداند که هنگام فراخوانی actionها روی کلاینت دریافت می‌کنید:
+
+```astro title="src/pages/products.astro" {6}
+---
+import { actions } from 'astro:actions';
+
+const searchQuery = Astro.url.searchParams.get('search');
+if (searchQuery) {
+  const { data, error } = await Astro.callAction(actions.findProduct, { query: searchQuery });
+  // نتیجه را مدیریت کن
+}
+---
+```

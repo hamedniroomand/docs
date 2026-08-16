@@ -1,0 +1,17 @@
+---
+title: Missing value for client:media directive.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **MissingMediaQueryDirective**: Media query not provided for `client:media` directive. A media query similar to `client:media="(max-width: 600px)"` must be provided.
+
+## چه مشکلی رخ داده است؟
+هنگام استفاده از دایرکتیو `client:media` یک پارامتر [media query](https://developer.mozilla.org/en-US/docs/Web/CSS/Media_Queries/Using_media_queries) لازم است.
+
+```astro
+<Counter client:media="(max-width: 640px)" />
+```
+
+**مطالعه بیشتر:**
+-  [`client:media`](/fa/reference/directives-reference/#clientmedia)

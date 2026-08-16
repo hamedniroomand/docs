@@ -1,0 +1,40 @@
+---
+title: استقرار سایت Astro با CloudRay
+description: نحوه استقرار سایت Astro روی سرور Ubuntu با CloudRay
+sidebar:
+  label: CloudRay
+type: deploy
+logo: cloudray
+supports: ['static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را با [CloudRay](https://cloudray.io) مستقر کنید؛ پلتفرمی متمرکز که به مدیریت سرورها، سازمان‌دهی اسکریپت‌های Bash و خودکارسازی وظایف استقرار روی ماشین‌های مجازی و سرورهای ابری کمک می‌کند.
+
+:::note
+خود CloudRay سایت را میزبانی نمی‌کند. در عوض ابزارهای خودکارسازی فراهم می‌کند تا اسکریپت‌های استقرار را روی زیرساخت خودتان (مثلاً سرورهای Ubuntu) با یک agent متصل اجرا کنید.
+:::
+
+## پیش‌نیازها 
+
+برای شروع به این موارد نیاز دارید:
+
+- یک [حساب CloudRay](https://app.cloudray.io)
+- کد اپلیکیشن که در یک مخزن [GitHub](https://github.com/) ذخیره شده باشد
+
+## نحوه استقرار از داشبورد CloudRay
+
+استقرار با CloudRay معمولاً سه مرحلهٔ اصلی دارد:
+
+<Steps>
+1. [CloudRay Agent](https://cloudray.io/docs/agent) را روی سرور نصب کنید تا ماشین را به‌صورت امن ثبت کنید و خودکارسازی از راه دور را فعال کنید.
+
+2. در داشبورد CloudRay یک اسکریپت Bash قابل‌استفادهٔ مجدد بنویسید که مخزن Astro را کلون کند، وابستگی‌ها را نصب کند، سایت را بیلد کند و یک سرور وب را پیکربندی کند. هر مقدار وابسته به مخزن را با [گروه‌های متغیر CloudRay](https://cloudray.io/docs/variable-groups) تعریف کنید.
+
+3. از رابط Runlog در CloudRay برای اجرای اسکریپت روی سرور متصل و پایش استقرار به‌صورت لحظه‌ای استفاده کنید.
+</Steps>
+
+## منابع رسمی
+
+[راهنمای Astro در مستندات CloudRay](https://cloudray.io/articles/how-to-deploy-your-astro-site) را ببینید.

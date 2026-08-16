@@ -1,0 +1,17 @@
+---
+title: An invalid Action query string was passed by a form.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+:::caution[منسوخ‌شده]
+این خطا مربوط به نسخهٔ قدیمی‌تری از Astro است و دیگر استفاده نمی‌شود. اگر نمی‌توانید پروژه را به نسخهٔ جدیدتری ارتقا دهید، می‌توانید برای کمک به [نسخه‌های نگهداری‌نشدهٔ مستندات قدیمی](/fa/upgrade-astro/#older-docs-unmaintained) مراجعه کنید.
+:::
+
+> **ActionQueryStringInvalidError**: The server received the query string `?_astroAction=ACTION_NAME`, but could not find an action with that name. If you changed an action's name in development, remove this query param from your URL and refresh.
+
+## چه مشکلی رخ داده است؟
+سرور رشتهٔ query با مقدار `?_astroAction=name` را دریافت کرد، اما actionای با آن نام پیدا نکرد. از ویژگی `.queryString` تابع action برای بازیابی URL مربوط به `action` فرم استفاده کنید.
+
+**مطالعه بیشتر:**
+-  [RFC مربوط به Actions](https://github.com/withastro/roadmap/blob/actions/proposals/0046-actions.md)

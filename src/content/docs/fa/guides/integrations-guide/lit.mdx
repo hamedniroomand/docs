@@ -1,0 +1,21 @@
+---
+title: 'Lit'
+description: استفاده از Lit برای گسترش پشتیبانی از کامپوننت‌ها در پروژه Astro.
+i18nReady: true
+---
+
+:::caution[منسوخ‌شده]
+این یکپارچه‌سازی Astro برای فعال‌سازی رندر درخواستی و هیدراسیون سمت کلاینت برای عناصر سفارشی [Lit](https://lit.dev/) در Astro 5.0 منسوخ شد.
+:::
+
+می‌توانید با افزودن یک تگ اسکریپت سمت کلاینت، همچنان از Lit برای کامپوننت‌های کلاینت استفاده کنید. برای مثال:
+
+```astro
+<script>
+  import "../components/MyTabs";
+</script>
+
+<my-tabs title="These are my tabs">...</my-tabs>
+```
+
+اگر علاقه‌مندید خودتان یک یکپارچه‌سازی Lit را نگهداری کنید، می‌توانید از [آخرین نسخهٔ منتشرشدهٔ `@astrojs/lit`](https://github.com/withastro/astro/tree/astro%404.13.0/packages/integrations/lit) به‌عنوان نقطهٔ شروع استفاده کنید و بسته‌های مرتبط را ارتقا دهید.

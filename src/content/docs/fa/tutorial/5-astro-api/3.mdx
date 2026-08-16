@@ -1,0 +1,351 @@
+---
+type: tutorial
+title: ساخت یک صفحه شاخص برچسب‌ها (Tag Index)
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  از تمام آنچه تاکنون یاد گرفته‌اید برای ساخت یک صفحه شاخص برچسب‌ها استفاده کنید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+اکنون که صفحات جداگانه‌ای برای هر برچسب دارید، زمان آن رسیده است که پیوندهایی به آن‌ها ایجاد کنید.
+
+<PreCheck>
+  - با استفاده از الگوی مسیریابی `pages/folder/index.astro/` یک صفحه جدید اضافه کنید
+  - فهرستی از تمام برچسب‌های منحصربه‌فرد خود را نمایش دهید و به صفحه هر برچسب پیوند دهید
+  - سایت خود را با پیوندهای ناوبری به این صفحه برچسب‌های جدید به‌روزرسانی کنید
+</PreCheck>
+
+## استفاده از الگوی مسیریابی `pages/folder/index.astro/`
+
+برای افزودن یک صفحه شاخص برچسب‌ها به وب‌سایت خود، می‌توانید یک فایل جدید در `src/pages/tags.astro` ایجاد کنید.
+
+اما از آنجا که قبلاً پوشه `tags/` را دارید، می‌توانید از الگوی مسیریابی دیگری در Astro بهره ببرید و تمام فایل‌های مربوط به برچسب‌ها را در کنار هم نگه دارید.
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - یک صفحه شاخص برچسب‌ها بسازید
+
+<Steps>
+1. یک فایل جدید `index.astro` در پوشه `src/pages/tags/` ایجاد کنید.
+
+2. به آدرس `http://localhost:4321/tags` بروید و بررسی کنید که آیا سایت شما اکنون صفحه‌ای در این URL دارد یا خیر. این صفحه خالی خواهد بود، اما وجود دارد.
+
+3. یک صفحه حداقلی در `src/pages/tags/index.astro` بسازید که از لایه شما استفاده کند:
+
+    <details>
+      <summary>برای دیدن مراحل کلیک کنید</summary>
+      <Steps>
+      1. یک کامپوننت صفحه جدید در `src/pages/tags/` بسازید.
+
+          <details>
+          <summary>نام فایل را نشان بده</summary>
+          ```
+          index.astro
+          ```
+          </details>
+
+      2. کامپوننت `<BaseLayout>` خود را وارد کرده و استفاده کنید.
+
+          <details>
+          <summary>کد را نشان بده</summary>
+          ```astro title=" src/pages/tags/index.astro"
+          ---
+          import BaseLayout from '../../layouts/BaseLayout.astro';
+          ---
+          <BaseLayout></BaseLayout>
+          ```
+          </details>
+
+      3. یک عنوان صفحه تعریف کنید و آن را به عنوان صفت کامپوننت به لایه خود ارسال نمایید:
+
+          <details>
+          <summary>کد را نشان بده</summary>
+          ```astro title="src/pages/tags/index.astro" ins={3} "pageTitle"
+          ---
+          import BaseLayout from '../../layouts/BaseLayout.astro';
+          const pageTitle = "شاخص برچسب‌ها";
+          ---
+          <BaseLayout pageTitle={pageTitle}></BaseLayout>
+          ```
+          </details>
+      </Steps>
+    </details>
+
+4. دوباره پیش‌نمایش مرورگر خود را بررسی کنید؛ اکنون باید یک صفحه قالب‌بندی‌شده و آماده افزودن محتوا داشته باشید!
+</Steps>
+</Box>
+
+## ایجاد آرایه‌ای از برچسب‌ها
+
+شما قبلاً آیتم‌های یک لیست را از یک آرایه با استفاده از `()map` نمایش داده‌اید. تعریف آرایه‌ای از تمام برچسب‌ها و نمایش آن‌ها در یک لیست در این صفحه به چه شکلی خواهد بود؟
+
+<details>
+    <summary>کد را ببینید</summary>
+    
+    ```astro title="src/pages/tags/index.astro"
+    ---
+    import BaseLayout from '../../layouts/BaseLayout.astro';    
+    const tags = ['astro', 'blogging', 'learning in public', 'successes', 'setbacks', 'community']
+    const pageTitle = "شاخص برچسب‌ها";
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <ul>
+        {tags.map((tag) => <li>{tag}</li>)}
+      </ul>
+    </BaseLayout>
+    ```
+</details>
+
+می‌توانید این کار را انجام دهید، اما هر بار که از یک برچسب جدید در پست‌های آینده وبلاگ استفاده می‌کنید، باید به این فایل بازگردید و آرایه خود را به‌روزرسانی نمایید.
+
+خوشبختانه، شما راهی برای واکشی داده‌ها از تمام فایل‌های Markdown خود در یک خط کد و سپس بازگرداندن فهرستی از تمام برچسب‌هایتان می‌دانید.
+
+<Steps>
+1. در `src/pages/tags/index.astro`، خط کدی را به اسکریپت frontmatter اضافه کنید که به صفحه شما امکان دسترسی به داده‌های هر فایل پست وبلاگ `md.` را می‌دهد:
+
+    <details>
+    <summary>کد را ببینید</summary>
+    ```astro title = "src/pages/tags/index.astro" ins={3}
+    ---
+    import BaseLayout from '../../layouts/BaseLayout.astro';
+    const allPosts = Object.values(import.meta.glob('../posts/*.md', { eager: true }));
+    const pageTitle = "شاخص برچسب‌ها";
+    ---
+    ```
+    </details>
+
+2. سپس خط زیر را با JavaScript به کامپوننت صفحه خود اضافه کنید. این همان کدی است که در `src/pages/tags/[tag].astro` برای بازگرداندن فهرستی از برچسب‌های منحصربه‌فرد استفاده کردید:
+
+    ```astro title = "src/pages/tags/index.astro" ins={4}
+    ---
+    import BaseLayout from '../../layouts/BaseLayout.astro';
+    const allPosts = Object.values(import.meta.glob('../posts/*.md', { eager: true }));
+    const tags = [...new Set(allPosts.map((post: any) => post.frontmatter.tags).flat())];
+    const pageTitle = "شاخص برچسب‌ها";
+    ---
+    ```
+</Steps>
+
+## ایجاد فهرست برچسب‌ها
+
+این بار به جای ایجاد آیتم‌ها در یک لیست نامرتب، برای هر آیتم یک `<p>` درون یک `<div>` بسازید:
+
+<Steps>
+1. کد زیر را به قالب کامپوننت خود اضافه کنید:
+
+    ```astro title="src/pages/tags/index.astro" ins={2}
+    <BaseLayout pageTitle={pageTitle}>
+      <div>{tags.map((tag) => <p>{tag}</p>)}</div>
+    </BaseLayout>
+    ```
+
+2. برای اینکه هر برچسب به صفحه اختصاصی خود پیوند داده شود، پیوند `<a>` زیر را به نام هر برچسب اضافه کنید:
+
+    ```astro title="src/pages/tags/index.astro" '/tags/${tag}'
+    <BaseLayout pageTitle={pageTitle}>
+      <div>
+        {tags.map((tag) => (
+          <p><a href={`/tags/${tag}`}>{tag}</a></p>
+        ))}
+      </div>
+    </BaseLayout>
+    ```
+</Steps>
+
+## افزودن استایل به فهرست برچسب‌ها
+
+<Steps>
+1. کلاس‌های CSS زیر را برای استایل‌دهی به `<div>` و هر `<p>` تولیدشده اضافه کنید:
+
+    ```astro title="src/pages/tags/index.astro" 'class="tags"' 'class="tag"'
+    <BaseLayout pageTitle={pageTitle}>
+      <div class="tags">
+        {tags.map((tag) => (
+          <p class="tag"><a href={`/tags/${tag}`}>{tag}</a></p>
+        ))}
+      </div>
+    </BaseLayout>
+    ```
+
+2. این کلاس‌های جدید CSS را با افزودن تگ `<style>` زیر به این صفحه تعریف کنید:
+
+    ```astro title="src/pages/tags/index.astro"
+    <style>
+      a {
+        color: #00539F;
+      }
+
+      .tags {
+        display: flex; 
+        flex-wrap: wrap; 
+      }
+
+      .tag {
+        margin: 0.25em;
+        border: dotted 1px #a1a1a1;
+        border-radius: .5em;
+        padding: .5em 1em;
+        font-size: 1.15em;
+        background-color: #F8FCFD;
+      }
+    </style>
+    ```
+
+3. پیش‌نمایش مرورگر خود را در `http://localhost:4321/tags` بررسی کنید تا مطمئن شوید استایل‌های جدید اعمال شده‌اند و هر برچسب پیوند معتبری به صفحه مربوط به خود دارد.
+</Steps>
+
+### کد کامل صفحه
+
+صفحه جدید شما باید به این صورت باشد:
+
+```astro title="src/pages/tags/index.astro"
+--- 
+import BaseLayout from '../../layouts/BaseLayout.astro';
+const allPosts = Object.values(import.meta.glob('../posts/*.md', { eager: true }));
+const tags = [...new Set(allPosts.map((post: any) => post.frontmatter.tags).flat())];
+const pageTitle = "شاخص برچسب‌ها";
+---
+<BaseLayout pageTitle={pageTitle}>
+  <div class="tags">
+    {tags.map((tag) => (
+      <p class="tag"><a href={`/tags/${tag}`}>{tag}</a></p>
+    ))}
+  </div>
+</BaseLayout>
+<style>
+  a {
+    color: #00539F;
+  }
+
+  .tags {
+    display: flex; 
+    flex-wrap: wrap; 
+  }
+
+  .tag {
+    margin: 0.25em;
+    border: dotted 1px #a1a1a1;
+    border-radius: .5em;
+    padding: .5em 1em;
+    font-size: 1.15em;
+    background-color: #F8FCFD;
+  }
+</style>
+```
+
+## افزودن این صفحه به ناوبری شما
+
+در کامپوننت `Navigation.astro` خود پیوندی به این صفحه جدید شاخص برچسب‌ها اضافه کنید:
+
+```astro title="src/components/Navigation.astro" ins={4}
+<a href="/">خانه</a>
+<a href="/about/">درباره من</a>
+<a href="/blog/">وبلاگ</a>
+<a href="/tags/">برچسب‌ها</a>
+```
+
+<Box icon="puzzle-piece">
+
+## چالش: گنجاندن برچسب‌ها در لایه پست وبلاگ
+
+شما اکنون تمام کدهای لازم را برای نمایش فهرستی از برچسب‌ها در هر پست وبلاگ و پیوند دادن آن‌ها به صفحات برچسب نوشته‌اید.
+
+در `src/layouts/MarkdownPostLayout.astro`، تگ‌های برچسب را درون لایه قرار دهید:
+
+```astro title="src/layouts/MarkdownPostLayout.astro"
+---
+import BaseLayout from './BaseLayout.astro';
+const { frontmatter } = Astro.props;
+--- 
+<BaseLayout pageTitle={frontmatter.title}>
+  <p><em>{frontmatter.description}</em></p>
+  <p>{frontmatter.pubDate.toString().slice(0,10)}</p>
+
+  <p>نوشته‌شده توسط: {frontmatter.author}</p>
+
+  <img src={frontmatter.image.url} width="300" alt={frontmatter.image.alt} /> 
+
+  <div class="tags">
+    {frontmatter.tags.map((tag: string) => (
+      <p class="tag"><a href={`/tags/${tag}`}>{tag}</a></p>
+    ))}
+  </div>
+
+  <slot />
+</BaseLayout>
+<style>
+  a {
+    color: #00539F;
+  }
+
+  .tags {
+    display: flex; 
+    flex-wrap: wrap; 
+  }
+
+  .tag {
+    margin: 0.25em;
+    border: dotted 1px #a1a1a1;
+    border-radius: .5em;
+    padding: .5em 1em;
+    font-size: 1.15em;
+    background-color: #F8FCFD;
+  }
+</style>
+```
+</Box>
+
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+هر مسیر فایل را با مسیر فایل دومی که صفحه‌ای در همان مسیر می‌سازد مطابقت دهید:
+
+1. `src/pages/categories.astro`
+
+    <MultipleChoice>
+      <Option>`src/pages/posts/post.astro`</Option>
+      <Option>`src/pages/posts/index.astro`</Option>
+      <Option>`src/components/shoes/Shoe.astro`</Option>
+      <Option isCorrect>`src/pages/categories/index.astro`</Option>
+    </MultipleChoice>
+
+2. `src/pages/posts.astro`
+
+    <MultipleChoice>
+      <Option>`src/pages/products/shoes.astro`</Option>
+      <Option>`src/pages/posts/post.astro`</Option>
+      <Option isCorrect>`src/pages/posts/index.astro`</Option>
+      <Option>`src/pages/categories/index.astro`</Option>
+    </MultipleChoice>
+
+3. `src/pages/products/shoes/index.astro`
+
+    <MultipleChoice>
+      <Option isCorrect>`src/pages/products/shoes.astro`</Option>
+      <Option>`src/pages/posts/post.astro`</Option>
+      <Option>`src/pages/posts/index.astro`</Option>
+      <Option>`src/components/shoes/Shoe.astro`</Option>
+    </MultipleChoice>
+
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم از قابلیت مسیریابی `pages/folder/index.astro/` در Astro استفاده کنم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [مسیریابی استاتیک در Astro](/fa/guides/routing/#مسیرهای-استاتیک)

@@ -1,0 +1,153 @@
+---
+type: tutorial
+title: ساخت یک کامپوننت ناوبری با قابلیت استفاده مجدد
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  عناصر تکراری در صفحات مختلف را با یک کامپوننت با قابلیت استفاده مجدد جایگزین کنید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+import Badge from "~/components/Badge.astro"
+
+اکنون که کدهای HTML یکسانی در چندین صفحه از سایت Astro خود دارید، وقت آن است که آن محتوای تکراری را با یک کامپوننت قابل استفاده مجدد در Astro جایگزین کنید!
+
+<PreCheck>
+  - یک پوشه جدید برای کامپوننت‌ها ایجاد کنید
+  - یک کامپوننت Astro برای نمایش پیوندهای ناوبری خود بسازید
+  - کدهای HTML موجود را با یک کامپوننت ناوبری جدید و قابل استفاده مجدد جایگزین کنید
+</PreCheck>
+
+## ایجاد یک پوشه جدید `src/components/`
+
+برای نگهداری فایل‌های `astro.` که HTML تولید می‌کنند اما به صفحات جدید وب‌سایت تبدیل نمی‌شوند، به یک پوشه جدید در پروژه خود نیاز دارید: `src/components/`.
+
+## ایجاد یک کامپوننت Navigation
+
+<Steps>
+1. یک فایل جدید ایجاد کنید: `src/components/Navigation.astro`.
+
+2. پیوندهای ناوبری بین صفحات را از بالای هر صفحه‌ای کپی کرده و در فایل جدید `Navigation.astro` جای‌گذاری کنید:
+
+    ```astro title="src/components/Navigation.astro" "---"
+    ---
+    ---
+    <a href="/">خانه</a>
+    <a href="/about/">درباره من</a>
+    <a href="/blog/">وبلاگ</a>
+    ```
+    :::tip[راهنمایی]
+    اگر هیچ کدی در frontmatter فایل `astro.` شما وجود ندارد، نیازی به نوشتن خط‌چین‌های کد ندارید. هر زمان که به آن‌ها نیاز داشتید می‌توانید دوباره آن‌ها را اضافه کنید.
+    :::
+</Steps>
+
+### درون‌برد و استفاده از Navigation.astro
+
+<Steps>
+1. به `index.astro` برگردید و کامپوننت جدید خود را درون کادر کد وارد کنید:
+
+    ```astro title="src/pages/index.astro" ins={2}
+    ---
+    import Navigation from '../components/Navigation.astro';
+    import "../styles/global.css";
+
+    const pageTitle = "صفحه اصلی";
+    ---
+    ```
+
+2. سپس در پایین، عناصر پیوند ناوبری HTML موجود را با کامپوننت ناوبری جدیدی که وارد کردید جایگزین نمایید:
+
+    ```astro title="src/pages/index.astro" del={1-3} ins={4}
+    <a href="/">خانه</a>
+    <a href="/about/">درباره من</a>
+    <a href="/blog/">وبلاگ</a>
+    <Navigation />
+    ```
+
+3. پیش‌نمایش را در مرورگر خود بررسی کنید و توجه نمایید که باید دقیقاً یکسان به نظر برسد... و این دقیقاً همان چیزی است که می‌خواهید!
+</Steps>
+
+سایت شما حاوی همان کدهای HTML قبلی است. اما اکنون، آن سه خط کد توسط کامپوننت `<Navigation />` شما ارائه می‌شوند.
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - ناوبری را به بقیه سایت خود اضافه کنید
+
+با استفاده از همین روش، کامپوننت `<Navigation />` را در دو صفحه دیگر سایت خود (`about.astro` و `blog.astro`) وارد کرده و استفاده کنید.
+
+فراموش نکنید که:
+- یک عبارت import را در بالای اسکریپت کامپوننت، درون خط‌چین‌های کد اضافه کنید.
+- کدهای موجود قبلی را با کامپوننت ناوبری جایگزین کنید.
+
+</Box>
+
+:::note[نکته]
+هنگامی که ساختار کدهای خود را تغییر می‌دهید اما نحوه نمایش صفحه در مرورگر تغییری نمی‌کند، در حال **بازنویسی و بازسازی ساختار (ریفکتور / refactoring)** هستید. شما در این بخش با جایگزینی بخش‌هایی از HTML صفحه با کامپوننت‌ها چندین بار **ریفکتور** خواهید کرد.
+
+این کار به شما امکان می‌دهد با هر کد کارآمدی که اغلب در سراسر پروژه تکرار شده است سریعاً شروع کنید. سپس می‌توانید طراحی کدهای موجود خود را به‌صورت گام‌به‌گام و بدون تغییر ظاهر بیرونی سایت بهبود بخشید.
+:::
+
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+1. هنگامی که عناصر تکراری در چندین صفحه دارید می‌توانید این کار را انجام دهید:
+    <MultipleChoice>
+      <Option>
+        راه‌اندازی مجدد سرور توسعه
+      </Option>
+      <Option isCorrect>
+        ریفکتور برای استفاده از یک کامپوننت با قابلیت استفاده مجدد
+      </Option>
+      <Option>
+        ساخت یک صفحه جدید
+      </Option>
+    </MultipleChoice>
+
+2. کامپوننت‌های Astro عبارتند از:
+    <MultipleChoice>
+      <Option>
+        قابل استفاده مجدد
+      </Option>
+      <Option>
+        تکه‌هایی از HTML
+      </Option>
+      <Option isCorrect>
+        هر دو مورد بالا!
+      </Option>
+    </MultipleChoice>
+
+3. کامپوننت‌های Astro چه زمانی به‌طور خودکار یک صفحه جدید در سایت شما می‌سازند؟
+    <MultipleChoice>
+      <Option>
+        وقتی شامل `<html></html>` باشند
+      </Option>
+      <Option>
+        هنگام ریفکتور کردن
+      </Option>
+      <Option isCorrect>
+        وقتی فایل `astro.` را درون `src/pages/` قرار دهید
+      </Option>
+    </MultipleChoice>
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم محتوا را به کامپوننت‌های قابل استفاده مجدد ریفکتور کنم.
+- [ ] می‌توانم یک کامپوننت جدید را به یک صفحه `astro.` اضافه کنم.
+</Checklist>
+
+</Box>
+
+### منابع
+
+- [نمای کلی کامپوننت‌های Astro](/fa/basics/astro-components/)
+- [Refactoring](https://refactoring.com/) <Badge class="neutral-badge" text="external" />

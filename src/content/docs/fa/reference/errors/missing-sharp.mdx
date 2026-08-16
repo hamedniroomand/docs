@@ -1,0 +1,25 @@
+---
+title: Could not find Sharp.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **MissingSharp**: Could not find Sharp. Please install Sharp (`sharp`) manually into your project or migrate to another image service.
+
+## چه مشکلی رخ داده است؟
+Sharp سرویس تصویر پیش‌فرض استفاده‌شده برای `astro:assets` است. هنگام استفاده از یک [مدیر بستهٔ سخت‌گیر](https://pnpm.io/pnpm-vs-npm#npms-flat-tree) مانند pnpm، باید Sharp را به‌صورت دستی در پروژه نصب کنید تا پردازش تصویر کار کند.
+
+اگر از `astro:assets` برای پردازش تصویر استفاده نمی‌کنید و نمی‌خواهید Sharp را نصب کنید، می‌توانید سرویس تصویر passthrough زیر را پیکربندی کنید که هیچ پردازشی انجام نمی‌دهد:
+
+```js
+import { defineConfig, passthroughImageService } from "astro/config";
+export default defineConfig({
+ image: {
+   service: passthroughImageService(),
+ },
+});
+```
+
+**مطالعه بیشتر:**
+-  [سرویس تصویر پیش‌فرض](/fa/guides/images/#default-image-service)
+-  [API سرویس‌های تصویر](/fa/reference/image-service-reference/)

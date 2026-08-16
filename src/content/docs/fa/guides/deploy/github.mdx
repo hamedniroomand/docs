@@ -1,0 +1,165 @@
+---
+title: استقرار سایت Astro در GitHub Pages
+description: نحوه استقرار سایت Astro روی وب با GitHub Pages.
+sidebar:
+  label: GitHub Pages
+type: deploy
+logo: github
+supports: ['static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید از [GitHub Pages](https://pages.github.com/) برای میزبانی یک وب‌سایت ایستا و پیش‌رندرشدهٔ Astro مستقیماً از یک مخزن در [GitHub.com](https://github.com/) با [GitHub Actions](https://github.com/features/actions) استفاده کنید.
+
+## نحوه استقرار
+
+Astro یک [اکشن رسمی GitHub مربوط به Astro برای استقرار پروژه در GitHub Pages](https://github.com/withastro/action) نگهداری می‌کند که با پیکربندی بسیار کم کار می‌کند و روش توصیه‌شده برای استقرار در GitHub Pages است.
+
+دستورالعمل‌های زیر را دنبال کنید تا با GitHub Action سایت Astro را در GitHub Pages مستقر کنید. این کار از مخزن شما وب‌سایتی در یک URL مربوط به GitHub می‌سازد (مثلاً `https://<username>.github.io/<my-repo>`). پس از استقرار، می‌توانید به‌صورت اختیاری [یک دامنهٔ سفارشی پیکربندی کنید](#تغییر-url-مربوط-به-github-به-دامنهٔ-سفارشی) تا سایت GitHub Pages در دامنهٔ دلخواه (مثلاً `https://example.com`) مستقر شود.
+
+<Steps>
+1. فایل جدیدی در پروژه در مسیر `.github/workflows/deploy.yml` بسازید و YAML زیر را در آن بچسبانید.
+
+    ```yaml title="deploy.yml"
+    name: Deploy to GitHub Pages
+
+    on:
+      # با هر push به شاخهٔ `main` این workflow را اجرا کن
+      # نام شاخه فرق دارد؟ `main` را با نام شاخه جایگزین کنید
+      push:
+        branches: [ main ]
+      # اجازه می‌دهد این workflow را دستی از زبانهٔ Actions در GitHub اجرا کنید.
+      workflow_dispatch:
+      
+    # به این job اجازه بده مخزن را کلون کند و یک استقرار صفحه بسازد
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+
+    jobs:
+      build:
+        runs-on: ubuntu-latest
+        steps:
+          - name: Checkout your repository using git
+            uses: actions/checkout@v7
+          - name: Install, build, and upload your site
+            uses: withastro/action@v6
+            # with:
+              # path: . # محل ریشهٔ پروژه Astro داخل مخزن. (اختیاری)
+              # node-version: 24 # نسخهٔ مشخص Node که باید برای بیلد سایت استفاده شود. پیش‌فرض 24 است. (اختیاری)
+              # package-manager: pnpm@latest # مدیر بستهٔ Node که باید برای نصب وابستگی‌ها و بیلد سایت استفاده شود. بر اساس lockfile به‌صورت خودکار تشخیص داده می‌شود. (اختیاری)
+              # build-cmd: pnpm run build # دستوری که برای بیلد سایت اجرا می‌شود. به‌طور پیش‌فرض اسکریپت/تسک بیلد بسته را اجرا می‌کند. (اختیاری)
+            # env:
+              # PUBLIC_POKEAPI: 'https://pokeapi.co/api/v2' # برای مقدار متغیر از نقل‌قول تکی استفاده کنید. (اختیاری)
+
+      deploy:
+        needs: build
+        runs-on: ubuntu-latest
+        environment:
+          name: github-pages
+          url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+          - name: Deploy to GitHub Pages
+            id: deployment
+            uses: actions/deploy-pages@v5
+    ```
+
+     اکشن Astro را می‌توان با ورودی‌های اختیاری پیکربندی کرد. با برداشتن کامنت از خط `with:` و ورودی مورد نظر، آن‌ها را فراهم کنید.
+     
+     اگر سایت به متغیرهای محیطی عمومی نیاز دارد، کامنت خط `env:` را بردارید و آن‌ها را آنجا اضافه کنید. (برای افزودن متغیرهای محیطی خصوصی، [مستندات GitHub دربارهٔ تنظیم secrets](https://docs.github.com/en/actions/writing-workflows/choosing-what-your-workflow-does/store-information-in-variables#creating-configuration-variables-for-a-repository) را ببینید.)
+    
+    :::caution
+    [اکشن](https://github.com/withastro/action) رسمی Astro برای تشخیص مدیر بستهٔ ترجیحی (`npm`، `yarn`، `pnpm` یا `bun`) به‌دنبال lockfile می‌گردد. باید فایل `package-lock.json`، `yarn.lock`، `pnpm-lock.yaml` یا `bun.lockb` که به‌صورت خودکار توسط مدیر بسته ساخته می‌شود را در مخزن commit کنید.
+    :::
+
+2. در فایل پیکربندی Astro، [`site`](/fa/reference/configuration-reference/#site) را روی URL مربوط به GitHub سایت مستقرشده تنظیم کنید.
+
+    ```js title="astro.config.mjs" ins={4}
+    import { defineConfig } from 'astro/config'
+
+    export default defineConfig({
+      site: 'https://astronaut.github.io',
+    })
+    ```
+
+    مقدار `site` باید یکی از موارد زیر باشد:
+
+    - URL زیر بر اساس نام کاربری: `https://<username>.github.io`
+    - URL تصادفی که برای [صفحهٔ خصوصی یک GitHub Organization](https://docs.github.com/en/enterprise-cloud@latest/pages/getting-started-with-github-pages/changing-the-visibility-of-your-github-pages-site) به‌صورت خودکار ساخته می‌شود: `https://<random-string>.pages.github.io/`
+
+3. در `astro.config.mjs` مقداری برای [`base`](/fa/reference/configuration-reference/#base) پیکربندی کنید (معمولاً لازم است).
+
+      GitHub Pages وب‌سایت را در آدرسی منتشر می‌کند که به نام کاربری و نام مخزن بستگی دارد (مثلاً `https://<username>.github.io/<my-repo>/`). مقداری برای `base` تنظیم کنید که مخزن وب‌سایت را مشخص کند. به این ترتیب Astro می‌فهمد ریشهٔ وب‌سایت `/my-repo` است، نه `/` پیش‌فرض. اگر نام مخزن با الگوی ویژهٔ `<username>.github.io` مطابقت دارد (مثلاً `https://github.com/username/username.github.io/`) می‌توانید این را رد کنید.
+
+      `base` را به‌صورت نام مخزن که با اسلش شروع می‌شود پیکربندی کنید (مثلاً `/my-repo`):
+
+      ```js title="astro.config.mjs" ins={4-5}
+      import { defineConfig } from 'astro/config'
+  
+      export default defineConfig({
+        site: 'https://astronaut.github.io',
+        base: '/my-repo',
+      })
+      ```
+
+      :::caution[لینک‌های داخلی با پیکربندی `base`]
+      وقتی این مقدار پیکربندی شده باشد، همهٔ لینک‌های داخلی صفحات باید با مقدار `base` پیشوند شوند:
+
+      ```astro ins="/my-repo"
+      <a href="/my-repo/about">About</a>
+      ```
+  
+      دربارهٔ [پیکربندی مقدار `base`](/fa/reference/configuration-reference/#base) بیشتر بخوانید.
+      :::
+
+4. در GitHub به زبانهٔ **Settings** مخزن بروید و بخش **Pages** تنظیمات را پیدا کنید.
+
+5. **GitHub Actions** را به‌عنوان **Source** سایت انتخاب کنید.
+
+</Steps>
+
+وقتی تغییرات را به مخزن پروژه Astro پوش کنید، GitHub Action آن‌ها را به‌صورت خودکار در URL مربوط به GitHub مستقر می‌کند.
+
+## تغییر URL مربوط به GitHub به دامنهٔ سفارشی
+
+پس از این‌که پروژه Astro طبق دستورالعمل‌های قبلی [در GitHub Pages در یک URL مربوط به GitHub مستقر شد](#نحوه-استقرار)، می‌توانید یک دامنهٔ سفارشی پیکربندی کنید. یعنی کاربران می‌توانند سایت را در دامنهٔ سفارشی `https://example.com` به‌جای `https://<username>.github.io` ببینند.
+
+<Steps>
+
+1. [DNS را برای ارائه‌دهندهٔ دامنه پیکربندی کنید](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site#configuring-a-subdomain).
+2. یک رکورد `./public/CNAME` به پروژه اضافه کنید.
+
+    فایل زیر را در پوشهٔ `public/` با یک خط متن که دامنهٔ سفارشی را مشخص می‌کند بسازید: 
+    ```js title="public/CNAME"
+    sub.example.com
+    ```
+
+    این کار سایت را در دامنهٔ سفارشی به‌جای `user.github.io` مستقر می‌کند.
+
+3. در پیکربندی Astro مقدار `site` را با دامنهٔ سفارشی به‌روز کنید. مقداری برای `base` تنظیم نکنید و اگر وجود دارد آن را حذف کنید:
+
+    ```js title="astro.config.mjs" ins={4} del={5}
+    import { defineConfig } from 'astro/config'
+
+    export default defineConfig({
+      site: 'https://example.com',
+      base: '/my-repo'
+    })
+    ```
+
+4. در صورت نیاز، همهٔ لینک‌های داخلی صفحات را به‌روز کنید تا پیشوند `base` حذف شود:
+
+    ```astro del="/my-repo"
+    <a href="/my-repo/about">About</a>
+    ```
+
+</Steps>
+
+## نمونه‌ها
+
+- [قالب شروع استقرار GitHub Pages](https://github.com/hkbertoson/github-pages)
+- [تم Starlight Flexoki (سایت production)](https://delucis.github.io/starlight-theme-flexoki/)
+- [Expressive Code Color Chips (سایت production)](https://delucis.github.io/expressive-code-color-chips/)
+- [Starlight Markdown Blocks (سایت production)](https://delucis.github.io/starlight-markdown-blocks/)

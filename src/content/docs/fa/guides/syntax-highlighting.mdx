@@ -1,0 +1,269 @@
+---
+title: برجسته‌سازی نحو
+description: بیاموزید چگونه بلوک‌های کد را در Astro برجسته کنید.
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+Astro پشتیبانی داخلی از [Shiki](https://shiki.style/) و [Prism](https://prismjs.com/) دارد. این برجسته‌سازی نحو را برای این موارد فراهم می‌کند:
+
+- همهٔ [حصارهای کد (\`\`\`)](#markdown-code-blocks) استفاده‌شده در یک فایل Markdown یا MDX.
+- محتوا داخل [کامپوننت داخلی `<Code />`](#code-) (با قدرت Shiki) در فایل‌های `.astro`.
+- محتوا داخل [کامپوننت `<Prism />`](#prism-) (با قدرت Prism) در فایل‌های `.astro`.
+
+[یکپارچه‌سازی‌های جامعه مثل Expressive Code](https://astro.build/integrations/?search=syntax+highlight) را برای گزینه‌های بیشتر علامت‌گذاری و حاشیه‌نویسی متن در بلوک‌های کد اضافه کنید.
+
+## بلوک‌های کد Markdown (Markdown code blocks)
+
+یک بلوک کد Markdown با بلوکی مشخص می‌شود که سه بک‌تیک \`\`\` در ابتدا و انتها دارد. می‌توانید زبان برنامه‌نویسی را بعد از بک‌تیک‌های آغازین مشخص کنید تا نشان دهید کد چگونه رنگ و سبک شود تا خواندن آسان‌تر شود.
+
+``````markdown
+```js
+// کد JavaScript با برجسته‌سازی نحو.
+var fun = function lang(l) {
+  dateformat.i18n = require('./lang/' + l);
+  return true;
+};
+```
+``````
+
+بلوک‌های کد Markdown آسترو به‌صورت پیش‌فرض توسط Shiki با تم ازپیش‌پیکربندی‌شدهٔ `github-dark` سبک می‌شوند. خروجی کامپایل‌شده به `style`های درون‌خط محدود می‌شود بدون هیچ کلاس CSS اضافی، استایل‌شیت یا JS سمت کلاینت.
+
+می‌توانید [یک استایل‌شیت Prism اضافه کنید و به برجسته‌سازی Prism بروید](#add-a-prism-stylesheet)، یا برجسته‌سازی نحو Astro را کاملاً با گزینهٔ پیکربندی [`markdown.syntaxHighlight`](/fa/reference/configuration-reference/#markdownsyntaxhighlight) غیرفعال کنید.
+
+<ReadMore>مجموعهٔ کامل گزینه‌های برجسته‌سازی نحو Markdown هنگام استفاده از Shiki را در [مرجع کامل `markdown.shikiConfig`](/fa/reference/configuration-reference/#markdownshikiconfig) ببینید.</ReadMore>
+
+### تنظیم یک تم پیش‌فرض Shiki (Setting a default Shiki theme)
+
+می‌توانید هر [تم داخلی Shiki](https://shiki.style/themes) را برای بلوک‌های کد Markdown در پیکربندی Astro تنظیم کنید:
+
+```js title="astro.config.mjs" {6}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  markdown: {
+    shikiConfig: {
+      theme: 'dracula',
+    },
+  },
+});
+```
+<ReadMore>مجموعهٔ کامل گزینه‌های بلوک کد Markdown را در [مرجع کامل پیکربندی Shiki](/fa/reference/configuration-reference/#markdownshikiconfig) ببینید.</ReadMore>
+
+### تنظیم تم‌های حالت روشن و تیره (Setting light and dark mode themes)
+
+می‌توانید تم‌های دوگانهٔ Shiki را برای حالت روشن و تیره در پیکربندی Astro مشخص کنید:
+
+```js title="astro.config.mjs" {6-9}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  markdown: {
+    shikiConfig: {
+      themes: {
+        light: 'github-light',
+        dark: 'github-dark',
+      },
+    },
+  },
+});
+```
+
+سپس [متغیرهای CSS حالت تیرهٔ Shiki را از طریق media query یا کلاس‌ها اضافه کنید](https://shiki.style/guide/dual-themes#query-based-dark-mode) تا به‌صورت پیش‌فرض روی همهٔ بلوک‌های کد Markdown اعمال شوند. کلاس `.shiki` را در مثال‌های مستندات Shiki با `.astro-code` جایگزین کنید:
+
+```css title="src/styles/global.css" del={2,3} ins={4,5}
+@media (prefers-color-scheme: dark) {
+  .shiki,
+  .shiki span {
+  .astro-code,
+  .astro-code span {
+    color: var(--shiki-dark) !important;
+    background-color: var(--shiki-dark-bg) !important;
+    /* اختیاری، اگر سبک فونت هم می‌خواهید */
+    font-style: var(--shiki-dark-font-style) !important;
+    font-weight: var(--shiki-dark-font-weight) !important;
+    text-decoration: var(--shiki-dark-text-decoration) !important;
+  }
+}
+```
+
+<ReadMore>مجموعهٔ کامل گزینه‌های بلوک کد Markdown را در [مرجع کامل پیکربندی Shiki](/fa/reference/configuration-reference/#markdownshikiconfig) ببینید.</ReadMore>
+
+### افزودن تم Shiki خودتان (Adding your own Shiki theme)
+
+به‌جای استفاده از یکی از تم‌های ازپیش‌تعریف‌شدهٔ Shiki، می‌توانید یک تم سفارشی Shiki را از یک فایل محلی درون‌برد کنید.
+
+```js title="astro.config.mjs" ins={2,7}
+import { defineConfig } from 'astro/config';
+import customTheme from './my-shiki-theme.json';
+
+export default defineConfig({
+  markdown: {
+    shikiConfig: { 
+      theme: customTheme,
+    },
+  },
+});
+```
+
+### سفارشی‌سازی تم‌های Shiki (Customizing Shiki themes)
+
+می‌توانید [مستندات تم خود Shiki](https://shiki.style/themes) را برای گزینه‌های سفارشی‌سازی بیشتر تم‌ها، [تغییر حالت روشن در مقابل تیره](https://shiki.style/guide/dual-themes) یا سبک‌دهی از طریق [متغیرهای CSS](https://shiki.style/guide/theme-colors#css-variables-theme) دنبال کنید.
+
+باید مثال‌های مستندات Shiki را برای پروژهٔ Astro با این جایگزینی‌ها تنظیم کنید:
+
+- بلوک‌های کد با کلاس `.astro-code` به‌جای `.shiki` سبک می‌شوند
+- هنگام استفاده از تم `css-variables`، ویژگی‌های سفارشی با پیشوند `--astro-code-` به‌جای `--shiki-` هستند
+
+## کامپوننت‌ها برای بلوک‌های کد (Components for code blocks)
+
+دو کامپوننت Astro برای فایل‌های `.astro` و `.mdx` برای رندر بلوک‌های کد موجود است: [`<Code />`](#code-) و [`<Prism />`](#prism-).
+
+می‌توانید به `Props` این کامپوننت‌ها با ابزار نوع [`ComponentProps`](/fa/guides/typescript/#componentprops-type) ارجاع دهید.
+
+### `<Code />`
+
+این کامپوننت در داخل با قدرت Shiki کار می‌کند. از همهٔ تم‌ها و زبان‌های محبوب Shiki و همچنین چند گزینهٔ دیگر Shiki مثل تم‌های سفارشی، زبان‌ها، [transformerها](#transformers) و رنگ‌های پیش‌فرض پشتیبانی می‌کند.
+
+این مقادیر به‌ترتیب با ویژگی‌های `theme`، `lang`، [`embeddedLangs`](#embeddedlangs)، [`transformers`](#transformers) و `defaultColor` به‌عنوان props به کامپوننت `<Code />` داده می‌شوند. کامپوننت `<Code />` تنظیمات `shikiConfig` شما را برای بلوک‌های کد Markdown به ارث نمی‌برد.
+
+```astro 'theme="dark-plus"' /wrap\b/ /(inline) \/>/ 'defaultColor={false}'
+---
+import { Code } from 'astro:components';
+---
+<!-- مقداری کد JavaScript را برجسته کن. -->
+<Code code={`const foo = 'bar';`} lang="js" />
+<!-- اختیاری: تم را سفارشی کن. -->
+<Code code={`const foo = 'bar';`} lang="js" theme="dark-plus" />
+<!-- اختیاری: پیچیدن کلمات را فعال کن. -->
+<Code code={`const foo = 'bar';`} lang="js" wrap />
+<!-- اختیاری: کد درون‌خط خروجی بده. -->
+<p>
+  <Code code={`const foo = 'bar';`} lang="js" inline />
+  will be rendered inline.
+</p>
+<!-- اختیاری: defaultColor -->
+<Code code={`const foo = 'bar';`} lang="js" defaultColor={false} />
+```
+
+
+#### `embeddedLangs`
+
+<p>
+
+**Type:** `string[] | undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+هر زبان اضافی که باید برای برجسته‌سازی نحو توسط Shiki گنجانده شود.
+
+یک مقدار `lang` ممکن است به‌صورت پیش‌فرض از برجسته‌سازی بعضی زبان‌های اضافی پشتیبانی کند (مثلاً `lang="svelte"` برجسته‌سازی `ts` را هم فراهم می‌کند).
+
+از `embeddedLangs` برای گنجاندن پشتیبانی از ترکیب‌های زبانی اضافی و غیراستاندارد استفاده کنید (مثلاً پشتیبانی `jsx` وقتی `lang="vue"` است).
+
+```astro title="src/pages/index.astro" {15}
+---
+import { Code } from 'astro:components'
+
+const code = `<script setup lang="tsx">
+const Text = ({ text }: { text: string }) => <div>{text}</div>;
+</script>
+
+<template>
+  <Text text="Hello world" />
+</template>
+`
+---
+<Code
+  lang="vue"
+  embeddedLangs={["tsx"]}
+  code={code}
+/>
+```
+
+#### `transformers`
+
+<p>
+
+**Type:** `ShikiTransformer[] | undefined`<br />
+<Since v="4.11.0" />
+</p>
+
+آرایه‌ای از [transformerهای Shiki](https://shiki.style/packages/transformers#shikijs-transformers) که باید روی `code` شما اعمال شوند. از Astro v4.14.0 می‌توانید همچنین یک رشته برای [ویژگی `meta` شیکی](https://shiki.style/guide/transformers#meta) بدهید تا گزینه‌ها را به transformerها بفرستید.
+
+توجه کنید که `transformers` فقط کلاس اعمال می‌کند و باید قوانین CSS خودتان را برای هدف قرار دادن عناصر بلوک کد فراهم کنید.
+
+```astro title="src/pages/index.astro" {12-13}
+---
+import { transformerNotationFocus, transformerMetaHighlight } from '@shikijs/transformers'
+import { Code } from 'astro:components'
+const code = `const foo = 'hello'
+const bar = ' world'
+console.log(foo + bar) // [!code focus]
+`
+---
+<Code
+  code={code}
+  lang="js"
+  transformers={[transformerMetaHighlight()]}
+  meta="{1,3}"
+/>
+  
+<style is:global>
+  pre.has-focused .line:not(.focused) {
+    filter: blur(1px);
+  }
+</style>
+```
+
+### `<Prism />`
+
+این کامپوننت برجسته‌سازی نحو مخصوص زبان را برای بلوک‌های کد با اعمال کلاس‌های CSS پریسم فراهم می‌کند. توجه کنید که باید [یک استایل‌شیت CSS پریسم فراهم کنید](#add-a-prism-stylesheet) (یا مال خودتان را بیاورید) تا کلاس‌ها سبک شوند.
+
+برای استفاده از کامپوننت highlighter یعنی `Prism` باید بستهٔ `@astrojs/prism` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @astrojs/prism
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @astrojs/prism
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @astrojs/prism
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس می‌توانید کامپوننت `<Prism />` را مثل هر کامپوننت Astro دیگری درون‌برد و استفاده کنید و زبان و کد را برای رندر بدهید.
+
+```astro
+---
+import { Prism } from '@astrojs/prism';
+---
+<Prism lang="js" code={`const foo = 'bar';`} />
+```
+
+علاوه بر [فهرست زبان‌های پشتیبانی‌شده توسط Prism](https://prismjs.com/#supported-languages)، می‌توانید از `lang="astro"` برای نمایش بلوک‌های کد Astro استفاده کنید.
+
+## افزودن یک استایل‌شیت Prism (Add a Prism stylesheet)
+
+اگر انتخاب کنید از Prism استفاده کنید (چه با پیکربندی `markdown.syntaxHighlight: 'prism'` و چه با کامپوننت `<Prism />`)، Astro به‌جای کلاس‌های Shiki کلاس‌های CSS پریسم را روی کد شما اعمال می‌کند. باید استایل‌شیت CSS خودتان را بیاورید تا برجسته‌سازی نحو ظاهر شود.
+
+<Steps>
+1. یک استایل‌شیت آماده از [تم‌های Prism](https://github.com/PrismJS/prism-themes) موجود انتخاب کنید.
+
+2. این استایل‌شیت را به [پوشهٔ `public/` پروژه](/fa/basics/project-structure/#public) اضافه کنید.
+
+3. آن را در `<head>` صفحه در یک [کامپوننت لایه](/fa/basics/layouts/) از طریق تگ `<link>` بارگذاری کنید. ([استفادهٔ پایه از Prism](https://prismjs.com/#basic-usage) را ببینید.)
+</Steps>
+
+همچنین می‌توانید [فهرست زبان‌های پشتیبانی‌شده توسط Prism](https://prismjs.com/#supported-languages) را برای گزینه‌ها و نحوهٔ استفاده ببینید.

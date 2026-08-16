@@ -1,0 +1,117 @@
+---
+title: استقرار سایت Astro در Netlify
+description: نحوه استقرار سایت Astro روی وب در Netlify.
+sidebar:
+  label: Netlify
+type: deploy
+logo: netlify
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+[Netlify](https://netlify.com) میزبانی و سرویس‌های بک‌اند سرورلس را برای وب‌اپلیکیشن‌ها و وب‌سایت‌های ایستا ارائه می‌دهد. هر سایت Astro را می‌توان در Netlify میزبانی کرد!
+
+این راهنما شامل دستورالعمل‌هایی برای استقرار در Netlify از طریق رابط کاربری وب‌سایت یا CLI مربوط به Netlify است.
+
+## پیکربندی پروژه
+
+پروژه Astro را می‌توان به سه روش در Netlify مستقر کرد: به‌صورت سایت ایستا، سایت رندرشده در سرور، یا سایت رندرشده در لبه.
+
+### سایت ایستا
+
+پروژه Astro به‌طور پیش‌فرض یک سایت ایستا است. برای استقرار سایت ایستای Astro در Netlify به پیکربندی اضافی نیاز ندارید.
+
+### آداپتور برای رندر درخواستی
+
+با دستور `astro add` زیر [آداپتور Netlify](/fa/guides/integrations-guide/netlify/) را اضافه کنید تا رندر درخواستی در پروژه Astro فعال شود و در Netlify مستقر کنید. این کار آداپتور را نصب می‌کند و تغییرات مناسب را در فایل `astro.config.mjs` در یک مرحله اعمال می‌کند.
+
+```bash
+npx astro add netlify
+```
+
+<ReadMore>برای نصب دستی یا گزینه‌های پیکربندی بیشتر، مانند استقرار میان‌افزار Astro پروژه با Edge Functions مربوط به Netlify، [راهنمای آداپتور Netlify](/fa/guides/integrations-guide/netlify/) را ببینید.</ReadMore>
+
+
+## نحوه استقرار
+
+می‌توانید از طریق رابط کاربری وب‌سایت یا با رابط خط فرمان Netlify (CLI) در Netlify مستقر کنید. فرآیند برای سایت‌های ایستا و رندرشدهٔ درخواستی Astro یکسان است.
+
+### استقرار با رابط کاربری وب‌سایت
+
+اگر پروژه در GitHub، GitLab، BitBucket یا Azure DevOps ذخیره شده باشد، می‌توانید از رابط کاربری وب‌سایت Netlify برای استقرار سایت Astro استفاده کنید.
+
+<Steps>
+1. در [داشبورد Netlify](https://app.netlify.com/) روی <kbd>Add a new site</kbd> کلیک کنید
+
+2. <kbd>Import an existing project</kbd> را انتخاب کنید
+
+    وقتی مخزن Astro را از ارائه‌دهندهٔ Git درون‌برد می‌کنید، Netlify باید تنظیمات پیکربندی درست را به‌صورت خودکار تشخیص دهد و از پیش پر کند.
+
+3. مطمئن شوید تنظیمات زیر وارد شده‌اند، سپس دکمهٔ <kbd>Deploy</kbd> را بزنید:
+
+    - **دستور بیلد:** `astro build` یا `npm run build`
+    - **پوشهٔ انتشار:** `dist`
+
+    پس از استقرار به صفحهٔ نمای کلی سایت هدایت می‌شوید. آنجا می‌توانید جزئیات سایت را ویرایش کنید.
+</Steps>
+
+هر تغییر بعدی در مخزن منبع، بر اساس پیکربندی استقرار، استقرارهای پیش‌نمایش و production را فعال می‌کند.
+
+#### فایل `netlify.toml`
+
+می‌توانید به‌صورت اختیاری فایل جدیدی به نام `netlify.toml` در سطح بالای مخزن پروژه بسازید تا دستور بیلد و پوشهٔ انتشار و همچنین سایر تنظیمات پروژه از جمله متغیرهای محیطی و redirectها را پیکربندی کنید. Netlify این فایل را می‌خواند و استقرار را به‌صورت خودکار پیکربندی می‌کند.
+
+برای پیکربندی تنظیمات پیش‌فرض، فایل `netlify.toml` را با محتوای زیر بسازید:
+
+```toml
+[build]
+  command = "npm run build"
+  publish = "dist"
+```
+
+<ReadMore>اطلاعات بیشتر در [«استقرار یک مخزن Git موجود مربوط به Astro»](https://www.netlify.com/blog/how-to-deploy-astro/#deploy-an-existing-git-repository-to-netlify) در وبلاگ Netlify</ReadMore>
+
+### استقرار با CLI
+
+همچنین می‌توانید با نصب و استفاده از [Netlify CLI](https://cli.netlify.com/) یک سایت جدید در Netlify بسازید و مخزن Git را وصل کنید.
+
+<Steps>
+1. CLI مربوط به Netlify را به‌صورت سراسری نصب کنید
+
+    ```bash
+    npm install --global netlify-cli
+    ```
+
+2. دستور `netlify login` را اجرا کنید و دستورالعمل‌ها را برای ورود و مجوز دادن به Netlify دنبال کنید
+
+3. دستور `netlify init` را اجرا کنید و دستورالعمل‌ها را دنبال کنید
+
+4. دستور بیلد (`astro build`) را تأیید کنید
+
+    CLI به‌صورت خودکار تنظیمات بیلد (`astro build`) و پوشهٔ استقرار (`dist`) را تشخیص می‌دهد و پیشنهاد می‌کند [فایل `netlify.toml`](#فایل-netlifytoml) را با آن تنظیمات به‌صورت خودکار بسازد.
+
+5. با پوش کردن به Git بیلد و مستقر کنید
+
+    CLI یک کلید استقرار به مخزن اضافه می‌کند؛ یعنی هر بار که `git push` کنید سایت به‌صورت خودکار در Netlify دوباره بیلد می‌شود.
+</Steps>
+
+<ReadMore>جزئیات بیشتر از Netlify دربارهٔ [استقرار سایت Astro با Netlify CLI](https://www.netlify.com/blog/how-to-deploy-astro/#link-your-astro-project-and-deploy-using-the-netlify-cli)</ReadMore>
+
+### تنظیم نسخهٔ Node.js
+
+اگر از یک [ایمیج بیلد](https://docs.netlify.com/configure-builds/get-started/#build-image-selection) قدیمی (Xenial) در Netlify استفاده می‌کنید، مطمئن شوید نسخهٔ Node.js تنظیم شده است. Astro به `v22.12.0` یا بالاتر نیاز دارد.
+
+می‌توانید [نسخهٔ Node.js را در Netlify](https://docs.netlify.com/configure-builds/manage-dependencies/#node-js-and-javascript) با این موارد مشخص کنید:
+- یک فایل [`.nvmrc`](https://github.com/nvm-sh/nvm#nvmrc) در پوشهٔ پایه.
+- یک متغیر محیطی `NODE_VERSION` در تنظیمات سایت با داشبورد پروژهٔ Netlify.
+
+## استفاده از Netlify Functions
+
+برای استفاده از Netlify Functions با Astro به پیکربندی خاصی نیاز نیست. پوشهٔ `netlify/functions` را به ریشهٔ پروژه اضافه کنید و [مستندات Netlify Functions](https://docs.netlify.com/functions/overview/) را برای شروع دنبال کنید!
+
+## نمونه‌ها
+
+- [استقرار سایت Astro با فرم‌ها، توابع سرورلس و Redirectها](https://www.netlify.com/blog/deploy-an-astro-site-with-forms-serverless-functions-and-redirects/) — وبلاگ Netlify
+- [ویدیوی پیمایش استقرار](https://youtu.be/GrSLYq6ZTes) — کانال YouTube مربوط به Netlify

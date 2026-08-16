@@ -1,0 +1,539 @@
+---
+title: افزودن قابلیت‌های i18n
+description: از مسیریابی پویا و مجموعه‌های محتوا برای افزودن پشتیبانی بین‌المللی‌سازی به سایت Astro استفاده کنید.
+type: recipe
+i18nReady: true
+---
+import { FileTree } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+import StaticSsrTabs from '~/components/tabs/StaticSsrTabs.astro';
+
+در این دستورالعمل، یاد می‌گیرید چگونه با مجموعه‌های محتوا و مسیریابی پویا، راه‌حل بین‌المللی‌سازی (i18n) خود را بسازید و محتوا را به زبان‌های مختلف سرو کنید.
+
+:::tip
+در نسخهٔ ۴.۰، Astro پشتیبانی داخلی برای مسیریابی i18n اضافه کرد که به شما اجازه می‌دهد زبان پیش‌فرض و زبان‌های پشتیبانی‌شده را پیکربندی کنید و توابع کمکی ارزشمندی برای خدمت به مخاطبان بین‌المللی دارد. اگر می‌خواهید به‌جای این روش از آن استفاده کنید، [راهنمای بین‌المللی‌سازی](/fa/guides/internationalization/) را ببینید تا با این ویژگی‌ها آشنا شوید.
+:::
+این مثال هر زبان را در زیربخش خودش سرو می‌کند؛ مثلاً `example.com/en/blog` برای انگلیسی و `example.com/fr/blog` برای فرانسوی.
+
+اگر ترجیح می‌دهید زبان پیش‌فرض برخلاف سایر زبان‌ها در URL دیده نشود، [دستورالعمل مخفی کردن زبان پیش‌فرض](#مخفی-کردن-زبان-پیش‌فرض-در-url) در ادامه آمده است.
+
+<ReadMore>[بخش منابع](#منابع) را برای پیوندهای خارجی به موضوعات مرتبط مانند استایل راست‌به‌چپ (RTL) و انتخاب برچسب زبان ببینید.</ReadMore>
+
+## دستورالعمل
+
+### راه‌اندازی صفحات برای هر زبان
+
+<Steps>
+1. برای هر زبانی که می‌خواهید پشتیبانی کنید یک پوشه بسازید. برای مثال، اگر انگلیسی و فرانسوی را پشتیبانی می‌کنید، `en/` و `fr/`:
+
+    <FileTree>
+    - src/
+      - pages/
+        - **en/**
+          - about.astro
+          - index.astro
+        - **fr/**
+          - about.astro
+          - index.astro
+        - index.astro
+    </FileTree>
+
+2. فایل `src/pages/index.astro` را طوری تنظیم کنید که به زبان پیش‌فرض هدایت شود.
+
+    <StaticSsrTabs>
+      <Fragment slot="static">
+        ```astro
+        ---
+        // src/pages/index.astro
+        ---
+        <meta http-equiv="refresh" content="0;url=/en/" />
+        ```
+
+        این رویکرد از [meta refresh](https://en.wikipedia.org/wiki/Meta_refresh) استفاده می‌کند و صرف‌نظر از نحوهٔ استقرار سایت کار می‌کند. برخی میزبان‌های ایستا همچنین اجازه می‌دهند هدایت‌های سرور را با یک فایل پیکربندی سفارشی تنظیم کنید. برای جزئیات بیشتر به مستندات پلتفرم استقرار خود مراجعه کنید.
+      </Fragment>
+      
+      <Fragment slot="ssr">
+        اگر از آداپتور SSR استفاده می‌کنید، می‌توانید از [`Astro.redirect`](/fa/guides/routing/#dynamic-redirects) برای هدایت به زبان پیش‌فرض روی سرور استفاده کنید.
+
+        ```astro
+        ---
+        // src/pages/index.astro
+        return Astro.redirect('/en/');
+        ---
+        ```
+      </Fragment>
+    </StaticSsrTabs>
+</Steps>
+
+### استفاده از مجموعه‌ها برای محتوای ترجمه‌شده
+
+<Steps>
+1. در `src/content/` برای هر نوع محتوایی که می‌خواهید بگنجانید یک پوشه بسازید و برای هر زبان پشتیبانی‌شده زیرفوشه اضافه کنید. برای مثال، برای پشتیبانی از پست‌های وبلاگ انگلیسی و فرانسوی:
+
+    <FileTree>
+    - src/
+      - content/
+          - blog/
+            - **en/** پست‌های وبلاگ به انگلیسی
+                - post-1.md
+                - post-2.md
+            - **fr/** پست‌های وبلاگ به فرانسوی
+              - post-1.md
+              - post-2.md
+    </FileTree>
+
+2. فایل `src/content.config.ts` را بسازید و برای هر نوع محتوا یک مجموعه برون‌برد کنید.
+
+    ```ts title="src/content.config.ts"
+    import { defineCollection } from "astro:content";
+    import { z } from "astro/zod";
+
+    const blogCollection = defineCollection({
+      schema: z.object({
+        title: z.string(),
+        author: z.string(),
+        date: z.date(),
+      }),
+    });
+
+    export const collections = {
+      blog: blogCollection,
+    };
+    ```
+    
+    <ReadMore>دربارهٔ [مجموعه‌های محتوا](/fa/guides/content-collections/) بیشتر بخوانید.</ReadMore>
+
+3. از [مسیرهای پویا](/fa/guides/routing/#dynamic-routes) برای واکشی و رندر محتوا بر اساس پارامترهای `lang` و `slug` استفاده کنید.
+
+    <StaticSsrTabs>
+      <Fragment slot="static">
+        در حالت رندر ایستا، از `getStaticPaths` برای نگاشت هر ورودی محتوا به یک صفحه استفاده کنید:
+
+        ```astro title="src/pages/[lang]/blog/[...slug].astro"
+        ---
+        import { getCollection, render } from "astro:content";
+
+        export async function getStaticPaths() {
+          const pages = await getCollection("blog");
+
+          const paths = pages.map((page) => {
+            const [lang, ...slug] = page.id.split("/");
+            return { params: { lang, slug: slug.join("/") || undefined }, props: page };
+          });
+
+          return paths;
+        }
+
+        const { lang, slug } = Astro.params;
+        const page = Astro.props;
+        const formattedDate = page.data.date.toLocaleString(lang);
+        const { Content } = await render(page);
+        ---
+
+        <h1>{page.data.title}</h1>
+        <p>by {page.data.author} • {formattedDate}</p>
+        <Content />
+        ```
+      </Fragment>
+
+      <Fragment slot="ssr">
+        در [حالت SSR](/fa/guides/on-demand-rendering/)، ورودی درخواست‌شده را مستقیماً واکشی کنید:
+
+        ```astro title="src/pages/[lang]/blog/[...slug].astro"
+        ---
+        import { getEntry, render } from "astro:content";
+
+        const { lang, slug } = Astro.params;
+        const page = await getEntry("blog", `${lang}/${slug}`);
+
+        if (!page) {
+          return Astro.redirect("/404");
+        }
+
+        const formattedDate = page.data.date.toLocaleString(lang);
+        const { Content, headings } = await render(page);
+        ---
+
+        <h1>{page.data.title}</h1>
+        <p>by {page.data.author} • {formattedDate}</p>
+        <Content />
+        ```
+      </Fragment>
+    </StaticSsrTabs>
+
+    <ReadMore>دربارهٔ [مسیریابی پویا](/fa/guides/routing/#dynamic-routes) بیشتر بخوانید.</ReadMore>
+
+    :::tip[قالب‌بندی تاریخ]
+    مثال بالا از [متد قالب‌بندی تاریخ `toLocaleString()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Date/toLocaleString) داخلی استفاده می‌کند تا از تاریخ frontmatter یک رشتهٔ خوانا بسازد.
+    این تضمین می‌کند تاریخ و زمان مطابق زبان کاربر قالب‌بندی شوند.
+    :::
+</Steps>
+
+### ترجمهٔ رشته‌های UI
+
+برای ترجمهٔ برچسب‌های عناصر UI در سراسر سایت، دیکشنری‌هایی از اصطلاحات بسازید. این کار به بازدیدکنندگان اجازه می‌دهد سایت را کاملاً به زبان خود تجربه کنند.
+
+<Steps>
+1. فایل `src/i18n/ui.ts` را برای ذخیرهٔ رشته‌های ترجمه بسازید:
+
+    ```ts title="src/i18n/ui.ts"
+    export const languages = {
+      en: "English",
+      fr: "Français",
+    };
+
+    export const defaultLang = "en";
+
+    export const ui = {
+      en: {
+        "nav.home": "Home",
+        "nav.about": "About",
+        "nav.twitter": "Twitter",
+      },
+      fr: {
+        "nav.home": "Accueil",
+        "nav.about": "À propos",
+      },
+    } as const;
+    ```
+    
+2. دو تابع کمکی بسازید: یکی برای تشخیص زبان صفحه بر اساس URL فعلی، و یکی برای گرفتن رشته‌های ترجمه برای بخش‌های مختلف UI در `src/i18n/utils.ts`:
+
+    ```ts title="src/i18n/utils.ts"
+    import { ui, defaultLang } from "./ui";
+
+    export function getLangFromUrl(url: URL) {
+      const [, lang] = url.pathname.split("/");
+      if (lang in ui) return lang as keyof typeof ui;
+      return defaultLang;
+    }
+
+    export function useTranslations(lang: keyof typeof ui) {
+      const localizedUI: Record<string, string> = ui[lang];
+      return function t(key: keyof (typeof ui)[typeof defaultLang]) {
+        return key in localizedUI ? localizedUI[key] : ui[defaultLang][key];
+      };
+    }
+    ```
+
+    :::note[متوجه شدید؟]
+    در مرحلهٔ ۱، رشتهٔ `nav.twitter` به فرانسوی ترجمه نشد. ممکن است نخواهید هر اصطلاحی ترجمه شود؛ مانند نام‌های خاص یا اصطلاحات رایج صنعت. کمکی `useTranslations` اگر کلیدی ترجمه نشده باشد، مقدار زبان پیش‌فرض را برمی‌گرداند. در این مثال، کاربران فرانسوی نیز در نوار ناوبری «Twitter» را می‌بینند.
+    :::
+    
+3. توابع کمکی را هر جا لازم است درون‌برد کنید و از آن‌ها برای انتخاب رشتهٔ UI مطابق زبان فعلی استفاده کنید. برای مثال، یک کامپوننت ناوبری ممکن است شبیه این باشد:
+
+    ```astro title="src/components/Nav.astro"
+    ---
+    import { getLangFromUrl, useTranslations } from "../i18n/utils";
+
+    const lang = getLangFromUrl(Astro.url);
+    const t = useTranslations(lang);
+    ---
+
+    <ul>
+      <li>
+        <a href={`/${lang}/home/`}>
+          {t("nav.home")}
+        </a>
+      </li>
+      <li>
+        <a href={`/${lang}/about/`}>
+          {t("nav.about")}
+        </a>
+      </li>
+      <li>
+        <a href="https://twitter.com/astrodotbuild">
+          {t("nav.twitter")}
+        </a>
+      </li>
+    </ul>
+    ```
+
+4. هر صفحه باید ویژگی `lang` روی عنصر `<html>` داشته باشد که با زبان صفحه مطابقت کند. در این مثال، یک [لایهٔ قابل استفادهٔ مجدد](/fa/basics/layouts/) زبان را از مسیر فعلی استخراج می‌کند:
+
+    ```astro title="src/layouts/Base.astro"
+    ---
+    import { getLangFromUrl } from "../i18n/utils";
+
+    const lang = getLangFromUrl(Astro.url);
+    ---
+
+    <html lang={lang}>
+      <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width" />
+        <title>Astro</title>
+      </head>
+      <body>
+        <slot />
+      </body>
+    </html>
+    ```
+
+    سپس می‌توانید از این لایهٔ پایه استفاده کنید تا صفحات به‌طور خودکار ویژگی `lang` درست را به کار ببرند.
+    
+    ```astro title="src/pages/en/about.astro"
+    ---
+    import Base from "../../layouts/Base.astro";
+    ---
+
+    <Base>
+      <h1>About me</h1>
+      ...
+    </Base>
+    ```
+</Steps>
+
+### اجازه به کاربران برای تغییر زبان
+
+پیوندهایی به زبان‌های پشتیبانی‌شده بسازید تا کاربران بتوانند زبانی را که می‌خواهند سایت را به آن بخوانند انتخاب کنند.
+
+<Steps>
+1. کامپوننتی بسازید که برای هر زبان یک پیوند نشان دهد:
+
+    ```astro title="src/components/LanguagePicker.astro"
+    ---
+    import { languages } from "../i18n/ui";
+    ---
+
+    <ul>
+      {
+        Object.entries(languages).map(([lang, label]) => (
+          <li>
+            <a href={`/${lang}/`}>{label}</a>
+          </li>
+        ))
+      }
+    </ul>
+    ```
+
+2. `<LanguagePicker />` را به سایت اضافه کنید تا در هر صفحه نمایش داده شود. مثال زیر آن را به پاورقی سایت در لایهٔ پایه اضافه می‌کند:
+
+    ```astro ins={2,17-19} title="src/layouts/Base.astro"
+    ---
+    import LanguagePicker from "../components/LanguagePicker.astro";
+    import { getLangFromUrl } from "../i18n/utils";
+
+    const lang = getLangFromUrl(Astro.url);
+    ---
+
+    <html lang={lang}>
+      <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width" />
+        <title>Astro</title>
+      </head>
+      <body>
+        <slot />
+        <footer>
+          <LanguagePicker />
+        </footer>
+      </body>
+    </html>
+    ```
+</Steps>
+
+### مخفی کردن زبان پیش‌فرض در URL
+
+<Steps>
+1. برای هر زبان به‌جز زبان پیش‌فرض یک پوشه بسازید. برای مثال، صفحات زبان پیش‌فرض را مستقیماً در `pages/` و صفحات ترجمه‌شده را در `fr/` ذخیره کنید:
+
+    <FileTree>
+    - src/
+      - pages/
+        - about.astro
+        - index.astro
+        - **fr/**
+          - about.astro
+          - index.astro
+    </FileTree>
+
+2. یک خط دیگر به فایل `src/i18n/ui.ts` اضافه کنید تا این ویژگی را تغییر دهید:
+
+    ```ts title="src/i18n/ui.ts"
+    export const showDefaultLang = false;
+    ```
+
+3. یک تابع کمکی به `src/i18n/utils.ts` اضافه کنید تا مسیرها را بر اساس زبان فعلی ترجمه کند:
+
+    ```ts title="src/i18n/utils.ts"
+    import { ui, defaultLang, showDefaultLang } from "./ui";
+
+    export function useTranslatedPath(lang: keyof typeof ui) {
+      return function translatePath(path: string, l: string = lang) {
+        return !showDefaultLang && l === defaultLang ? path : `/${l}${path}`;
+      };
+    }
+    ```
+
+4. تابع کمکی را هر جا لازم است درون‌برد کنید. برای مثال، یک کامپوننت `nav` ممکن است شبیه این باشد:
+
+    ```astro title="src/components/Nav.astro"
+    ---
+    import {
+      getLangFromUrl,
+      useTranslations,
+      useTranslatedPath,
+    } from "../i18n/utils";
+
+    const lang = getLangFromUrl(Astro.url);
+    const t = useTranslations(lang);
+    const translatePath = useTranslatedPath(lang);
+    ---
+
+    <ul>
+      <li>
+        <a href={translatePath("/home/")}>
+          {t("nav.home")}
+        </a>
+      </li>
+      <li>
+        <a href={translatePath("/about/")}>
+          {t("nav.about")}
+        </a>
+      </li>
+      <li>
+        <a href="https://twitter.com/astrodotbuild">
+          {t("nav.twitter")}
+        </a>
+      </li>
+    </ul>
+    ```
+
+5. تابع کمکی را همچنین می‌توان برای ترجمهٔ مسیرها برای یک زبان خاص به کار برد. برای مثال، وقتی کاربران بین زبان‌ها جابه‌جا می‌شوند:
+
+    ```astro title="src/components/LanguagePicker.astro"
+    ---
+    import { languages } from "../i18n/ui";
+    import { getLangFromUrl, useTranslatedPath } from "../i18n/utils";
+
+    const lang = getLangFromUrl(Astro.url);
+    const translatePath = useTranslatedPath(lang);
+    ---
+
+    <ul>
+      {
+        Object.entries(languages).map(([lang, label]) => (
+          <li>
+            <a href={translatePath("/", lang)}>{label}</a>
+          </li>
+        ))
+      }
+    </ul>
+    ```
+</Steps>
+
+### ترجمهٔ مسیرها
+
+مسیر صفحات را برای هر زبان ترجمه کنید.
+
+<Steps>
+1. نگاشت مسیرها را به `src/i18n/ui.ts` اضافه کنید:
+
+    ```ts title="src/i18n/ui.ts"
+    export const routes = {
+      de: {
+        services: "leistungen",
+      },
+      fr: {
+        services: "prestations-de-service",
+      },
+    };
+    ```
+
+2. تابع کمکی `useTranslatedPath` را در `src/i18n/utils.ts` به‌روزرسانی کنید تا منطق ترجمهٔ مسیر را اضافه کند.
+
+    ```ts title="src/i18n/utils.ts"
+    import { ui, defaultLang, showDefaultLang, routes } from "./ui";
+
+    export function useTranslatedPath(lang: keyof typeof ui) {
+      return function translatePath(path: string, l: string = lang) {
+        const pathName = path.replaceAll("/", "");
+        const routeMap: Record<string, string> | undefined =
+          l !== defaultLang && l in routes
+            ? routes[l as keyof typeof routes]
+            : undefined;
+        const translatedPath = routeMap?.[pathName]
+          ? "/" + routeMap[pathName]
+          : path;
+
+        return !showDefaultLang && l === defaultLang
+          ? translatedPath
+          : `/${l}${translatedPath}`;
+      };
+    }
+    ```
+
+3. در `src/i18n/utils.ts` تابع کمکی‌ای بسازید که در صورت وجود، مسیر را بر اساس URL فعلی بگیرد:
+
+    ```ts title="src/i18n/utils.ts"
+    import { ui, defaultLang, showDefaultLang, routes } from "./ui";
+
+    export function getRouteFromUrl(url: URL): string | undefined {
+      const pathname = new URL(url).pathname;
+      const parts = pathname?.split("/");
+      const path = parts.pop() || parts.pop();
+
+      if (path === undefined) {
+        return undefined;
+      }
+
+      const currentLang = getLangFromUrl(url);
+
+      if (defaultLang === currentLang) {
+        const route = Object.values(routes)[0] as Record<string, string>;
+        return route[path];
+      }
+
+      const getKeyByValue = (
+        obj: Record<string, string>,
+        value: string,
+      ): string | undefined => {
+        return Object.keys(obj).find((key) => obj[key] === value);
+      };
+
+      const reversedKey = getKeyByValue(routes[currentLang], path);
+
+      if (reversedKey !== undefined) {
+        return reversedKey;
+      }
+
+      return undefined;
+    }
+    ```
+
+4. تابع کمکی را می‌توان برای گرفتن مسیر ترجمه‌شده به کار برد. برای مثال، وقتی مسیر ترجمه‌شده‌ای تعریف نشده باشد، کاربر به صفحهٔ اصلی هدایت می‌شود:
+
+    ```astro title="src/components/LanguagePicker.astro"
+    ---
+    import { languages } from "../i18n/ui";
+    import { getRouteFromUrl, useTranslatedPath } from "../i18n/utils";
+
+    const route = getRouteFromUrl(Astro.url);
+    ---
+
+    <ul>
+      {
+        Object.entries(languages).map(([lang, label]) => {
+          const translatePath = useTranslatedPath(lang);
+          return (
+            <li>
+              <a href={translatePath(`/${route ? route : ""}`)}>{label}</a>
+            </li>
+          );
+        })
+      }
+    </ul>
+    ```
+</Steps>
+
+## منابع
+- [انتخاب برچسب زبان](https://www.w3.org/International/questions/qa-choosing-language-tags)
+- [استایل راست‌به‌چپ (RTL) ۱۰۱](https://rtlstyling.com/)
+
+## کتابخانه‌های جامعه
+
+[ابزارهای i18n ساخته‌شده توسط جامعه](https://astro.build/integrations/?search=i18n) را که می‌توانید به پروژهٔ Astro اضافه کنید در فهرست یکپارچه‌سازی‌ها پیدا کنید.

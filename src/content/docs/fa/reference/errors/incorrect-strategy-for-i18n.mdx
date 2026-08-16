@@ -1,0 +1,13 @@
+---
+title: Function incompatible with the current strategy.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **IncorrectStrategyForI18n**: The function `FUNCTION_NAME` can only be used when the `i18n.routing.strategy` is set to `"manual"`.
+
+## چه مشکلی رخ داده است؟
+بعضی از توابع بین‌المللی‌سازی فقط وقتی در دسترس‌اند که مسیریابی i18n خود Astro با تنظیم پیکربندی `i18n.routing: "manual"` غیرفعال شده باشد.
+
+**مطالعه بیشتر:**
+-  [مسیریابی `i18n`](/fa/guides/internationalization/#routing)

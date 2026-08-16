@@ -1,0 +1,1000 @@
+---
+title: ارتقا به Astro نسخهٔ ۳
+description: نحوهٔ ارتقای پروژه به آخرین نسخهٔ Astro (نسخهٔ ۳.۰).
+sidebar:
+  label: v3.0
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+این راهنما به شما کمک می‌کند از Astro نسخهٔ ۲ به Astro نسخهٔ ۳ مهاجرت کنید.
+
+نیاز دارید یک پروژهٔ قدیمی‌تر را به نسخهٔ ۲ ارتقا دهید؟ [راهنمای مهاجرت قدیمی‌تر](/fa/guides/upgrade-to/v2/) ما را ببینید.
+
+## ارتقای Astro
+
+نسخهٔ Astro پروژه را با مدیر بستهٔ خود به آخرین نسخه به‌روزرسانی کنید. اگر از یکپارچه‌سازی‌های Astro استفاده می‌کنید، لطفاً آن‌ها را هم به آخرین نسخه به‌روزرسانی کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # ارتقا به Astro نسخهٔ ۳.x
+  npm install astro@latest
+
+  # مثال: ارتقای یکپارچه‌سازی‌های React و Tailwind
+  npm install @astrojs/react@latest @astrojs/tailwind@latest
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # ارتقا به Astro نسخهٔ ۳.x
+  pnpm add astro@latest
+
+  # مثال: ارتقای یکپارچه‌سازی‌های React و Tailwind
+  pnpm add @astrojs/react@latest @astrojs/tailwind@latest
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # ارتقا به Astro نسخهٔ ۳.x
+  yarn add astro@latest
+
+  # مثال: ارتقای یکپارچه‌سازی‌های React و Tailwind
+  yarn add @astrojs/react@latest @astrojs/tailwind@latest
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+:::note[نیاز به ادامه دارید؟]
+پس از ارتقای Astro به آخرین نسخه، ممکن است اصلاً نیازی به هیچ تغییری در پروژه نداشته باشید!
+
+اما اگر خطا یا رفتار غیرمنتظره دیدید، در ادامه بررسی کنید چه چیزی تغییر کرده که ممکن است نیاز به به‌روزرسانی در پروژه داشته باشد.
+:::
+
+## پرچم‌های آزمایشی حذف‌شده در Astro نسخهٔ ۳.۰
+
+پرچم‌های آزمایشی زیر را از `astro.config.mjs` حذف کنید:
+
+```js del={5-8}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    assets: true,
+    viewTransitions: true,
+  },
+})
+```
+
+این قابلیت‌ها اکنون به‌طور پیش‌فرض در دسترس‌اند:
+
+- گذار نما برای گذارهای متحرک صفحه و جزایر پایدار. اگر از این پرچم آزمایشی استفاده می‌کردید، [تغییرات ناسازگار API گذار نما و توصیه‌های ارتقا](#ارتقا-گذار-نما-به-نسخهٔ-۳) را ببینید.
+- یک API جدید سرویس تصویر `astro:assets` برای استفاده از تصاویر در Astro، از جمله یک کامپوننت جدید `<Image />` و تابع `getImage()`. لطفاً [توصیهٔ تفصیلی ارتقای تصویر](#ارتقا-تصاویر-به-نسخهٔ-۳) را **چه از این پرچم آزمایشی استفاده می‌کردید یا نه** بخوانید تا ببینید چگونه ممکن است روی پروژه اثر بگذارد.
+
+بیشتر دربارهٔ این دو قابلیت هیجان‌انگیز و موارد دیگر در [پست وبلاگ ۳.۰](https://astro.build/blog/astro-3/) بخوانید!
+
+## تغییرات ناسازگار Astro نسخهٔ ۳.۰
+
+Astro نسخهٔ ۳.۰ شامل بعضی تغییرات ناسازگار و همچنین حذف بعضی قابلیت‌های قبلاً منسوخ‌شده است. اگر پس از ارتقا به نسخهٔ ۳.۰ پروژه آن‌طور که انتظار دارید کار نمی‌کند، این راهنما را برای نمای کلی همهٔ تغییرات ناسازگار و دستورالعمل‌های به‌روزرسانی کدبیس ببینید.
+
+برای یادداشت‌های کامل انتشار، [changelog](https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md) را ببینید.
+
+### حذف‌شده: پشتیبانی از Node 16
+
+قرار است Node 16 در سپتامبر ۲۰۲۳ به پایان عمر برسد.
+
+Astro نسخهٔ ۳.۰ پشتیبانی از Node 16 را کاملاً حذف می‌کند تا همهٔ کاربران Astro بتوانند از قابلیت‌های مدرن‌تر Node بهره ببرند.
+
+#### چه کاری باید انجام دهم؟
+
+ بررسی کنید که هم محیط توسعه و هم محیط استقرار از **Node `18.14.1` یا بالاتر** استفاده می‌کنند.
+
+<Steps>
+1. نسخهٔ محلی Node را با این دستور بررسی کنید:
+
+    ```sh
+    node -v
+    ```
+
+2. مستندات خود [محیط استقرار](/fa/guides/deploy/) را بررسی کنید تا مطمئن شوید از Node 18 پشتیبانی می‌کنند.
+
+    می‌توانید Node `18.14.1` را برای پروژهٔ Astro یا در تنظیم پیکربندی داشبورد، یا در یک فایل `.nvmrc` مشخص کنید.
+
+    ```bash title=".nvmrc"
+    18.14.1
+    ```
+</Steps>
+
+### حذف‌شده: پشتیبانی از TypeScript 4
+
+در Astro نسخهٔ ۲.x، پیش‌تنظیم‌های `tsconfig.json` از TypeScript 4.x و 5.x پشتیبانی می‌کردند.
+
+Astro نسخهٔ ۳.۰ پیش‌تنظیم‌های `tsconfig.json` را به‌روز می‌کند تا فقط از TypeScript 5.x پشتیبانی کنند. Astro اکنون فرض می‌کند از TypeScript 5.0 (مارس ۲۰۲۳) استفاده می‌کنید، یا ویرایشگر شما آن را شامل می‌شود (مثلاً VS Code 1.77).
+
+#### چه کاری باید انجام دهم؟
+
+اگر TypeScript را به‌صورت محلی نصب کرده‌اید، حداقل به نسخهٔ ۵.۰ به‌روزرسانی کنید.
+
+```bash
+npm install typescript@latest --save-dev
+```
+
+### حذف‌شده: `@astrojs/image`
+
+در Astro نسخهٔ ۲.x، Astro یک یکپارچه‌سازی رسمی تصویر ارائه می‌داد که شامل کامپوننت‌های `<Image />` و `<Picture />` استرو بود.
+
+Astro نسخهٔ ۳.۰ این یکپارچه‌سازی را کاملاً از کدبیس حذف می‌کند. راه‌حل جدید Astro برای تصاویر یک API داخلی سرویس تصویر است: `astro:assets`.
+
+#### چه کاری باید انجام دهم؟
+
+یکپارچه‌سازی `@astrojs/image` را از پروژه حذف کنید. باید نه تنها یکپارچه‌سازی را uninstall کنید بلکه هر عبارت درون‌برد و کامپوننت‌های موجود `<Image />` و `<Picture />` را هم به‌روز یا حذف کنید. ممکن است لازم باشد یک سرویس پردازش تصویر پیش‌فرض ترجیحی را هم پیکربندی کنید.
+
+[دستورالعمل‌های کامل و قدم‌به‌قدم برای حذف یکپارچه‌سازی قدیمی تصویر](#حذف-astrojsimage) را در راهنمای تصاویر پیدا می‌کنید.
+
+مهاجرت به `astro:assets` همچنین گزینه‌ها و قابلیت‌های تصویر جدیدی می‌آورد که ممکن است اکنون بخواهید استفاده کنید. لطفاً [توصیهٔ کامل ارتقای تصویر نسخهٔ ۳.۰](#ارتقا-تصاویر-به-نسخهٔ-۳) را برای جزئیات کامل ببینید!
+
+```js del={3,7}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import image from '@astrojs/image';
+
+export default defineConfig({
+  integrations: [
+    image(),
+  ]
+})
+```
+
+### حذف‌شده: کامپوننت `<Markdown />`
+
+در Astro نسخهٔ ۱.x، Astro کامپوننت `<Markdown />` را منسوخ کرد و آن را به یک بستهٔ خارجی منتقل کرد.
+
+Astro نسخهٔ ۳.۰ بستهٔ `@astrojs/markdown-component` را کاملاً حذف می‌کند. کامپوننت `<Markdown />` استرو دیگر در پروژه کار نمی‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+همهٔ نمونه‌های `@astrojs/markdown-component` را حذف کنید.
+
+```astro del={2} title="src/components/MyAstroComponent.astro"
+---
+import Markdown from '@astrojs/markdown-component';
+---
+```
+
+برای ادامهٔ استفاده از یک کامپوننت مشابه `<Markdown />` در کد، استفاده از [یکپارچه‌سازی‌های جامعه](https://astro.build/integrations/) مثل [`astro-remote`](https://github.com/natemoo-re/astro-remote) را در نظر بگیرید. مطمئن شوید درون‌بردها و ویژگی‌های کامپوننت `<Markdown />` را طبق مستندات خود یکپارچه‌سازی به‌روز می‌کنید.
+
+در غیر این صورت، همهٔ ارجاعات به درون‌برد کامپوننت `<Markdown />` استرو و خود کامپوننت را در فایل‌های `.astro` حذف کنید. باید محتوا را مستقیماً به‌صورت HTML بازنویسی کنید یا [Markdown را از یک فایل `.md` درون‌برد کنید](/fa/guides/markdown-content/#importing-markdown).
+
+### حذف‌شده: APIهای منسوخ‌شدهٔ نسخهٔ ۱.x
+
+در Astro نسخهٔ ۱.x، Astro تنظیمات پیکربندی اصلی و همچنین پشتیبانی از `<style global>` و `<script hoist>` را منسوخ کرد. با این حال، این‌ها همچنان برای سازگاری رو به عقب پشتیبانی می‌شدند.
+
+Astro نسخهٔ ۳.۰ این APIهای منسوخ‌شده را کاملاً حذف می‌کند. باید از [تنظیمات پیکربندی](/fa/reference/configuration-reference/) رسمی پشتیبانی‌شده و نحو مدرن `<style is:global>` و `<script>` استفاده شود.
+
+#### چه کاری باید انجام دهم؟
+
+اگر همچنان از APIهای نسخهٔ ۱.x استفاده می‌کنید، به‌جای آن از APIهای جدید برای هر قابلیت استفاده کنید:
+
+- گزینه‌های پیکربندی منسوخ‌شده: [راهنمای مهاجرت ۰.۲۶](/fa/guides/upgrade-to/v1/#new-configuration-api) را ببینید
+- انواع ویژگی اسکریپت/استایل منسوخ‌شده: [راهنمای مهاجرت ۰.۲۶](/fa/guides/upgrade-to/v1/#new-default-script-behavior) را ببینید
+
+### حذف‌شده: shimهای جزئی برای APIهای وب در کد سرور
+
+در Astro نسخهٔ ۲.x، Astro shimهای جزئی برای APIهای وب مثل `document` یا `localStorage` در کد رندرشده روی سرور فراهم می‌کرد. این shimها اغلب ناقص و غیرقابل اعتماد بودند.
+
+Astro نسخهٔ ۳.۰ این shimهای جزئی را کاملاً حذف می‌کند. APIهای وب دیگر در کد رندرشده روی سرور در دسترس نیستند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر از APIهای وب در کامپوننت‌های رندرشده روی سرور استفاده می‌کنید، باید یا استفاده از آن APIها را شرطی کنید یا از [دایرکتیو کلاینت `client:only`](/fa/reference/directives-reference/#clientonly) استفاده کنید.
+
+### حذف‌شده: `image` از `astro:content` در schema مجموعه‌های محتوا
+
+در Astro نسخهٔ ۲.x، API مجموعه‌های محتوا یک برون‌برد `image` از `astro:content` را برای استفاده در schema مجموعه‌های محتوا منسوخ کرده بود.
+
+Astro نسخهٔ ۳.۰ این برون‌برد را کاملاً حذف می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر از `image()` منسوخ‌شده از `astro:content` استفاده می‌کنید، آن را حذف کنید چون دیگر وجود ندارد. تصاویر را از طریق [هلپر `image` از `schema`](#به‌روزرسانی-schemaهای-مجموعه‌های-محتوا) اعتبارسنجی کنید:
+
+ ```ts title="src/content/config.ts" del={1} ins={2} "({ image })"
+import { defineCollection, z, image } from "astro:content";
+import { defineCollection, z } from "astro:content";
+
+ defineCollection({
+   schema: ({ image }) =>
+     z.object({
+       image: image(),
+    }),
+});
+```
+
+### حذف‌شده: نام‌های تم Shiki پیش از ۰.۱۴
+
+در Astro نسخهٔ ۲.x، بعضی نام‌های تم Shiki تغییرنام یافته بودند، اما نام‌های اصلی برای سازگاری رو به عقب نگه داشته شده بودند.
+
+Astro نسخهٔ ۳.۰ نام‌های اصلی را به نفع نام‌های تم تغییرنام‌یافته حذف می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر پروژه از هر یک از تم‌های زیر استفاده می‌کند، آن‌ها را به نام به‌روزشده تغییر نام دهید:
+
+- `material-darker` -> `material-theme-darker`
+- `material-default` -> `material-theme`
+- `material-lighter` -> `material-theme-lighter`
+- `material-ocean` -> `material-theme-ocean`
+- `material-palenight` -> `material-theme-palenight`
+
+### حذف‌شده: قابلیت‌های `class:list`
+
+در Astro نسخهٔ ۲.x، [دایرکتیو `class:list`](/fa/reference/directives-reference/#classlist) از یک پیاده‌سازی سفارشی الهام‌گرفته از [`clsx`](https://github.com/lukeed/clsx) با چند قابلیت اضافی مثل حذف تکرار و پشتیبانی از `Set` استفاده می‌کرد.
+
+Astro نسخهٔ ۳.۰ اکنون مستقیماً از `clsx` برای `class:list` استفاده می‌کند که از حذف تکرار یا مقادیر `Set` پشتیبانی نمی‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+هر عنصر `Set` پاس‌داده‌شده به دایرکتیو `class:list` را با یک `Array` ساده جایگزین کنید.
+
+```astro title="src/components/MyAstroComponent.astro" del={4} ins={5}
+<Component class:list={[
+  'a',
+  'b',
+  new Set(['c', 'd'])
+  ['c', 'd']
+]} />
+```
+
+### حذف‌شده: پاس دادن `class:list` به‌عنوان prop
+
+در Astro نسخهٔ ۲.x، [مقادیر `class:list`](/fa/reference/directives-reference/#classlist) از طریق [`Astro.props['class:list']`](/fa/reference/api-reference/#props) به کامپوننت‌ها ارسال می‌شدند.
+
+Astro نسخهٔ ۳.۰ مقادیر `class:list` را قبل از ارسال به کامپوننت‌ها از طریق `Astro.props['class']` به یک رشته نرمال می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+هر کدی که انتظار دریافت prop `class:list` را دارد حذف کنید.
+
+```astro title="src/components/MyAstroComponent.astro" del={2,3,7} ins={4,8} "classList" "'class:list': classList"
+---
+import { clsx } from 'clsx';
+const { class: className, 'class:list': classList } = Astro.props;
+const { class: className } = Astro.props;
+---
+<div
+  class:list={[className, classList]}
+  class:list={[className]}
+/>
+```
+
+### حذف‌شده: تبدیل kebab-case برای متغیرهای CSS از نوع camelCase
+
+در Astro نسخهٔ ۲.x، [متغیرهای CSS](/fa/guides/styling/#css-variables) از نوع camelCase که به ویژگی `style` پاس داده می‌شدند هم به‌صورت camelCase (همان‌طور که نوشته شده) و هم kebab-case (برای سازگاری رو به عقب) رندر می‌شدند.
+
+Astro نسخهٔ ۳.۰ تبدیل kebab-case برای این نام‌های متغیر CSS از نوع camelCase را حذف می‌کند و فقط متغیر CSS اصلی camelCase رندر می‌شود.
+
+```astro "my-value"
+---
+// src/components/MyAstroComponent.astro
+const myValue = "red"
+---
+<!-- input -->
+<div style={{ "--myValue": myValue }}></div>
+
+<!-- output (Astro 2.x) -->
+<div style="--my-value:var(--myValue);--myValue:red"></div>
+<!-- output (Astro 3.0) -->
+<div style="--myValue:red"></div>
+```
+
+#### چه کاری باید انجام دهم؟
+
+اگر به Astro برای تبدیل kebab-case در استایل‌ها متکی بودید، استایل‌های موجود را به camelCase به‌روز کنید تا از استایل‌های گم‌شده جلوگیری شود. برای مثال:
+
+```astro del={3} ins={4} title="src/components/MyAstroComponent.astro"
+<style>
+  div {
+   color: var(--my-value);
+   color: var(--myValue);
+  }
+</style>
+```
+
+### حذف‌شده: تخت‌سازی خودکار مقدار برگشتی `getStaticPaths()`
+
+در Astro نسخهٔ ۲.x، مقدار برگشتی [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths) به‌طور خودکار تخت می‌شد تا بتوانید بدون خطا یک آرایه از آرایه‌ها برگردانید.
+
+Astro نسخهٔ ۳.۰ تخت‌سازی خودکار نتیجهٔ `getStaticPaths()` را حذف می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر به‌جای آرایه‌ای از _اشیاء_ (همان‌طور که انتظار می‌رود) آرایه‌ای از آرایه‌ها برمی‌گردانید، اکنون باید از `.flatMap` و `.flat` استفاده شود تا مطمئن شوید یک آرایهٔ تخت برمی‌گردانید.
+
+اگر نیاز به به‌روزرسانی کد دارید، [پیام خطایی که نشان می‌دهد مقدار برگشتی `getStaticPath()` باید آرایه‌ای از اشیاء باشد](/fa/reference/errors/invalid-get-static-paths-entry/#what-went-wrong) ارائه می‌شود.
+
+### منتقل‌شده: `astro check` اکنون به یک بستهٔ خارجی نیاز دارد
+
+در Astro نسخهٔ ۲.x، [`astro check`](/fa/reference/cli-reference/#astro-check) به‌طور پیش‌فرض در Astro گنجانده می‌شد و وابستگی‌هایش در Astro باندل می‌شدند. این یعنی بسته بزرگ‌تر بود چه از `astro check` استفاده می‌کردید یا نه. همچنین از کنترل روی نسخهٔ TypeScript و Astro Language Server جلوگیری می‌کرد.
+
+Astro نسخهٔ ۳.۰ دستور `astro check` را از هستهٔ Astro بیرون می‌برد و اکنون به یک بستهٔ خارجی `@astrojs/check` نیاز دارد. علاوه بر این، باید `typescript` را در پروژه نصب کنید تا از دستور `astro check` استفاده کنید.
+
+#### چه کاری باید انجام دهم؟
+
+پس از ارتقا به Astro نسخهٔ ۳.۰ دستور `astro check` را اجرا کنید و اعلان‌ها را برای نصب وابستگی‌های لازم دنبال کنید، یا `@astrojs/check` و `typescript` را به‌صورت دستی در پروژه نصب کنید.
+
+### منسوخ‌شده: `build.excludeMiddleware` و `build.split`
+
+در Astro نسخهٔ ۲.x، از `build.excludeMiddleware` و `build.split` برای تغییر نحوهٔ صدور فایل‌های خاص هنگام استفاده از یک آداپتور در حالت SSR استفاده می‌شد.
+
+Astro نسخهٔ ۳.۰ این گزینه‌های پیکربندی بیلد را با [گزینه‌های پیکربندی آداپتور SSR](/fa/guides/integrations/#official-integrations) جدید جایگزین می‌کند تا همان کارها را انجام دهند: `edgeMiddleware` و `functionPerRoute`.
+
+#### چه کاری باید انجام دهم؟
+
+فایل پیکربندی Astro را به‌روز کنید تا اکنون از گزینه‌های جدید **مستقیماً در پیکربندی آداپتور** استفاده کند.
+
+```js title="astro.config.mjs" del={5-7} ins={9}
+import { defineConfig } from "astro/config";
+import vercel from "@astrojs/vercel/serverless";
+
+export default defineConfig({
+    build: {
+      excludeMiddleware: true
+    },
+    adapter: vercel({
+      edgeMiddleware: true
+    }),
+});
+```
+
+```js title="astro.config.mjs" del={5-7} ins={9}
+import { defineConfig } from "astro/config";
+import netlify from "@astrojs/netlify/functions";
+
+export default defineConfig({
+     build: {
+        split: true
+     },
+     adapter: netlify({
+        functionPerRoute: true
+     }),
+});
+```
+
+### منسوخ‌شده: `markdown.drafts`
+
+در Astro نسخهٔ ۲.x، پیکربندی `markdown.drafts` به شما امکان می‌داد صفحات پیش‌نویس داشته باشید که هنگام اجرای سرور توسعه در دسترس بودند، اما در تولید ساخته نمی‌شدند.
+
+Astro نسخهٔ ۳.۰ این قابلیت را به نفع روش مجموعه‌های محتوا برای مدیریت صفحات پیش‌نویس با فیلتر دستی منسوخ می‌کند، که کنترل بیشتری روی قابلیت می‌دهد.
+
+#### چه کاری باید انجام دهم؟
+
+برای ادامهٔ علامت‌گذاری بعضی صفحات پروژه به‌عنوان پیش‌نویس، [به مجموعه‌های محتوا مهاجرت کنید](/fa/guides/content-collections/) و به‌جای آن صفحات با ویژگی frontmatter `draft: true` را به‌صورت دستی فیلتر کنید.
+
+### منسوخ‌شده: برگرداندن شیء ساده در نقطه‌های پایانی
+
+در Astro نسخهٔ ۲.x، نقطه‌های پایانی می‌توانستند یک شیء ساده برگردانند که به یک پاسخ JSON تبدیل می‌شد.
+
+Astro نسخهٔ ۳.۰ این رفتار را به نفع برگرداندن مستقیم یک شیء `Response` منسوخ می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+نقطه‌های پایانی را به‌روز کنید تا مستقیماً یک شیء `Response` برگردانند.
+
+```ts title="endpoint.json.ts" del={2} ins={3}
+export async function GET() {
+  return { body: { "title": "Bob's blog" }};
+  return new Response(JSON.stringify({ "title": "Bob's blog" }));
+}
+```
+
+اگر واقعاً نیاز دارید قالب قبلی را نگه دارید، می‌توانید از شیء `ResponseWithEncoding` استفاده کنید اما در آینده منسوخ خواهد شد.
+
+```ts title="endpoint.json.ts" del={2} ins={3}
+export async function GET() {
+  return { body: { "title": "Bob's blog" } };
+  return new ResponseWithEncoding({ body: { "title": "Bob's blog" }});
+}
+```
+
+### تغییر پیش‌فرض: `verbatimModuleSyntax` در پیش‌تنظیم‌های tsconfig.json
+
+در Astro نسخهٔ ۲.x، تنظیم [`verbatimModuleSyntax`](https://www.typescriptlang.org/tsconfig#verbatimModuleSyntax) به‌طور پیش‌فرض خاموش بود و معادل TypeScript 4.x آن یعنی `importsNotUsedAsValues` در پیش‌تنظیم `strict` فعال بود.
+
+در Astro نسخهٔ ۳.۰، `verbatimModuleSyntax` در هر پیش‌تنظیم فعال است.
+
+#### چه کاری باید انجام دهم؟
+
+این گزینه نیازمند این است که انواع با نحو `import type` درون‌برد شوند.
+
+```astro title="src/components/MyAstroComponent.astro" "type"
+---
+import { type CollectionEntry, getEntry } from "astro:content";
+---
+```
+
+در حالی که توصیه می‌کنیم آن را روشن نگه دارید و درون‌بردهای نوع را به‌درستی با `type` انجام دهید (همان‌طور که بالا نشان داده شده)، اگر مشکلی ایجاد کرد می‌توانید با تنظیم `verbatimModuleSyntax: false` در فایل `tsconfig.json` آن را غیرفعال کنید.
+
+```json title="tsconfig.json" "false"
+{
+  "compilerOptions": {
+    "verbatimModuleSyntax": false
+  }
+}
+```
+
+### تغییر پیش‌فرض: پورت `3000`
+
+در Astro نسخهٔ ۲.x، Astro به‌طور پیش‌فرض روی پورت `3000` اجرا می‌شد.
+
+Astro نسخهٔ ۳.۰ [پورت پیش‌فرض](/fa/reference/cli-reference/#--port-number) را به `4321` تغییر می‌دهد. 🚀
+
+#### چه کاری باید انجام دهم؟
+
+هر ارجاع موجود به `localhost:3000`، برای مثال در آزمون‌ها یا در `README`، را به‌روز کنید تا پورت جدید `localhost:4321` را منعکس کند.
+
+### تغییر پیش‌فرض: `trailingSlash` در import.meta.env.BASE_URL
+
+در Astro نسخهٔ ۲.x، `import.meta.env.BASE_URL` تنظیم [`base`](/fa/reference/configuration-reference/#base) شما را به‌طور پیش‌فرض با یک [trailingSlash](/fa/reference/configuration-reference/#trailingslash) پسوند می‌کرد. `trailingSlash: "ignore"` هم یک اسلش انتهایی اضافه می‌کرد.
+
+Astro نسخهٔ ۳.۰ دیگر به‌طور پیش‌فرض، و نه وقتی `trailingSlash: "ignore"` تنظیم شده، یک اسلش انتهایی به `import.meta.env.BASE_URL` اضافه نمی‌کند. (رفتار موجود `base` در ترکیب با `trailingSlash: "always"` یا `trailingSlash: "never"` بدون تغییر است.)
+
+#### چه کاری باید انجام دهم؟
+
+اگر `base` شما از قبل اسلش انتهایی دارد، تغییری لازم نیست.
+
+اگر `base` شما اسلش انتهایی ندارد، اگر می‌خواهید رفتار پیش‌فرض قبلی (یا `trailingSlash: "ignore"`) را حفظ کنید یکی اضافه کنید:
+
+```js title="astro.config.mjs" del={4} ins={5}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  base: 'my-base',
+  base: 'my-base/',
+});
+```
+
+### تغییر پیش‌فرض: `compressHTML`
+
+در Astro نسخهٔ ۲.x، Astro HTML صادرشده را فقط وقتی فشرده می‌کرد که [`compressHTML`](/fa/reference/configuration-reference/#compresshtml) صراحتاً روی `true` تنظیم شده بود. مقدار پیش‌فرض `false` بود.
+
+Astro نسخهٔ ۳.۰ اکنون HTML صادرشده را به‌طور پیش‌فرض فشرده می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+اکنون می‌توانید `compressHTML: true` را از پیکربندی حذف کنید چون این رفتار پیش‌فرض جدید است.
+
+```js title="astro.config.mjs" del={4}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  compressHTML: true
+})
+```
+
+اکنون باید `compressHTML: false` را تنظیم کنید تا از فشرده‌سازی HTML انصراف دهید.
+
+### تغییر پیش‌فرض: `scopedStyleStrategy`
+
+در Astro نسخهٔ ۲.x، مقدار پیش‌فرض [`scopedStyleStrategy`](/fa/reference/configuration-reference/#scopedstylestrategy) برابر `"where"` بود.
+
+Astro نسخهٔ ۳.۰ یک مقدار پیش‌فرض جدید معرفی می‌کند: `"attribute"`. به‌طور پیش‌فرض، استایل‌ها اکنون با ویژگی‌های `data-*` اعمال می‌شوند.
+
+#### چه کاری باید انجام دهم؟
+
+برای حفظ [محدوده‌بندی استایل](/fa/guides/styling/#scoped-styles) فعلی پروژه، فایل پیکربندی را به مقدار پیش‌فرض قبلی به‌روز کنید:
+
+```js title="astro.config.mjs" ins={4}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  scopedStyleStrategy: "where"
+})
+```
+
+### تغییر پیش‌فرض: `inlineStyleSheets`
+
+در Astro نسخهٔ ۲.x، همهٔ استایل‌شیت‌های پروژه به‌طور پیش‌فرض به‌صورت تگ‌های link ارسال می‌شدند. می‌توانستید با `"always"` هر بار آن‌ها را در تگ‌های `<style>` درون‌خطی کنید، یا با `"auto"` فقط استایل‌شیت‌های زیر یک اندازهٔ معین را با تنظیم پیکربندی [`build.inlineStylesheets`](/fa/reference/configuration-reference/#buildinlinestylesheets) درون‌خطی کنید. تنظیم پیش‌فرض `"never"` بود.
+
+Astro نسخهٔ ۳.۰ مقدار پیش‌فرض `inlineStylesheets` را به `"auto"` تغییر می‌دهد. استایل‌شیت‌های کوچک‌تر از `ViteConfig.build.assetsInlineLimit` (پیش‌فرض: ۴ کیلوبایت) به‌طور پیش‌فرض درون‌خطی می‌شوند. در غیر این صورت، استایل‌های پروژه در استایل‌شیت‌های خارجی ارسال می‌شوند.
+
+#### چه کاری باید انجام دهم؟
+اگر می‌خواهید رفتار فعلی پروژه را نگه دارید، `build.inlineStylesheets` را روی پیش‌فرض قبلی، `"never"` بگذارید:
+
+```js title="astro.config.mjs" ins={4-6}
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+	 build: {
+    inlineStylesheets: "never"
+  }
+})
+```
+
+### تغییر پیش‌فرض: سرویس تصویر
+
+در Astro نسخهٔ ۲.x، Squoosh [سرویس پردازش تصویر پیش‌فرض](/fa/guides/images/#default-image-service) بود.
+
+Astro نسخهٔ ۳.۰ اکنون Sharp را به‌عنوان سرویس پردازش تصویر پیش‌فرض شامل می‌شود و به‌جای آن یک گزینهٔ پیکربندی برای استفاده از Squoosh فراهم می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+:::note
+هنگام استفاده از یک [مدیر بستهٔ سخت‌گیر](https://pnpm.io/pnpm-vs-npm#npms-flat-tree) مثل `pnpm`، ممکن است لازم باشد Sharp را حتی با اینکه وابستگی Astro است به‌صورت دستی در پروژه نصب کنید:
+
+```bash
+pnpm add sharp
+```
+:::
+
+اگر ترجیح می‌دهید برای تبدیل تصاویر به استفاده از Squoosh ادامه دهید، پیکربندی را با موارد زیر به‌روز کنید:
+
+```ts title="astro.config.mjs" ins={4-6}
+import { defineConfig, squooshImageService } from "astro/config";
+
+export default defineConfig({
+  image: {
+    service: squooshImageService(),
+  }
+})
+```
+
+### تغییر یافته: حروف متدهای درخواست HTTP
+
+در Astro نسخهٔ ۲.x، [متدهای درخواست HTTP](/fa/guides/endpoints/#http-methods) با نام‌های تابع حروف کوچک نوشته می‌شدند: `get`، `post`، `put`، `all` و `del`.
+
+Astro نسخهٔ ۳.۰ از نام‌های تابع حروف بزرگ استفاده می‌کند، از جمله `DELETE` به‌جای `del`.
+
+#### چه کاری باید انجام دهم؟
+
+همهٔ توابع را به معادل حروف بزرگ تغییر نام دهید:
+
+- `get` به `GET`
+- `post` به `POST`
+- `put` به `PUT`
+- `all` به `ALL`
+- `del` به `DELETE`
+
+```diff lang="js" title="endpoint.ts"
+-export function get() {
++export function GET() {
+    return new Response(JSON.stringify({ "title": "Bob's blog" }));
+}
+```
+
+### تغییر یافته: پیکربندی چند فریم‌ورک JSX
+
+در Astro نسخهٔ ۲.x، می‌توانستید از [چند یکپارچه‌سازی فریم‌ورک JSX](/fa/guides/integrations/#official-integrations) (React، Solid، Preact) در یک پروژه استفاده کنید بدون اینکه لازم باشد مشخص کنید کدام فایل‌ها به کدام فریم‌ورک تعلق دارند.
+
+Astro نسخهٔ ۳.۰ اکنون وقتی چند یکپارچه‌سازی فریم‌ورک JSX نصب دارید، از شما می‌خواهد با گزینه‌های پیکربندی جدید `include` و `exclude` مشخص کنید کدام فریم‌ورک برای فایل‌ها استفاده شود. این به Astro امکان می‌دهد بهتر از استفادهٔ تک‌فریم‌ورک و همچنین قابلیت‌های پیشرفته مثل React Fast Refresh پشتیبانی کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر از چند فریم‌ورک JSX در یک پروژه استفاده می‌کنید، `include` (و اختیاری `exclude`) را روی آرایه‌ای از فایل‌ها و/یا پوشه‌ها بگذارید. می‌توان از wildcardها برای شامل کردن چند مسیر فایل استفاده کرد.
+
+توصیه می‌کنیم کامپوننت‌های رایج فریم‌ورک را در همان پوشه قرار دهید (مثلاً `/components/react/` و `/components/solid/`) تا مشخص کردن includeها آسان‌تر شود، اما این الزامی نیست:
+
+```js ins={13,16,19}
+import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
+import react from '@astrojs/react';
+import svelte from '@astrojs/svelte';
+import vue from '@astrojs/vue';
+import solid from '@astrojs/solid-js';
+
+export default defineConfig({
+  // Enable many frameworks to support all different kinds of components.
+  // No `include` is needed if you are only using a single framework!
+  integrations: [
+    preact({
+      include: ['**/preact/*']
+    }),
+    react({
+      include: ['**/react/*']
+    }),
+    solid({
+      include: ['**/solid/*'],
+    }),
+  ]
+});
+```
+
+### تغییر یافته: `Astro.cookies.get(key)` می‌تواند `undefined` برگرداند
+
+در Astro نسخهٔ ۲.x، `Astro.cookies.get(key)` همیشه یک شیء `AstroCookie` برمی‌گرداند، حتی اگر کوکی وجود نداشت. برای بررسی وجود آن، باید از `Astro.cookies.has(key)` استفاده می‌کردید.
+
+Astro نسخهٔ ۳.۰ اگر کوکی وجود نداشته باشد برای `Astro.cookies.get(key)` مقدار `undefined` برمی‌گرداند.
+
+#### چه کاری باید انجام دهم؟
+
+این تغییر هیچ کدی را که قبل از استفاده از `Astro.cookies.get(key)` وجود شیء `Astro.cookie` را بررسی می‌کند نمی‌شکند، اما اکنون دیگر لازم نیست.
+
+می‌توانید با خیال راحت هر کدی که از `has()` برای بررسی اینکه آیا مقدار `Astro.cookies` برابر `undefined` است استفاده می‌کند حذف کنید:
+
+```js del={1-3} ins={5-7}
+if (Astro.cookies.has(id)) {
+  const id = Astro.cookies.get(id)!;
+}
+
+const id = Astro.cookies.get(id);
+if (id) {
+}
+```
+
+### تغییر یافته: اجرای CLI استرو به‌صورت برنامه‌ای
+
+در Astro نسخهٔ ۲.x، نقطهٔ ورود بستهٔ `"astro"` CLI استرو را مستقیماً برون‌برد و اجرا می‌کرد. در عمل توصیه نمی‌شود Astro را این‌گونه اجرا کنید.
+
+Astro نسخهٔ ۳.۰ CLI را از نقطهٔ ورود حذف می‌کند و مجموعه‌ای جدید از APIهای آزمایشی JavaScript برون‌برد می‌کند، از جمله `dev()`، `build()`، `preview()` و `sync()`.
+
+#### چه کاری باید انجام دهم؟
+
+برای [اجرای CLI استرو به‌صورت برنامه‌ای](/fa/reference/programmatic-reference/)، از APIهای آزمایشی جدید JavaScript استفاده کنید:
+
+```js
+import { dev, build } from "astro";
+
+// Start the Astro dev server
+const devServer = await dev();
+await devServer.stop();
+
+// Build your Astro project
+await build();
+```
+
+### تغییر یافته: مسیرهای برون‌برد نقطهٔ ورود API داخلی Astro
+
+در Astro نسخهٔ ۲.x، می‌توانستید APIهای داخلی Astro را از `astro/internal/*` و `astro/runtime/server/*` درون‌برد کنید.
+
+Astro نسخهٔ ۳.۰ دو نقطهٔ ورود را به نفع نقطهٔ ورود موجود `astro/runtime/*` حذف می‌کند. علاوه بر این، یک برون‌برد جدید `astro/compiler-runtime` برای کد زمان اجرای مخصوص کامپایلر اضافه شده است.
+
+#### چه کاری باید انجام دهم؟
+
+این‌ها نقاط ورود API داخلی Astro هستند و نباید روی پروژه اثر بگذارند. اما اگر از این نقاط ورود استفاده می‌کنید، همان‌طور که زیر نشان داده شده به‌روز کنید:
+
+```js del={1,4,10} ins={2,5,11}
+import 'astro/internal/index.js';
+import 'astro/runtime/server/index.js';
+
+import 'astro/server/index.js';
+import 'astro/runtime/server/index.js';
+```
+
+```js ins={5} del={4}
+import { transform } from '@astrojs/compiler';
+
+const result = await transform(source, {
+  internalURL: 'astro/runtime/server/index.js',
+  internalURL: 'astro/compiler-runtime',
+  // ...
+});
+```
+
+## ارتقای قابلیت‌ها
+
+### ارتقا تصاویر به نسخهٔ ۳
+
+`astro:assets` دیگر پشت یک پرچم آزمایشی در Astro نسخهٔ ۳.۰ نیست.
+
+`<Image />` اکنون یک کامپوننت داخلی است و یکپارچه‌سازی قبلی `@astrojs/image` حذف شده است.
+
+این‌ها و سایر تغییرات همراه در استفاده از تصاویر در Astro ممکن است هنگام ارتقای پروژهٔ Astro از یک نسخهٔ قبلی تغییرات ناسازگار ایجاد کنند.
+
+لطفاً دستورالعمل‌های زیر را در صورت مناسب بودن دنبال کنید تا یک پروژهٔ Astro نسخهٔ ۲.x را به نسخهٔ ۳.۰ ارتقا دهید.
+
+#### ارتقا از `experimental.assets`
+
+اگر قبلاً پرچم آزمایشی برای `astro:assets` را فعال کرده بودید، باید پروژه را برای Astro نسخهٔ ۳.۰ به‌روز کنید که اکنون قابلیت‌های دارایی را به‌طور پیش‌فرض شامل می‌شود.
+
+##### حذف پرچم `experimental.assets`
+
+پرچم آزمایشی را حذف کنید:
+
+```js title="astro.config.mjs" del={4-6}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    assets: true
+  }
+});
+```
+
+در صورت نیاز، فایل `src/env.d.ts` را هم به‌روز کنید تا ارجاع `astro/client-image` را با `astro/client` جایگزین کنید:
+
+```ts title="src/env.d.ts" del={1} ins={2}
+/// <reference types="astro/client-image" />
+/// <reference types="astro/client" />
+```
+
+##### حذف نام مستعار درون‌برد `~/assets`
+
+این نام مستعار درون‌برد دیگر به‌طور پیش‌فرض با `astro:assets` گنجانده نمی‌شود. اگر از این نام مستعار با دارایی‌های آزمایشی استفاده می‌کردید، باید آن‌ها را به مسیرهای نسبی فایل تبدیل کنید، یا [نام‌های مستعار درون‌برد خودتان را بسازید](/fa/guides/imports/#aliases).
+
+```astro title="src/pages/posts/post-1.astro" del={2} ins={3}
+---
+import rocket from '~/assets/rocket.png';
+import rocket from '../../assets/rocket.png';
+---
+```
+
+##### افزودن پشتیبانی سادهٔ دارایی برای Cloudflare، Deno، Vercel Edge و Netlify Edge
+
+ Astro نسخهٔ ۳.۰ به `astro:assets` امکان می‌دهد بدون خطا در Cloudflare، Deno، Vercel Edge و Netlify Edge کار کند که از بهینه‌سازی تصویر داخلی Squoosh و Sharp استرو پشتیبانی نمی‌کنند. توجه کنید که Astro در این محیط‌ها هیچ تبدیل و پردازش تصویری انجام نمی‌دهد. با این حال، همچنان می‌توانید از سایر مزایای استفاده از `astro:assets` لذت ببرید، از جمله نبود Cumulative Layout Shift (CLS)، ویژگی اجباری `alt`، و تجربهٔ نگارش سازگار.
+
+ اگر قبلاً به‌خاطر این محدودیت‌ها از استفاده از `astro:assets` اجتناب می‌کردید، اکنون می‌توانید بدون مشکل از آن‌ها استفاده کنید. می‌توانید سرویس تصویر no-op را پیکربندی کنید تا صراحتاً این رفتار را انتخاب کنید:
+
+```js title="astro.config.mjs" ins={4-8}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  image: {
+    service: {
+      entrypoint: 'astro/assets/services/noop'
+    }
+  }
+});
+```
+
+#### تصمیم بگیرید تصاویر را کجا ذخیره کنید
+
+راهنمای تصاویر را ببینید تا به شما کمک کند [تصاویر را کجا ذخیره کنید](/fa/guides/images/#where-to-store-images). ممکن است بخواهید از گزینه‌های جدید ذخیرهٔ تصاویر با انعطاف اضافه‌شدهٔ `astro:assets` بهره ببرید. برای مثال، تصاویر نسبی از `src/` پروژه اکنون می‌توانند در Markdown، MDX و Markdoc با نحو استاندارد Markdown `![alt](src)` ارجاع داده شوند.
+
+#### به‌روزرسانی تگ‌های موجود `<img>`
+
+قبلاً، درون‌برد یک تصویر یک `string` ساده با مسیر تصویر برمی‌گرداند. اکنون، دارایی‌های تصویر درون‌بردشده با امضای زیر مطابقت دارند:
+
+```ts
+interface ImageMetadata {
+  src: string;
+  width: number;
+  height: number;
+  format: string;
+}
+```
+
+باید ویژگی `src` هر تگ موجود `<img>` (از جمله هر [تصویر در کامپوننت‌های فریم‌ورک رابط کاربری](/fa/guides/images/#images-in-ui-framework-components)) را به‌روز کنید و همچنین می‌توانید سایر ویژگی‌هایی که اکنون از تصویر درون‌بردشده در دسترس‌اند را به‌روز کنید.
+
+```astro title="src/components/MyComponent.astro" ".src" ".width" ".height" del={4} ins={6}
+---
+import rocket from '../images/rocket.svg';
+---
+<img src={rocket} width="250" height="250" alt="A rocketship in space." />
+
+<img src={rocket.src} width={rocket.width} height={rocket.height} alt="A rocketship in space." />
+```
+
+#### به‌روزرسانی فایل‌های Markdown، MDX و Markdoc
+
+تصاویر نسبی از `src/` پروژه اکنون می‌توانند در Markdown، MDX و Markdoc با نحو استاندارد Markdown `![alt](src)` ارجاع داده شوند.
+
+این به شما امکان می‌دهد تصاویر را از پوشهٔ `public/` به `src/` پروژه منتقل کنید جایی که اکنون پردازش و بهینه‌سازی می‌شوند. تصاویر موجود در `public/` و تصاویر راه دور همچنان معتبرند اما توسط فرایند بیلد Astro بهینه‌سازی نمی‌شوند.
+
+```md title="src/pages/posts/post-1.md" "/_astro" ".hash" "../../assets/"
+# My Markdown Page
+
+<!-- Local images now possible! -->
+![A starry night sky.](../../images/stars.png)
+
+<!-- Keep your images next to your content! -->
+![A starry night sky.](./stars.png)
+```
+
+اگر کنترل بیشتری روی ویژگی‌های تصویر نیاز دارید، توصیه می‌کنیم از قالب فایل `.mdx` استفاده کنید که به شما امکان می‌دهد کامپوننت `<Image />` استرو یا یک تگ JSX `<img />` را علاوه بر نحو Markdown شامل شوید. از [یکپارچه‌سازی MDX](/fa/guides/integrations-guide/mdx/) برای افزودن پشتیبانی MDX به Astro استفاده کنید.
+
+#### حذف `@astrojs/image`
+
+
+اگر در Astro نسخهٔ ۲.x از یکپارچه‌سازی تصویر استفاده می‌کردید، مراحل زیر را کامل کنید:
+
+<Steps>
+1. یکپارچه‌سازی `@astrojs/image` را حذف کنید.
+
+    باید [یکپارچه‌سازی را حذف کنید](/fa/guides/integrations/#removing-an-integration) با uninstall کردن و سپس حذف آن از فایل `astro.config.mjs`.
+
+    ```js del={3,7}
+    // astro.config.mjs
+    import { defineConfig } from 'astro/config';
+    import image from '@astrojs/image';
+
+    export default defineConfig({
+      integrations: [
+        image(),
+      ]
+    })
+    ```
+
+2. انواع را به‌روز کنید (در صورت نیاز).
+
+		اگر انواع ویژه‌ای برای `@astrojs/image` در `src/env.d.ts` پیکربندی کرده بودید، ممکن است لازم باشد آن‌ها را به انواع پیش‌فرض Astro برگردانید اگر ارتقا به نسخهٔ ۳ این مرحله را برای شما کامل نکرد.
+
+		```ts title="src/env.d.ts" del={1} ins={2}
+		 /// <reference types="@astrojs/image/client" />
+		 /// <reference types="astro/client" />
+		```
+
+		به‌طور مشابه، در صورت نیاز `tsconfig.json` را به‌روز کنید:
+
+		```json title="tsconfig.json" del={3} ins={4}
+		{
+			"compilerOptions": {
+			  "types": ["@astrojs/image/client"]
+			  "types": ["astro/client"]
+			}
+		}
+		```
+
+3. هر کامپوننت موجود `<Image />` را مهاجرت دهید.
+
+    همهٔ عبارت‌های `import` را از `@astrojs/image/components` به `astro:assets` تغییر دهید تا از کامپوننت داخلی جدید `<Image />` استفاده کنید.
+
+    هر ویژگی کامپوننتی که [ویژگی دارایی تصویر پشتیبانی‌شدهٔ فعلی](/fa/reference/modules/astro-assets/#image-) نیست را حذف کنید.
+
+    برای مثال، `aspectRatio` دیگر پشتیبانی نمی‌شود، چون اکنون به‌طور خودکار از ویژگی‌های `width` و `height` استنباط می‌شود.
+
+      ```astro title="src/components/MyComponent.astro" del= {2,11} ins={3}
+      ---
+      import { Image } from '@astrojs/image/components';
+      import { Image } from 'astro:assets';
+      import localImage from '../assets/logo.png';
+      const localAlt = 'The Astro Logo';
+      ---
+
+      <Image
+        src={localImage}
+        width={300}
+        aspectRatio="16:9"
+        alt={localAlt}
+      />
+      ```
+
+4. یک سرویس تصویر پیش‌فرض انتخاب کنید.
+
+    [Sharp](https://github.com/lovell/sharp) اکنون سرویس تصویر پیش‌فرض استفاده‌شده برای `astro:assets` است. اگر می‌خواهید از Sharp استفاده کنید، پیکربندی لازم نیست.
+
+    اگر ترجیح می‌دهید از [Squoosh](https://github.com/GoogleChromeLabs/squoosh) برای تبدیل تصاویر استفاده کنید، پیکربندی را با گزینهٔ `image.service` زیر به‌روز کنید:
+
+    ```js title="astro.config.mjs" ins={4-6}
+    import { defineConfig, squooshImageService } from 'astro/config';
+
+    export default defineConfig({
+      image: {
+        service: squooshImageService(),
+      },
+    });
+    ```
+</Steps>
+
+#### به‌روزرسانی schemaهای مجموعه‌های محتوا
+
+اکنون می‌توانید یک تصویر مرتبط برای یک ورودی مجموعه‌های محتوا، مثل تصویر جلد یک پست وبلاگ، را در frontmatter با مسیر نسبی به پوشهٔ فعلی اعلام کنید.
+
+هلپر جدید `image` برای مجموعه‌های محتوا به شما امکان می‌دهد فرادادهٔ تصویر را با Zod اعتبارسنجی کنید. بیشتر دربارهٔ [نحوهٔ استفاده از تصاویر در مجموعه‌های محتوا](/fa/guides/images/#images-in-content-collections) یاد بگیرید.
+
+#### پیمایش درون‌بردهای تصویر در Astro نسخهٔ ۳.۰
+
+در Astro نسخهٔ ۳.۰، اگر باید رفتار قدیمی درون‌برد تصاویر را حفظ کنید و به یک نمایش رشته‌ای از URL تصویر نیاز دارید، هنگام درون‌برد `?url` را به انتهای مسیر تصویر اضافه کنید. برای مثال:
+
+```astro title="src/pages/blog/MyImages.astro"
+---
+import Sprite from '../assets/logo.svg?url';
+---
+
+<svg>
+  <use xlink:href={Sprite + '#cart'} />
+</svg>
+```
+
+این رویکرد تضمین می‌کند رشتهٔ URL را به‌دست آورید. به خاطر داشته باشید که در طول توسعه، Astro از یک مسیر `src/` استفاده می‌کند، اما هنگام ساخت، مسیرهای هش‌شده مثل `/_astro/cat.a6737dd3.png` تولید می‌کند.
+
+اگر ترجیح می‌دهید مستقیماً با خود شیء تصویر کار کنید، می‌توانید به ویژگی `.src` دسترسی پیدا کنید. این رویکرد برای کارهایی مثل مدیریت ابعاد تصویر برای معیارهای Core Web Vitals و جلوگیری از CLS بهترین است.
+
+اگر در حال گذار به رفتار جدید درون‌برد هستید، ترکیب روش‌های `?url` و `.src` ممکن است روش مناسبی برای مدیریت یکپارچهٔ تصویر باشد.
+
+
+### ارتقا گذار نما به نسخهٔ ۳
+
+گذار نما دیگر پشت یک پرچم آزمایشی در Astro نسخهٔ ۳.۰ نیست.
+
+اگر این پرچم آزمایشی را در Astro 2.x **فعال نکرده بودید**، این هیچ تغییر ناسازگاری در پروژه ایجاد نمی‌کند. API جدید گذار نما روی کد موجود شما اثری ندارد.
+
+اگر قبلاً از گذار نمای آزمایشی استفاده می‌کردید، ممکن است هنگام ارتقای پروژهٔ Astro از یک نسخهٔ قبلی بعضی تغییرات ناسازگار باشد.
+
+لطفاً دستورالعمل‌های زیر را در صورت مناسب بودن دنبال کنید تا **یک پروژهٔ Astro نسخهٔ ۲.x پیکربندی‌شده با `experimental.viewTransitions: true`** را به نسخهٔ ۳.۰ ارتقا دهید.
+
+#### ارتقا از `experimental.viewTransitions`
+
+اگر قبلاً پرچم آزمایشی برای گذار نما را فعال کرده بودید، باید پروژه را برای Astro نسخهٔ ۳.۰ به‌روز کنید که اکنون گذار نما را به‌طور پیش‌فرض امکان‌پذیر می‌کند.
+
+##### حذف پرچم `experimental.viewTransitions`
+
+پرچم آزمایشی را حذف کنید:
+
+```js title="astro.config.mjs" del={4-6}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+   viewTransitions: true
+  }
+});
+```
+
+##### به‌روزرسانی منبع درون‌برد
+
+کامپوننت `<ViewTransitions />` از `astro:components` به `astro:transitions` منتقل شده است. منبع درون‌برد را در همهٔ رخدادها در پروژه به‌روز کنید.
+
+```astro title="src/layouts/BaseLayout.astro" del="astro:components" ins="astro:transitions"
+---
+import { ViewTransitions } from "astro:components astro:transitions"
+---
+<html lang="en">
+  <head>
+    <title>My Homepage</title>
+    <ViewTransitions />
+  </head>
+  <body>
+    <h1>Welcome to my website!</h1>
+  </body>
+</html>
+```
+
+#### به‌روزرسانی دایرکتیوهای `transition:animate`
+
+**تغییر یافته:** مقدار `morph` در `transition:animate` به `initial` تغییرنام یافته است. همچنین، این دیگر انیمیشن پیش‌فرض نیست. اگر هیچ دایرکتیو `transition:animate` مشخص نشده باشد، انیمیشن‌های شما اکنون به‌طور پیش‌فرض `fade` خواهند بود.
+
+1. هر انیمیشن `morph` را به `initial` تغییر نام دهید.
+    ```astro title="src/components/MyComponent.astro" del="morph" ins="initial"
+    <div transition:name="name" transition:animate="morph initial" />
+    ```
+2. برای نگه داشتن هر انیمیشنی که قبلاً به‌طور پیش‌فرض از `morph` استفاده می‌کرد، صراحتاً `transition:animate="initial"` را اضافه کنید
+
+    ```astro title="src/components/MyComponent.astro" ins='transition:animate="initial"'
+    <div transition:name="name" transition:animate="initial" />
+    ```
+3. می‌توانید با خیال راحت هر انیمیشنی که صراحتاً روی `fade` تنظیم شده را حذف کنید. این اکنون رفتار پیش‌فرض است:
+
+    ```astro title="src/components/MyComponent.astro" del="transition:animate=\"fade\""
+    <div transition:name="name" transition:animate="fade" />
+    ```
+
+**افزوده‌شده:** Astro همچنین از یک مقدار جدید `transition:animate` یعنی `none` پشتیبانی می‌کند. این مقدار می‌تواند روی عنصر `<html>` صفحه استفاده شود تا گذارهای متحرک تمام‌صفحه را در کل صفحه غیرفعال کند. این فقط **رفتار انیمیشن پیش‌فرض** را روی عناصر صفحه بدون دایرکتیو انیمیشن باطل می‌کند. همچنان می‌توانید روی عناصر جداگانه انیمیشن بگذارید و این انیمیشن‌های خاص رخ می‌دهند.
+
+4. اکنون می‌توانید همهٔ گذارهای پیش‌فرض را در یک صفحهٔ جداگانه غیرفعال کنید و فقط عناصری را که صراحتاً از یک دایرکتیو `transition:animate` استفاده می‌کنند متحرک کنید:
+
+    ```astro ins="transition:animate=\"none\""
+    <html transition:animate="none">
+      <head></head>
+      <body>
+        <h1>Hello world!</h1>
+      </body>
+    </html>
+    ```
+
+##### به‌روزرسانی نام رویدادها
+
+رویداد `astro:load` به `astro:page-load` تغییرنام یافته است. همهٔ رخدادها را در پروژه تغییر نام دهید.
+
+```astro title="src/components/MyComponent.astro" del="astro:load" ins="astro:page-load"
+<script>
+document.addEventListener('astro:load astro:page-load', runSetupLogic);
+</script>
+```
+
+رویداد `astro:beforeload` به `astro:after-swap` تغییرنام یافته است. همهٔ رخدادها را در پروژه تغییر نام دهید.
+
+```astro title="src/components/MyComponent.astro" del="astro:beforeload" ins="astro:after-swap"
+<script>
+document.addEventListener('astro:beforeload astro:after-swap', setDarkMode);
+</script>
+```
+
+
+## منابع جامعه
+
+منبع خوبی برای Astro نسخهٔ ۳.۰ می‌شناسید؟ [این صفحه را ویرایش کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/upgrade-to/v3.mdx) و یک لینک در پایین اضافه کنید!
+
+## مشکلات شناخته‌شده
+
+در حال حاضر مشکل شناخته‌شده‌ای وجود ندارد.

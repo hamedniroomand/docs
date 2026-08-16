@@ -1,0 +1,324 @@
+---
+title: مرجع دایرکتیوهای قالب
+i18nReady: true
+---
+
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro'
+
+**دایرکتیوهای قالب** نوعی مشخصهٔ خاص HTML هستند که داخل قالب هر کامپوننت Astro (فایل‌های `.astro`) در دسترس‌اند و برخی از آن‌ها را می‌توان در فایل‌های `.mdx` نیز به‌کار برد.
+
+دایرکتیوهای قالب برای کنترل رفتار یک عنصر یا کامپوننت به‌کار می‌روند. یک دایرکتیو قالب می‌تواند قابلیتی از کامپایلر را فعال کند که کار شما را آسان‌تر می‌کند (مثل استفاده از `class:list` به‌جای `class`). یا یک دایرکتیو می‌تواند به کامپایلر Astro بگوید کار خاصی با آن کامپوننت انجام دهد (مثل hydrate کردن با `client:load`).
+
+این صفحه همهٔ دایرکتیوهای قالب موجود در Astro و نحوهٔ کار آن‌ها را شرح می‌دهد.
+<h2 id="rules">قوانین</h2>
+
+برای معتبر بودن یک دایرکتیو قالب، باید:
+
+- در نام خود یک دونقطه `:` داشته باشد و از شکل `X:Y` پیروی کند (مثلاً: `client:load`).
+- برای کامپایلر قابل مشاهده باشد (مثلاً: `<X {...attr}>` کار نمی‌کند اگر `attr` شامل یک دایرکتیو باشد).
+
+برخی از دایرکتیوهای قالب، اما نه همه، می‌توانند یک مقدار سفارشی بگیرند:
+- `<X client:load />` (مقداری نمی‌گیرد)
+- `<X class:list={['some-css-class']} />` (یک آرایه می‌گیرد)
+
+یک دایرکتیو قالب هرگز مستقیماً در خروجی نهایی HTML یک کامپوننت گنجانده نمی‌شود.
+
+<h2 id="common-directives">دایرکتیوهای رایج</h2>
+### `class:list`
+
+`class:list={...}` یک آرایه از مقادیر کلاس می‌گیرد و آن‌ها را به یک رشتهٔ کلاس تبدیل می‌کند. این قابلیت توسط کتابخانهٔ محبوب [clsx](https://github.com/lukeed/clsx) از @lukeed قدرت می‌گیرد.
+
+`class:list` آرایه‌ای از چند نوع مقدار ممکن می‌گیرد:
+- `string`: به `class` عنصر اضافه می‌شود
+- `Object`: همهٔ کلیدهای truthy به `class` عنصر اضافه می‌شوند
+- `Array`: تخت می‌شود
+- `false`، `null` یا `undefined`: نادیده گرفته می‌شود
+
+```astro
+<!-- این -->
+<span class:list={[ 'hello goodbye', { world: true }, [ 'friend' ] ]} />
+<!-- تبدیل می‌شود به -->
+<span class="hello goodbye world friend"></span>
+```
+
+### `set:html`
+
+`set:html={string}` یک رشتهٔ HTML را به یک عنصر تزریق می‌کند، شبیه تنظیم `el.innerHTML`.
+
+**مقدار به‌صورت خودکار توسط Astro escape نمی‌شود!** مطمئن شوید که به مقدار اعتماد دارید، یا قبل از ارسال آن به قالب، خودتان آن را escape کرده‌اید. فراموش کردن این کار شما را در معرض [حملات Cross Site Scripting (XSS)](https://owasp.org/www-community/attacks/xss/) قرار می‌دهد.
+
+```astro
+---
+const rawHTMLString = "Hello <strong>World</strong>"
+---
+<h1>{rawHTMLString}</h1>
+  <!-- خروجی: <h1>Hello &lt;strong&gt;World&lt;/strong&gt;</h1> -->
+<h1 set:html={rawHTMLString} />
+  <!-- خروجی: <h1>Hello <strong>World</strong></h1> -->
+```
+
+همچنین می‌توانید `set:html` را روی یک `<Fragment>` به‌کار ببرید تا از افزودن یک عنصر پوشش‌دهندهٔ غیرضروری پرهیز کنید. این به‌ویژه هنگام واکشی HTML از یک CMS مفید است.
+
+```astro
+---
+const cmsContent = await fetchHTMLFromMyCMS();
+---
+<Fragment set:html={cmsContent}>
+```
+
+`set:html={Promise<string>}` یک رشتهٔ HTML را که در یک Promise پیچیده شده به یک عنصر تزریق می‌کند.
+
+این را می‌توان برای تزریق HTML ذخیره‌شده در جای دیگر، مثل یک پایگاه داده، به‌کار برد.
+
+```astro
+---
+import api from '../db/api.js';
+---
+<article set:html={api.getArticle(Astro.props.id)}></article>
+```
+
+`set:html={Promise<Response>}` یک [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) را به یک عنصر تزریق می‌کند.
+
+این بیشتر هنگام استفاده از `fetch()` مفید است. برای مثال، واکشی پست‌های قدیمی از یک مولد سایت ایستای قبلی.
+
+```astro
+<article set:html={fetch('http://example/old-posts/making-soup.html')}></article>
+```
+
+`set:html` را می‌توان روی هر تگی به‌کار برد و لازم نیست شامل HTML باشد. برای مثال، از [`JSON.stringify()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify) روی یک تگ `<script>` استفاده کنید تا یک طرح [JSON-LD](https://json-ld.org/) به صفحهٔ خود اضافه کنید.
+
+```astro
+<script type="application/ld+json" set:html={JSON.stringify({
+  "@context": "https://schema.org/",
+  "@type": "Person",
+  name: "Houston",
+  hasOccupation: {
+    "@type": "Occupation",
+    name: "Astronaut"
+  }
+})}/>
+```
+
+### `set:text`
+
+`set:text={string}` یک رشتهٔ متن را به یک عنصر تزریق می‌کند، شبیه تنظیم `el.innerText`. برخلاف `set:html`، مقدار `string` که ارسال می‌شود به‌صورت خودکار توسط Astro escape می‌شود.
+
+این معادل ارسال مستقیم یک متغیر به یک عبارت قالب است (مثلاً: `<div>{someText}</div>`) و بنابراین این دایرکتیو معمولاً استفاده نمی‌شود.
+<h2 id="client-directives">دایرکتیوهای کلاینت</h2>
+
+این دایرکتیوها کنترل می‌کنند که [کامپوننت‌های فریم‌ورک رابط کاربری](/fa/guides/framework-components/) چگونه روی صفحه hydrate شوند.
+
+به‌صورت پیش‌فرض، یک کامپوننت فریم‌ورک رابط کاربری در کلاینت hydrate نمی‌شود. اگر هیچ دایرکتیو `client:*` ارائه نشود، HTML آن بدون JavaScript روی صفحه رندر می‌شود.
+
+یک دایرکتیو کلاینت را فقط می‌توان روی یک کامپوننت فریم‌ورک رابط کاربری که مستقیماً به یک کامپوننت `.astro` import شده به‌کار برد. دایرکتیوهای hydration هنگام استفاده از [تگ‌های پویا](/fa/reference/astro-syntax/#dynamic-tags) و [کامپوننت‌های سفارشی که از طریق مشخصهٔ `components` ارسال می‌شوند](/fa/guides/integrations-guide/mdx/#passing-components-to-mdx-content) پشتیبانی نمی‌شوند.
+
+### `client:load`
+
+- **اولویت:** بالا
+- **مفید برای:** عناصر رابط کاربری که فوراً دیده می‌شوند و باید در اسرع وقت تعاملی باشند.
+
+JavaScript کامپوننت را بلافاصله هنگام بارگذاری صفحه بارگذاری و hydrate کنید.
+
+```astro
+<BuyButton client:load />
+```
+### `client:idle`
+
+- **اولویت:** متوسط
+- **مفید برای:** عناصر رابط کاربری با اولویت پایین‌تر که نیازی نیست فوراً تعاملی باشند.
+
+JavaScript کامپوننت را پس از اتمام بارگذاری اولیهٔ صفحه و شلیک رویداد `requestIdleCallback` بارگذاری و hydrate کنید. اگر در مرورگری هستید که از [`requestIdleCallback`](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestIdleCallback) پشتیبانی نمی‌کند، رویداد [`load`](https://developer.mozilla.org/en-US/docs/Web/API/Window/load_event) سند به‌کار می‌رود.
+
+```astro
+<ShowHideButton client:idle />
+```
+
+#### `timeout`
+
+<p><Since v="4.15.0" /></p>
+
+حداکثر زمان انتظار، به میلی‌ثانیه، قبل از hydrate کردن کامپوننت، حتی اگر صفحه هنوز بارگذاری اولیه را تمام نکرده باشد.
+
+این به شما امکان می‌دهد مقداری برای [گزینهٔ `timeout` از مشخصات `requestIdleCallback()`](https://www.w3.org/TR/requestidlecallback/#the-requestidlecallback-method) ارسال کنید. یعنی می‌توانید hydrate کردن عناصر رابط کاربری با اولویت پایین‌تر را با کنترل بیشتر به تأخیر بیندازید تا عنصر شما در یک بازهٔ زمانی مشخص تعاملی شود.
+
+```astro
+<ShowHideButton client:idle={{timeout: 500}} />
+```
+
+### `client:visible`
+
+- **اولویت:** پایین
+- **مفید برای:** عناصر رابط کاربری با اولویت پایین که یا خیلی پایین صفحه هستند («زیر fold») یا بارگذاری آن‌ها آن‌قدر منابع‌بر است که ترجیح می‌دهید اگر کاربر هرگز عنصر را ندید، اصلاً بارگذاری نشوند.
+
+JavaScript کامپوننت را وقتی کامپوننت وارد viewport کاربر شد بارگذاری و hydrate کنید. این در داخل از یک `IntersectionObserver` برای پیگیری دیده‌شدن استفاده می‌کند.
+
+```astro
+<HeavyImageCarousel client:visible />
+```
+
+#### `client:visible={{rootMargin}}`
+<p><Since v="4.1.0" /></p>
+
+به‌صورت اختیاری، می‌توان مقداری برای `rootMargin` به `IntersectionObserver` زیرین ارسال کرد. وقتی `rootMargin` مشخص شود، JavaScript کامپوننت وقتی یک حاشیهٔ مشخص (به پیکسل) اطراف کامپوننت وارد viewport شود hydrate می‌شود، نه خود کامپوننت.
+
+```astro
+<HeavyImageCarousel client:visible={{rootMargin: "200px"}} />
+```
+
+مشخص کردن مقدار `rootMargin` می‌تواند جابه‌جایی چیدمان (CLS) را کاهش دهد، زمان بیشتری برای hydrate شدن کامپوننت در اتصال‌های اینترنت کندتر بدهد، و کامپوننت‌ها را زودتر تعاملی کند و پایداری و پاسخ‌گویی صفحه را بهبود بخشد.
+
+### `client:media`
+
+- **اولویت:** پایین
+- **مفید برای:** کلیدهای نوار کناری، یا عناصر دیگری که ممکن است فقط در اندازه‌های مشخص صفحه دیده شوند.
+
+`client:media={string}` JavaScript کامپوننت را وقتی یک media query مشخص CSS برقرار شود بارگذاری و hydrate می‌کند.
+
+:::note
+اگر کامپوننت از قبل با یک media query در CSS شما پنهان و نمایش داده می‌شود، ممکن است ساده‌تر باشد که فقط از `client:visible` استفاده کنید و همان media query را به دایرکتیو نفرستید.
+:::
+
+```astro
+<SidebarToggle client:media="(max-width: 50em)" />
+```
+### `client:only`
+
+`client:only={string}` رندر HTML سمت سرور را **رد می‌کند** و فقط روی کلاینت رندر می‌کند. شبیه `client:load` عمل می‌کند از این نظر که کامپوننت را بلافاصله هنگام بارگذاری صفحه بارگذاری، رندر و hydrate می‌کند.
+
+**باید فریم‌ورک درست کامپوننت را به‌عنوان مقدار ارسال کنید!** چون Astro کامپوننت را هنگام ساخت / روی سرور اجرا نمی‌کند، Astro نمی‌داند کامپوننت شما از چه فریم‌ورکی استفاده می‌کند مگر این‌که صریحاً به آن بگویید.
+
+```astro
+<SomeReactComponent client:only="react" />
+<SomePreactComponent client:only="preact" />
+<SomeSvelteComponent client:only="svelte" />
+<SomeVueComponent client:only="vue" />
+<SomeSolidComponent client:only="solid-js" />
+```
+
+<h4 id="display-loading-content">نمایش محتوای در حال بارگذاری</h4>
+
+برای کامپوننت‌هایی که فقط روی کلاینت رندر می‌شوند، همچنین می‌توان هنگام بارگذاری آن‌ها محتوای جایگزین نمایش داد. از `slot="fallback"` روی هر عنصر فرزند استفاده کنید تا محتوایی بسازید که فقط تا آماده شدن کامپوننت کلاینت نمایش داده شود:
+
+```astro {2}
+<ClientComponent client:only="vue">
+  <div slot="fallback">Loading</div>
+</ClientComponent>
+```
+
+<h3 id="custom-client-directives">دایرکتیوهای سفارشی کلاینت</h3>
+
+از Astro 2.6.0، یکپارچه‌سازی‌ها نیز می‌توانند دایرکتیوهای سفارشی `client:*` اضافه کنند تا نحوه و زمان hydrate شدن کامپوننت‌ها را تغییر دهند.
+
+برای یادگیری بیشتر دربارهٔ ساخت یک دایرکتیو سفارشی کلاینت، صفحهٔ [API مربوط به `addClientDirective`](/fa/reference/integrations-reference/#addclientdirective-option) را ببینید.
+
+<h2 id="server-directives">دایرکتیوهای سرور</h2>
+
+این دایرکتیوها کنترل می‌کنند که کامپوننت‌های جزیرهٔ سرور چگونه رندر شوند.
+
+### `server:defer`
+
+دایرکتیو `server:defer` کامپوننت را به یک جزیرهٔ سرور تبدیل می‌کند و باعث می‌شود به‌صورت درخواستی، خارج از محدودهٔ رندر بقیهٔ صفحه، رندر شود.
+
+<ReadMore>دربارهٔ استفاده از [کامپوننت‌های جزیرهٔ سرور](/fa/guides/server-islands/) بیشتر بخوانید.</ReadMore>
+
+```astro
+<Avatar server:defer />
+```
+
+<h2 id="script--style-directives">دایرکتیوهای اسکریپت و استایل</h2>
+
+این دایرکتیوها را فقط می‌توان روی تگ‌های HTML از نوع `<script>` و `<style>` به‌کار برد تا نحوهٔ مدیریت JavaScript و CSS سمت کلاینت روی صفحه را کنترل کنند.
+### `is:global`
+
+به‌صورت پیش‌فرض، Astro قوانین CSS داخل `<style>` را به‌صورت خودکار به محدودهٔ کامپوننت محدود می‌کند. می‌توانید با دایرکتیو `is:global` از این رفتار انصراف دهید.
+
+`is:global` باعث می‌شود محتوای یک تگ `<style>` وقتی کامپوننت گنجانده شود، به‌صورت سراسری روی صفحه اعمال شود. این سیستم محدوده‌بندی CSS در Astro را غیرفعال می‌کند. این معادل پیچیدن همهٔ انتخاب‌گرها داخل یک تگ `<style>` با `:global()` است.
+
+می‌توانید `<style>` و `<style is:global>` را با هم در همان کامپوننت ترکیب کنید تا برخی قوانین استایل سراسری بسازید در حالی که بیشتر CSS کامپوننت همچنان محدود به محدوده باشد.
+
+<ReadMore>برای جزئیات بیشتر دربارهٔ نحوهٔ کار استایل‌های سراسری، صفحهٔ [استایل‌دهی و CSS](/fa/guides/styling/#global-styles) را ببینید.</ReadMore>
+
+```astro
+<style is:global>
+  body a { color: red; }
+</style>
+```
+
+### `is:inline`
+
+به‌صورت پیش‌فرض، Astro هر تگ `<script>` و `<style>` را که در صفحه می‌بیند پردازش، بهینه‌سازی و باندل می‌کند. می‌توانید با دایرکتیو `is:inline` از این رفتار انصراف دهید.
+
+`is:inline` به Astro می‌گوید تگ `<script>` یا `<style>` را همان‌طور که هست در HTML خروجی نهایی بگذارد. محتوا پردازش، بهینه‌سازی یا باندل نخواهد شد. این برخی قابلیت‌های Astro را محدود می‌کند، مثل import یک بستهٔ npm یا استفاده از یک زبان compile-to-CSS مثل Sass.
+
+دایرکتیو `is:inline` یعنی تگ‌های `<style>` و `<script>`:
+
+- به یک فایل خارجی باندل نمی‌شوند. یعنی [مشخصه‌هایی مثل `defer`](https://javascript.info/script-async-defer) که بارگذاری یک فایل خارجی را کنترل می‌کنند اثری نخواهند داشت.
+- تکراری‌زدایی نمی‌شوند — عنصر به تعداد دفعاتی که رندر شود ظاهر می‌شود.
+- ارجاع‌های `import`/`@import`/`url()` آن نسبت به فایل `.astro` حل نمی‌شوند.
+- دقیقاً همان‌جا که نوشته شده‌اند در HTML خروجی نهایی رندر می‌شوند.
+- استایل‌ها سراسری خواهند بود و به محدودهٔ کامپوننت محدود نمی‌شوند.
+
+:::caution
+دایرکتیو `is:inline` هر وقت هر مشخصه‌ای غیر از `src` روی یک تگ `<script>` یا `<style>` به‌کار رود به‌صورت ضمنی اعمال می‌شود.
+تنها استثنا استفاده از [دایرکتیو `define:vars`](/fa/reference/directives-reference/#definevars) روی تگ `<style>` است که به‌صورت خودکار `is:inline` را اعمال نمی‌کند.
+:::
+
+```astro
+<style is:inline>
+  /* inline: importهای نسبی و بسته‌های npm پشتیبانی نمی‌شوند. */
+  @import '/assets/some-public-styles.css';
+  span { color: green; }
+</style>
+
+<script is:inline>
+  /* inline: importهای نسبی و بسته‌های npm پشتیبانی نمی‌شوند. */
+  console.log('I am inlined right here in the final output HTML.');
+</script>
+```
+
+<ReadMore>ببینید [اسکریپت‌های سمت کلاینت](/fa/guides/client-side-scripts/) در کامپوننت‌های Astro چگونه کار می‌کنند.</ReadMore>
+
+### `define:vars`
+
+`define:vars={...}` می‌تواند متغیرهای سمت سرور را از frontmatter کامپوننت شما به تگ‌های `<script>` یا `<style>` سمت کلاینت ارسال کند. هر متغیر frontmatter قابل سریال‌سازی به JSON پشتیبانی می‌شود، از جمله `props` که از طریق `Astro.props` به کامپوننت شما ارسال می‌شوند. مقادیر با [`JSON.stringify()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/JSON/stringify) سریال می‌شوند.
+
+```astro
+---
+const foregroundColor = "rgb(221 243 228)";
+const backgroundColor = "rgb(24 121 78)";
+const message = "Astro is awesome!";
+---
+<style define:vars={{ textColor: foregroundColor, backgroundColor }}>
+  h1 {
+    background-color: var(--backgroundColor);
+    color: var(--textColor);
+  }
+</style>
+
+<script define:vars={{ message }}>
+  alert(message);
+</script>
+```
+
+:::caution
+استفاده از `define:vars` روی یک تگ `<script>` به‌صورت ضمنی [دایرکتیو `is:inline`](#isinline) را اعمال می‌کند، یعنی اسکریپت‌های شما باندل نمی‌شوند و مستقیماً در HTML قرار می‌گیرند.
+
+دلیلش این است که وقتی Astro یک اسکریپت را باندل می‌کند، اسکریپت را یک‌بار شامل می‌کند و اجرا می‌کند حتی اگر کامپوننت حاوی اسکریپت را چند بار در یک صفحه بگنجانید. `define:vars` نیاز دارد اسکریپت با هر مجموعه مقدار دوباره اجرا شود، بنابراین Astro به‌جای آن یک اسکریپت inline می‌سازد.
+
+برای اسکریپت‌ها، به‌جای آن [ارسال دستی متغیرها به اسکریپت‌ها](/fa/guides/client-side-scripts/#pass-frontmatter-variables-to-scripts) را امتحان کنید.
+:::
+
+<h2 id="advanced-directives">دایرکتیوهای پیشرفته</h2>
+### `is:raw`
+
+`is:raw` به کامپایلر Astro دستور می‌دهد هر فرزند آن عنصر را به‌عنوان متن در نظر بگیرد. یعنی همهٔ نحو خاص قالب‌بندی Astro داخل این کامپوننت نادیده گرفته می‌شود.
+
+برای مثال، اگر یک کامپوننت سفارشی Katex داشتید که متنی را به HTML تبدیل می‌کرد، می‌توانستید کاربران را به این کار وادارید:
+
+```astro
+---
+import Katex from '../components/Katex.astro';
+---
+<Katex is:raw>Some conflicting {syntax} here</Katex>
+```

@@ -1,0 +1,322 @@
+---
+title: ساخت یک اپ نوار ابزار توسعه
+description: یاد بگیرید چگونه یک اپ نوار ابزار توسعه برای سایت خود بسازید.
+type: recipe
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { FileTree } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+
+Astro یک [نوار ابزار توسعه](/fa/guides/dev-toolbar/) دارد که می‌توانید از آن برای بازرسی سایت، بررسی مشکلات دسترسی‌پذیری و عملکرد و موارد دیگر استفاده کنید. این نوار ابزار را می‌توان با اپ‌های سفارشی گسترش داد.
+
+## ساخت یک اپ انگیزشی برای نوار ابزار توسعه
+
+در این دستورالعمل، یاد می‌گیرید چگونه یک اپ نوار ابزار توسعه بسازید که هنگام کار روی سایت به شما انگیزه بدهد. این اپ هر بار که آن را روشن کنید یک پیام انگیزشی نمایش می‌دهد.
+
+:::tip 
+فقط می‌خواهید سریع شروع کنید؟ اپ خود را با ساخت یک پروژهٔ جدید Astro از قالب `toolbar-app` جهش دهید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template toolbar-app
+    ```
+  </Fragment>
+  <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro -- --template toolbar-app
+    ```
+  </Fragment>
+  <Fragment slot="yarn">
+    ```shell
+    yarn create astro -- --template toolbar-app
+    ```
+  </Fragment>
+</PackageManagerTabs>
+
+یا ادامه دهید تا یاد بگیرید چگونه اپ را از صفر بسازید.
+:::
+
+### ساخت یکپارچه‌سازی Astro
+
+اپ‌های نوار ابزار توسعه را فقط می‌توان با [یکپارچه‌سازی‌های Astro](/fa/guides/integrations/) و با استفاده از [هوک `astro:config:setup`](/fa/reference/integrations-reference/#astroconfigsetup) اضافه کرد. باید هم یک اپ نوار ابزار و هم یکپارچه‌سازی‌ای که آن را به نوار ابزار پروژهٔ موجود Astro اضافه می‌کند بسازید.
+
+<Steps>
+
+1. در ریشهٔ پروژهٔ موجود Astro، پوشهٔ جدیدی به نام `my-toolbar-app/` برای فایل‌های اپ و یکپارچه‌سازی بسازید. دو فایل جدید در این پوشه ایجاد کنید: `app.ts` و `my-integration.ts`.
+
+    <FileTree>
+    - **my-toolbar-app/**
+      - **app.ts**
+      - **my-integration.ts**
+    - src/
+      - pages/
+      - ...
+    - astro.config.mjs
+    - package.json
+    - tsconfig.json
+    </FileTree>
+
+2. در `my-integration.ts` کد زیر را اضافه کنید تا هم نام یکپارچه‌سازی و هم [تابع `addDevToolbarApp()`](/fa/reference/dev-toolbar-app-reference/#toolbar-app-integration-setup) لازم برای افزودن اپ نوار ابزار توسعه با هوک `astro:config:setup` فراهم شود:
+
+    ```ts title="my-toolbar-app/my-integration.ts" "'astro:config:setup'" "hooks" "addDevToolbarApp"
+    import { fileURLToPath } from 'node:url';
+    import type { AstroIntegration } from 'astro';
+
+    export default {
+      name: 'my-astro-integration',
+      hooks: {
+        'astro:config:setup': ({ addDevToolbarApp }) => {  
+          addDevToolbarApp({
+            id: "my-toolbar-app",
+            name: "My Toolbar App",
+            icon: "🚀",
+            entrypoint: fileURLToPath(new URL('./app.ts', import.meta.url))
+          });
+        },
+      },
+    } satisfies AstroIntegration;
+    ```
+
+
+    :::note[استفاده از مسیرهای نسبی برای نقطهٔ ورود]
+    `entrypoint` مسیر فایل اپ نوار ابزار توسعه است **نسبت به ریشهٔ پروژهٔ موجود Astro**، نه نسبت به خود پوشهٔ یکپارچه‌سازی (`my-toolbar-app`).
+
+    برای استفاده از مسیرهای نسبی برای نقاط ورود، مسیر فایل فعلی را با `import.meta.url` بگیرید و مسیر نقطهٔ ورود را از آنجا حل کنید.
+    :::
+
+3. برای استفاده از این یکپارچه‌سازی در پروژه، آن را به آرایهٔ `integrations` در فایل `astro.config.mjs` اضافه کنید.
+
+    ```js title="astro.config.mjs" ins={2,5}
+    import { defineConfig } from 'astro/config';
+    import myIntegration from './my-toolbar-app/my-integration.ts';
+
+    export default defineConfig({
+      integrations: [myIntegration],
+    })
+    ```
+
+4. اگر هنوز در حال اجرا نیست، سرور توسعه را شروع کنید. اگر یکپارچه‌سازی با موفقیت به پروژه اضافه شده باشد، باید یک اپ جدید «undefined» را در نوار ابزار توسعه ببینید.
+
+    اما همچنین پیامی خواهید دید که اپ نوار ابزار توسعه بارگذاری نشده است. این به این دلیل است که هنوز خود اپ را نساخته‌اید. این کار را در بخش بعدی انجام می‌دهید.
+
+</Steps>
+
+<ReadMore> برای اطلاعات بیشتر دربارهٔ ساخت یکپارچه‌سازی‌های Astro، [مستندات API یکپارچه‌سازی Astro](/fa/reference/integrations-reference/) را ببینید.</ReadMore>
+
+### ساخت اپ
+
+اپ‌های نوار ابزار توسعه با تابع `defineToolbarApp()` از ماژول `astro/toolbar` تعریف می‌شوند. این تابع شیئی با تابع `init()` می‌گیرد که هنگام بارگذاری اپ نوار ابزار توسعه فراخوانی می‌شود.
+
+این تابع `init()` منطق اپ شما را در بر دارد تا عناصر را روی صفحه رندر کند، رویدادهای سمت کلاینت را از نوار ابزار توسعه بفرستد و دریافت کند، و با سرور ارتباط برقرار کند.
+
+```ts title="app.ts"
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+    init(canvas, app, server) {
+      // ...
+    },
+});
+```
+
+برای نمایش پیام‌های انگیزشی روی صفحه، از ویژگی `canvas` برای دسترسی به یک [ShadowRoot](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot) استاندارد استفاده می‌کنید. عناصر را می‌توان با APIهای استاندارد DOM ساخت و به ShadowRoot اضافه کرد.
+
+<Steps>
+
+1. کد زیر را در `my-toolbar-app/app.ts` کپی کنید. این کد فهرستی از پیام‌های انگیزشی و منطق ساخت یک عنصر `<h1>` جدید با یک پیام تصادفی را فراهم می‌کند:
+
+    ```ts title="my-toolbar-app/app.ts" {3-8, 12-15}
+    import { defineToolbarApp } from "astro/toolbar";
+
+    const motivationalMessages = [
+      "You're doing great!",
+      "Keep up the good work!",
+      "You're awesome!",
+      "You're a star!",
+    ];
+
+    export default defineToolbarApp({
+        init(canvas) {
+          const h1 = document.createElement('h1');
+          h1.textContent = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
+
+          canvas.append(h1);
+        },
+    });
+    ```
+
+2. اگر سرور توسعه در حال اجرا نیست آن را شروع کنید و اپ را در نوار ابزار توسعه روشن کنید. اگر اپ با موفقیت کار کند، یک پیام انگیزشی در گوشهٔ بالا-چپ صفحه می‌بینید. (و درست است!)
+
+    با این حال، این پیام وقتی اپ روشن و خاموش شود تغییر نمی‌کند؛ چون تابع `init()` فقط یک بار هنگام بارگذاری اپ فراخوانی می‌شود.
+
+3. برای افزودن تعامل سمت کلاینت به اپ، آرگومان `app` را اضافه کنید و از `onAppToggled()` استفاده کنید تا هر بار که اپ نوار ابزار روشن می‌شود یک پیام تصادفی جدید انتخاب شود:
+
+    ```ts title="app.ts" ins=", app" ins={17-21}
+    import { defineToolbarApp } from "astro/toolbar";
+
+    const motivationalMessages = [
+      "You're doing great!",
+      "Keep up the good work!",
+      "You're awesome!",
+      "You're a star!",
+    ];
+
+    export default defineToolbarApp({
+        init(canvas, app) {
+          const h1 = document.createElement('h1');
+          h1.textContent = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
+          
+          canvas.append(h1);
+
+          // هنگام روشن شدن اپ، یک پیام تصادفی نمایش دهید
+          app.onToggled(({ state }) => {
+            const newMessage = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
+            h1.textContent = newMessage;
+          });
+        },
+    });
+    ```
+
+4. در پیش‌نمایش مرورگر، اپ را چند بار روشن و خاموش کنید. با این تغییر، هر بار که اپ را روشن کنید یک پیام تصادفی جدید انتخاب می‌شود و منبع بی‌پایانی از انگیزه در اختیارتان می‌گذارد!
+
+</Steps>
+
+<ReadMore>برای اطلاعات بیشتر دربارهٔ ساخت اپ‌های نوار ابزار توسعه، [مستندات API نوار ابزار توسعه Astro](/fa/reference/dev-toolbar-app-reference/) را ببینید.</ReadMore>
+
+## ساخت اپ با فریم‌ورک UI
+
+فریم‌ورک‌های UI مانند React، Vue یا Svelte را نیز می‌توان برای ساخت اپ‌های نوار ابزار توسعه به کار برد. این فریم‌ورک‌ها روش اعلانی‌تری برای ساخت UI فراهم می‌کنند و می‌توانند کد شما را قابل نگهداری‌تر و خواناتر کنند.
+
+همان اپ انگیزشی نوار ابزار توسعه که پیش‌تر در این صفحه با JavaScript در پروژهٔ موجود Astro ساخته شد، می‌تواند به‌جای آن با یک فریم‌ورک UI (مثلاً Preact) ساخته شود. بسته به فریم‌ورک انتخابی، ممکن است به مرحلهٔ بیلد نیاز داشته باشید یا نداشته باشید.
+
+:::note 
+هر طور که اپ نوار ابزار توسعه را بسازید، با JavaScript یا فریم‌ورک UI، همچنان باید [یکپارچه‌سازی را بسازید](#ساخت-یکپارچه‌سازی-astro) که اپ را به نوار ابزار توسعه اضافه می‌کند.
+:::
+
+### بدون مرحلهٔ بیلد
+
+اگر فریم‌ورک شما پشتیبانی کند، می‌توانید اپ نوار ابزار توسعه را بدون مرحلهٔ بیلد بسازید. برای مثال، می‌توانید از تابع `h` در Preact برای ساخت عناصر و رندر مستقیم آن‌ها به ShadowRoot استفاده کنید:
+
+```ts title="app.ts"
+import { defineToolbarApp } from "astro/toolbar";
+import { render, h } from "preact";
+
+const motivationalMessages = [
+  "You're doing great!",
+  "Keep up the good work!",
+  "You're awesome!",
+  "You're a star!",
+];
+
+export default defineToolbarApp({
+    init(canvas) {
+      const message = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
+      render(h('h1', null, message), canvas);
+    },
+});
+```
+
+به‌عنوان جایگزین، [بستهٔ `htm`](https://github.com/developit/htm) انتخاب خوبی برای ساخت اپ‌های نوار ابزار توسعه بدون مرحلهٔ بیلد است و یکپارچه‌سازی بومی برای React و Preact و پشتیبانی از سایر فریم‌ورک‌ها را ارائه می‌دهد:
+
+```ts title="app.ts" ins={3, 15}
+import { defineToolbarApp } from "astro/toolbar";
+import { render } from "preact";
+import { html } from 'htm/preact';
+
+const motivationalMessages = [
+  "You're doing great!",
+  "Keep up the good work!",
+  "You're awesome!",
+  "You're a star!",
+];
+
+export default defineToolbarApp({
+    init(canvas) {
+      const message = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
+      render(html`<h1>${message}</h1>`, canvas);
+    },
+});
+```
+
+در هر دو حالت، اکنون می‌توانید پروژه را شروع کنید و وقتی اپ را روشن کنید، پیام انگیزشی را در گوشهٔ بالا-چپ صفحه ببینید.
+
+### با مرحلهٔ بیلد
+
+Astro کد JSX را در اپ‌های نوار ابزار توسعه پیش‌پردازش نمی‌کند؛ بنابراین برای استفاده از کامپوننت‌های JSX در اپ نوار ابزار توسعه به مرحلهٔ بیلد نیاز است.
+
+مراحل زیر از TypeScript برای این کار استفاده می‌کنند، اما هر ابزار دیگری که کد JSX را کامپایل کند نیز کار می‌کند (مثلاً Babel، Rollup، ESBuild).
+
+<Steps>
+1. TypeScript را داخل پروژه نصب کنید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+        ```shell
+        npm install --save-dev typescript
+        ```
+      </Fragment>
+      <Fragment slot="pnpm">
+        ```shell
+        pnpm install --save-dev typescript
+        ```
+      </Fragment>
+      <Fragment slot="yarn">
+        ```shell
+        yarn add --dev typescript
+        ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. فایل `tsconfig.json` را در ریشهٔ پوشهٔ اپ نوار ابزار با تنظیمات مناسب برای بیلد و فریم‌ورکی که استفاده می‌کنید بسازید ([React](https://react-typescript-cheatsheet.netlify.app/docs/basic/setup)، [Preact](https://preactjs.com/guide/v10/typescript)، [Solid](https://docs.solidjs.com/configuration/typescript)). برای مثال، برای Preact:
+
+    ```json title="my-toolbar-app/tsconfig.json"
+    {
+      "compilerOptions": {
+        "skipLibCheck": true,
+        "module": "NodeNext",
+        "jsx": "react-jsx",
+        "jsxImportSource": "preact",
+      }
+    }
+    ```
+
+3. `entrypoint` را در یکپارچه‌سازی طوری تنظیم کنید که به فایل کامپایل‌شده اشاره کند؛ به یاد داشته باشید که این فایل نسبت به ریشهٔ پروژهٔ Astro است:
+
+    ```ts title="my-integration.ts" ins="app.js"
+    addDevToolbarApp({
+      id: "my-toolbar-app",
+      name: "My Toolbar App",
+      icon: "🚀",
+      entrypoint: join(__dirname, "./app.js"),
+    });
+    ```
+
+4. برای بیلد اپ نوار ابزار `tsc` را اجرا کنید، یا `tsc --watch` را اجرا کنید تا وقتی تغییر می‌دهید اپ به‌طور خودکار دوباره بیلد شود.
+
+      با این تغییرات، اکنون می‌توانید فایل `app.ts` را به `app.tsx` (یا `.jsx`) تغییر نام دهید و از نحو JSX برای ساخت اپ نوار ابزار توسعه استفاده کنید:
+
+      ```tsx title="app.tsx"
+      import { defineToolbarApp } from "astro/toolbar";
+      import { render } from "preact";
+
+      const motivationalMessages = [
+        "You're doing great!",
+        "Keep up the good work!",
+        "You're awesome!",
+        "You're a star!",
+      ];
+
+      export default defineToolbarApp({
+          init(canvas) {
+            const message = motivationalMessages[Math.floor(Math.random() * motivationalMessages.length)];
+            render(<h1>{message}</h1>, canvas);
+          },
+      });
+      ```
+</Steps>
+
+اکنون باید همهٔ ابزارهای لازم را برای ساخت یک اپ نوار ابزار توسعه با فریم‌ورک UI دلخواه داشته باشید!

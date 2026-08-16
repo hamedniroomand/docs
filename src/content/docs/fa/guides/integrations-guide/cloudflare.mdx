@@ -1,0 +1,739 @@
+---
+type: integration
+title: '@astrojs/cloudflare'
+description: بیاموزید چگونه از آداپتور @astrojs/cloudflare برای استقرار پروژه Astro خود استفاده کنید.
+sidebar:
+  label: Cloudflare
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/cloudflare/'
+category: adapter
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+import { Tabs, TabItem, Steps } from '@astrojs/starlight/components';
+
+این آداپتور به Astro اجازه می‌دهد [مسیرها و ویژگی‌های دارای رندر درخواستی](/fa/guides/on-demand-rendering/) شما را در [Cloudflare](https://www.cloudflare.com/) مستقر کند، از جمله [جزایر سرور](/fa/guides/server-islands/)، [اکشن‌ها](/fa/guides/actions/) و [نشست‌ها](/fa/guides/sessions/).
+
+اگر از Astro به‌عنوان سازندهٔ سایت ایستا استفاده می‌کنید، به آداپتور نیاز ندارید.
+
+نحوهٔ استقرار سایت Astro خود را در [راهنمای استقرار Cloudflare](/fa/guides/deploy/cloudflare/) بیاموزید.
+
+:::tip[در حال ارتقا به Astro 6 هستید؟]
+Astro 6 نیازمند ارتقا به نسخهٔ ۱۳ این آداپتور است. برای تغییرات ناسازگار و راهنمای مهاجرت، [دستورالعمل‌های ارتقای آداپتور Cloudflare برای Astro 6](#ارتقا-به-نسخهٔ-v13-و-astro-6) را ببینید.
+:::
+
+## چرا Astro Cloudflare
+
+[پلتفرم توسعه‌دهندگان](https://developers.cloudflare.com/) Cloudflare به شما امکان می‌دهد برنامه‌های فول‌استک را با دسترسی به منابعی مانند ذخیره‌سازی و هوش مصنوعی توسعه دهید که همه در یک شبکهٔ لبهٔ جهانی مستقر می‌شوند. این آداپتور پروژه Astro شما را برای استقرار از طریق Cloudflare بیلد می‌کند.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+آداپتور Cloudflare را با دستور `astro add` اضافه کنید تا رندر سرور در پروژه Astro شما فعال شود. این دستور `@astrojs/cloudflare` را نصب می‌کند و تغییرات لازم را در یک مرحله در فایل `astro.config.mjs` شما اعمال می‌کند.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add cloudflare
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add cloudflare
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add cloudflare
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اکنون می‌توانید [رندر درخواستی را برای هر صفحه فعال کنید](/fa/guides/on-demand-rendering/#enabling-on-demand-rendering)، یا پیکربندی خروجی بیلد را روی `output: 'server'` تنظیم کنید تا [همهٔ صفحات به‌طور پیش‌فرض در سرور رندر شوند](/fa/guides/on-demand-rendering/#server-mode).
+
+### نصب دستی
+
+<Steps>
+
+1. آداپتور `@astrojs/cloudflare` را با مدیر بستهٔ دلخواه خود به وابستگی‌های پروژه اضافه کنید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```sh
+      npm install @astrojs/cloudflare
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```sh
+      pnpm add @astrojs/cloudflare
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```sh
+      yarn add @astrojs/cloudflare
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. آداپتور را به فایل `astro.config.mjs` خود اضافه کنید:
+
+   ```js title="astro.config.mjs" ins={2,5}
+   import { defineConfig } from 'astro/config';
+   import cloudflare from '@astrojs/cloudflare';
+
+   export default defineConfig({
+     adapter: cloudflare(),
+   });
+   ```
+
+3. Astro به‌طور خودکار یک پیکربندی پیش‌فرض تولید می‌کند و از فیلد name در package.json یا نام پوشه به‌عنوان نام Worker استفاده می‌کند. در صورت نیاز به تنظیمات سفارشی می‌توانید به‌صورت اختیاری یک [فایل پیکربندی Wrangler](https://developers.cloudflare.com/workers/wrangler/configuration/) بسازید. این مثال bindingهای Cloudflare KV را اعلام می‌کند:
+
+   ```jsonc title="wrangler.jsonc"
+   {
+     "name": "my-astro-app",
+     // bindingهای خود را اینجا اضافه کنید، مثلاً:
+     // "kv_namespaces": [{ "binding": "MY_KV", "id": "<namespace_id>" }]
+   }
+   ```
+</Steps>
+
+## گزینه‌ها
+
+آداپتور Cloudflare گزینه‌های زیر را از [`@cloudflare/vite-plugin`](https://developers.cloudflare.com/workers/vite-plugin/) می‌پذیرد:
+
+- `auxiliaryWorkers`
+- `configPath`
+- `inspectorPort`
+- `persistState`
+- `remoteBindings`
+- `experimental.headersAndRedirectsDevModeSupport`
+
+همچنین موارد زیر را می‌پذیرد:
+
+### `imageService`
+
+<p>
+**Type:** `'passthrough' | 'cloudflare' | 'cloudflare-binding' | 'compile' | 'custom' | { build: 'compile' | 'cloudflare-binding', runtime?: 'cloudflare-binding' | 'passthrough' }`<br />
+**Default:** `'cloudflare-binding'`
+</p>
+
+تعیین می‌کند آداپتور از کدام سرویس تصویر استفاده کند. وقتی یک سرویس تصویر ناسازگار پیکربندی شده باشد، آداپتور به‌طور پیش‌فرض به حالت `cloudflare-binding` می‌رود. در غیر این صورت از سرویس تصویر پیکربندی‌شدهٔ سراسری استفاده می‌کند:
+
+- **`cloudflare`:** از سرویس [Cloudflare Image Resizing](https://developers.cloudflare.com/images/image-resizing/) استفاده می‌کند.
+- **`cloudflare-binding`:** از [binding تصاویر Cloudflare](https://developers.cloudflare.com/images/transform-images/bindings/) برای تبدیل تصویر استفاده می‌کند. این binding هنگام استقرار به‌طور خودکار فراهم می‌شود.
+- **`passthrough`:** از سرویس موجود [`noop`](/fa/guides/images/#configure-no-op-passthrough-service) استفاده می‌کند.
+- **`compile`:** از [سرویس تصویر پیکربندی‌شده](/fa/reference/configuration-reference/#imageservice) استفاده می‌کند یا برای تبدیل تصاویر به‌صورت محلی در زمان بیلد برای مسیرهای پیش‌رندرشده به ترکیبی از وابستگی‌های داخلی برمی‌گردد. گزینهٔ `passthrough` از نوع noop برای صفحات رندرشده به‌صورت درخواستی پیکربندی می‌شود.
+- **`custom`:** از [سرویس تصویر پیکربندی‌شده](/fa/reference/configuration-reference/#imageservice) (پیش‌فرض Sharp) برای پردازش دارایی‌ها در زمان بیلد برای مسیرهای پیش‌رندرشده استفاده می‌کند. سرویس تصویر را برای مدیریت تصویر در زمان اجرا باندل می‌کند، بدون بررسی سازگاری آن با زمان اجرای `workerd` در Cloudflare.
+
+<p><Since v="14.2.0" pkg="@astrojs/cloudflare" /></p>
+
+همچنین می‌توانید سرویس تصویر را به‌صورت یک شیء پیکربندی کنید با ارائهٔ یک سرویس زمان بیلد (`compile` یا `cloudflare-binding`) و به‌صورت اختیاری یک سرویس زمان اجرا (`passthrough` یا `cloudflare-binding`).
+
+وقتی سرویس زمان اجرا حذف شود، مقدار پیش‌فرض آن به سرویس زمان بیلد پیکربندی‌شده بستگی دارد. برای `build: 'compile'` به `'passthrough'` و برای `build: 'cloudflare-binding'` به `'cloudflare-binding'` برمی‌گردد.
+
+```js title="astro.config.mjs" ins={6}
+import { defineConfig } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
+
+export default defineConfig({
+  adapter: cloudflare({
+    imageService: { build: 'compile', runtime: 'cloudflare-binding' }
+  }),
+});
+```
+
+استفاده از `imageService: 'cloudflare-binding'` بهینه‌سازی تصویر را با استفاده از [binding تصاویر Cloudflare](https://developers.cloudflare.com/images/transform-images/bindings/) فقط در زمان اجرا فعال می‌کند.
+
+برای مشارکت در بهینه‌سازی تصویر در زمان بیلد با binding در طول پیش‌رندر `workerd`، مقدار `build` را روی `'cloudflare-binding'` تنظیم کنید. اگر binding نتواند تصویری را در زمان بیلد تبدیل کند، آداپتور به [سرویس تصویر پیکربندی‌شده](/fa/reference/configuration-reference/#imageservice) برمی‌گردد (پیش‌فرض Sharp).
+
+```js title="astro.config.mjs" ins={6}
+import { defineConfig } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
+
+export default defineConfig({
+  adapter: cloudflare({
+    imageService: { build: 'cloudflare-binding', runtime: 'cloudflare-binding' }
+  }),
+});
+```
+
+### `sessionKVBindingName`
+
+<p>
+**Type:** `string`<br />
+**Default:** `SESSION`
+<Since v="12.4.0" pkg="@astrojs/cloudflare" />
+</p>
+
+نام binding مربوط به KV را که برای ذخیره‌سازی نشست استفاده می‌شود تنظیم می‌کند. به‌طور پیش‌فرض، فضای نام KV هنگام استقرار به‌طور خودکار فراهم می‌شود و `SESSION` نام دارد. می‌توانید این نام را با تنظیم دستی binding در پیکربندی wrangler تغییر دهید. برای اطلاعات بیشتر [نشست‌ها](#نشست‌ها) را ببینید.
+
+```js title="astro.config.mjs" "MY_SESSION_BINDING"
+export default defineConfig({
+  adapter: cloudflare({
+    sessionKVBindingName: 'MY_SESSION_BINDING',
+  }),
+});
+```
+
+```jsonc title="wrangler.jsonc"
+{
+  "kv_namespaces": [
+    {
+      "binding": "MY_SESSION_BINDING",
+    }
+  ]
+}
+```
+
+### `imagesBindingName`
+
+<p>
+**Type:** `string`<br />
+**Default:** `IMAGES`
+</p>
+
+نام binding تصاویر را وقتی [`imageService`](#imageservice) روی `cloudflare-binding` تنظیم شده است تعیین می‌کند. به‌طور پیش‌فرض، binding هنگام استقرار به‌طور خودکار با نام `IMAGES` فراهم می‌شود. می‌توانید آن را با تنظیم دستی binding در پیکربندی wrangler تغییر دهید:
+
+```js title="astro.config.mjs" "MY_IMAGES"
+export default defineConfig({
+  adapter: cloudflare({
+    imageService: 'cloudflare-binding',
+    imagesBindingName: 'MY_IMAGES',
+  }),
+});
+```
+
+```jsonc title="wrangler.jsonc"
+{
+  "images": {
+    "binding": "MY_IMAGES"
+  }
+}
+```
+
+### `prerenderEnvironment`
+
+<p>
+**Type:** `'workerd' | 'node'`<br />
+**Default:** `'workerd'`
+<Since v="13.1.0" pkg="@astrojs/cloudflare" />
+</p>
+
+کنترل می‌کند کدام زمان اجرا برای [پیش‌رندر](/fa/guides/on-demand-rendering/) صفحات ایستا در زمان بیلد و در طول توسعه استفاده شود.
+
+به‌طور پیش‌فرض، صفحات پیش‌رندرشده با زمان اجرای `workerd` در Cloudflare بیلد می‌شوند تا تا حد ممکن با محیط production مطابقت داشته باشند. وقتی صفحات پیش‌رندرشدهٔ شما به APIهای Node.js یا بسته‌های NPM ناسازگار با `workerd` وابسته‌اند، این گزینه را روی `'node'` تنظیم کنید:
+
+```js title="astro.config.mjs" "prerenderEnvironment"
+import { defineConfig } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
+
+export default defineConfig({
+  adapter: cloudflare({
+    prerenderEnvironment: 'node',
+  }),
+});
+```
+
+برای مثال، اگر یک صفحهٔ پیش‌رندرشده با `node:fs` از فایل‌سیستم می‌خواند، `prerenderEnvironment` را روی `'node'` تنظیم کنید. صفحات رندرشده به‌صورت درخواستی تحت تأثیر این گزینه نیستند و همیشه در `workerd` اجرا می‌شوند.
+
+## زمان اجرای Cloudflare
+
+زمان اجرای Cloudflare به شما دسترسی به متغیرهای محیطی، binding به منابع Cloudflare و سایر APIهای مخصوص Cloudflare می‌دهد.
+
+### متغیرهای محیطی و bindingها
+
+متغیرهای محیطی و bindingها در فایل پیکربندی `wrangler.jsonc` شما تعریف می‌شوند.
+
+
+[متغیرهای محیطی](https://developers.cloudflare.com/workers/configuration/environment-variables/#add-environment-variables-via-wrangler) را که اطلاعات حساس ذخیره نمی‌کنند در `wrangler.jsonc` تعریف کنید:
+
+```jsonc title="wrangler.jsonc"
+{
+  "vars": {
+    "MY_VARIABLE": "test",
+  },
+}
+```
+
+[Secretها](https://developers.cloudflare.com/workers/configuration/secrets/) نوع خاصی از متغیر محیطی هستند که به شما امکان می‌دهند مقادیر متنی رمزگذاری‌شده را به Worker خود متصل کنید. باید به‌صورت متفاوتی تعریف شوند تا پس از تنظیم در Wrangler یا داشبورد Cloudflare قابل مشاهده نباشند.
+
+برای تعریف `secrets`، آن‌ها را از طریق [Wrangler CLI](https://developers.cloudflare.com/workers/wrangler/) اضافه کنید، نه در فایل پیکربندی Wrangler:
+
+```bash
+npx wrangler secret put <KEY>
+```
+
+برای تنظیم secretها برای توسعهٔ محلی، یک فایل `.dev.vars` به ریشهٔ پروژه Astro اضافه کنید:
+
+```ini title=".dev.vars"
+DB_PASSWORD=myPassword
+```
+
+متغیرهای محیطی و secretهای Cloudflare را می‌توان از `"cloudflare:workers"` درون‌برد کرد:
+
+```astro title="src/pages/index.astro"
+---
+import { env } from 'cloudflare:workers';
+
+const myVariable = env.MY_VARIABLE;
+const myKVNamespace = env.MY_KV;
+---
+```
+
+آن‌ها همچنین با [`astro:env` API](/fa/guides/environment-variables/#type-safe-environment-variables) سازگار هستند:
+
+```js
+import { MY_VARIABLE } from 'astro:env/server';
+```
+
+[فهرست همهٔ bindingهای پشتیبانی‌شده](https://developers.cloudflare.com/workers/wrangler/api/#supported-bindings) را در مستندات Cloudflare ببینید.
+
+### شیء `cf`
+
+[شیء `cf`](https://developers.cloudflare.com/workers/runtime-apis/request/#incomingrequestcfproperties) در Cloudflare شامل فرادادهٔ درخواست مانند اطلاعات موقعیت جغرافیایی است. مستقیماً از درخواست به آن دسترسی پیدا کنید:
+
+```astro title="src/pages/index.astro"
+---
+const cf = Astro.request.cf;
+const country = cf?.country;
+---
+```
+
+### context اجرا
+
+از طریق `Astro.locals.cfContext` به [`ExecutionContext`](https://developers.cloudflare.com/workers/runtime-apis/context/) در Cloudflare دسترسی پیدا کنید. این کار برای عملیاتی مانند [`waitUntil()`](https://developers.cloudflare.com/workers/runtime-apis/context/#waituntil) یا دسترسی به [برون‌بردهای Durable Object](https://developers.cloudflare.com/workers/runtime-apis/context/#exports) داخل صفحهٔ شما مفید است.
+
+```astro title="src/pages/index.astro"
+---
+const cfContext = Astro.locals.cfContext;
+cfContext.exports.Greeter.greet('Astro');
+cfContext.waitUntil(someAsyncOperation());
+---
+```
+
+### نوع‌گذاری
+
+`wrangler` یک دستور [`types`](https://developers.cloudflare.com/workers/wrangler/commands/#types) برای تولید نوع‌های TypeScript برای bindingهای شما فراهم می‌کند. این کار به شما امکان می‌دهد محیط خود را بدون نیاز به تعریف‌های نوع دستی نوع‌گذاری کنید.
+
+هر بار که فایل‌های پیکربندی خود را تغییر می‌دهید (مثلاً `wrangler.jsonc`، `.dev.vars`)، دستور `wrangler types` را اجرا کنید.
+
+:::note
+مثال زیر یک پیکربندی اسکریپت نشان می‌دهد تا `wrangler types` به‌طور خودکار قبل از دستورهای دیگر اجرا شود:
+
+```json title="package.json"
+{
+  "scripts": {
+    "dev": "wrangler types && astro dev",
+    "start": "wrangler types && astro dev",
+    "build": "wrangler types && astro check && astro build",
+    "preview": "wrangler types && astro preview",
+    "astro": "astro"
+  }
+}
+```
+
+:::
+
+## پلتفرم Cloudflare
+
+### هدرها
+
+با ساخت یک فایل `_headers` در پوشهٔ `public/` پروژه Astro خود، [هدرهای سفارشی](https://developers.cloudflare.com/workers/static-assets/headers/) برای دارایی‌های ایستا اضافه کنید. این فایل به پوشهٔ خروجی بیلد کپی می‌شود. هدرهای `_headers` روی پاسخ‌های تولیدشده توسط کد Worker شما اعمال نمی‌شوند.
+
+### دارایی‌ها
+
+دارایی‌های بیلدشده توسط Astro همه با یک هش نام‌گذاری شده‌اند و بنابراین می‌توان هدرهای کش طولانی به آن‌ها داد. به‌طور پیش‌فرض، Astro روی Cloudflare چنین هدری را برای این فایل‌ها اضافه می‌کند.
+
+### تغییر مسیرها
+
+با افزودن یک فایل `_redirects` در پوشهٔ `public/` پروژه Astro خود، [تغییر مسیرهای سفارشی برای دارایی‌های ایستا](https://developers.cloudflare.com/workers/static-assets/redirects/) اعلام کنید. این فایل به پوشهٔ خروجی بیلد کپی می‌شود. برای مسیرهای پویا، به‌جای آن [تغییر مسیرها را مستقیماً در Astro پیکربندی کنید](/fa/guides/routing/#configured-redirects).
+
+### مسیرها
+
+مسیریابی دارایی‌های ایستا بر اساس ساختار فایل در پوشهٔ بیلد (مثلاً `./dist`) است. اگر مطابقت پیدا نشود، به Worker برای رندر درخواستی برمی‌گردد. دربارهٔ [مسیریابی دارایی‌های ایستا با Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/routing/) بیشتر بخوانید.
+
+## نشست‌ها
+
+[API نشست‌های](/fa/guides/sessions/) Astro به شما امکان می‌دهد به‌راحتی داده‌های کاربر را بین درخواست‌ها ذخیره کنید. این کار می‌تواند برای مواردی مانند داده‌ها و ترجیحات کاربر، سبد خرید و اعتبارنامه‌های احراز هویت استفاده شود. برخلاف ذخیره‌سازی کوکی، محدودیتی در اندازهٔ داده وجود ندارد و می‌توان آن را روی دستگاه‌های مختلف بازیابی کرد.
+
+Astro هنگام استفاده از آداپتور Cloudflare به‌طور خودکار [Workers KV](https://developers.cloudflare.com/kv/) را برای ذخیره‌سازی نشست پیکربندی می‌کند. Wrangler می‌تواند هنگام استقرار فضای نام KV را [به‌طور خودکار فراهم کند](https://developers.cloudflare.com/workers/wrangler/configuration/#automatic-provisioning)، بنابراین نیازی به راه‌اندازی دستی نیست. همچنین می‌توانید binding مربوط به KV را به‌صورت دستی در فایل `wrangler.jsonc` تعریف کنید و با گزینهٔ آداپتور [`sessionKVBindingName`](#sessionkvbindingname) یک نام binding سفارشی تنظیم کنید.
+
+```astro title="src/components/CartButton.astro"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+const cart = await Astro.session?.get('cart');
+---
+
+<a href="/checkout">🛒 {cart?.length ?? 0} items</a>
+```
+
+به‌طور پیش‌فرض، binding مربوط به KV با نام `SESSION` است. برای استفاده از نامی متفاوت، گزینهٔ [`sessionKVBindingName`](#sessionkvbindingname) را در پیکربندی آداپتور تنظیم کنید.
+
+اگر پروژهٔ شما از نشست‌ها استفاده نمی‌کند، می‌توانید [`session: false`](/fa/guides/sessions/#disabling-sessions) را در پیکربندی Astro تنظیم کنید. آداپتور یک binding مربوط به KV پیکربندی نخواهد کرد، هنگام استقرار فضای نام KV فراهم نمی‌شود، و زمان اجرای نشست از باندل Worker شما حذف می‌شود.
+
+:::note
+نوشتن‌ها در Cloudflare KV بین منطقه‌ها [در نهایت سازگار](https://developers.cloudflare.com/kv/concepts/how-kv-works/#consistency) هستند. این یعنی تغییرات بلافاصله در همان منطقه در دسترس‌اند اما ممکن است تا ۶۰ ثانیه طول بکشد تا در سطح جهانی منتشر شوند. این موضوع روی بیشتر کاربران تأثیر نمی‌گذارد چون بعید است بین درخواست‌ها منطقه عوض کنند، اما ممکن است برای برخی موارد استفاده مانند کاربران VPN در نظر گرفته شود.
+:::
+
+## درون‌برد ماژول‌های Cloudflare
+
+زمان اجرای `workerd` در Cloudflare از درون‌برد برخی [انواع ماژول غیر استاندارد](https://developers.cloudflare.com/workers/wrangler/bundling/#including-non-javascript-modules) پشتیبانی می‌کند. بیشتر انواع فایل اضافی نیز در Astro در دسترس هستند:
+
+- `.wasm` یا `.wasm?module`: یک [`WebAssembly.Module`](https://developer.mozilla.org/en-US/docs/WebAssembly/JavaScript_interface/Module) برون‌برد می‌کند که سپس می‌توان آن را instantiate کرد
+- `.bin`: یک [`ArrayBuffer`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/ArrayBuffer) از محتوای باینری خام فایل برون‌برد می‌کند
+- `.txt`: یک رشته از محتوای فایل برون‌برد می‌کند
+
+همهٔ انواع ماژول یک مقدار پیش‌فرض واحد برون‌برد می‌کنند. ماژول‌ها را می‌توان هم از صفحات رندرشده در سمت سرور و هم از صفحات پیش‌رندرشده برای تولید سایت ایستا درون‌برد کرد.
+
+مثال زیر درون‌برد یک ماژول Wasm است که سپس با جمع کردن پارامترهای عددی درخواست به درخواست‌ها پاسخ می‌دهد.
+
+```js title="pages/add/[a]/[b].js"
+// درون‌برد ماژول WebAssembly
+import mod from '../util/add.wasm';
+
+// ابتدا instantiate کنید تا بتوانید از آن استفاده کنید
+const addModule: any = new WebAssembly.Instance(mod);
+
+export async function GET(context) {
+  const a = Number.parseInt(context.params.a);
+  const b = Number.parseInt(context.params.b);
+  return new Response(`${addModule.exports.add(a, b)}`);
+}
+```
+
+هرچند این مثال ساده است، می‌توان از Wasm برای تسریع عملیات محاسباتی فشرده که I/O قابل توجهی ندارند استفاده کرد، مانند جاسازی یک کتابخانهٔ پردازش تصویر، یا جاسازی یک پایگاه دادهٔ کوچک ازپیش‌ایندکس‌شده برای جستجو روی یک مجموعهٔ دادهٔ فقط-خواندنی.
+
+## سازگاری با Node.js
+
+Cloudflare Workers از بیشتر APIهای زمان اجرای Node.js از طریق فلگ سازگاری `nodejs_compat` پشتیبانی می‌کند. این شامل ماژول‌های پرکاربردی مانند `node:buffer`، `node:crypto`، `node:path` و بسیاری دیگر است. [فهرست کامل APIهای پشتیبانی‌شدهٔ Node.js](https://developers.cloudflare.com/workers/runtime-apis/nodejs) را در مستندات Cloudflare ببینید.
+
+برای فعال‌سازی سازگاری با Node.js، فلگ `nodejs_compat` را به پیکربندی Wrangler خود اضافه کنید:
+
+```jsonc title="wrangler.jsonc"
+{
+  "compatibility_flags": ["nodejs_compat"],
+}
+```
+
+سپس از نحو درون‌برد `node:*` در کد سمت سرور خود استفاده کنید:
+
+```js title="src/pages/api/endpoint.js"
+export const prerender = false; // در حالت 'server' لازم نیست
+import { Buffer } from 'node:buffer';
+```
+
+برای APIهای Node.js که هنوز در زمان اجرای Workers پشتیبانی نمی‌شوند، Wrangler می‌تواند polyfill تزریق کند (نیازمند `nodejs_compat` و تاریخ سازگاری ۲۰۲۴-۰۹-۲۳ یا بعدتر).
+
+<ReadMore>برای فهرست کامل APIهای پشتیبانی‌شده و جزئیات پیکربندی، [مستندات Cloudflare دربارهٔ سازگاری با Node.js](https://developers.cloudflare.com/workers/runtime-apis/nodejs/) را ببینید.</ReadMore>
+
+## پیش‌نمایش محلی
+
+پس از بیلد پروژه با `astro build`، از `astro preview` برای آزمون برنامهٔ Cloudflare Workers خود به‌صورت محلی استفاده کنید. پیش‌نمایش با زمان اجرای `workerd` در Cloudflare اجرا می‌شود و رفتار production را به‌دقت منعکس می‌کند.
+
+### پیام‌های خطای معنادار
+
+به‌طور پیش‌فرض، خطاهایی که هنگام اجرای برنامه در Wrangler رخ می‌دهند minify می‌شوند. برای دیباگ بهتر، `vite.build.minify = false` را به `astro.config.mjs` خود اضافه کنید:
+
+```js title="astro.config.mjs" ins={3-7}
+export default defineConfig({
+  adapter: cloudflare(),
+  vite: {
+    build: {
+      minify: false,
+    },
+  },
+});
+```
+
+## استفاده از مسیریابی پیشرفته
+
+<p><Since v="13.6.0" pkg="@astrojs/cloudflare" /></p>
+
+آداپتور Cloudflare handlerهای همراهی فراهم می‌کند که راه‌اندازی مخصوص Cloudflare را روی [pipeline مسیریابی پیشرفته](/fa/guides/routing/#advanced-routing) شما اعمال می‌کنند. این handlerها تزریق binding نشست KV، سرو دارایی‌های ایستا از طریق binding مربوط به `ASSETS`، `Astro.locals.cfContext`، آدرس کلاینت از هدر `cf-connecting-ip`، `waitUntil` و واکشی صفحات خطای پیش‌رندرشده را پیکربندی می‌کنند.
+
+می‌توانید APIهای [`astro/fetch`](/fa/reference/modules/astro-fetch/) و [`astro/hono`](/fa/reference/modules/astro-hono/) را از `src/fetch.ts` روی Cloudflare بدون این handlerها استفاده کنید. نقطهٔ ورود پیش‌فرض آداپتور راه‌اندازی مخصوص Cloudflare را برای شما انجام می‌دهد. این handlerهای همراه وقتی مفید هستند که از قبل یک [نقطهٔ ورود سفارشی worker](https://developers.cloudflare.com/workers/wrangler/configuration/#inheritable-keys) (`src/worker.ts`) دارید، برای مثال برای برون‌برد یک Durable Object، و می‌خواهید به‌جای آن APIهای مسیریابی پیشرفته را مستقیماً از آن فایل استفاده کنید.
+
+وقتی از این handlerها در نقطهٔ ورود worker خود استفاده می‌کنید، عملکرد handler پیش‌فرض آداپتور را جایگزین می‌کنند، بنابراین نباید هر دو را همزمان استفاده کنید. handler مربوط به Cloudflare را قبل از سایر handlerهای Astro قرار دهید تا bindingها و locals برای بقیهٔ pipeline در دسترس باشند.
+
+### با Fetch API
+
+<p><Since v="13.6.0" pkg="@astrojs/cloudflare" /></p>
+
+برای استفاده با [`astro/fetch`](/fa/reference/modules/astro-fetch/). تابع `cf()` درون‌بردشده از `@astrojs/cloudflare/fetch` یک [`FetchState`](/fa/reference/modules/astro-fetch/#fetchstate)، مقدار `env` در Cloudflare و `ExecutionContext` را دریافت می‌کند. برای برخورد با دارایی ایستا یک `Response` برمی‌گرداند، یا وقتی درخواست باید به رندر Astro ادامه دهد `undefined` برمی‌گرداند:
+
+```ts title="src/worker.ts"
+import { astro, FetchState } from 'astro/fetch';
+import { cf } from '@astrojs/cloudflare/fetch';
+
+export default {
+  async fetch(request: Request, env: Env, ctx: ExecutionContext) {
+    const state = new FetchState(request);
+    const asset = await cf(state, env, ctx);
+    if (asset) return asset;
+    return astro(state);
+  },
+};
+```
+
+### با Hono
+
+<p><Since v="13.6.0" pkg="@astrojs/cloudflare" /></p>
+
+برای استفاده با [`astro/hono`](/fa/reference/modules/astro-hono/). تابع `cf()` درون‌بردشده از `@astrojs/cloudflare/hono` یک middleware مربوط به Hono برمی‌گرداند که `env` و `executionCtx` را به‌طور خودکار از context مربوط به Hono می‌خواند:
+
+```ts title="src/worker.ts"
+import { Hono } from 'hono';
+import { actions, middleware, pages, i18n } from 'astro/hono';
+import { cf } from '@astrojs/cloudflare/hono';
+
+const app = new Hono<{ Bindings: Env }>();
+
+app.use(cf());
+app.use(actions());
+app.use(middleware());
+app.use(pages());
+app.use(i18n());
+
+export default app;
+```
+
+## ارتقا به نسخهٔ v13 و Astro 6
+
+Astro 6 بهبودهای قابل توجهی در تجربهٔ توسعهٔ Cloudflare می‌آورد و نیازمند `@astrojs/cloudflare` نسخهٔ ۱۳ یا بعدتر است. اکنون `astro dev` از پلاگین Vite مربوط به Cloudflare و زمان اجرای `workerd` استفاده می‌کند تا رفتار production را به‌دقت منعکس کند.
+
+<ReadMore>برای دستورالعمل‌های کامل ارتقای خود Astro، [راهنمای ارتقا به Astro 6](/fa/guides/upgrade-to/v6/) را ببینید.</ReadMore>
+
+### سرور توسعه اکنون از workerd استفاده می‌کند
+
+بزرگ‌ترین تغییر برای کاربران Cloudflare در Astro 6 این است که `astro dev` و `astro preview` اکنون از پلاگین Vite مربوط به Cloudflare استفاده می‌کنند تا سایت شما را با زمان اجرای واقعی Workers (`workerd`) به‌جای Node.js اجرا کنند. این یعنی محیط توسعهٔ شما اکنون رونوشت بسیار نزدیک‌تری از محیط production است، با همان زمان اجرا، APIها و رفتار.
+
+این تغییر به شما کمک می‌کند مشکلاتی را در طول توسعه پیدا کنید که قبلاً فقط در production ظاهر می‌شدند، و ویژگی‌هایی مانند Durable Objects، bindingهای R2 و Workers AI اکنون دقیقاً همان‌طور کار می‌کنند که هنگام استقرار روی پلتفرم Cloudflare کار می‌کنند.
+
+این تغییر برای بیشتر پروژه‌ها شفاف است. اگر پروژهٔ شما پیکربندی ویژه‌ای برای `astro dev` داشت یا در توسعه به رفتار مخصوص Node.js متکی بود، کد یا پیکربندی خود را متناسب با آن تنظیم کنید.
+
+### جدید: گزینهٔ `prerenderEnvironment`
+
+در Astro 6، صفحات پیش‌رندرشده اکنون به‌طور پیش‌فرض در طول توسعه و بیلد در زمان اجرای `workerd` در Cloudflare اجرا می‌شوند. قبلاً این صفحات همیشه در Node.js اجرا می‌شدند.
+
+اگر صفحات پیش‌رندرشدهٔ شما به APIهای Node.js (برای مثال `node:fs`) یا بسته‌های NPM ناسازگار با `workerd` وابسته‌اند، `prerenderEnvironment: 'node'` را در پیکربندی آداپتور Cloudflare تنظیم کنید تا رفتار قبلی برای پیش‌رندر بازگردد.
+
+صفحات رندرشده به‌صورت درخواستی تحت تأثیر این گزینه نیستند و همچنان در `workerd` اجرا می‌شوند.
+
+<ReadMore>برای جزئیات پیکربندی [`prerenderEnvironment`](#prerenderenvironment) را ببینید.</ReadMore>
+
+### برخی وابستگی‌ها ممکن است نیاز به پیش‌کامپایل داشته باشند
+
+محیط جدید workerd از نحو CommonJS پشتیبانی نمی‌کند، از جمله نحو مخصوص Node.js مانند `require` و `module.exports`. این یعنی برخی وابستگی‌های پروژهٔ شما ممکن است در سرور توسعه یا در طول بیلد خطا پرتاب کنند.
+
+اگر روی وابستگی کنترل دارید، می‌توانید یک پلاگین Vite بسازید و وابستگی را با گزینهٔ `optimizeDeps.include` پیش‌کامپایل کنید.
+
+برای مثال، می‌توانید یک پلاگین Vite بسازید تا وابستگی `postcss` را پیش‌کامپایل کنید تا بتوانید از برجسته‌ساز نحو Expressive Code استفاده کنید:
+
+```js ins={8-14}
+function noExternalPlugin() {
+  return {
+    name: "optimize-dependencies",
+    configEnvironment(environment) {
+      // فقط به محیط‌های سرور علاقه‌مندیم
+      if (environment !== 'client') {
+        return {
+          optimizeDeps: {
+            include: [
+              "postcss"
+              // یا اگر مستقیماً به یک وابستگی وابسته نیستید می‌توانید از این نحو استفاده کنید
+              // "expressive-code > postcss"
+            ]
+          }
+        }
+      }
+    }
+  }
+}
+```
+
+### تغییر‌یافته: پیکربندی نقطهٔ ورود Wrangler
+
+قبلاً فیلد `main` در پیکربندی Wrangler شما به فایل worker بیلدشده اشاره می‌کرد (مثلاً `dist/_worker.js/index.js`). با Astro 6، این تغییر کرده تا به یک نقطهٔ ورود یکپارچهٔ جدید ارائه‌شده توسط آداپتور Cloudflare اشاره کند: `@astrojs/cloudflare/entrypoints/server`.
+
+فایل `wrangler.jsonc` خود را به‌روز کنید تا از نقطهٔ ورود جدید استفاده کند:
+
+```jsonc title="wrangler.jsonc" del={2} ins={3}
+{
+  "main": "dist/_worker.js/index.js",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "name": "my-astro-app",
+  // ... بقیهٔ پیکربندی
+}
+```
+
+این نقطهٔ ورود واحد هم `astro dev` و هم استقرارهای production را مدیریت می‌کند.
+
+### حذف‌شده: API مربوط به `Astro.locals.runtime`
+
+شیء `Astro.locals.runtime` به نفع دسترسی مستقیم به APIهای Cloudflare Workers حذف شده است. به متغیرهای محیطی، شیء `cf`، کش‌ها و context اجرا مستقیماً از طریق رابط‌های ارائه‌شده دسترسی پیدا کنید.
+
+**دسترسی به متغیرهای محیطی:**
+
+قبلاً متغیرهای محیطی از طریق `Astro.locals.runtime.env` در دسترس بودند. اکنون به‌جای آن `env` را مستقیماً درون‌برد کنید:
+
+```js del={1} ins={2}
+const { env } = Astro.locals.runtime;
+import { env } from 'cloudflare:workers';
+```
+
+**دسترسی به شیء `cf`:**
+
+قبلاً شیء `cf` از طریق `Astro.locals.runtime.cf` در دسترس بود. اکنون مستقیماً از درخواست به آن دسترسی پیدا کنید:
+
+```js del={1} ins={2}
+const { cf } = Astro.locals.runtime;
+const cf = Astro.request.cf;
+```
+
+**دسترسی به API کش‌ها:**
+
+قبلاً API کش‌ها از طریق `Astro.locals.runtime.caches` در دسترس بود. اکنون از شیء سراسری `caches` مستقیماً استفاده کنید:
+
+```js del={1} 
+const { caches } = Astro.locals.runtime;
+
+caches.default.put(request, response);
+```
+
+**دسترسی به context اجرا:**
+
+شیء `Astro.locals.runtime.ctx` با `Astro.locals.cfContext` جایگزین شده است که حاوی `ExecutionContext` در Cloudflare است:
+
+```js del={1} ins={2}
+const ctx = Astro.locals.runtime.ctx;
+const ctx = Astro.locals.cfContext;
+```
+
+### تغییر‌یافته: فایل پیکربندی Wrangler اکنون اختیاری است
+
+فایل پیکربندی Wrangler اکنون برای پروژه‌های ساده اختیاری است. اگر پیکربندی سفارشی ندارید، مانند bindingهای Cloudflare (KV، D1، Durable Objects و غیره)، Astro به‌طور خودکار یک پیکربندی پیش‌فرض برای شما تولید می‌کند.
+
+اگر `wrangler.jsonc` شما فقط پیکربندی پایه‌ای مانند این دارد:
+
+```jsonc
+{
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2025-05-21",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+  },
+}
+```
+
+می‌توانید این فایل را با خیال راحت حذف کنید. Astro این پیکربندی را به‌طور خودکار مدیریت می‌کند. همچنین می‌توانید یک `wrangler.jsonc` حداقلی فقط با نام پروژه و سایر تنظیمات سفارشی بسازید:
+
+```jsonc title="wrangler.jsonc"
+{
+  "name": "my-astro-app",
+}
+```
+
+### تغییر‌یافته: API نقطهٔ ورود سفارشی
+
+اگر از پیکربندی سفارشی `workerEntryPoint` در گزینه‌های آداپتور استفاده می‌کردید، این گزینه حذف شده است. به‌جای آن، نقطهٔ ورود سفارشی خود را در پیکربندی Wrangler مشخص کنید و مستقیماً یک شیء برون‌برد استاندارد Cloudflare Worker بسازید، به‌جای استفاده از تابع `createExports()`.
+
+<Steps>
+1. گزینهٔ `workerEntryPoint` را از پیکربندی آداپتور خود حذف کنید:
+
+    ```js title="astro.config.mjs" del={6-9}
+    import { defineConfig } from 'astro/config';
+    import cloudflare from '@astrojs/cloudflare';
+
+    export default defineConfig({
+      adapter: cloudflare({
+        workerEntryPoint: {
+          path: 'src/worker.ts',
+          namedExports: ['MyDurableObject'],
+        },
+      }),
+    });
+    ```
+
+2. به‌جای آن نقطهٔ ورود را در `wrangler.jsonc` مشخص کنید:
+
+    ```jsonc title="wrangler.jsonc"
+    {
+      "main": "./src/worker.ts"
+    }
+    ```
+
+3. فایل نقطهٔ ورود سفارشی worker خود را به‌روز کنید تا از نحو استاندارد Worker استفاده کند. handler را از `@astrojs/cloudflare/handler` درون‌برد کنید و یک شیء استاندارد Cloudflare Worker را در کنار هر برون‌برد سفارشی مانند Durable Objects برون‌برد کنید:
+
+    ```ts title="src/worker.ts"
+    import { handle } from '@astrojs/cloudflare/handler';
+    import { DurableObject } from 'cloudflare:workers';
+
+    export class MyDurableObject extends DurableObject<Env> {
+      // ...
+    }
+
+    export default {
+      async fetch(request, env, ctx) {
+        await env.MY_QUEUE.send('log');
+        return handle(request, env, ctx);
+      },
+      async queue(batch, _env) {
+        let messages = JSON.stringify(batch.messages);
+        console.log(`consumed from our queue: ${messages}`);
+      },
+    } satisfies ExportedHandler<Env>;
+    ```
+</Steps>
+
+manifest اکنون به‌صورت داخلی توسط آداپتور ساخته می‌شود، بنابراین نیازی نیست به handler شما پاس داده شود.
+
+### حذف‌شده: گزینهٔ `cloudflareModules`
+
+گزینهٔ آداپتور `cloudflareModules` حذف شده است چون دیگر لازم نیست. Cloudflare به‌صورت بومی از درون‌برد `.sql`، `.wasm` و سایر انواع ماژول پشتیبانی می‌کند.
+
+اگر از گزینهٔ `cloudflareModules` استفاده می‌کردید، آن را از پیکربندی آداپتور Cloudflare خود حذف کنید:
+
+```ts title="astro.config.mjs" del={5}
+import cloudflare from '@astrojs/cloudflare';
+
+export default defineConfig({
+  adapter: cloudflare({
+    cloudflareModules: true
+  })
+});
+```
+
+
+### جدید: پشتیبانی از `astro preview`
+
+از `astro preview` برای آزمون برنامهٔ Cloudflare Workers خود به‌صورت محلی قبل از استقرار استفاده کنید. پیش‌نمایش با زمان اجرای `workerd` در Cloudflare اجرا می‌شود و رفتار production را به‌دقت منعکس می‌کند. برای شروع سرور پیش‌نمایش، `astro build` و سپس `astro preview` را اجرا کنید.
+
+### حذف‌شده: پشتیبانی از Cloudflare Pages
+
+آداپتور Astro Cloudflare دیگر از استقرار روی Cloudflare Pages پشتیبانی نمی‌کند. برای بهترین تجربه و پشتیبانی از ویژگی‌ها، باید به Cloudflare Workers مهاجرت کنید.
+
+<ReadMore>برای دستورالعمل‌های جزئی مهاجرت، [راهنمای مهاجرت Cloudflare از Pages به Workers](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/) را ببینید.</ReadMore>
+
+### تغییر‌یافته: پیش‌فرض `imageService`
+
+مقدار پیش‌فرض `imageService` از `'compile'` به `'cloudflare-binding'` تغییر کرده است تا تجربهٔ بهتری هنگام کار با تصاویر فراهم شود.
+
+سرویس `cloudflare-binding` از [binding تصاویر Cloudflare](https://developers.cloudflare.com/images/transform-images/bindings/) برای تبدیل تصاویر در زمان اجرا استفاده می‌کند و binding هنگام استقرار به‌طور خودکار فراهم می‌شود.
+
+برای بازگشت به رفتار قبلی، که تبدیل تصویر فقط روی مسیرهای پیش‌رندرشده در زمان بیلد در دسترس بود، `imageService: 'compile'` را به‌صراحت در پیکربندی آداپتور تنظیم کنید.
+
+### تغییر‌یافته: استقرار در محیط Cloudflare
+
+در Astro 5.x می‌توانستید پروژه Astro خود را یک بار بیلد کنید و آن را با `wrangler deploy --env some-env` در یک محیط خاص Cloudflare مستقر کنید.
+
+از Astro 6.0، یکپارچه‌سازی به پلاگین Vite مربوط به Cloudflare متکی است و این رفتار تغییر کرده است. محیط اکنون در مرحلهٔ بیلد تعیین می‌شود. بنابراین باید پروژهٔ خود را برای هر محیط جداگانه بیلد کنید.
+
+برای استقرار در یک محیط خاص Cloudflare، دستور خود را با متغیر `CLOUDFLARE_ENV` پیشوند کنید. برای مثال، دستور `CLOUDFLARE_ENV=some-env astro build && wrangler deploy` پروژه Astro شما را بیلد می‌کند و آن را با Wrangler با استفاده از محیط `some-env` مستقر می‌کند.
+
+<ReadMore>نحوهٔ به‌روزرسانی [محیط‌های Cloudflare](https://developers.cloudflare.com/workers/vite-plugin/reference/cloudflare-environments/) خود را در [راهنمای مهاجرت از wrangler dev](https://developers.cloudflare.com/workers/vite-plugin/reference/migrating-from-wrangler-dev/#cloudflare-environments) بیاموزید.</ReadMore>
+
+[astro-integration]: /fa/guides/integrations/

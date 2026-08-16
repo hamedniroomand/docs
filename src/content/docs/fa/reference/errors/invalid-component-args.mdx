@@ -1,0 +1,11 @@
+---
+title: Invalid component arguments.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **نمونه پیام‌های خطا:**<br/>
+InvalidComponentArgs: Invalid arguments passed to `<MyAstroComponent>` component.
+
+## چه مشکلی رخ داده است؟
+کامپوننت‌های Astro را نمی‌توان به‌صورت دستی با فراخوانی تابع رندر کرد؛ مانند `Component()` یا `{items.map(Component)}`. نحو کامپوننت را ترجیح دهید: `<Component />` یا `{items.map(item => <Component {...item} />)}`.

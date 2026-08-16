@@ -1,0 +1,88 @@
+---
+title: مهاجرت از WordPress
+description: نکاتی برای مهاجرت یک پروژهٔ موجود WordPress به Astro
+sidebar:
+  label: WordPress
+type: migration
+stub: true
+framework: WordPress
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+[WordPress](https://wordpress.org) یک سیستم انتشار شخصی متن‌باز است که روی PHP و MySQL ساخته شده.
+
+
+:::tip
+می‌توانید [از WordPress به‌عنوان CMS بدون رابط برای پروژهٔ Astro استفاده کنید](/fa/guides/cms/wordpress/). راهنمای ما را دنبال کنید تا محتوای موجود WordPress را در یک پروژهٔ جدید Astro به‌کار ببرید.
+:::
+
+## شباهت‌های کلیدی بین WordPress و Astro
+
+WordPress و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- هم WordPress و هم Astro برای [وب‌سایت‌های محتوا‌محور](/fa/concepts/why-astro/#content-driven) مثل وبلاگ‌ها ایده‌آل‌اند و از نوشتن محتوا در Markdown پشتیبانی می‌کنند (در WordPress به پلاگین نیاز دارد). اگرچه فرایند افزودن محتوای جدید متفاوت است، [نوشتن در فایل‌های Markdown](/fa/guides/markdown-content/) برای وبلاگ Astro باید آشنا به نظر برسد اگر در ویرایشگر WordPress از نحو Markdown استفاده کرده‌اید.
+
+- هم WordPress و هم Astro شما را تشویق می‌کنند [دربارهٔ طراحی سایت به‌صورت «بلوک» فکر کنید](/fa/concepts/islands/) (کامپوننت‌ها). در Astro احتمالاً [کد بیشتری خودتان برای ساخت این بلوک‌ها می‌نویسید](/fa/basics/astro-components/) به‌جای تکیه بر پلاگین‌های ازپیش‌ساخته. اما فکر کردن به قطعات جداگانهٔ سایت و نحوهٔ نمایش آن‌ها در صفحه باید آشنا به نظر برسد.
+
+## تفاوت‌های کلیدی بین WordPress و Astro
+
+وقتی سایت WordPress خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- یک سایت WordPress با یک داشبورد آنلاین ویرایش می‌شود. در Astro، از یک [ویرایشگر کد](/fa/editor-setup/) و محیط توسعه برای نگهداری سایت استفاده می‌کنید. می‌توانید به‌صورت محلی روی ماشین خود توسعه دهید، یا یک ویرایشگر/محیط توسعهٔ ابری مثل StackBlitz یا CodeSandbox را انتخاب کنید.
+
+- WordPress بازار گستردهٔ پلاگین و تم دارد. در Astro بعضی تم‌ها و [یکپارچه‌سازی‌ها](https://astro.build/integrations/) را پیدا می‌کنید، اما ممکن است حالا مجبور باشید بسیاری از قابلیت‌های موجود را خودتان بسازید به‌جای جستجوی راه‌حل‌های شخص‌ثالث. یا می‌توانید با یک [تم Astro](https://astro.build/themes) که قابلیت‌های داخلی دارد شروع کنید!
+
+- WordPress محتوای شما را در یک پایگاه داده ذخیره می‌کند. در Astro، برای محتوای هر صفحه فایل‌های جداگانه (معمولاً Markdown یا MDX) در [پوشهٔ پروژه](/fa/basics/project-structure/) دارید. یا می‌توانید از یک [CMS برای محتوا](/fa/guides/cms/) استفاده کنید، حتی سایت موجود WordPress، و با Astro داده را واکشی و نمایش دهید.
+
+## مهاجرت از WordPress به Astro
+
+برای تبدیل یک وبلاگ WordPress به Astro، با قالب شروع تم وبلاگ ما شروع کنید، یا تم‌های وبلاگ جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template blog
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template blog
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template blog
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+می‌توانید به [استفاده از وبلاگ موجود WordPress به‌عنوان CMS برای Astro](/fa/guides/cms/wordpress/) ادامه دهید؛ یعنی همچنان از داشبورد WordPress برای نوشتن پست‌ها استفاده می‌کنید. محتوا در WordPress مدیریت می‌شود، اما سایر جنبه‌های سایت Astro در محیط ویرایش کد ساخته می‌شود و [سایت Astro را جدا از سایت WordPress مستقر می‌کنید](/fa/guides/deploy/). (دامنه را در میزبان به‌روز کنید تا همان URL وب‌سایت را نگه دارید!)
+
+اگر تازه با ویرایشگر کد و استفاده از GitHub برای ذخیره و استقرار سایت کار می‌کنید، ممکن است بخواهید [آموزش ساخت وبلاگ Astro](/fa/tutorial/0-introduction/) را بگذرانید. همهٔ حساب‌ها و راه‌اندازی مورد نیاز را قدم‌به‌قدم پوشش می‌دهد! همچنین یاد می‌گیرید چگونه [خودتان کامپوننت‌های Astro بسازید](/fa/tutorial/3-components/)، و اگر تصمیم بگیرید محتوا را در WordPress ننویسید، نحوهٔ [افزودن پست‌های وبلاگ مستقیماً در Astro](/fa/tutorial/2-pages/2/) را نشان می‌دهد.
+
+اگر می‌خواهید همهٔ محتوای پست‌های موجود را به Astro منتقل کنید، ممکن است این [ابزار برون‌برد Markdown از WordPress](https://github.com/lonekorean/wordpress-export-to-markdown) مفید باشد. اگر باید [یک سایت بزرگ یا پیچیدهٔ WordPress را به Markdown تبدیل کنید](https://swizec.com/blog/how-to-export-a-large-wordpress-site-to-markdown/)، ممکن است لازم باشد روی نتیجه تنظیماتی انجام دهید.
+
+برای تبدیل انواع دیگر سایت‌ها، مثل نمونه‌کار یا سایت مستندات، قالب‌های شروع رسمی بیشتری را در [astro.new](https://astro.new) ببینید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+<CardGrid>
+  <LinkCard title="Goodbye Wordpress, hello Astro!" href="https://trib.tv/posts/2025/wordpress-to-astro/" />
+  <LinkCard title="How I Migrated from Wordpress to Astro" href="https://itsthatlady.dev/blog/migrate-from-wordpress-to-astro/" />
+  <LinkCard title="How and Why I Moved My Blog from WordPress to Astro and Markdown" href="https://levelup.gitconnected.com/how-and-why-i-moved-my-blog-from-wordpress-to-astro-and-markdown-3549672d5a86" />
+  <LinkCard title="How I Migrated From Wordpress to Astro: Boosted Pagespeed Scores to 100% and Cut 100% Hosting cost" href="https://devaradise.com/wordpress-to-static-website-astro/" />
+  <LinkCard title="WordPress to Astro site conversion" href="https://share.transistor.fm/s/d86496cd" />
+  <LinkCard title="How to Convert a Wordpress blog to an Astro Static Site" href="https://blog.okturtles.org/2024/10/convert-wordpress-to-static-site/" />
+  <LinkCard title="Why I switched from WordPress to Astro" href="https://dev.to/fratzinger/why-i-switched-from-wordpress-to-astro-5ge" />
+  <LinkCard title="Why I ditched WordPress for Astro" href="https://vbartalis.xyz/en/blog/why-i-ditched-wordpress-for-astro-js/" />
+  <LinkCard title="DeWP: utility to use your WordPress data in Astro projects" href="https://delucis.github.io/dewp/" />
+  <LinkCard title="Astro vs. WordPress: Rendering Patterns of the Modern Web" href="https://andrewkepson.com/blog/headless-wordpress/astro-vs-wordpress-rendering-patterns/" />
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت WordPress به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-wordpress.mdx)!
+:::

@@ -1,0 +1,293 @@
+---
+type: tutorial
+title: تولید صفحات برچسب
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  از ()getStaticPaths برای ایجاد چندین صفحه (مسیر) به‌صورت هم‌زمان استفاده کنید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+<PreCheck>
+  - صفحه‌ای برای تولید چندین صفحه بسازید
+  - مشخص کنید کدام مسیرهای صفحه ساخته شوند و به هر صفحه props اختصاصی آن را ارسال نمایید
+</PreCheck>
+
+## مسیریابی پویای صفحات
+
+می‌توانید مجموعه‌ای کامل از صفحات را به‌صورت پویا با استفاده از فایل‌های `astro.` که یک تابع `()getStaticPaths` را صادر (export) می‌کنند، ایجاد نمایید.
+
+## ساخت صفحات به‌صورت پویا
+
+<Steps>
+1. یک فایل جدید در مسیر `src/pages/tags/[tag].astro` بسازید (باید یک پوشه جدید بسازید). توجه داشته باشید که نام فایل (`[tag].astro`) از براکت‌های کروشه استفاده می‌کند. کد زیر را در فایل قرار دهید:
+
+    ```astro title="src/pages/tags/[tag].astro"
+    ---
+    import BaseLayout from '../../layouts/BaseLayout.astro';
+
+    export async function getStaticPaths() {
+      return [
+        { params: { tag: "astro" } },
+        { params: { tag: "successes" } },
+        { params: { tag: "community" } },
+        { params: { tag: "blogging" } },
+        { params: { tag: "setbacks" } },
+        { params: { tag: "learning in public" } },
+      ];
+    }
+
+    const { tag } = Astro.params;
+    ---
+    <BaseLayout pageTitle={tag}>
+      <p>پست‌های دارای برچسب {tag}</p>
+    </BaseLayout>
+    ```
+
+    تابع `getStaticPaths` آرایه‌ای از مسیرهای صفحه را بازمی‌گرداند، و تمام صفحات در آن مسیرها از همان قالب تعریف‌شده در فایل استفاده خواهند کرد.
+
+2. اگر پست‌های وبلاگ خود را شخصی‌سازی کرده‌اید، مقادیر تکی برچسب‌ها را با برچسب‌های استفاده‌شده در پست‌های خود جایگزین کنید.
+
+3. مطمئن شوید که هر پست وبلاگ شامل حداقل یک برچسب است که به عنوان آرایه نوشته شده است؛ مانند `["tags: ["blogging`.
+
+4. در پیش‌نمایش مرورگر خود به آدرس `http://localhost:4321/tags/astro` بروید؛ باید صفحه‌ای را ببینید که به‌صورت پویا از `[tag].astro` تولید شده است. بررسی کنید که آیا صفحاتی نیز برای هر یک از برچسب‌های شما در `/tags/successes`، `/tags/community` و غیره ایجاد شده‌اند یا خیر. ممکن است لازم باشد ابتدا سرور توسعه را متوقف کرده و مجدداً راه‌اندازی کنید تا این صفحات جدید را ببینید.
+</Steps>
+
+## استفاده از props در مسیرهای پویا
+
+<Steps>
+1. مشخصه‌های (props) زیر را به تابع `()getStaticPaths` خود اضافه کنید تا داده‌های تمام پست‌های وبلاگ شما برای هر مسیر صفحه در دسترس قرار گیرد.
+
+    حتماً به هر مسیر در آرایه خود props جدید را اختصاص دهید و سپس آن props را در خارج از تابع در اختیار قالب کامپوننت خود قرار دهید:
+
+    ```astro title="src/pages/tags/[tag].astro" ins={5,18} ins="props: {posts: allPosts}" 
+    ---
+    import BaseLayout from '../../layouts/BaseLayout.astro';
+
+    export async function getStaticPaths() {
+      const allPosts = Object.values(import.meta.glob('../posts/*.md', { eager: true }));
+
+      return [
+        {params: {tag: "astro"}, props: {posts: allPosts}},
+        {params: {tag: "successes"}, props: {posts: allPosts}},
+        {params: {tag: "community"}, props: {posts: allPosts}},
+        {params: {tag: "blogging"}, props: {posts: allPosts}},
+        {params: {tag: "setbacks"}, props: {posts: allPosts}},
+        {params: {tag: "learning in public"}, props: {posts: allPosts}}
+      ];
+    }
+    
+    const { tag } = Astro.params;
+    const { posts } = Astro.props;
+    ---
+    ```
+
+2. فهرست پست‌های خود را با استفاده از پشتیبانی داخلی TypeScript در Astro فیلتر کنید تا فقط شامل پست‌هایی باشد که برچسب مربوط به همان صفحه را دارند:
+
+    ```astro title="src/pages/tags/[tag].astro" ins={4}
+    ---
+    const { tag } = Astro.params;
+    const { posts } = Astro.props;
+    const filteredPosts = posts.filter((post: any) => post.frontmatter.tags?.includes(tag));
+    ---
+    ```
+
+3. اکنون می‌توانید قالب HTML خود را به‌روز کنید تا فهرستی از هر پست وبلاگ حاوی برچسب مربوطه را نشان دهد. کد زیر را به `[tag].astro` اضافه کنید:
+
+    ```astro title="src/pages/tags/[tag].astro" ins={3-5}
+    <BaseLayout pageTitle={tag}>   
+      <p>پست‌های دارای برچسب {tag}</p>
+      <ul>
+        {filteredPosts.map((post: any) => <li><a href={post.url}>{post.frontmatter.title}</a></li>)}
+      </ul>
+    </BaseLayout>
+    ```
+
+4. حتی می‌توانید این کد را با استفاده از کامپوننت `<BlogPost />` خود ریفکتور کنید! (فراموش نکنید که این کامپوننت را در بالای `[tag].astro` وارد کنید.)
+
+    ```astro title="src/pages/tags/[tag].astro" del={4} ins={5}
+    <BaseLayout pageTitle={tag}>
+      <p>پست‌های دارای برچسب {tag}</p>
+      <ul>
+        {filteredPosts.map((post: any) => <li><a href={post.url}>{post.frontmatter.title}</a></li>)}
+        {filteredPosts.map((post: any) => <BlogPost url={post.url} title={post.frontmatter.title}/>)}
+      </ul>
+    </BaseLayout>
+    ```
+
+5. پیش‌نمایش مرورگر خود را برای صفحات برچسب اختصاصی بررسی کنید؛ اکنون باید فهرستی از تمام پست‌های وبلاگ حاوی آن برچسب خاص را مشاهده نمایید.
+</Steps>
+
+<Box icon="question-mark">
+
+### الگو را تحلیل کنید
+
+برای هر یک از موارد زیر مشخص کنید که آیا کد **درون** تابع `()getStaticPaths` نوشته می‌شود یا **خارج** از آن.
+
+1. فراخوانی `()import.meta.glob` برای دریافت اطلاعات تمام فایل‌های `md.` جهت ارسال به هر مسیر صفحه:
+
+    <MultipleChoice>
+    <Option isCorrect>درون `getStaticPaths`</Option>
+    <Option>خارج از `getStaticPaths`</Option>
+    </MultipleChoice>
+
+2. فهرست مسیرهایی که باید توسط `()getStaticPaths` تولید (بازگردانده) شوند:
+
+    <MultipleChoice>
+    <Option isCorrect>درون `getStaticPaths`</Option>
+    <Option>خارج از `getStaticPaths`</Option>
+    </MultipleChoice>
+
+3. مقادیر دریافت‌شده `props` و `params` برای استفاده در قالب HTML:
+
+    <MultipleChoice>
+    <Option>درون `getStaticPaths`</Option>
+    <Option isCorrect>خارج از `getStaticPaths`</Option>
+    </MultipleChoice>
+</Box>
+
+:::note[نکته کلیدی]
+اگر برای ساخت مسیرهای صفحه به اطلاعاتی نیاز دارید، آن را **درون** `()getStaticPaths` بنویسید.
+
+برای دریافت اطلاعات در قالب HTML یک مسیر صفحه، آن را **خارج** از `()getStaticPaths` بنویسید.
+:::
+
+
+## جاوااسکریپت پیشرفته: تولید صفحات از برچسب‌های موجود
+
+صفحات برچسب شما اکنون به‌صورت استاتیک در `[tag].astro` تعریف شده‌اند. اگر برچسب جدیدی به یک پست وبلاگ اضافه کنید، باید مجدداً به این صفحه مراجعه کرده و مسیرهای صفحه خود را به‌روزرسانی نمایید.
+
+مثال زیر نشان می‌دهد چگونه کد این صفحه را با کدی جایگزین کنید که به‌طور خودکار هر برچسب استفاده‌شده در صفحات وبلاگ شما را جستجو کرده و صفحاتی برای آن تولید کند.
+
+<Steps>
+
+1. مطمئن شوید که همه پست‌های وبلاگ شما حاوی برچسب هستند.
+
+2. با استفاده از پشتیبانی TypeScript داخلی Astro، آرایه‌ای از تمام برچسب‌های موجود خود بسازید.
+
+   کد زیر را اضافه کنید تا فهرستی از هر برچسب استفاده‌شده در پست‌های وبلاگ در اختیارتان قرار گیرد:
+
+   ```astro title="src/pages/tags/[tag].astro" ins={7}
+   ---
+   import BaseLayout from '../../layouts/BaseLayout.astro';
+
+   export async function getStaticPaths() {
+     const allPosts = Object.values(import.meta.glob('../posts/*.md', { eager: true }));
+
+     const uniqueTags = [...new Set(allPosts.map((post: any) => post.frontmatter.tags).flat())];
+   }
+   ```
+
+3. مقدار `return` تابع `getStaticPaths` را جایگزین کنید:
+
+   ```js title="src/pages/tags/[tag].astro" del={1-8} ins={10-16}
+   return [
+     {params: {tag: "astro"}, props: {posts: allPosts}},
+     {params: {tag: "successes"}, props: {posts: allPosts}},
+     {params: {tag: "community"}, props: {posts: allPosts}},
+     {params: {tag: "blogging"}, props: {posts: allPosts}},
+     {params: {tag: "setbacks"}, props: {posts: allPosts}},
+     {params: {tag: "learning in public"}, props: {posts: allPosts}}
+   ]
+
+   return uniqueTags.map((tag) => {
+     const filteredPosts = allPosts.filter((post: any) => post.frontmatter.tags.includes(tag));
+     return {
+       params: { tag },
+       props: { posts: filteredPosts },
+     };
+   });
+   ```
+
+4. اکنون این فهرست اشیاء به‌طور خودکار با استفاده از آرایه `uniqueTags` برای تعریف هر پارامتر تولید می‌شود.
+
+</Steps>
+
+### نمونه کد نهایی
+
+برای بررسی کار خود، کامپوننت Astro شما باید به این شکل باشد:
+
+```astro title="src/pages/tags/[tag].astro"
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import BlogPost from '../../components/BlogPost.astro';
+
+export async function getStaticPaths() {
+  const allPosts = Object.values(import.meta.glob('../posts/*.md', { eager: true }));
+  
+  const uniqueTags = [...new Set(allPosts.map((post: any) => post.frontmatter.tags).flat())];
+
+  return uniqueTags.map((tag) => {
+    const filteredPosts = allPosts.filter((post: any) => post.frontmatter.tags.includes(tag));
+    return {
+      params: { tag },
+      props: { posts: filteredPosts },
+    };
+  });
+}
+
+const { tag } = Astro.params;
+const { posts } = Astro.props;
+---
+<BaseLayout pageTitle={tag}>
+  <p>پست‌های دارای برچسب {tag}</p>
+  <ul>
+    {posts.map((post: any) => <BlogPost url={post.url} title={post.frontmatter.title}/>)}
+  </ul>
+</BaseLayout>
+```
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+اصطلاحی را انتخاب کنید که با توضیحات مطابقت دارد:
+
+1. تابعی که آرایه‌ای از مسیرهای صفحه را بازمی‌گرداند:
+
+    <MultipleChoice>
+      <Option>params</Option>
+      <Option>dynamic routing</Option>
+      <Option isCorrect>`getStaticPaths()`</Option>
+      <Option>props</Option>
+    </MultipleChoice>
+
+2. فرایند ایجاد چندین مسیر صفحه از یک فایل واحد در Astro:
+
+    <MultipleChoice>
+      <Option>params</Option>
+      <Option isCorrect>مسیریابی پویا (dynamic routing)</Option>
+      <Option>`getStaticPaths()`</Option>
+      <Option>props</Option>
+    </MultipleChoice>
+
+3. مقداری که نام یک مسیر صفحه تولیدشده به‌صورت پویا را تعیین می‌کند:
+
+    <MultipleChoice>
+      <Option isCorrect>params</Option>
+      <Option>dynamic routing</Option>
+      <Option>`getStaticPaths()`</Option>
+      <Option>props</Option>
+    </MultipleChoice>
+
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم صفحات را به‌صورت پویا تولید کنم.
+- [ ] می‌توانم `props` را به هر مسیر صفحه ارسال کنم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [مسیریابی پویای صفحات در Astro](/fa/guides/routing/#مسیرهای-پویا)
+- [مستندات API تابع `()getStaticPaths`](/fa/reference/routing-reference/#getstaticpaths)

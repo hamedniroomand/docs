@@ -1,0 +1,559 @@
+---
+title: Kontent.ai و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Kontent.ai به‌عنوان CMS
+sidebar:
+  label: Kontent.ai
+type: cms
+logo: kontent-ai
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[Kontent.ai](https://www.kontent.ai/) یک سیستم مدیریت محتوای بدون رابط (headless) است که به شما امکان می‌دهد محتوا را به‌صورت ساخت‌یافته و ماژولار، با پشتیبانی قابلیت‌های AI، مدیریت کنید.
+
+## یکپارچه‌سازی با Astro
+
+در این بخش، از [TypeScript SDK مربوط به Kontent.ai](https://github.com/kontent-ai/delivery-sdk-js) استفاده می‌کنید تا پروژهٔ Kontent.ai را به اپلیکیشن Astro متصل کنید.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **پروژهٔ Kontent.ai** - اگر هنوز حساب Kontent.ai ندارید، [رایگان ثبت‌نام کنید](https://app.kontent.ai/sign-up) و یک پروژهٔ جدید بسازید.
+
+2. **کلیدهای Delivery API** - به Environment ID برای محتوای منتشرشده و Preview API key برای واکشی پیش‌نویس‌ها (اختیاری) نیاز دارید. هر دو کلید در زبانهٔ **Environment Settings -> API keys** در Kontent.ai قرار دارند.
+
+### تنظیم اعتبارنامه‌ها
+
+برای افزودن اعتبارنامه‌های Kontent.ai به Astro، فایل `.env` را در ریشهٔ پروژه با متغیرهای زیر بسازید:
+
+```ini title=".env"
+KONTENT_ENVIRONMENT_ID=YOUR_ENVIRONMENT_ID
+KONTENT_PREVIEW_API_KEY=YOUR_PREVIEW_API_KEY
+```
+
+حالا این متغیرهای محیطی را می‌توان در پروژه Astro به‌کار برد.
+
+اگر می‌خواهید [IntelliSense مربوط به TypeScript برای این متغیرهای محیطی](/fa/guides/environment-variables/#intellisense-for-typescript) داشته باشید، می‌توانید فایل جدید `env.d.ts` را در پوشهٔ `src/` بسازید و `ImportMetaEnv` را این‌طور پیکربندی کنید:
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly KONTENT_ENVIRONMENT_ID: string;
+  readonly KONTENT_PREVIEW_API_KEY: string;
+}
+```
+
+دایرکتوری ریشهٔ شما حالا باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="Project Structure">
+- src/
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+
+### نصب وابستگی‌ها
+
+برای اتصال Astro به پروژهٔ Kontent.ai، [TypeScript SDK مربوط به Kontent.ai](https://github.com/kontent-ai/delivery-sdk-js) را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+    npm install @kontent-ai/delivery-sdk
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+    pnpm add @kontent-ai/delivery-sdk
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+    yarn add @kontent-ai/delivery-sdk
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس فایل جدیدی به نام `kontent.ts` در پوشهٔ `src/lib/` پروژه Astro بسازید.
+
+```ts title="src/lib/kontent.ts"
+import { createDeliveryClient } from "@kontent-ai/delivery-sdk";
+
+export const deliveryClient = createDeliveryClient({
+    environmentId: import.meta.env.KONTENT_ENVIRONMENT_ID,
+    previewApiKey: import.meta.env.KONTENT_PREVIEW_API_KEY,
+});
+```
+
+:::note
+دربارهٔ [دریافت متغیرهای محیطی در Astro](/fa/guides/environment-variables/#getting-environment-variables) بیشتر بخوانید.
+:::
+
+این پیاده‌سازی یک شیء جدید `DeliveryClient` با اعتبارنامه‌های فایل `.env` می‌سازد.
+
+:::note[پیش‌نمایش‌ها]
+مقدار `previewApiKey` اختیاری است. وقتی استفاده شود، می‌توانید [هر کوئری را پیکربندی کنید](https://github.com/kontent-ai/delivery-sdk-js#enable-preview-mode-per-query) تا نقطهٔ پایانی Delivery API آخرین نسخه‌های آیتم‌های محتوا را صرف‌نظر از وضعیت‌شان در گردش‌کار برگرداند. در غیر این صورت فقط آیتم‌های منتشرشده برگردانده می‌شوند.
+:::
+
+در نهایت، دایرکتوری ریشهٔ پروژه Astro باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="Project Structure">
+- src/
+  - lib/
+    - **kontent.ts**
+  - env.d.ts
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### واکشی داده
+
+حالا `DeliveryClient` در همهٔ کامپوننت‌ها در دسترس است. برای واکشی محتوا، از `DeliveryClient` و زنجیرهٔ متدها برای تعریف آیتم‌های موردنظر استفاده کنید. این مثال یک واکشی ساده از پست‌های وبلاگ را نشان می‌دهد و عنوان‌شان را در یک فهرست رندر می‌کند:
+
+```astro title="src/pages/index.astro" ins={2-7, 16-20}
+---
+import { deliveryClient } from "../lib/kontent";
+
+const blogPosts = await deliveryClient
+    .items()
+    .type("blogPost")
+    .toPromise()
+---
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width" />
+		<title>Astro</title>
+	</head>
+	<body>
+        <ul>
+        {blogPosts.data.items.map(blogPost => (
+            <li>{blogPost.elements.title.value}</li>
+        ))}
+        </ul>
+    </body>
+</html>
+```
+
+گزینه‌های بیشتر کوئری را در [مستندات Kontent.ai](https://kontent.ai/learn/develop/hello-world/get-content/javascript) پیدا می‌کنید.
+
+## ساخت وبلاگ با Astro و Kontent.ai
+
+با راه‌اندازی بالا، حالا می‌توانید وبلاگی بسازید که از Kontent.ai به‌عنوان منبع محتوا استفاده می‌کند.
+
+### پیش‌نیازها
+
+1. **پروژهٔ Kontent.ai** - برای این آموزش، استفاده از پروژهٔ خالی پیشنهاد می‌شود. اگر از قبل در مدل محتوا چند نوع محتوا دارید، می‌توانید از آن‌ها استفاده کنید، اما باید قطعه‌کدها را با مدل محتوای خودتان هماهنگ کنید.
+
+2. **پروژه Astro پیکربندی‌شده برای واکشی محتوا از Kontent.ai** - برای جزئیات بیشتر دربارهٔ راه‌اندازی پروژه Astro با Kontent.ai، بخش بالا را ببینید
+
+### راه‌اندازی مدل محتوا
+
+در Kontent.ai به **Content model** بروید و یک نوع محتوای جدید با فیلدها و مقادیر زیر بسازید:
+
+* **Name:** Blog Post
+* Elements:
+	* فیلد Text
+		* **Name:** Title
+		* **Element Required:** yes
+	* فیلد Rich text
+		* **Name:** Teaser
+		* **Element Required:** yes
+		* **Allowed in this element:** فقط Text را علامت بزنید
+	* فیلد Rich text
+		* **Name:** Content
+		* **Element Required:** yes
+	* فیلد Date & time
+		* **Name:** Date
+	* فیلد URL slug
+		* **Name:** URL slug
+		* **Element Required:** yes
+		* **Auto-generate from:** گزینهٔ "Title" را انتخاب کنید
+
+سپس روی **Save Changes** کلیک کنید.
+
+### ساخت محتوا
+
+حالا به زبانهٔ **Content & assets** بروید و یک آیتم محتوای جدید از نوع **Blog Post** بسازید. فیلدها را با این مقادیر پر کنید:
+
+* **Content item name:** Astro
+* **Title:** Astro is amazing
+* **Teaser:** Astro is an all-in-one framework for building fast websites faster.
+* **Content:** You can use JavaScript to implement the website functionality, but no client bundle is necessary.
+* **Date & time:** امروز را انتخاب کنید
+* **URL slug:** astro-is-amazing
+
+وقتی تمام شد، با دکمهٔ **Publish** در بالا پست وبلاگ را منتشر کنید.
+
+*توجه: قبل از رفتن به مرحلهٔ بعد، هر تعداد پست وبلاگ که می‌خواهید بسازید.*
+
+### تولید مدل محتوا در TypeScript
+
+سپس از مدل محتوا، typeهای TypeScript را تولید می‌کنید.
+
+:::note
+این مرحله اختیاری است اما تجربهٔ توسعه‌دهنده را خیلی بهتر می‌کند و به شما امکان می‌دهد مشکلات احتمالی را به‌جای زمان اجرا، در زمان بیلد پیدا کنید.
+:::
+
+ابتدا [تولیدکنندهٔ مدل JS در Kontent.ai](https://github.com/kontent-ai/model-generator-js)، [ts-node](https://github.com/TypeStrong/ts-node) و [dotenv](https://github.com/motdotla/dotenv) را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+    npm install @kontent-ai/model-generator ts-node dotenv
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+    pnpm add @kontent-ai/model-generator ts-node dotenv
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+    yarn add @kontent-ai/model-generator ts-node dotenv
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس اسکریپت زیر را به package.json اضافه کنید:
+
+```json title="package.json"
+{
+    ...
+    "scripts": {
+        ...
+        "regenerate:models": "ts-node --esm ./generate-models.ts"
+    },
+}
+```
+
+چون typeها به اطلاعات ساختاری پروژه نیاز دارند که در API عمومی موجود نیست، باید یک Content Management API key هم به فایل `.env` اضافه کنید. می‌توانید کلید را زیر **Environment settings -> API keys -> Management API** تولید کنید.
+
+```ini title=".env" ins={3}
+KONTENT_ENVIRONMENT_ID=YOUR_ENVIRONMENT_ID
+KONTENT_PREVIEW_API_KEY=YOUR_PREVIEW_API_KEY
+KONTENT_MANAGEMENT_API_KEY=YOUR_MANAGEMENT_API_KEY
+```
+
+در نهایت اسکریپت `generate-models.ts` را اضافه کنید که تولیدکنندهٔ مدل را برای ساخت مدل‌ها پیکربندی می‌کند:
+
+```ts title="generate-models.ts"
+import { generateModelsAsync, textHelper } from '@kontent-ai/model-generator'
+import { rmSync, mkdirSync } from 'fs'
+
+import * as dotenv from 'dotenv'
+dotenv.config()
+
+const runAsync = async () => {
+	rmSync('./src/models', { force: true, recursive: true })
+	mkdirSync('./src/models')
+
+	// تغییر دایرکتوری کاری به models
+	process.chdir('./src/models')
+
+	await generateModelsAsync({
+		sdkType: 'delivery',
+		apiKey: process.env.KONTENT_MANAGEMENT_API_KEY ?? '',
+		environmentId: process.env.KONTENT_ENVIRONMENT_ID ?? '',
+		addTimestamp: false,
+		isEnterpriseSubscription: false,
+	})
+}
+
+// تابع async با فراخوانی خودکار
+;(async () => {
+	await runAsync()
+})().catch(err => {
+	console.error(err)
+	throw err
+})
+```
+
+حالا آن را اجرا کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+    npm run regenerate:models
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+    pnpm run regenerate:models
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+    yarn run regenerate:models
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### نمایش فهرست پست‌های وبلاگ
+
+حالا آمادهٔ واکشی محتوا هستید. به صفحهٔ Astro بروید که می‌خواهید فهرست همهٔ پست‌های وبلاگ را نشان دهد، برای مثال صفحهٔ اصلی `index.astro` در `src/pages`.
+
+همهٔ پست‌های وبلاگ را در frontmatter صفحهٔ Astro واکشی کنید:
+
+```astro title="src/pages/index.astro"
+---
+import { deliveryClient } from '../lib/kontent';
+import type { BlogPost } from '../models';
+import { contentTypes } from '../models/project/contentTypes';
+
+const blogPosts = await deliveryClient
+    .items<BlogPost>
+    .type(contentTypes.blog_post.codename)
+    .toPromise()
+---
+```
+
+اگر تولید مدل را رد کردید، می‌توانید از شیء بدون type و string literal هم برای تعریف نوع استفاده کنید:
+
+```ts
+const blogPosts = await deliveryClient
+    .items()
+    .type("blogPost")
+    .toPromise()
+```
+
+فراخوانی واکشی یک شیء `response` برمی‌گرداند که فهرست همهٔ پست‌های وبلاگ را در `data.items` دارد. در بخش HTML صفحهٔ Astro می‌توانید با تابع `map()` پست‌های وبلاگ را فهرست کنید:
+
+```astro title="src/pages/index.astro" ins={11-29}
+---
+import { deliveryClient } from '../lib/kontent';
+import type { BlogPost } from '../models';
+import { contentTypes } from '../models/project/contentTypes';
+
+const blogPosts = await deliveryClient
+    .items<BlogPost>
+    .type(contentTypes.blogPost.codename)
+    .toPromise()
+---
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>Astro</title>
+    </head>
+    <body>
+        <h1>Blog posts</h1>
+        <ul>
+            {blogPosts.data.items.map(blogPost => (
+                <li>
+                    <a href={`/blog/${blogPost.elements.url_slug.value}/`} title={blogPost.elements.title.value}>
+                        {blogPost.elements.title.value}
+                    </a>
+                </li>
+            ))}
+        </ul>
+    </body>
+</html>
+```
+
+### تولید پست‌های جداگانهٔ وبلاگ
+
+آخرین مرحلهٔ آموزش، تولید صفحات جزئیات پست وبلاگ است.
+
+#### تولید سایت ایستا
+
+در این بخش از [حالت ایستا (SSG)](/fa/guides/routing/#static-ssg-mode) با Astro استفاده می‌کنید.
+
+ابتدا فایل `[slug].astro` را در `/src/pages/blog/` بسازید که باید تابع `getStaticPaths` را export کند تا همهٔ داده را از CMS جمع کند:
+
+```astro title="src/pages/blog/[slug].astro"
+---
+import { deliveryClient } from '../../lib/kontent';
+import type { BlogPost } from '../../models';
+import { contentTypes } from '../../models/project/contentTypes';
+
+export async function getStaticPaths() {
+    const blogPosts = await deliveryClient
+        .items<BlogPost>()
+        .type(contentTypes.blog_post.codename)
+        .toPromise()
+---
+```
+
+تا اینجا تابع همهٔ پست‌های وبلاگ را از Kontent.ai واکشی می‌کند. قطعه‌کد دقیقاً همان چیزی است که در صفحهٔ اصلی به‌کار بردید.
+
+سپس تابع باید مسیرها و داده را برای هر پست وبلاگ export کند. فایل را `[slug].astro` نام‌گذاری کردید، پس پارامتری که slug مربوط به URL را نشان می‌دهد `slug` نام دارد:
+
+```astro title="src/pages/blog/[slug].astro" ins={12-15}
+---
+import { deliveryClient } from '../../lib/kontent';
+import type { BlogPost } from '../../models';
+import { contentTypes } from '../../models/project/contentTypes';
+
+export async function getStaticPaths() {
+    const blogPosts = await deliveryClient
+        .items<BlogPost>()
+        .type(contentTypes.blog_post.codename)
+        .toPromise()
+
+    return blogPosts.data.items.map(blogPost => ({
+        params: { slug: blogPost.elements.url_slug.value },
+        props: { blogPost }
+    }))
+}
+---
+```
+
+آخرین بخش، ارائهٔ قالب HTML و نمایش هر پست وبلاگ است:
+
+```astro title="src/pages/blog/[slug].astro" ins={18-33}
+---
+import { deliveryClient } from '../../lib/kontent';
+import type { BlogPost } from '../../models';
+import { contentTypes } from '../../models/project/contentTypes';
+
+export async function getStaticPaths() {
+    const blogPosts = await deliveryClient
+        .items<BlogPost>()
+        .type(contentTypes.blog_post.codename)
+        .toPromise()
+
+    return blogPosts.data.items.map(blogPost => ({
+        params: { slug: blogPost.elements.url_slug.value },
+        props: { blogPost }
+    }))
+}
+
+const blogPost: BlogPost = Astro.props.blogPost
+---
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>{blogPost.elements.title.value}</title>
+    </head>
+    <body>
+        <article>
+            <h1>{blogPost.elements.title.value}</h1>
+            <Fragment set:html={blogPost.elements.teaser.value} />
+            <Fragment set:html={blogPost.elements.content.value} />
+            <time>{new Date(blogPost.elements.date.value ?? "")}</time>
+    </body>
+</html>
+```
+
+به پیش‌نمایش Astro بروید (به‌طور پیش‌فرض http://localhost:4321/blog/astro-is-amazing/) تا پست وبلاگ رندرشده را ببینید.
+
+#### رندر به‌محض درخواست
+
+اگر مسیرهای شما [به‌محض درخواست رندر می‌شوند](/fa/guides/on-demand-rendering/)، از مسیرهای پویا برای واکشی دادهٔ صفحه از Kontent.ai استفاده می‌کنید.
+
+فایل جدید `[slug].astro` را در `/src/pages/blog/` بسازید و کد زیر را اضافه کنید. واکشی داده بسیار شبیه موارد قبلی است اما یک `equalsFilter` اضافه می‌کند که به ما امکان می‌دهد پست وبلاگ درست را بر اساس URL استفاده‌شده پیدا کنیم:
+
+```astro title="src/pages/blog/[slug].astro"
+---
+import { deliveryClient } from '../../lib/kontent';
+import type { BlogPost } from '../../models';
+import { contentTypes } from '../../models/project/contentTypes';
+
+const { slug } = Astro.params
+let blogPost: BlogPost;
+try {
+    const data = await deliveryClient
+        .items<BlogPost>()
+        .equalsFilter(contentTypes.blog_post.elements.url_slug.codename, slug ?? '')
+        .type(contentTypes.blog_post.codename)
+        .limitParameter(1)
+        .toPromise()
+    blogPost = data.data.items[0]
+} catch (error) {
+    return Astro.redirect('/404')
+}
+---
+```
+
+اگر از typeهای تولیدشده استفاده نمی‌کنید، می‌توانید به‌جای آن از string literal برای تعریف نوع آیتم محتوا و codename عنصر فیلترشده استفاده کنید:
+
+```ts
+const data = await deliveryClient
+        .items()
+        .equalsFilter("url_slug", slug ?? '')
+        .type("blog_post")
+        .limitParameter(1)
+        .toPromise()
+```
+
+در نهایت کد HTML را برای رندر پست وبلاگ اضافه کنید. این بخش با تولید ایستا یکسان است:
+
+```astro title="src/pages/blog/[slug].astro" ins={20-33}
+---
+import { deliveryClient } from '../../lib/kontent';
+import type { BlogPost } from '../../models';
+import { contentTypes } from '../../models/project/contentTypes';
+
+const { slug } = Astro.params
+let blogPost: BlogPost;
+try {
+    const data = await deliveryClient
+        .items<BlogPost>()
+        .equalsFilter(contentTypes.blog_post.elements.url_slug.codename, slug ?? '')
+        .type(contentTypes.blog_post.codename)
+        .limitParameter(1)
+        .toPromise()
+    blogPost = data.data.items[0]
+} catch (error) {
+    return Astro.redirect('/404')
+}
+---
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>{blogPost.elements.title.value}</title>
+    </head>
+    <body>
+        <article>
+            <h1>{blogPost.elements.title.value}</h1>
+            <Fragment set:html={blogPost.elements.teaser.value} />
+            <Fragment set:html={blogPost.elements.content.value} />
+            <time>{new Date(blogPost.elements.date.value ?? '')}</time>
+    </body>
+</html>
+```
+
+### انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل ارائه‌دهندهٔ میزبانی دلخواهتان را دنبال کنید.
+
+#### بازسازی هنگام تغییر در Kontent.ai
+
+اگر پروژه از حالت ایستای پیش‌فرض Astro استفاده می‌کند، باید یک webhook راه‌اندازی کنید تا هنگام تغییر محتوا بیلد جدیدی اجرا شود. اگر از Netlify یا Vercel به‌عنوان ارائه‌دهندهٔ میزبانی استفاده می‌کنید، می‌توانید از قابلیت webhook آن‌ها برای اجرای بیلد جدید از رویدادهای Kontent.ai استفاده کنید.
+
+##### Netlify
+
+برای راه‌اندازی webhook در Netlify:
+
+<Steps>
+1. به داشبورد سایت بروید و روی **Build & deploy** کلیک کنید.
+
+2. زیر زبانهٔ **Continuous Deployment** بخش **Build hooks** را پیدا کنید و روی **Add build hook** کلیک کنید.
+
+3. نامی برای webhook بگذارید و شاخه‌ای را که می‌خواهید بیلد روی آن اجرا شود انتخاب کنید. روی **Save** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### Vercel
+
+برای راه‌اندازی webhook در Vercel:
+
+<Steps>
+1. به داشبورد پروژه بروید و روی **Settings** کلیک کنید.
+
+2. زیر زبانهٔ **Git** بخش **Deploy Hooks** را پیدا کنید.
+
+3. نامی برای webhook و شاخه‌ای که می‌خواهید بیلد روی آن اجرا شود وارد کنید. روی **Add** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### افزودن webhook به Kontent.ai
+
+در [اپ Kontent.ai](https://kontent.ai/learn/docs/webhooks/javascript) به **Environment settings -> Webhooks** بروید. روی **Create new webhook** کلیک کنید و نامی برای webhook جدید بگذارید. URL کپی‌شده از Netlify یا Vercel را بچسبانید و انتخاب کنید کدام رویدادها باید webhook را اجرا کنند. به‌طور پیش‌فرض، برای بازسازی سایت هنگام تغییر محتوای منتشرشده، فقط به رویدادهای **Publish** و **Unpublish** زیر **Delivery API triggers** نیاز دارید. وقتی تمام شد روی Save کلیک کنید.
+
+حالا هر بار که پست وبلاگ جدیدی در Kontent.ai منتشر کنید، بیلد جدیدی اجرا می‌شود و وبلاگ به‌روز می‌شود.

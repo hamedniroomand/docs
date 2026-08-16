@@ -1,0 +1,199 @@
+---
+type: tutorial
+title: استایل‌دهی به صفحه درباره من
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  یک تگ style در Astro برای استایل‌دهی دارای دامنه (scoped) به صفحه اضافه کنید
+i18nReady: true
+---
+import Checklist from '~/components/Checklist.astro';
+import Spoiler from '~/components/Spoiler.astro';
+import Box from '~/components/tutorial/Box.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+اکنون که یک صفحه درباره من با محتوایی در مورد خودتان دارید، وقت آن است که به آن استایل بدهید!
+
+<PreCheck>
+  - آیتم‌ها را در یک صفحه مشخص استایل‌دهی کنید
+  - از متغیرهای CSS استفاده نمایید
+</PreCheck>
+
+## استایل‌دهی به یک صفحه اختصاصی
+
+با استفاده از تگ‌های `<style></style>` اختصاصی در Astro، می‌توانید به آیتم‌های صفحه خود استایل بدهید. افزودن **صفت‌ها (attributes)** و **دایرکتیوها** به این تگ‌ها راه‌های بیشتری برای استایل‌دهی به شما می‌دهد.
+
+<Steps>
+1. کد زیر را کپی کرده و در `src/pages/about.astro` جای‌گذاری کنید:
+
+    ```astro title="src/pages/about.astro" ins={6-11}
+    <html lang="fa">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>{pageTitle}</title>
+        <style>
+          h1 {
+            color: purple;
+            font-size: 4rem;
+          }
+        </style>
+      </head> 
+    ```
+
+    هر سه صفحه را در پیش‌نمایش مرورگر خود بررسی کنید.
+    
+    - رنگ عنوان کدام صفحه است:
+
+        - صفحه اصلی شما؟ <Spoiler>مشکی</Spoiler>
+        - صفحه درباره من شما؟ <Spoiler>بنفش</Spoiler>
+        - صفحه وبلاگ شما؟ <Spoiler>مشکی</Spoiler>
+
+    - صفحه‌ای که بزرگ‌ترین متن عنوان را دارد کدام است؟ <Spoiler>صفحه درباره من شما</Spoiler>
+
+    :::tip[راهنمایی]
+    اگر قادر به تشخیص بصری رنگ‌ها نیستید، می‌توانید از DevTools در مرورگر خود برای بازرسی عناصر عنوان `<h1>` و تأیید رنگ متن اعمال‌شده استفاده کنید.
+    :::
+
+2. نام کلاس `skill` را به عناصر `<li>` تولیدشده در صفحه درباره من اضافه کنید تا بتوانید به آن‌ها استایل دهید. کد شما اکنون باید به این شکل باشد:
+
+    ```astro title="src/pages/about.astro" 'class="skill"'
+    <p>مهارت‌های من عبارتند از:</p>
+    <ul>
+      {skills.map((skill) => <li class="skill">{skill}</li>)}
+    </ul>
+    ```
+
+3. کد زیر را به تگ style موجود خود اضافه کنید:
+
+    ```astro title="src/pages/about.astro" ins={6-9}
+    <style>
+      h1 {
+        color: purple;
+        font-size: 4rem;
+      }
+      .skill {
+        color: green;
+        font-weight: bold;
+      }
+    </style>
+    ```
+
+4. دوباره به صفحه درباره من در مرورگر سر بزنید و بررسی کنید که آیا هر آیتم در فهرست مهارت‌های شما اکنون سبز و پررنگ (bold) شده است یا خیر.
+</Steps>
+
+## استفاده از اولین متغیر CSS
+تگ `<style>` در Astro همچنین می‌تواند با استفاده از دایرکتیو `define:vars={ {...} }` به هر متغیری از اسکریپت frontmatter شما ارجاع دهد. می‌توانید **متغیرها را درون کادر کد خود تعریف کنید**، سپس **از آن‌ها به عنوان متغیرهای CSS در تگ style خود استفاده نمایید**.
+
+<Steps>
+1. یک متغیر `skillColor` را با افزودن آن به اسکریپت frontmatter در `src/pages/about.astro` به این شکل تعریف کنید:
+
+    ```astro title="src/pages/about.astro" ins={17}
+    ---
+    const pageTitle = "درباره من";
+
+    const identity = {
+      firstName: "سارا",
+      country: "کانادا",
+      occupation: "نویسنده فنی",
+      hobbies: ["عکاسی", "پرنده‌نگری", "بیسبال"],
+    };
+
+    const skills = ["HTML", "CSS", "JavaScript", "React", "Astro", "نوشتن مستندات"];
+
+    const happy = true;
+    const finished = false;
+    const goal = 3;
+  
+    const skillColor = "crimson";
+    ---
+    ```
+
+2. تگ `<style>` موجود در زیر را به‌روزرسانی کنید تا ابتدا این متغیر `skillColor` را تعریف کرده و سپس در داخل آکولادهای دوبل استفاده نماید.
+
+    ```astro title="src/pages/about.astro" "define:vars={{skillColor}}" "var(--skillColor)" del={7} ins={8}
+    <style define:vars={{skillColor}}> 
+      h1 {
+        color: purple;
+        font-size: 4rem;
+      }
+      .skill {
+        color: green;
+        color: var(--skillColor);
+        font-weight: bold;
+      }
+    </style>
+    ```
+
+3. صفحه درباره من را در پیش‌نمایش مرورگر خود بررسی کنید. باید ببینید که مهارت‌ها اکنون به رنگ زرشکی (crimson) درآمده‌اند، همان‌طور که توسط متغیر `skillColor` ارسال‌شده به دایرکتیو `define:vars` تعیین شده است.
+</Steps>
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - متغیرهای CSS را تعریف کنید
+ 
+<Steps>
+ 1. تگ `<style>` را در صفحه درباره من به‌روزرسانی کنید تا با کد زیر مطابقت داشته باشد:
+
+    ```astro title="src/pages/about.astro"
+    <style define:vars={{skillColor, fontWeight, textCase}}>
+      h1 {
+        color: purple;
+        font-size: 4rem;
+      }
+      .skill {
+        color: var(--skillColor);
+        font-weight: var(--fontWeight);
+        text-transform: var(--textCase);
+      }
+    </style>
+    ```
+ 
+ 2. هرگونه تعریف متغیر گم‌شده را در اسکریپت frontmatter خود اضافه کنید تا تگ `<style>` جدید شما این استایل‌ها را با موفقیت به فهرست مهارت‌ها اعمال کند:
+    - رنگ متن زرشکی باشد
+    - متن پررنگ (bold) باشد
+    - آیتم‌های لیست با حروف بزرگ (uppercase) باشند
+</Steps>
+<details>
+<summary>✅ کد را به من نشان بده! ✅</summary>
+
+```astro title="src/pages/about.astro" ins={18-19}
+---
+const pageTitle = "درباره من";
+
+const identity = {
+  firstName: "سارا",
+  country: "کانادا",
+  occupation: "نویسنده فنی",
+  hobbies: ["عکاسی", "پرنده‌نگری", "بیسبال"],
+};
+
+const skills = ["HTML", "CSS", "JavaScript", "React", "Astro", "نوشتن مستندات"];
+
+const happy = true;
+const finished = false;
+const goal = 3;
+
+const skillColor = "crimson";
+const fontWeight = "bold";
+const textCase = "uppercase";
+---
+```
+</details>
+
+</Box>
+
+
+<Box icon="check-list">
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم با استفاده از تگ `<style>` در Astro، استایل‌های CSS را به یک صفحه جداگانه اضافه کنم.
+- [ ] می‌توانم از متغیرها برای استایل‌دهی به عناصر صفحه استفاده کنم.
+</Checklist>
+</Box>
+
+### منابع
+- [مقایسه نحو Astro با JSX](/fa/reference/astro-syntax/#تفاوت‌های-بین-astro-و-jsx)
+- [تگ `<style>` در Astro](/fa/guides/styling/#استایل‌دهی-در-astro)
+- [متغیرهای CSS در Astro](/fa/guides/styling/#متغیرهای-css)

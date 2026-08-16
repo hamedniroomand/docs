@@ -1,0 +1,79 @@
+---
+title: مهاجرت از Eleventy
+description: نکاتی برای مهاجرت یک پروژهٔ موجود Eleventy به Astro
+sidebar:
+  label: Eleventy
+type: migration
+stub: true
+framework: Eleventy
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+[Eleventy](https://11ty.dev) یک مولد سایت ایستای متن‌باز است که با چندین زبان قالب کار می‌کند.
+
+## شباهت‌های کلیدی بین Eleventy (11ty) و Astro
+
+Eleventy (11ty) و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- هم Astro و هم Eleventy سازنده‌های سایت مدرن مبتنی بر JavaScript (Jamstack) هستند.
+
+- Astro و Eleventy هر دو به شما امکان می‌دهند از [CMS بدون رابط، APIها یا فایل‌های Markdown برای داده](/fa/guides/data-fetching/) استفاده کنید. می‌توانید سیستم نگارش محتوای ترجیحی خود را ادامه دهید و محتوای موجود خود را نگه دارید.
+
+## تفاوت‌های کلیدی بین Eleventy (11ty) و Astro
+
+وقتی سایت Eleventy (11ty) خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- Eleventy از انواع زبان‌های قالب‌بندی پشتیبانی می‌کند. Astro از [گنجاندن کامپوننت‌ها از چند فریم‌ورک محبوب JS (مثلاً React، Svelte، Vue، Solid)](/fa/guides/framework-components/) پشتیبانی می‌کند، اما برای بیشتر قالب‌بندی صفحه از [لایه‌ها، صفحات و کامپوننت‌های Astro](/fa/basics/astro-components/) استفاده می‌کند.
+
+- Astro از یک [پوشهٔ `src/`](/fa/basics/project-structure/#src) برای همهٔ فایل‌ها، از جمله فرادادهٔ سایت، استفاده می‌کند که هنگام ساخت سایت برای پرس‌وجو و پردازش در دسترس هستند. داخل آن یک [پوشهٔ ویژهٔ `src/pages/` برای مسیریابی مبتنی بر فایل](/fa/basics/astro-pages/) وجود دارد.
+
+- Astro از یک [پوشهٔ `public/` برای دارایی‌های ایستا](/fa/basics/project-structure/#public) استفاده می‌کند که نیازی به پردازش یا تبدیل در هنگام ساخت ندارند.
+
+- در Eleventy، باندل کردن CSS، JavaScript و سایر دارایی‌ها باید به‌صورت دستی پیکربندی شود. [Astro این کار را به‌صورت پیش‌فرض برای شما انجام می‌دهد](/fa/concepts/why-astro/#easy-to-use).
+
+## مهاجرت از Eleventy به Astro
+
+برای تبدیل یک وبلاگ Eleventy به Astro، با قالب شروع تم وبلاگ ما شروع کنید، یا تم‌های وبلاگ جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes/) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template blog
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template blog
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template blog
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+ فایل‌های Markdown موجود (یا MDX، با یکپارچه‌سازی اختیاری ما) را به‌عنوان محتوا بیاورید تا [صفحات Markdown یا MDX بسازید](/fa/guides/markdown-content/).
+
+پروژهٔ Eleventy به شما امکان می‌داد از انواع زبان‌های قالب‌بندی برای ساخت سایت استفاده کنید. در یک پروژهٔ Astro، قالب‌بندی صفحه عمدتاً با کامپوننت‌های Astro انجام می‌شود که می‌توانند به‌عنوان عناصر رابط کاربری، لایه‌ها و حتی صفحات کامل استفاده شوند. ممکن است بخواهید [نحو کامپوننت Astro](/fa/basics/astro-components/) را ببینید تا نحوهٔ قالب‌بندی در Astro با کامپوننت‌ها را یاد بگیرید.
+
+برای تبدیل انواع دیگر سایت‌ها، مثل نمونه‌کار یا سایت مستندات، قالب‌های شروع رسمی بیشتری را در [astro.new](https://astro.new) ببینید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="This Site Is Now Built with Astro" href="https://aqandrew.com/blog/now-built-with-astro/" description="Why I switched from Eleventy."/>
+
+  <LinkCard title="Website Rewrite: 2025" href="https://www.welchcanavan.com/posts/site-rewrite-2025/" />
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت Eleventy به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-eleventy.mdx)!
+:::

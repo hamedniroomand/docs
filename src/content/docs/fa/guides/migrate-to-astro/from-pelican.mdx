@@ -1,0 +1,70 @@
+---
+title: مهاجرت از Pelican
+description: نکاتی برای مهاجرت یک پروژهٔ موجود Pelican به Astro
+sidebar:
+  label: Pelican
+type: migration
+stub: true
+framework: Pelican
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[Pelican](https://getpelican.com) یک مولد سایت ایستای متن‌باز است که روی Python ساخته شده.
+
+## شباهت‌های کلیدی بین Pelican و Astro
+
+Pelican و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- Pelican و Astro هر دو مولدهای سایت ایستا هستند که برای [وب‌سایت‌های محتوا‌محور](/fa/concepts/why-astro/#content-driven) مثل وبلاگ‌ها ایده‌آل‌اند.
+
+- Pelican و Astro هر دو پشتیبانی داخلی از [نوشتن در Markdown](/fa/guides/markdown-content/) دارند، از جمله ویژگی‌های YAML در frontmatter برای فرادادهٔ صفحه. با این حال، Astro در مقایسه با Pelican ویژگی‌های رزروشدهٔ بسیار کمتری در frontmatter دارد. حتی اگر بسیاری از ویژگی‌های موجود frontmatter در Pelican در Astro «ویژه» نباشند، می‌توانید به استفاده از فایل‌های Markdown موجود و مقادیر frontmatter ادامه دهید.
+
+## تفاوت‌های کلیدی بین Pelican و Astro
+
+وقتی سایت Pelican خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- Pelican از نوشتن محتوا در Markdown و reStructured Text (`.rst`) پشتیبانی می‌کند. Astro از [ایجاد صفحات از فایل‌های Markdown و MDX](/fa/guides/markdown-content/) پشتیبانی می‌کند، اما از reStructured Text پشتیبانی نمی‌کند.
+
+- Pelican از فایل‌های HTML و نحو Jinja برای قالب‌بندی استفاده می‌کند. [نحو Astro](/fa/basics/astro-components/) یک ابرمجموعهٔ شبیه JSX از HTML است. هر HTML معتبر، نحو `.astro` معتبر است.
+
+- Pelican برای ساخت وب‌سایت‌های غنی از محتوا مثل وبلاگ‌ها طراحی شده و بعضی قابلیت‌های داخلی وبلاگ دارد که در Astro باید خودتان بسازید. در عوض، Astro بعضی از این قابلیت‌ها را در یک [تم رسمی وبلاگ](https://github.com/withastro/astro/tree/latest/examples/blog) گنجانده است.
+
+## مهاجرت از Pelican به Astro
+
+برای تبدیل یک سایت مستندات Pelican به Astro، با [قالب شروع تم مستندات Starlight](https://starlight.astro.build) رسمی ما شروع کنید، یا تم‌های جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes/) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template starlight
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template starlight
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template starlight
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+فایل‌های محتوای Markdown موجود را بیاورید تا [صفحات Markdown بسازید](/fa/guides/markdown-content/). همچنان می‌توانید از [مسیریابی مبتنی بر فایل](/fa/guides/routing/) بهره ببرید با کپی کردن این اسناد از پوشهٔ `content/` در Pelican به `src/pages/` در Astro. ممکن است بخواهید دربارهٔ [ساختار پروژهٔ Astro](/fa/basics/project-structure/) بخوانید تا ببینید فایل‌ها باید کجا قرار بگیرند.
+
+Pelican ممکن است بخش زیادی از لایه و فرادادهٔ سایت را برای شما مدیریت کرده باشد. ممکن است بخواهید دربارهٔ [ساخت لایه‌های Astro به‌عنوان پوشش صفحات Markdown](/fa/basics/layouts/#markdown-layouts) بخوانید تا ببینید چگونه قالب‌بندی را خودتان در Astro مدیریت کنید، از جمله `<head>` صفحه.
+
+مثل Pelican، Astro پلاگین‌های زیادی دارد که عملکرد آن را گسترش می‌دهند. [فهرست رسمی یکپارچه‌سازی‌ها](/fa/guides/integrations/) را برای افزودن قابلیت‌هایی مثل پشتیبانی MDX ببینید، و صدها یکپارچه‌سازی نگهداری‌شده توسط جامعه را در [فهرست یکپارچه‌سازی‌های Astro](https://astro.build/integrations/) پیدا کنید. حتی می‌توانید از [API یکپارچه‌سازی Astro](/fa/reference/integrations-reference/) برای ساخت یکپارچه‌سازی سفارشی خود و گسترش قابلیت‌های پروژه استفاده کنید.
+
+برای تبدیل انواع دیگر سایت‌ها، مثل نمونه‌کار یا وبلاگ، قالب‌های شروع رسمی بیشتری را در [astro.new](https://astro.new) ببینید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت Pelican به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-pelican.mdx)!
+:::

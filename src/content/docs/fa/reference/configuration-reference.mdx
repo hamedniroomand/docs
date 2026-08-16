@@ -1,0 +1,2936 @@
+---
+title: مرجع پیکربندی
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/types/public/config.ts
+---
+
+import Since from '~/components/Since.astro'
+
+مرجع زیر همهٔ گزینه‌های پیکربندی پشتیبانی‌شده در Astro را پوشش می‌دهد. برای یادگیری بیشتر دربارهٔ پیکربندی Astro، راهنمای [پیکربندی Astro](/fa/guides/configuring-astro/) را بخوانید.
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config'
+
+export default defineConfig({
+  // گزینه‌های پیکربندی شما در اینجا...
+})
+```
+<h2 id="top-level-options">گزینه‌های سطح بالا</h2>
+
+
+### site
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نشانی نهایی استقرارشدهٔ شما. Astro از این URL کامل برای تولید نقشهٔ سایت و نشانی‌های استاندارد (canonical) در ساخت نهایی استفاده می‌کند. اکیداً توصیه می‌شود این پیکربندی را تنظیم کنید تا بیشترین بهره را از Astro ببرید.
+
+```js
+{
+  site: 'https://www.my-site.dev'
+}
+```
+
+### base
+
+<p>
+
+**نوع:** `string`
+</p>
+
+مسیر پایه‌ای که باید در آن استقرار دهید. Astro از این مسیر به‌عنوان ریشه برای صفحات و دارایی‌های شما هم در توسعه و هم در ساخت تولید استفاده می‌کند.
+
+در مثال زیر، `astro dev` سرور شما را در `/docs` شروع می‌کند.
+
+```js
+{
+  base: '/docs'
+}
+```
+
+هنگام استفاده از این گزینه، همهٔ importها و URLهای دارایی ایستای شما باید base را به‌عنوان پیشوند اضافه کنند. می‌توانید به این مقدار از طریق `import.meta.env.BASE_URL` دسترسی داشته باشید.
+
+مقدار `import.meta.env.BASE_URL` توسط پیکربندی `trailingSlash` شما تعیین می‌شود، صرف‌نظر از این‌که برای `base` چه مقداری تنظیم کرده‌اید.
+
+اگر `trailingSlash: "always"` تنظیم شده باشد، همیشه یک اسلش پایانی گنجانده می‌شود. اگر `trailingSlash: "never"` تنظیم شده باشد، `BASE_URL` اسلش پایانی نخواهد داشت، حتی اگر `base` شامل آن باشد.
+
+علاوه بر این، Astro مقدار پیکربندی‌شدهٔ `config.base` را قبل از در دسترس گذاشتن برای یکپارچه‌سازی‌ها در داخل دستکاری می‌کند. مقدار `config.base` همان‌طور که توسط یکپارچه‌سازی‌ها خوانده می‌شود نیز به همین روش توسط پیکربندی `trailingSlash` شما تعیین می‌شود.
+
+در مثال زیر، مقادیر `import.meta.env.BASE_URL` و `config.base` پس از پردازش هر دو `/docs` خواهند بود:
+```js
+{
+	 base: '/docs/',
+	 trailingSlash: "never"
+}
+```
+
+در مثال زیر، مقادیر `import.meta.env.BASE_URL` و `config.base` پس از پردازش هر دو `/docs/` خواهند بود:
+
+```js
+{
+	 base: '/docs',
+	 trailingSlash: "always"
+}
+```
+
+### trailingSlash
+
+<p>
+
+**نوع:** `'always' | 'never' | 'ignore'`<br />
+**پیش‌فرض:** `'ignore'`
+</p>
+
+رفتار تطبیق مسیر برای اسلش‌های پایانی را در سرور توسعه و صفحات رندرشدهٔ درخواستی تنظیم کنید. از گزینه‌های زیر انتخاب کنید:
+  - `'ignore'` - URLها را صرف‌نظر از وجود "/" پایانی تطبیق می‌دهد. درخواست‌های "/about" و "/about/" هر دو با همان مسیر مطابقت دارند.
+  - `'always'` - فقط URLهایی را تطبیق می‌دهد که شامل اسلش پایانی باشند (مثلاً: "/about/"). در تولید، درخواست‌های URLهای رندرشدهٔ درخواستی بدون اسلش پایانی برای راحتی شما به URL درست هدایت می‌شوند. اما در توسعه، صفحه‌ای هشدار نمایش می‌دهند که یادآوری می‌کند `always` را پیکربندی کرده‌اید.
+  - `'never'` - فقط URLهایی را تطبیق می‌دهد که اسلش پایانی ندارند (مثلاً: "/about"). در تولید، درخواست‌های URLهای رندرشدهٔ درخواستی با اسلش پایانی برای راحتی شما به URL درست هدایت می‌شوند. اما در توسعه، صفحه‌ای هشدار نمایش می‌دهند که یادآوری می‌کند `never` را پیکربندی کرده‌اید.
+
+وقتی هدایت‌ها در تولید برای درخواست‌های GET رخ می‌دهند، هدایت از نوع 301 (دائمی) خواهد بود. برای همهٔ روش‌های درخواست دیگر، هدایت از نوع 308 (دائمی، و حفظ روش درخواست) خواهد بود.
+
+اسلش‌های پایانی در صفحات پیش‌رندر شده توسط پلتفرم میزبانی مدیریت می‌شوند و ممکن است پیکربندی انتخابی شما را رعایت نکنند.
+مستندات پلتفرم میزبانی خود را برای اطلاعات بیشتر ببینید. در حال حاضر نمی‌توانید از [هدایت‌های](#redirects) Astro برای این مورد استفاده استفاده کنید.
+
+```js
+{
+  // مثال: الزام اسلش پایانی هنگام توسعه
+  trailingSlash: 'always'
+}
+```
+**همچنین ببینید:**
+- build.format
+
+### redirects
+
+<p>
+
+**نوع:** `Record<string, RedirectConfig>`<br />
+**پیش‌فرض:** `{}`<br />
+<Since v="2.9.0" />
+</p>
+
+یک نگاشت از هدایت‌ها مشخص کنید که کلید مسیر مورد تطبیق
+و مقدار مسیر مقصد هدایت است.
+
+می‌توانید هم مسیرهای ایستا و هم پویا را هدایت کنید، اما فقط به همان نوع مسیر.
+برای مثال، نمی‌توانید یک هدایت `'/article': '/blog/[...slug]'` داشته باشید.
+
+
+```js
+export default defineConfig({
+  redirects: {
+   '/old': '/new',
+   '/blog/[...slug]': '/articles/[...slug]',
+   '/about': 'https://example.com/about',
+   '/news': {
+     status: 302,
+     destination: 'https://example.com/news'
+   },
+   // '/product1/', '/product1' // توجه، این پشتیبانی نمی‌شود
+	}
+})
+```
+
+
+برای سایت‌های تولیدشدهٔ ایستا بدون آداپتور نصب‌شده، این یک هدایت کلاینت با استفاده از [تگ `<meta http-equiv="refresh">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta#http-equiv) تولید می‌کند و از کدهای وضعیت پشتیبانی نمی‌کند.
+
+هنگام استفاده از SSR یا با یک آداپتور ایستا در حالت `output: static`،
+کدهای وضعیت پشتیبانی می‌شوند.
+Astro درخواست‌های GET هدایت‌شده را با وضعیت `301` سرو می‌کند
+و برای هر روش درخواست دیگر از وضعیت `308` استفاده می‌کند.
+
+می‌توانید [کد وضعیت هدایت](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#redirection_messages) را با استفاده از یک شیء در پیکربندی هدایت سفارشی کنید:
+
+```js
+export default defineConfig({
+  redirects: {
+    '/other': {
+      status: 302,
+      destination: '/place',
+    },
+  }
+})
+
+
+```
+
+### output
+
+<p>
+
+**نوع:** `'static' | 'server'`<br />
+**پیش‌فرض:** `'static'`
+</p>
+
+هدف خروجی ساخت‌ها را مشخص می‌کند.
+
+- `'static'` - به‌صورت پیش‌فرض همهٔ صفحات شما را پیش‌رندر می‌کند و اگر هیچ‌یک از صفحات از پیش‌رندر انصراف ندهند، یک سایت کاملاً ایستا خروجی می‌دهد.
+- `'server'` - به‌صورت پیش‌فرض از رندر سمت سرور (SSR) برای همهٔ صفحات استفاده می‌کند و همیشه یک سایت رندرشدهٔ سرور خروجی می‌دهد.
+
+```js
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  output: 'static'
+})
+```
+**همچنین ببینید:**
+- adapter
+
+### adapter
+
+<p>
+
+**نوع:** `AstroIntegration`
+</p>
+
+با آداپتورهای ساخت، در سرور، serverless یا میزبان edge دلخواه خود استقرار دهید. یکی از آداپتورهای رسمی ما را import کنید ([Cloudflare](/fa/guides/integrations-guide/cloudflare/)، [Netlify](/fa/guides/integrations-guide/netlify/)، [Node.js](/fa/guides/integrations-guide/node/)، [Vercel](/fa/guides/integrations-guide/vercel/)) یا [آداپتورهای جامعه](https://astro.build/integrations/2/?search=&categories%5B%5D=adapters) را کاوش کنید تا رندر درخواستی را در پروژهٔ Astro خود فعال کنید.
+
+برای اطلاعات بیشتر دربارهٔ گزینه‌های رندر سرور Astro، [راهنمای رندر درخواستی](/fa/guides/on-demand-rendering/) را ببینید.
+
+```js
+import netlify from '@astrojs/netlify';
+{
+  // مثال: ساخت برای استقرار serverless نتلیفای
+  adapter: netlify(),
+}
+```
+**همچنین ببینید:**
+- output
+
+### integrations
+
+<p>
+
+**نوع:** `AstroIntegration[]`
+</p>
+
+Astro را با یکپارچه‌سازی‌های سفارشی گسترش دهید. یکپارچه‌سازی‌ها فروشگاه یک‌مرحله‌ای شما برای افزودن پشتیبانی فریم‌ورک (مثل Solid.js)، قابلیت‌های جدید (مثل نقشهٔ سایت) و کتابخانه‌های جدید (مثل Partytown) هستند.
+
+برای کمک به شروع کار با یکپارچه‌سازی‌های Astro، [راهنمای یکپارچه‌سازی‌ها](/fa/guides/integrations/) را بخوانید.
+
+```js
+import react from '@astrojs/react';
+import mdx from '@astrojs/mdx';
+{
+  // مثال: افزودن پشتیبانی React + MDX به Astro
+  integrations: [react(), mdx()]
+}
+```
+
+### root
+
+<p>
+
+**نوع:** `string`<br />
+**رابط خط فرمان (CLI):** `--root`<br />
+**پیش‌فرض:** `"."` (پوشهٔ کاری فعلی)
+</p>
+
+فقط اگر دستورهای CLI مربوط به `astro` را در پوشه‌ای غیر از ریشهٔ پروژه اجرا می‌کنید باید این گزینه را ارائه دهید. معمولاً این گزینه به‌جای فایل پیکربندی Astro از طریق CLI ارائه می‌شود، چون Astro باید ریشهٔ پروژهٔ شما را قبل از پیدا کردن فایل پیکربندی بداند.
+
+اگر یک مسیر نسبی ارائه دهید (مثلاً: `--root: './my-project'`) Astro آن را نسبت به پوشهٔ کاری فعلی شما حل می‌کند.
+
+<h4 id="examples">مثال‌ها</h4>
+
+```js
+{
+  root: './my-project-directory'
+}
+```
+```bash
+$ astro build --root ./my-project-directory
+```
+
+### srcDir
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `"./src"`
+</p>
+
+پوشه‌ای را تنظیم کنید که Astro سایت شما را از آن می‌خواند.
+
+مقدار می‌تواند یک مسیر مطلق سیستم فایل یا مسیری نسبی به ریشهٔ پروژه باشد.
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `"./public"`
+</p>
+
+پوشهٔ دارایی‌های ایستای خود را تنظیم کنید. فایل‌های این پوشه هنگام توسعه در `/` سرو می‌شوند و هنگام ساخت به پوشهٔ ساخت کپی می‌شوند. این فایل‌ها همیشه همان‌طور که هستند سرو یا کپی می‌شوند، بدون تبدیل یا باندل.
+
+مقدار می‌تواند یک مسیر مطلق سیستم فایل یا مسیری نسبی به ریشهٔ پروژه باشد.
+
+```js
+{
+  publicDir: './my-custom-publicDir-directory'
+}
+```
+
+### outDir
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `"./dist"`
+</p>
+
+پوشه‌ای را تنظیم کنید که `astro build` ساخت نهایی شما را در آن می‌نویسد.
+
+مقدار می‌تواند یک مسیر مطلق سیستم فایل یا مسیری نسبی به ریشهٔ پروژه باشد.
+
+```js
+{
+  outDir: './my-custom-build-directory'
+}
+```
+**همچنین ببینید:**
+- build.server
+
+### cacheDir
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `"./node_modules/.astro"`
+</p>
+
+پوشهٔ کش کردن مصنوعات ساخت را تنظیم کنید. فایل‌های این پوشه در ساخت‌های بعدی برای تسریع زمان ساخت به‌کار می‌روند.
+
+مقدار می‌تواند یک مسیر مطلق سیستم فایل یا مسیری نسبی به ریشهٔ پروژه باشد.
+
+```js
+{
+  cacheDir: './my-custom-cache-directory'
+}
+```
+
+### compressHTML
+
+<p>
+
+**نوع:** `boolean | "jsx"`<br />
+**پیش‌فرض:** `'jsx'`
+</p>
+
+کنترل می‌کند Astro چگونه فضای خالی در HTML شما را مدیریت کند. این هم روی حالت توسعه و هم روی خروجی ساخت نهایی اثر می‌گذارد.
+
+از نسخهٔ v7.0، Astro به‌صورت پیش‌فرض قوانین فضای خالی JSX را که فریم‌ورک‌هایی مثل React استفاده می‌کنند اعمال می‌کند. این فضای خالی و شکست خط اطراف عناصر را حذف می‌کند، متن چندخطی را در یک خط جمع می‌کند، و فضای خالی داخل یک خط را حفظ می‌کند (مثلاً فاصله بین دو عنصر درون‌خطی). برای نگه داشتن فاصله‌ای که در غیر این صورت حذف می‌شود، آن را صریحاً در منبع از طریق ساختارهایی مثل `{" "}` بگنجانید.
+
+تنظیم این گزینه روی `true` به‌جای آن فضای خالی، از جمله شکست خط، را به‌صورت بدون‌اتلاف از کامپوننت‌های `.astro` حذف می‌کند. برخی فضای خالی ممکن است در صورت نیاز برای حفظ رندر بصری HTML شما حفظ شوند.
+
+تنظیم این گزینه روی `false` فشرده‌سازی HTML را غیرفعال می‌کند و همهٔ فضای خالی را حفظ می‌کند.
+
+```js
+{
+  compressHTML: true
+  // or:
+  // compressHTML: false
+}
+```
+
+### scopedStyleStrategy
+
+<p>
+
+**نوع:** `'where' | 'class' | 'attribute'`<br />
+**پیش‌فرض:** `'attribute'`<br />
+<Since v="2.4" />
+</p>
+
+استراتژی مورد استفاده برای محدود کردن استایل‌ها داخل کامپوننت‌های Astro را مشخص کنید. از این‌ها انتخاب کنید:
+  - `'where'` 		- از انتخاب‌گرهای `:where` استفاده می‌کند و افزایش specificity ایجاد نمی‌کند.
+  - `'class'` 		- از انتخاب‌گرهای مبتنی بر کلاس استفاده می‌کند و +1 افزایش specificity ایجاد می‌کند.
+  - `'attribute'` 	- از مشخصه‌های `data-` استفاده می‌کند و +1 افزایش specificity ایجاد می‌کند.
+
+استفاده از `'class'` وقتی مفید است که می‌خواهید مطمئن شوید انتخاب‌گرهای عنصر داخل یک کامپوننت Astro پیش‌فرض‌های استایل سراسری را بازنویسی می‌کنند (مثلاً از یک stylesheet سراسری).
+استفاده از `'where'` کنترل بیشتری روی specificity به شما می‌دهد، اما نیاز دارد از انتخاب‌گرهای با specificity بالاتر، لایه و ابزارهای دیگر برای کنترل این‌که کدام انتخاب‌گرها اعمال می‌شوند استفاده کنید.
+استفاده از `'attribute'` وقتی مفید است که مشخصهٔ `class` عناصر را دستکاری می‌کنید و نیاز دارید از تداخل بین منطق استایل خود و اعمال استایل‌های Astro پرهیز کنید.
+
+### prerenderConflictBehavior
+
+<p>
+
+**نوع:** `'error' | 'warn' | 'ignore'`<br />
+**پیش‌فرض:** `'warn'`<br />
+<Since v="6.0" />
+</p>
+
+رفتار پیش‌فرض را وقتی دو مسیر همان URL پیش‌رندر شده را تولید می‌کنند تعیین می‌کند:
+- `error`: ساخت را شکست می‌دهد و خطا نمایش می‌دهد و شما را مجبور می‌کند تداخل را حل کنید
+- `warn` (پیش‌فرض): وقتی تداخل رخ می‌دهد هشدار ثبت می‌کند، اما با مسیر دارای بالاترین اولویت می‌سازد
+- `ignore`: وقتی تداخل رخ می‌دهد بی‌صدا با مسیر دارای بالاترین اولویت می‌سازد
+
+```js
+{
+  prerenderConflictBehavior: 'error'
+}
+```
+
+### vite
+
+<p>
+
+**نوع:** `ViteUserConfig`
+</p>
+
+گزینه‌های پیکربندی اضافی را به Vite ارسال کنید. وقتی Astro از برخی پیکربندی‌های پیشرفته که ممکن است نیاز داشته باشید پشتیبانی نمی‌کند مفید است.
+
+مستندات کامل شیء پیکربندی `vite` را در [vite.dev](https://vite.dev/config/) ببینید.
+
+<h4 id="examples-1">مثال‌ها</h4>
+
+```js
+{
+  vite: {
+    ssr: {
+      // مثال: اجبار یک بستهٔ خراب به رد شدن از پردازش SSR، در صورت نیاز
+      external: ['broken-npm-package'],
+    }
+  }
+}
+```
+
+```js
+{
+  vite: {
+    // مثال: افزودن افزونه‌های سفارشی vite مستقیماً به پروژهٔ Astro شما
+    plugins: [myPlugin()],
+  }
+}
+```
+
+### security
+
+<p>
+
+**نوع:** `Record<"checkOrigin", boolean> | undefined`<br />
+**پیش‌فرض:** `{checkOrigin: true}`<br />
+<Since v="4.9.0" />
+</p>
+
+اقدامات امنیتی را برای یک وب‌سایت Astro فعال می‌کند.
+
+این قابلیت‌ها فقط برای صفحات رندرشدهٔ درخواستی (SSR) با حالت `server` یا صفحاتی که در حالت `static` از پیش‌رندر انصراف می‌دهند وجود دارند.
+
+به‌صورت پیش‌فرض، Astro به‌صورت خودکار بررسی می‌کند که هدر «origin»
+با URL ارسال‌شده توسط هر درخواست در صفحات رندرشدهٔ درخواستی مطابقت دارد. می‌توانید
+این رفتار را با تنظیم `checkOrigin` روی `false` غیرفعال کنید:
+
+```js
+// astro.config.mjs
+export default defineConfig({
+  output: "server",
+  security: {
+    checkOrigin: false
+  }
+})
+```
+
+#### security.checkOrigin
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`<br />
+<Since v="4.9.0" />
+</p>
+
+بررسی می‌کند که هدر "origin"، که به‌صورت خودکار توسط همهٔ مرورگرهای مدرن ارسال می‌شود، با URL ارسال‌شده توسط هر `Request` مطابقت دارد. این برای ارائهٔ محافظت در برابر Cross-Site Request Forgery (CSRF) به‌کار می‌رود.
+
+بررسی "origin" فقط برای صفحات رندرشدهٔ درخواستی اجرا می‌شود، و فقط برای درخواست‌های `POST`، `PATCH`، `DELETE` و `PUT` با
+یکی از هدرهای `content-type` زیر: `'application/x-www-form-urlencoded'`، `'multipart/form-data'`، `'text/plain'`.
+
+اگر هدر "origin" با `pathname` درخواست مطابقت نداشته باشد، Astro یک کد وضعیت 403 برمی‌گرداند و صفحه را رندر نمی‌کند.
+
+#### security.allowedDomains
+
+<p>
+
+**نوع:** `Array<RemotePattern>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="5.14.2" />
+</p>
+
+فهرستی از الگوهای میزبان مجاز برای درخواست‌های ورودی هنگام استفاده از SSR تعریف می‌کند. وقتی پیکربندی شود، Astro هدر `X-Forwarded-Host` را
+در برابر این الگوها برای امنیت اعتبارسنجی می‌کند. اگر هدر با هیچ الگوی مجازی مطابقت نداشته باشد، هدر نادیده گرفته می‌شود و به‌جای آن میزبان اصلی درخواست به‌کار می‌رود.
+
+این از حملات تزریق هدر میزبان جلوگیری می‌کند که در آن بازیگران مخرب می‌توانند با ارسال هدرهای ساختگی `X-Forwarded-Host` مقدار `Astro.url` را دستکاری کنند.
+
+هر الگو می‌تواند `protocol`، `hostname` و `port` را مشخص کند. هر سه در صورت ارائه اعتبارسنجی می‌شوند.
+الگوها از wildcards برای تطبیق انعطاف‌پذیر نام میزبان پشتیبانی می‌کنند:
+
+- `*.example.com` - دقیقاً یک سطح زیردامنه را تطبیق می‌دهد (مثلاً `sub.example.com` اما نه `deep.sub.example.com`)
+- `**.example.com` - هر عمق زیردامنه را تطبیق می‌دهد (مثلاً هم `sub.example.com` و هم `deep.sub.example.com`)
+
+```js
+{
+  security: {
+    // مثال: اجازه به هر زیردامنهٔ example.com روی https
+    allowedDomains: [
+      {
+        hostname: '**.example.com',
+        protocol: 'https'
+      },
+      {
+        hostname: 'staging.myapp.com',
+        protocol: 'https',
+        port: '443'
+      }
+    ]
+  }
+}
+```
+
+در برخی زمینه‌های خاص (مثلاً برنامه‌های پشت پروکسی معکوس قابل اعتماد با دامنه‌های پویا)، ممکن است نیاز باشد همهٔ دامنه‌ها را مجاز کنید. برای این کار، از یک شیء خالی استفاده کنید:
+
+```js
+{
+  security: {
+    // اجازه به هر دامنه — فقط وقتی لازم است از این استفاده کنید
+    allowedDomains: [{}]
+  }
+}
+```
+
+وقتی پیکربندی نشده باشد، هدرهای `X-Forwarded-Host` قابل اعتماد نیستند و نادیده گرفته می‌شوند.
+
+#### security.actionBodySizeLimit
+
+<p>
+
+**نوع:** `number`<br />
+**پیش‌فرض:** `1048576` (1 MB)<br />
+<Since v="5.18.0" />
+</p>
+
+حداکثر اندازه به بایت را برای بدنه‌های درخواست action تنظیم می‌کند.
+
+به‌صورت پیش‌فرض، بدنه‌های درخواست action برای جلوگیری از سوءاستفاده به ۱ مگابایت (1048576 بایت) محدود می‌شوند.
+اگر actionهای شما نیاز به پذیرش payloadهای بزرگ‌تر دارند، مثلاً هنگام مدیریت آپلود فایل، می‌توانید این حد را افزایش دهید.
+
+```js
+// astro.config.mjs
+export default defineConfig({
+  security: {
+    actionBodySizeLimit: 10 * 1024 * 1024 // 10 MB
+  }
+})
+```
+
+#### security.serverIslandBodySizeLimit
+
+<p>
+
+**نوع:** `number`<br />
+**پیش‌فرض:** `1048576` (1 MB)<br />
+<Since v="6.0.0" />
+</p>
+
+حداکثر اندازه به بایت را برای بدنه‌های درخواست جزیرهٔ سرور تنظیم می‌کند، که حاوی props رمزنگاری‌شده و HTML اسلات ارسال‌شده به کامپوننت جزیره است.
+
+به‌صورت پیش‌فرض، بدنه‌های درخواست جزیرهٔ سرور برای جلوگیری از سوءاستفاده به ۱ مگابایت (1048576 بایت) محدود می‌شوند.
+اگر جزایر سرور شما نیاز به پذیرش payloadهای بزرگ‌تر دارند، می‌توانید این حد را افزایش دهید.
+
+```js
+// astro.config.mjs
+export default defineConfig({
+  security: {
+    serverIslandBodySizeLimit: 10 * 1024 * 1024 // 10 MB
+  }
+})
+```
+
+#### security.csp
+
+<p>
+
+**نوع:** `boolean | object`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="6.0.0" />
+</p>
+
+پشتیبانی از [Content Security Policy (CSP)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) را فعال می‌کند تا با کنترل این‌که یک سند مجاز است کدام منابع را بارگذاری کند، به کاهش برخی انواع تهدیدهای امنیتی کمک کند. این محافظت بیشتری در برابر حملات [cross-site scripting (XSS)](https://developer.mozilla.org/en-US/docs/Glossary/Cross-site_scripting) فراهم می‌کند.
+
+فعال کردن این قابلیت به‌صورت پیش‌فرض امنیت بیشتری به مدیریت اسکریپت‌ها و استایل‌های پردازش‌شده و باندل‌شدهٔ Astro اضافه می‌کند، و به شما امکان می‌دهد این‌ها و انواع محتوای اضافی را بیشتر پیکربندی کنید.
+
+این قابلیت محدودیت‌هایی دارد:
+- اسکریپت‌های خارجی و استایل‌های خارجی به‌صورت پیش‌فرض پشتیبانی نمی‌شوند، اما می‌توانید [hashهای خود را ارائه دهید](#securitycspscriptdirectivehashes).
+- [گذارهای نمای Astro](/fa/guides/view-transitions/) با استفاده از `<ClientRouter />` پشتیبانی نمی‌شوند، اما اگر از بهبودهای Astro روی APIهای بومی View Transitions و Navigation استفاده نمی‌کنید، می‌توانید [مهاجرت به API بومی مرورگر View Transition](https://events-3bg.pages.dev/jotter/astro-view-transitions/) را در نظر بگیرید.
+- Shiki در حال حاضر پشتیبانی نمی‌شود. طبق طراحی، توابع Shiki از استایل‌های درون‌خطی استفاده می‌کنند که با پیاده‌سازی CSP در Astro کار نمی‌کنند. وقتی پروژهٔ شما هم به CSP و هم به برجسته‌سازی نحو نیاز دارد، [استفاده از `<Prism />`](/fa/guides/syntax-highlighting/#prism-) را در نظر بگیرید.
+- دایرکتیوهای `unsafe-inline` با پیاده‌سازی CSP در Astro ناسازگارند. به‌صورت پیش‌فرض، Astro برای همهٔ اسکریپت‌های باندل‌شدهٔ خود (مثلاً جزایر کلاینت) hash منتشر می‌کند و همهٔ مرورگرهای مدرن وقتی `unsafe-inline` در یک دایرکتیو همراه با hash یا nonce رخ دهد، به‌صورت خودکار آن را رد می‌کنند.
+
+:::note
+به‌خاطر ماهیت سرور توسعهٔ Vite، این قابلیت هنگام کار در حالت `dev` پشتیبانی نمی‌شود. به‌جای آن، می‌توانید آن را در پروژهٔ Astro خود با `build` و `preview` بیازمایید.
+:::
+
+وقتی فعال باشد، Astro یک عنصر `<meta>` داخل عنصر `<head>` هر صفحه اضافه می‌کند.
+این عنصر مشخصهٔ `http-equiv="content-security-policy"` خواهد داشت و مشخصهٔ `content` مقادیری برای [دایرکتیوهای](#securitycspdirectives) `script-src` و `style-src` بر اساس اسکریپت و استایل‌های استفاده‌شده در صفحه فراهم می‌کند.
+
+```html
+
+<head>
+  <meta
+    http-equiv="content-security-policy"
+    content="
+    script-src 'self' 'sha256-somehash';
+    style-src 'self' 'sha256-somehash';
+    "
+  >
+</head>
+```
+
+می‌توانید عنصر `<meta>` را بیشتر سفارشی کنید با فعال کردن این قابلیت با یک شیء پیکربندی که شامل گزینه‌های اضافی است.
+
+##### security.csp.algorithm
+
+<p>
+
+**نوع:** `"SHA-256" | "SHA-384" | "SHA-512"`<br />
+**پیش‌فرض:** `'SHA-256'`<br />
+<Since v="6.0.0" />
+</p>
+
+[تابع hash](https://developer.mozilla.org/en-US/docs/Glossary/Hash_function) مورد استفاده هنگام تولید hashهای استایل‌ها و اسکریپت‌های منتشرشده توسط Astro.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+     algorithm: 'SHA-512'
+    }
+  }
+});
+```
+
+##### security.csp.directives
+
+<p>
+
+**نوع:** `Array<string>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="6.0.0" />
+</p>
+
+فهرستی از [دایرکتیوهای CSP](https://content-security-policy.com/#directive) (فراتر از `script-src` و `style-src` که به‌صورت پیش‌فرض گنجانده می‌شوند) که منابع معتبر را برای انواع محتوای مشخص تعریف می‌کند. این دایرکتیوها به همهٔ صفحات اضافه می‌شوند.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      directives: [
+        "default-src 'self'",
+        "img-src 'self' https://images.cdn.example.com"
+      ]
+    }
+  }
+});
+```
+پس از ساخت، عنصر `<meta>` دایرکتیوهای شما را در کنار دایرکتیوهای پیش‌فرض Astro به مقدار `content` اضافه می‌کند:
+
+```html
+<meta
+  http-equiv="content-security-policy"
+  content="
+    default-src 'self';
+    img-src 'self' 'https://images.cdn.example.com';
+    script-src 'self' 'sha256-somehash';
+    style-src 'self' 'sha256-somehash';
+  "
+>
+```
+
+##### security.csp.styleDirective
+
+<p>
+
+**نوع:** `CspStyleDirective`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+یک شیء پیکربندی که به شما امکان می‌دهد منابع پیش‌فرض دایرکتیو `style-src` را با ویژگی [`resources`](#securitycspstyledirectiveresources) بازنویسی کنید، یا [hashهای](#securitycspstyledirectivehashes) اضافی برای رندر ارائه دهید.
+
+###### security.csp.styleDirective.hashes
+
+<p>
+
+**نوع:** `Array<CspHashEntry>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="6.0.0" />
+</p>
+
+فهرستی از hashهای اضافی برای رندر.
+
+باید hashهایی ارائه دهید که با `sha384-`، `sha512-` یا `sha256-` شروع شوند. مقادیر دیگر باعث خطای اعتبارسنجی می‌شوند. این hashها به همهٔ صفحات اضافه می‌شوند.
+
+از Astro v7.1، هر ورودی می‌تواند یک رشته یا یک شیء باشد. شیء اجازه می‌دهد محدودهٔ hash از طریق فیلد `kind` تغییر کند. فیلد `kind` این‌ها را می‌پذیرد:
+- `"element"`: hash را در دایرکتیو `style-src-elem` ذخیره می‌کند
+- `"attribute"`: hash را در دایرکتیو `style-src-attr` ذخیره می‌کند
+- `"default"`: hash را در دایرکتیو `style-src` ذخیره می‌کند
+
+یک hash از نوع `"default"` روی `style-src` می‌رود، یا وقتی از `kind: "element"` استفاده کنید به‌جای آن روی `style-src-elem`. هرگز به `style-src-attr` اضافه نمی‌شود. hashهای تولیدشدهٔ Astro از همین قاعده پیروی می‌کنند.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      styleDirective: {
+        hashes: [
+          "sha384-styleHash",
+          "sha512-styleHash",
+          "sha256-styleHash"
+        ]
+      }
+    }
+  }
+});
+```
+
+پس از ساخت، عنصر `<meta>` hashهای اضافی شما را در دایرکتیوهای `style-src` می‌گنجاند:
+
+```html
+<meta
+  http-equiv="content-security-policy"
+  content="
+    style-src 'self' 'sha384-styleHash' 'sha512-styleHash' 'sha256-styleHash' 'sha256-generatedByAstro';
+  "
+>
+```
+
+محدود کردن یک hash به `"element"` آن را به‌جای آن در `style-src-elem` ذخیره می‌کند. hashهای تولیدشدهٔ Astro نیز به آنجا منتقل می‌شوند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      styleDirective: {
+        hashes: [{ hash: "sha256-styleHash", kind: "element" }]
+      }
+    }
+  }
+});
+```
+
+پس از ساخت، عنصر `<meta>` hash را در دایرکتیو `style-src-elem` به‌جای `style-src` می‌گنجاند:
+
+```html
+<meta
+  http-equiv="content-security-policy"
+  content="
+    style-src 'self';
+    style-src-elem 'self' 'sha256-styleHash' 'sha256-generatedByAstro';
+  "
+>
+```
+
+###### security.csp.styleDirective.resources
+
+<p>
+
+**نوع:** `Array<CspResourceEntry>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="6.0.0" />
+</p>
+
+فهرستی از منابع معتبر برای دایرکتیوهای `style-src` جهت بازنویسی منابع پیش‌فرض Astro. این به‌صورت پیش‌فرض `'self'` را شامل نمی‌شود و اگر می‌خواهید آن را نگه دارید باید در این فهرست گنجانده شود. این منابع به همهٔ صفحات اضافه می‌شوند.
+
+از Astro v7.1، هر ورودی می‌تواند یک رشته یا یک شیء باشد. شیء اجازه می‌دهد محدودهٔ منبع از طریق فیلد `kind` تغییر کند. فیلد `kind` این‌ها را می‌پذیرد:
+- `"element"`: منبع را در دایرکتیو `style-src-elem` ذخیره می‌کند
+- `"attribute"`: منبع را در دایرکتیو `style-src-attr` ذخیره می‌کند
+- `"default"`: منبع را در دایرکتیو `style-src` ذخیره می‌کند
+
+منابع `"attribute"` باید یکی از `'none'`، `'unsafe-hashes'`، `'unsafe-inline'` یا `'report-sample'` باشند و `'unsafe-hashes'` را نمی‌توان با `"element"` استفاده کرد. یک کاربرد رایج اجازه دادن به مشخصه‌های `style` درون‌خطی است (مثلاً از `define:vars` یا Shiki) با `{ resource: "'unsafe-inline'", kind: "attribute" }`.
+
+برخلاف hash، یک منبع `"default"` هرگز جابه‌جا نمی‌شود: فقط روی `style-src` می‌ماند. جایی که ترکیبی از منابع "default" و خاص (مثلاً `"element"` یا `"attribute"`) باشد، Astro هشدار منتشر می‌کند.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      styleDirective: {
+        resources: [
+          "'self'",
+          "https://styles.cdn.example.com"
+        ]
+      }
+    }
+  }
+});
+```
+
+پس از ساخت، عنصر `<meta>` به‌جای آن منابع شما را به دایرکتیوهای `style-src` اعمال می‌کند:
+
+```html
+<head>
+  <meta
+    http-equiv="content-security-policy"
+    content="
+     style-src 'self' https://styles.cdn.example.com 'sha256-somehash';
+    "
+  >
+</head>
+```
+
+یک منبع `"default"` به دایرکتیوهای خاص‌تر کپی نمی‌شود. اینجا یک منبع `"default"` و یک منبع `"element"` در دایرکتیوهای متفاوت رندر می‌شوند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      styleDirective: {
+        resources: [
+          "https://styles.cdn.example.com",
+          { resource: "https://elements.cdn.example.com", kind: "element" }
+        ]
+      }
+    }
+  }
+});
+```
+
+پس از ساخت، عنصر `<meta>` مقدار `https://styles.cdn.example.com` را فقط روی `style-src` نگه می‌دارد. یعنی این مقدار به `style-src-elem` اضافه نمی‌شود و روی عناصر `<style>` و `<link>` اعمال نمی‌شود (hash تولیدشده، در مقابل، به آنجا منتقل می‌شود):
+
+```html
+<meta
+  http-equiv="content-security-policy"
+  content="
+    style-src https://styles.cdn.example.com;
+    style-src-elem https://elements.cdn.example.com 'sha256-generatedByAstro';
+  "
+>
+```
+
+وقتی منابع چند بار یا از چند منبع درج شوند (مثلاً در پیکربندی `csp` شما تعریف شده و با [API زمان اجرای CSP](/fa/reference/api-reference/#csp) اضافه شده باشند)، Astro همهٔ منابع را ادغام و تکراری‌زدایی می‌کند تا عنصر `<meta>` شما را بسازد.
+
+##### security.csp.scriptDirective
+
+<p>
+
+**نوع:** `CspScriptDirective`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+یک شیء پیکربندی که به شما امکان می‌دهد منابع پیش‌فرض دایرکتیو `script-src` را با ویژگی [`resources`](#securitycspscriptdirectiveresources) بازنویسی کنید، یا [hashهای](#securitycspscriptdirectivehashes) اضافی برای رندر ارائه دهید.
+
+###### security.csp.scriptDirective.hashes
+
+<p>
+
+**نوع:** `Array<CspHashEntry>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="6.0.0" />
+</p>
+
+فهرستی از hashهای اضافی برای رندر.
+
+باید hashهایی ارائه دهید که با `sha384-`، `sha512-` یا `sha256-` شروع شوند. مقادیر دیگر باعث خطای اعتبارسنجی می‌شوند. این hashها به همهٔ صفحات اضافه می‌شوند.
+
+از Astro v7.1، هر ورودی می‌تواند یک رشته یا یک شیء باشد. شیء اجازه می‌دهد محدودهٔ hash از طریق فیلد `kind` تغییر کند. فیلد `kind` این‌ها را می‌پذیرد:
+- `"element"`: hash را در دایرکتیو `script-src-elem` ذخیره می‌کند
+- `"attribute"`: hash را در دایرکتیو `script-src-attr` ذخیره می‌کند
+- `"default"`: hash را در دایرکتیو `script-src` ذخیره می‌کند
+
+یک hash از نوع `"default"` روی `script-src` می‌رود، یا وقتی از `kind: "element"` استفاده کنید به‌جای آن روی `script-src-elem`. هرگز به `script-src-attr` اضافه نمی‌شود. hashهای تولیدشدهٔ Astro از همین قاعده پیروی می‌کنند.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      scriptDirective: {
+        hashes: [
+          "sha384-scriptHash",
+          "sha512-scriptHash",
+          "sha256-scriptHash"
+        ]
+      }
+    }
+  }
+});
+```
+
+پس از ساخت، عنصر `<meta>` hashهای اضافی شما را در دایرکتیوهای `script-src` می‌گنجاند:
+
+```html
+<meta
+  http-equiv="content-security-policy"
+  content="
+    script-src 'self' 'sha384-scriptHash' 'sha512-scriptHash' 'sha256-scriptHash' 'sha256-generatedByAstro';
+  "
+>
+```
+
+محدود کردن یک hash به `"element"` آن را به‌جای آن در `script-src-elem` ذخیره می‌کند. hashهای تولیدشدهٔ Astro نیز به آنجا منتقل می‌شوند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      scriptDirective: {
+        hashes: [{ hash: "sha256-scriptHash", kind: "element" }]
+      }
+    }
+  }
+});
+```
+
+پس از ساخت، عنصر `<meta>` hash را در دایرکتیو `script-src-elem` به‌جای `script-src` می‌گنجاند:
+
+```html
+<meta
+  http-equiv="content-security-policy"
+  content="
+    script-src 'self';
+    script-src-elem 'self' 'sha256-scriptHash' 'sha256-generatedByAstro';
+  "
+>
+```
+
+###### security.csp.scriptDirective.resources
+
+<p>
+
+**نوع:** `Array<CspResourceEntry>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="6.0.0" />
+</p>
+
+فهرستی از منابع معتبر برای دایرکتیوهای `script-src` برای بازنویسی منابع پیش‌فرض Astro. این به‌صورت پیش‌فرض `'self'` را شامل نمی‌شود و اگر می‌خواهید آن را نگه دارید باید در این فهرست گنجانده شود. این منابع به همهٔ صفحات اضافه می‌شوند.
+
+از Astro v7.1، هر ورودی می‌تواند یک رشته یا یک شیء باشد. شیء اجازه می‌دهد محدودهٔ منبع از طریق فیلد `kind` تغییر کند. فیلد `kind` این‌ها را می‌پذیرد:
+- `"element"`: منبع را در دایرکتیو `script-src-elem` ذخیره می‌کند
+- `"attribute"`: منبع را در دایرکتیو `script-src-attr` ذخیره می‌کند
+- `"default"`: منبع را در دایرکتیو `script-src` ذخیره می‌کند
+
+منابع `"attribute"` باید یکی از `'none'`، `'unsafe-hashes'`، `'unsafe-inline'` یا `'report-sample'` باشند و `'unsafe-hashes'` را نمی‌توان با `"element"` به‌کار برد.
+
+برخلاف یک hash، منبع `"default"` هرگز جابه‌جا نمی‌شود و فقط روی `script-src` می‌ماند. این در جایی که منابع `"element"` یا `"attribute"` را نیز محدود می‌کنید اعمال نمی‌شود، چون مرورگرها به عقب برنمی‌گردند. Astro در این حالت هشدار می‌دهد. در صورت لزوم آن را به دایرکتیو خاص‌تر هم اضافه کنید.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      scriptDirective: {
+        resources: [
+          "'self'", "https://cdn.example.com"
+        ]
+      }
+    }
+  }
+});
+```
+
+پس از ساخت، عنصر `<meta>` به‌جای آن منابع شما را به دایرکتیوهای `script-src` اعمال می‌کند:
+
+```html
+<head>
+  <meta
+    http-equiv="content-security-policy"
+    content="
+     script-src 'self' https://cdn.example.com 'sha256-somehash';
+    "
+  >
+</head>
+```
+
+یک منبع `"default"` به دایرکتیوهای خاص‌تر کپی نمی‌شود. اینجا یک منبع `"default"` و یک منبع `"element"` در دایرکتیوهای متفاوت رندر می‌شوند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      scriptDirective: {
+        resources: [
+          "https://cdn.example.com",
+          { resource: "https://elements.cdn.example.com", kind: "element" }
+        ]
+      }
+    }
+  }
+});
+```
+
+پس از ساخت، عنصر `<meta>` مقدار `https://cdn.example.com` را فقط روی `script-src` نگه می‌دارد. یعنی این مقدار به `script-src-elem` اضافه نمی‌شود و روی عناصر `<script>` اعمال نمی‌شود (hash تولیدشده، در مقابل، به آنجا منتقل می‌شود):
+
+```html
+<meta
+  http-equiv="content-security-policy"
+  content="
+    script-src https://cdn.example.com;
+    script-src-elem https://elements.cdn.example.com 'sha256-generatedByAstro';
+  "
+>
+```
+
+وقتی منابع چند بار یا از چند منبع درج شوند (مثلاً در پیکربندی `csp` شما تعریف شده و با [API زمان اجرای CSP](/fa/reference/api-reference/#csp) اضافه شده باشند)، Astro همهٔ منابع را ادغام و تکراری‌زدایی می‌کند تا عنصر `<meta>` شما را بسازد.
+
+###### security.csp.scriptDirective.strictDynamic
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="6.0.0" />
+</p>
+
+[کلیدواژهٔ `strict-dynamic`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP#the_strict-dynamic_keyword) را برای پشتیبانی از تزریق پویای اسکریپت‌ها فعال می‌کند.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  security: {
+    csp: {
+      scriptDirective: {
+        strictDynamic: true
+      }
+    }
+  }
+});
+```
+
+این روی `script-src` اعمال می‌شود. وقتی منابع یا hashهای `script` را نیز به `script-src-elem` محدود کنید (با `kind: "element"`)، `strict-dynamic` توسط `script-src-elem` به ارث برده می‌شود تا عناصر `<script>` تزریق‌شدهٔ پویا همچنان کار کنند.
+
+<h2 id="build-options">گزینه‌های ساخت</h2>
+
+
+### build.format
+
+<p>
+
+**نوع:** `('file' | 'directory' | 'preserve')`<br />
+**پیش‌فرض:** `'directory'`
+</p>
+
+قالب فایل خروجی هر صفحه را کنترل کنید. این مقدار ممکن است توسط یک آداپتور برای شما تنظیم شود.
+  - `'file'`: Astro یک فایل HTML نام‌گذاری‌شده برای هر مسیر صفحه تولید می‌کند. (مثلاً `src/pages/about.astro` و `src/pages/about/index.astro` هر دو فایل `/about.html` را می‌سازند)
+  - `'directory'`: Astro یک پوشه با فایل تو در توی `index.html` برای هر صفحه تولید می‌کند. (مثلاً `src/pages/about.astro` و `src/pages/about/index.astro` هر دو فایل `/about/index.html` را می‌سازند)
+  - `'preserve'`: Astro فایل‌های HTML را دقیقاً همان‌طور که در پوشهٔ منبع ظاهر می‌شوند تولید می‌کند. (مثلاً `src/pages/about.astro` فایل `/about.html` و `src/pages/about/index.astro` فایل `/about/index.html` را می‌سازند)
+
+```js
+{
+  build: {
+    // مثال: تولید `page.html` به‌جای `page/index.html` هنگام ساخت.
+    format: 'file'
+  }
+}
+```
+
+
+
+<h4 id="effect-on-astrourl">اثر روی Astro.url</h4>
+تنظیم `build.format` کنترل می‌کند `Astro.url` هنگام ساخت روی چه مقداری تنظیم شود. وقتی:
+- `directory` - مقدار `Astro.url.pathname` برای تقلید رفتار پوشه شامل اسلش انتهایی خواهد بود. (مثلاً `/foo/`)
+- `file` - مقدار `Astro.url.pathname` شامل `.html` خواهد بود. (مثلاً `/foo.html`)
+- `preserve` - مقدار `Astro.url.pathname` با فایل تولیدشده برای هر صفحه مطابقت دارد: صفحات index شامل اسلش انتهایی هستند (مثلاً `/foo/`) و صفحات غیر-index شامل `.html` (مثلاً `/foo.html`).
+
+یعنی وقتی URLهای نسبی را با `new URL('./relative', Astro.url)` می‌سازید، رفتار سازگاری بین توسعه و ساخت خواهید داشت.
+
+برای جلوگیری از ناسازگاری رفتار اسلش پایانی در توسعه، می‌توانید [گزینهٔ `trailingSlash`](#trailingslash) را بسته به قالب ساخت خود به `'always'` یا `'never'` محدود کنید:
+- `directory` - Set `trailingSlash: 'always'`
+- `file` - Set `trailingSlash: 'never'`
+
+### build.client
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `'./client'`
+</p>
+
+دایرکتوری خروجی CSS و JavaScript سمت کلاینت را هنگام ساخت وب‌سایتی با صفحات رندرشده در سرور کنترل می‌کند.
+`outDir` کنترل می‌کند کد کجا ساخته شود.
+
+این مقدار نسبت به `outDir` نسبی است.
+
+```js
+{
+  output: 'server',
+  build: {
+    client: './client'
+  }
+}
+```
+
+### build.server
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `'./server'`
+</p>
+
+پوشهٔ خروجی JavaScript سرور را هنگام ساخت به SSR کنترل می‌کند.
+
+این مقدار نسبت به `outDir` نسبی است.
+
+```js
+{
+  build: {
+    server: './server'
+  }
+}
+```
+
+### build.assets
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `'_astro'`<br />
+<Since v="2.0.0" />
+</p>
+
+پوشه‌ای در خروجی ساخت را مشخص می‌کند که دارایی‌های تولیدشده توسط Astro (مثلاً JS و CSS باندل‌شده) باید در آن زندگی کنند.
+
+```js
+{
+  build: {
+    assets: '_custom'
+  }
+}
+```
+**همچنین ببینید:**
+- outDir
+
+### build.assetsPrefix
+
+<p>
+
+**نوع:** `string | Record<string, string>`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="2.2.0" />
+</p>
+
+پیشوند پیوندهای دارایی تولیدشده توسط Astro را مشخص می‌کند. اگر دارایی‌ها از دامنه‌ای غیر از سایت فعلی سرو شوند می‌توان از این استفاده کرد.
+
+این مستلزم آپلود دارایی‌های پوشهٔ محلی `./dist/_astro` به پوشهٔ متناظر `/_astro/` روی دامنهٔ راه دور است.
+برای تغییر نام مسیر `_astro`، دایرکتوری جدیدی در `build.assets` مشخص کنید.
+
+برای واکشی همهٔ دارایی‌های آپلودشده به همان دامنه (مثلاً `https://cdn.example.com/_astro/...`)، `assetsPrefix` را به‌عنوان رشته روی دامنهٔ ریشه تنظیم کنید (صرف‌نظر از پیکربندی `base` شما):
+
+```js
+{
+  build: {
+    assetsPrefix: 'https://cdn.example.com'
+  }
+}
+```
+
+**Added in:** `astro@4.5.0`
+
+همچنین می‌توانید شیئی به `assetsPrefix` بدهید تا دامنهٔ متفاوتی برای هر نوع فایل مشخص کنید.
+در این حالت ویژگی `fallback` الزامی است و به‌صورت پیش‌فرض برای سایر فایل‌ها به‌کار می‌رود.
+
+```js
+{
+  build: {
+    assetsPrefix: {
+      'js': 'https://js.cdn.example.com',
+      'mjs': 'https://js.cdn.example.com',
+      'css': 'https://css.cdn.example.com',
+      'fallback': 'https://cdn.example.com'
+    }
+  }
+}
+```
+
+### build.serverEntry
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `'entry.mjs'`
+</p>
+
+نام فایل نقطهٔ ورود سرور را هنگام ساخت برای SSR مشخص می‌کند.
+این نقطهٔ ورود معمولاً به میزبانی که در آن استقرار می‌کنید بستگی دارد و
+توسط آداپتور شما تنظیم می‌شود.
+
+توجه کنید که توصیه می‌شود این فایل با `.mjs` تمام شود تا زمان اجرا
+تشخیص دهد فایل یک ماژول JavaScript است.
+
+```js
+{
+  build: {
+    serverEntry: 'main.mjs'
+  }
+}
+```
+
+### build.redirects
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`<br />
+<Since v="2.6.0" />
+</p>
+
+مشخص می‌کند آیا تغییر مسیرها هنگام ساخت به HTML خروجی داده شوند.
+این گزینه فقط در حالت `output: 'static'` اعمال می‌شود؛ در SSR تغییر مسیرها
+مانند همهٔ پاسخ‌ها رفتار می‌شوند.
+
+این گزینه عمدتاً برای آداپتورهایی است که فایل‌های پیکربندی خاصی
+برای تغییر مسیر دارند و به تغییر مسیر مبتنی بر HTML نیاز/تمایل ندارند.
+
+```js
+{
+  build: {
+    redirects: false
+  }
+}
+```
+
+### build.inlineStylesheets
+
+<p>
+
+**نوع:** `'always' | 'auto' | 'never'`<br />
+**پیش‌فرض:** `auto`<br />
+<Since v="2.6.0" />
+</p>
+
+کنترل کنید استایل‌های پروژه در یک فایل css جداگانه به مرورگر ارسال شوند یا درون تگ‌های `<style>` قرار گیرند. از گزینه‌های زیر انتخاب کنید:
+ - `'always'` - سبک‌های پروژه درون تگ‌های `<style>` درون‌خط می‌شوند
+ - `'auto'` - فقط شیوه‌نامه‌های کوچک‌تر از `ViteConfig.build.assetsInlineLimit` (پیش‌فرض: ۴kb) درون‌خط می‌شوند. در غیر این صورت سبک‌های پروژه در شیوه‌نامه‌های خارجی ارسال می‌شوند.
+ - `'never'` - سبک‌های پروژه در شیوه‌نامه‌های خارجی ارسال می‌شوند
+
+```js
+{
+	build: {
+		inlineStylesheets: `never`,
+	},
+}
+```
+
+### build.concurrency
+
+<p>
+
+**نوع:** `number`<br />
+**پیش‌فرض:** `1`<br />
+<Since v="4.16.0" />
+</p>
+
+تعداد صفحاتی که به‌صورت موازی ساخته می‌شوند.
+
+**در بیشتر موارد نباید مقدار پیش‌فرض `1` را تغییر دهید.**
+
+این گزینه را فقط وقتی به‌کار ببرید که تلاش‌های دیگر برای کاهش زمان کلی رندر (مثلاً دسته‌بندی یا کش کارهای طولانی مانند فراخوانی‌های fetch یا دسترسی به داده) ممکن یا کافی نباشند.
+اگر عدد خیلی بالا تنظیم شود، رندر صفحه ممکن است به‌خاطر منابع حافظهٔ ناکافی و تک‌رشته‌ای بودن JS کند شود.
+
+```js
+{
+  build: {
+    concurrency: 2
+  }
+}
+```
+
+:::caution[تغییرات شکننده ممکن است]
+این ویژگی پایدار است و آزمایشی محسوب نمی‌شود. با این حال فقط برای رسیدگی به مسائل دشوار عملکرد در نظر گرفته شده و ممکن است در یک [نسخهٔ جزئی](/fa/upgrade-astro/#semantic-versioning) تغییرات شکننده رخ دهد تا این گزینه تا حد ممکن کارآمد بماند. اگر از این ویژگی استفاده می‌کنید، لطفاً [CHANGELOG استرو](https://github.com/withastro/astro/blob/refs/heads/next/packages/astro/CHANGELOG.md) را در هر نسخهٔ جزئی بررسی کنید.
+:::
+
+<h2 id="server-options">گزینه‌های سرور</h2>
+
+سرور توسعهٔ Astro را سفارشی کنید که هم توسط `astro dev` و هم `astro preview` استفاده می‌شود.
+
+```js
+{
+  server: { port: 1234, host: true}
+}
+```
+
+برای تنظیم پیکربندی متفاوت بر اساس دستور اجراشده ("dev"، "preview") می‌توان تابعی نیز به این گزینهٔ پیکربندی ارسال کرد.
+
+```js
+{
+  // مثال: از نحو تابع برای سفارشی‌سازی بر اساس دستور استفاده کنید
+  server: ({ command }) => ({ port: command === 'dev' ? 4321 : 4000 })
+}
+```
+
+### server.host
+
+<p>
+
+**نوع:** `string | boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="0.24.0" />
+</p>
+
+تنظیم کنید سرور روی کدام آدرس‌های IP شبکه گوش دهد (یعنی IPهای غیر-localhost).
+- `false` - روی آدرس IP شبکه در معرض قرار ندهید
+- `true` - روی همهٔ آدرس‌ها، از جمله LAN و آدرس‌های عمومی، گوش می‌دهد
+- `[custom-address]` - روی آدرس IP شبکه در `[custom-address]` در معرض قرار می‌دهد (مثلاً: `192.168.0.1`)
+
+### server.port
+
+<p>
+
+**نوع:** `number`<br />
+**پیش‌فرض:** `4321`
+</p>
+
+تنظیم کنید سرور روی کدام پورت گوش دهد.
+
+اگر پورت داده‌شده از قبل در حال استفاده باشد، Astro به‌صورت خودکار پورت بعدی موجود را امتحان می‌کند.
+
+```js
+{
+  server: { port: 8080 }
+}
+```
+
+### server.allowedHosts
+
+<p>
+
+**نوع:** `Array<string> | true`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="5.4.0" />
+</p>
+
+فهرستی از نام‌های میزبان که Astro اجازه دارد به آن‌ها پاسخ دهد. وقتی مقدار روی `true` باشد، هر
+نام میزبانی مجاز است.
+
+```js
+{
+  server: {
+  	allowedHosts: ['staging.example.com', 'qa.example.com']
+  }
+}
+```
+
+### server.open
+
+<p>
+
+**نوع:** `string | boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="4.1.0" />
+</p>
+
+کنترل می‌کند آیا سرور توسعه هنگام شروع در پنجرهٔ مرورگر شما باز شود.
+
+یک رشتهٔ URL کامل (مثلاً "http://example.com") یا یک pathname (مثلاً "/about") برای مشخص کردن URL مورد نظر برای باز شدن ارسال کنید.
+
+```js
+{
+  server: { open: "/about" }
+}
+```
+
+### server.headers
+
+<p>
+
+**نوع:** `OutgoingHttpHeaders`<br />
+**پیش‌فرض:** `{}`<br />
+<Since v="1.7.0" />
+</p>
+
+هدرهای پاسخ HTTP سفارشی را برای ارسال در `astro dev` و `astro preview` تنظیم کنید.
+
+## fetchFile
+
+<p>
+
+**نوع:** `string | null`<br />
+**پیش‌فرض:** `'fetch'`<br />
+<Since v="7.0.0" />
+</p>
+
+فایل استفاده‌شده به‌عنوان نقطهٔ ورود fetch داخل `srcDir` را سفارشی می‌کند.
+پیش‌فرض `'fetch'` است، یعنی Astro به‌دنبال `src/fetch.ts` (یا `.js` / `.mjs` / `.mts`) می‌گردد.
+
+فایل fetch به شما امکان می‌دهد خط لولهٔ درخواست Astro را با
+استاندارد Web Fetch یا میان‌افزار Hono خود ترکیب کنید.
+
+اگر از قبل فایل `src/fetch.ts` را برای اهداف دیگر به‌کار می‌برید، نام فایل
+متفاوتی تعریف کنید یا مقدار را روی `null` بگذارید تا نقطهٔ ورود غیرفعال شود:
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  fetchFile: 'handler',
+});
+```
+
+دربارهٔ سفارشی‌سازی خط لولهٔ درخواست در [راهنمای مسیریابی پیشرفته](/fa/guides/routing/#advanced-routing) بیشتر بیاموزید.
+
+<h2 id="logger-options">گزینه‌های لاگر</h2>
+
+<p>
+
+**نوع:** `LoggerHandlerConfig`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="7.0.0" />
+</p>
+
+پیکربندی می‌کند Astro چگونه پیام‌ها را هنگام توسعه و تولید ثبت کند.
+
+به‌صورت پیش‌فرض، Astro از یک ثبت‌کنندهٔ داخلی استفاده می‌کند که لاگ‌های خوانا برای انسان را به کنسول می‌نویسد. می‌توانید این رفتار را با ارائهٔ [handler ثبت‌کنندهٔ خود](/fa/reference/logger-reference/#custom-loggers) یا با استفاده از یکی از [handlerهای لاگ داخلی](/fa/reference/logger-reference/#built-in-loggers) سفارشی کنید:
+
+```js title="astro.config.mjs"
+import { defineConfig, logHandlers } from 'astro/config';
+
+export default defineConfig({
+  logger: logHandlers.json({ level: 'info' })
+});
+```
+
+برای اطلاعات بیشتر [مرجع API لاگر](/fa/reference/logger-reference/) را ببینید.
+
+### logger.entrypoint
+
+<p>
+
+**نوع:** `string | URL`<br />
+<Since v="7.0.0" />
+</p>
+
+نقطهٔ ورود [پیاده‌سازی ثبت‌کننده](/fa/reference/logger-reference/#the-logger-implementation).
+می‌تواند یک بستهٔ npm، مسیری نسبت به ریشهٔ پروژه، یا یک `URL` اشاره‌کننده به
+فایلی در پروژهٔ شما باشد:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  logger: {
+    entrypoint: "@org/astro-logger",
+  }
+});
+```
+
+نقطهٔ ورود ثبت‌کننده باید یک فایل JavaScript باشد. TypeScript پشتیبانی نمی‌شود. اگر Astro نتواند
+پیاده‌سازی را بارگذاری کند، به ثبت‌کنندهٔ پیش‌فرض برمی‌گردد.
+
+### logger.config
+
+<p>
+
+**نوع:** `Record<string, unknown> | undefined`<br />
+**پیش‌فرض:** `{}`<br />
+<Since v="7.0.0" />
+</p>
+
+شیء پیکربندی برای handler لاگ. گزینه‌ها به ثبت‌کنندهٔ پیکربندی‌شده بستگی دارند.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  logger: {
+    entrypoint: "@org/astro-logger",
+    config: {
+     level: "error"
+    }
+  }
+});
+```
+
+<h2 id="session-options">گزینه‌های نشست</h2>
+
+<p>
+
+**نوع:** `object | false`<br />
+<Since v="5.7.0" />
+</p>
+
+ذخیره‌سازی نشست را برای پروژهٔ Astro شما پیکربندی می‌کند. این برای ذخیرهٔ دادهٔ نشست به‌صورت پایدار به‌کار می‌رود تا در درخواست‌های مختلف قابل دسترسی باشد.
+
+برخی آداپتورها ممکن است یک درایور جلسهٔ پیش‌فرض فراهم کنند، اما می‌توانید آن را با پیکربندی خود بازنویسی کنید:
+
+```js title="astro.config.mjs"
+import { defineConfig, sessionDrivers } from 'astro/config';
+
+export default defineConfig({
+  session: {
+    driver: sessionDrivers.redis({
+      // گزینه‌ها به درایور وابسته‌اند و برخی ممکن است الزامی باشند.
+      url: process.env.REDIS_URL
+    }),
+  }
+});
+```
+
+درایورهای جلسه در زمان ساخت پیکربندی می‌شوند. یعنی متغیرهای محیطی استفاده‌شده در پیکربندی درایور درون‌خط می‌شوند. باید نقطهٔ ورود درایور خود را بسازید تا [پیکربندی را در زمان اجرا بازنویسی کنید](/fa/guides/sessions/#overriding-the-configuration-at-runtime).
+
+از Astro نسخهٔ ۷٫۲٫۰ می‌توانید با تنظیم گزینه روی `false` از پشتیبانی جلسه انصراف دهید. وقتی جلسه‌ها غیرفعال باشند، زمان اجرای جلسه از باندل SSR حذف می‌شود و آداپتورها اتصال درایور جلسهٔ پیش‌فرض را رد می‌کنند. این برای زمان‌های اجرای serverless و edge که زمان تجزیهٔ باندل حساس است مفید است.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  session: false,
+});
+```
+
+برای اطلاعات بیشتر [راهنمای نشست‌ها](/fa/guides/sessions/) را ببینید.
+
+### session.driver
+
+<p>
+
+**نوع:** `SessionDriverConfig | undefined`<br />
+<Since v="5.7.0" />
+</p>
+
+درایور استفاده‌شده برای ذخیره‌سازی جلسه. آداپتورهای [Node](/fa/guides/integrations-guide/node/#sessions)،
+[Cloudflare](/fa/guides/integrations-guide/cloudflare/#sessions) و
+[Netlify](/fa/guides/integrations-guide/netlify/#sessions) به‌صورت خودکار یک درایور پیش‌فرض برای شما پیکربندی می‌کنند،
+اما اگر ترجیح می‌دهید یا از آداپتوری استفاده می‌کنید که درایور فراهم نمی‌کند می‌توانید درایور خود را مشخص کنید.
+
+```js title="astro.config.mjs" ins={7-9} ins=" sessionDrivers "
+import { defineConfig, sessionDrivers } from 'astro/config'
+import vercel from '@astrojs/vercel'
+
+export default defineConfig({
+  adapter: vercel()
+  session: {
+    driver: sessionDrivers.redis({
+      url: process.env.REDIS_URL
+    }),
+  }
+})
+```
+
+:::note
+برخی درایورها ممکن است به نصب بسته‌های اضافی نیاز داشته باشند. برخی نیز ممکن است به تنظیم متغیرهای محیطی یا اعتبارنامه‌ها نیاز داشته باشند. برای اطلاعات بیشتر [مستندات Unstorage](https://unstorage.unjs.io/drivers) را ببینید.
+:::
+
+### session.options
+
+<p>
+
+**نوع:** `Record<string, unknown> | undefined`<br />
+**پیش‌فرض:** `{}`<br />
+<Since v="5.7.0" />
+</p>
+
+:::caution[منسوخ]
+این منسوخ است و در نسخهٔ اصلی آینده حذف خواهد شد. به‌جای آن گزینه‌ها را به تابع درایور بدهید.
+:::
+
+گزینه‌های خاص درایور برای ذخیره‌سازی جلسه. گزینه‌ها به درایوری که استفاده می‌کنید بستگی دارند. [مستندات Unstorage](https://unstorage.unjs.io/drivers) را
+برای اطلاعات بیشتر دربارهٔ گزینه‌های موجود هر درایور ببینید.
+
+```js title="astro.config.mjs" ins={4-6}
+{
+   session: {
+     driver: "redis",
+     options: {
+       url: process.env.REDIS_URL
+     },
+   }
+}
+```
+
+### session.cookie
+
+<p>
+
+**نوع:** `string | AstroCookieSetOptions | undefined`<br />
+**پیش‌فرض:** `{ name: "astro-session", sameSite: "lax", httpOnly: true, secure: true }`<br />
+<Since v="5.7.0" />
+</p>
+
+پیکربندی کوکی جلسه. اگر به یک رشته تنظیم شود، به‌عنوان نام کوکی به‌کار می‌رود.
+در غیر این صورت می‌توانید شیئی با گزینه‌های اضافی بدهید. این‌ها با پیش‌فرض‌ها ادغام می‌شوند.
+
+```js title="astro.config.mjs" ins={3-4}
+{
+ session: {
+   // اگر به رشته تنظیم شود، به‌عنوان نام کوکی به‌کار می‌رود.
+   cookie: "my-session-cookie",
+ }
+}
+
+```
+
+```js title="astro.config.mjs" ins={4-8}
+{
+ session: {
+   // اگر به شیء تنظیم شود، به‌عنوان گزینه‌های کوکی به‌کار می‌رود.
+   cookie: {
+     name: "my-session-cookie",
+     sameSite: "lax",
+     secure: true,
+   }
+ }
+}
+```
+
+### session.ttl
+
+<p>
+
+**نوع:** `number | undefined`<br />
+**پیش‌فرض:** {Infinity}<br />
+<Since v="5.7.0" />
+</p>
+
+یک دورهٔ انقضای پیش‌فرض اختیاری time-to-live برای مقادیر جلسه، به ثانیه.
+
+به‌صورت پیش‌فرض، مقادیر جلسه تا حذف شدن یا نابودی جلسه باقی می‌مانند و به‌خاطر گذشت زمان مشخصی به‌صورت خودکار منقضی نمی‌شوند.
+`session.ttl` را تنظیم کنید تا دورهٔ انقضای پیش‌فرض برای مقادیر جلسه اضافه شود. ارسال گزینهٔ `ttl` به [`session.set()`](/fa/reference/api-reference/#sessionset) پیش‌فرض سراسری را
+برای آن ورودی خاص بازنویسی می‌کند.
+
+```js title="astro.config.mjs" ins={3-4}
+{
+ session: {
+   // یک دورهٔ انقضای پیش‌فرض ۱ ساعت (۳۶۰۰ ثانیه) تنظیم کنید
+   ttl: 3600,
+ }
+}
+```
+:::note
+تنظیم مقدار برای `ttl` پس از گذشت محدودیت زمانی مقدار را به‌صورت خودکار از ذخیره‌سازی حذف نمی‌کند.
+
+مقادیر ذخیره‌سازی فقط وقتی حذف می‌شوند که پس از انقضای دورهٔ `ttl` تلاشی برای دسترسی به آن‌ها باشد. در این زمان مقدار جلسه undefined خواهد بود و فقط آنگاه مقدار حذف می‌شود.
+
+درایورهای جداگانه ممکن است گزینهٔ `ttl` را نیز پشتیبانی کنند که جلسه‌ها را پس از زمان مشخص به‌صورت خودکار حذف می‌کند. برای اطلاعات بیشتر مستندات درایور انتخابی خود را ببینید.
+:::
+
+<h2 id="dev-toolbar-options">گزینه‌های نوار ابزار توسعه</h2>
+
+
+### devToolbar.enabled
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`
+</p>
+
+این‌که آیا نوار ابزار توسعهٔ Astro فعال شود. این نوار ابزار به شما امکان می‌دهد جزایر صفحه را بازرسی کنید، ممیزی‌های مفید عملکرد و دسترس‌پذیری را ببینید و بیشتر.
+
+این گزینه برای کل پروژه است؛ برای غیرفعال کردن نوار ابزار فقط برای خودتان، `npm run astro preferences disable devToolbar` را اجرا کنید. برای غیرفعال کردن نوار ابزار در همهٔ پروژه‌های Astro، `npm run astro preferences disable devToolbar --global` را اجرا کنید.
+
+### devToolbar.placement
+
+<p>
+
+**نوع:** `'bottom-left' | 'bottom-center' | 'bottom-right'`<br />
+**پیش‌فرض:** `'bottom-center'`<br />
+<Since v="5.17.0" />
+</p>
+
+محل قرارگیری پیش‌فرض نوار ابزار توسعهٔ Astro روی صفحه.
+
+جایگاه نوار ابزار همچنان از طریق UI تنظیمات نوار ابزار قابل تغییر است. پس از تغییر، ترجیح کاربر در `localStorage` ذخیره می‌شود و این مقدار پیکربندی را بازنویسی می‌کند.
+
+<h2 id="prefetch-options">گزینه‌های پیش‌واکشی</h2>
+
+<p>
+
+**نوع:** `boolean | object`
+</p>
+
+پیش‌واکشی را برای پیوندهای سایت فعال کنید تا گذارهای صفحه سریع‌تر شوند.
+(به‌صورت پیش‌فرض در صفحات استفاده‌کننده از روتر `<ClientRouter />` فعال است. برای انصراف `prefetch: false` را تنظیم کنید.)
+
+این پیکربندی به‌صورت خودکار یک اسکریپت پیش‌واکشی به هر صفحه در پروژه اضافه می‌کند
+و دسترسی به ویژگی `data-astro-prefetch` را می‌دهد.
+این ویژگی را به هر پیوند `<a />` در صفحه اضافه کنید تا پیش‌واکشی برای آن صفحه فعال شود.
+
+```html
+<a href="/about" data-astro-prefetch>About</a>
+```
+رفتار پیش‌فرض پیش‌واکشی را با گزینه‌های [`prefetch.defaultStrategy`](#prefetchdefaultstrategy) و [`prefetch.prefetchAll`](#prefetchprefetchall) بیشتر سفارشی کنید.
+
+برای اطلاعات بیشتر [راهنمای پیش‌واکشی](/fa/guides/prefetch/) را ببینید.
+
+### prefetch.prefetchAll
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+پیش‌واکشی را برای همهٔ پیوندها، از جمله آن‌هایی بدون ویژگی `data-astro-prefetch`، فعال کنید.
+وقتی از روتر `<ClientRouter />` استفاده می‌کنید این مقدار به‌صورت پیش‌فرض `true` است. در غیر این صورت پیش‌فرض `false` است.
+
+```js
+prefetch: {
+	prefetchAll: true
+}
+```
+
+وقتی روی `true` باشد، می‌توانید پیش‌واکشی را به‌صورت جداگانه با تنظیم `data-astro-prefetch="false"` روی پیوندهای خاص غیرفعال کنید.
+
+```html
+<a href="/about" data-astro-prefetch="false">About</a>
+```
+
+### prefetch.defaultStrategy
+
+<p>
+
+**نوع:** `'tap' | 'hover' | 'viewport' | 'load'`<br />
+**پیش‌فرض:** `'hover'`
+</p>
+
+استراتژی پیش‌واکشی پیش‌فرض وقتی ویژگی `data-astro-prefetch` روی پیوندی بدون مقدار تنظیم شده باشد.
+
+- `'tap'`: درست قبل از کلیک روی پیوند پیش‌واکشی می‌کند.
+- `'hover'`: وقتی روی پیوند می‌روید یا فوکوس می‌کنید پیش‌واکشی می‌کند. (پیش‌فرض)
+- `'viewport'`: وقتی پیوندها وارد viewport می‌شوند پیش‌واکشی می‌کند.
+- `'load'`: پس از بارگذاری صفحه همهٔ پیوندهای صفحه را پیش‌واکشی می‌کند.
+
+می‌توانید این مقدار پیش‌فرض را بازنویسی کنید و با تنظیم مقدار روی ویژگی، استراتژی متفاوتی برای هر پیوند انتخاب کنید.
+
+```html
+<a href="/about" data-astro-prefetch="viewport">About</a>
+```
+
+<h2 id="image-options">گزینه‌های تصویر</h2>
+
+
+### image.endpoint
+
+<p>
+
+**نوع:** `Object`<br />
+**پیش‌فرض:** `{route: '/_image', entrypoint: undefined}`<br />
+<Since v="3.1.0" />
+</p>
+
+نقطهٔ پایانی مورد استفاده برای بهینه‌سازی تصویر در توسعه و SSR را تنظیم کنید. ویژگی `entrypoint` را می‌توان روی `undefined` تنظیم کرد تا از نقطهٔ پایانی پیش‌فرض تصویر استفاده شود.
+
+```js
+{
+  image: {
+    // مثال: از نقطهٔ پایانی تصویر سفارشی در `/custom_endpoint` استفاده کنید
+    endpoint: {
+		 	route: '/custom_endpoint',
+		 	entrypoint: 'src/my_endpoint.ts',
+		},
+  },
+}
+```
+
+### image.service
+
+<p>
+
+**نوع:** `Object`<br />
+**پیش‌فرض:** `{entrypoint: 'astro/assets/services/sharp', config?: {}}`<br />
+<Since v="2.1.0" />
+</p>
+
+تنظیم کنید کدام سرویس تصویر برای پشتیبانی دارایی‌های Astro به‌کار رود.
+
+مقدار باید شیئی با یک نقطهٔ ورود برای سرویس تصویر مورد استفاده و به‌صورت اختیاری یک شیء پیکربندی برای ارسال به سرویس باشد.
+
+نقطهٔ ورود سرویس می‌تواند یکی از سرویس‌های گنجانده‌شده یا یک بستهٔ شخص ثالث باشد.
+
+```js
+{
+  image: {
+    // مثال: سرویس تصویر مبتنی بر Sharp را با پیکربندی سفارشی فعال کنید
+    service: {
+			 entrypoint: 'astro/assets/services/sharp',
+			 config: {
+				 limitInputPixels: false,
+				 webp: {
+					 effort: 6,
+					 alphaQuality: 80,
+				 },
+				 jpeg: {
+					 mozjpeg: true,
+				 },
+      },
+		 },
+  },
+}
+```
+
+#### image.service.config.limitInputPixels
+
+<p>
+
+**نوع:** `number | boolean`<br />
+**پیش‌فرض:** `true`<br />
+<Since v="4.1.0" />
+</p>
+
+این‌که آیا اندازهٔ تصاویری که سرویس تصویر Sharp پردازش می‌کند محدود شود یا نه.
+
+`false` را تنظیم کنید تا محدودیت اندازهٔ پیش‌فرض تصویر برای سرویس تصویر Sharp دور زده شود و تصاویر بزرگ پردازش شوند.
+
+#### image.service.config.kernel
+
+<p>
+
+**نوع:** `string | undefined`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="5.17.0" />
+</p>
+
+[کرنل پیش‌فرض استفاده‌شده برای تغییر اندازهٔ تصاویر](https://sharp.pixelplumbing.com/api-resize/#resize) در سرویس تصویر Sharp.
+
+به‌صورت پیش‌فرض این `undefined` است که به کرنل پیش‌فرض Sharp یعنی `lanczos3` نگاشت می‌شود.
+
+#### image.service.config.jpeg
+
+<p>
+
+**نوع:** `Record<string, any> | undefined`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.1.0" />
+</p>
+
+گزینه‌های پیش‌فرض رمزگذار که هنگام استفاده از سرویس تصویر داخلی Sharp در Astro به `sharp().jpeg()` داده می‌شوند.
+
+می‌توان برای گزینه‌هایی مانند `mozjpeg`، `progressive`، `chromaSubsampling` یا یک `quality` پیش‌فرض به‌کار برد.
+مقادیر `quality` به‌ازای تصویر از `<Image />`، `<Picture />` و `getImage()` همچنان اولویت دارند.
+
+#### image.service.config.webp
+
+<p>
+
+**نوع:** `Record<string, any> | undefined`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.1.0" />
+</p>
+
+گزینه‌های پیش‌فرض رمزگذار که هنگام استفاده از سرویس تصویر داخلی Sharp در Astro به `sharp().webp()` داده می‌شوند.
+
+می‌توان برای گزینه‌هایی مانند `effort`، `alphaQuality`، `lossless`، `nearLossless` یا یک `quality` پیش‌فرض به‌کار برد.
+مقادیر `quality` به‌ازای تصویر از `<Image />`، `<Picture />` و `getImage()` همچنان اولویت دارند.
+
+#### image.service.config.avif
+
+<p>
+
+**نوع:** `Record<string, any> | undefined`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.1.0" />
+</p>
+
+گزینه‌های پیش‌فرض رمزگذار که هنگام استفاده از سرویس تصویر داخلی Sharp در Astro به `sharp().avif()` داده می‌شوند.
+
+می‌توان برای گزینه‌هایی مانند `effort`، `chromaSubsampling`، `bitdepth`، `lossless` یا یک `quality` پیش‌فرض به‌کار برد.
+مقادیر `quality` به‌ازای تصویر از `<Image />`، `<Picture />` و `getImage()` همچنان اولویت دارند.
+
+#### image.service.config.png
+
+<p>
+
+**نوع:** `Record<string, any> | undefined`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.1.0" />
+</p>
+
+گزینه‌های پیش‌فرض رمزگذار که هنگام استفاده از سرویس تصویر داخلی Sharp در Astro به `sharp().png()` داده می‌شوند.
+
+می‌توان برای گزینه‌هایی مانند `compressionLevel`، `effort`، `palette` یا یک `quality` پیش‌فرض به‌کار برد.
+مقادیر `quality` به‌ازای تصویر از `<Image />`، `<Picture />` و `getImage()` همچنان اولویت دارند.
+
+### image.dangerouslyProcessSVG
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="6.3.0" />
+</p>
+
+اجازه می‌دهد تصاویر منبع SVG توسط خط لولهٔ بهینه‌سازی تصویر پردازش شوند.
+
+این به‌صورت پیش‌فرض غیرفعال است چون SVGهای خاص می‌توانند پردازش بسیار پرهزینه‌ای داشته باشند و توسط عوامل مخرب برای حملات محروم‌سازی از سرویس به‌کار روند. این گزینه را فقط اگر به منبع تصاویر SVG اعتماد دارید و ریسک پردازش آن‌ها را می‌فهمید فعال کنید.
+
+### image.domains
+
+<p>
+
+**نوع:** `Array<string>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="2.10.10" />
+</p>
+
+فهرستی از دامنه‌های منبع تصویر مجاز برای بهینه‌سازی تصویر راه دور تعریف می‌کند. هیچ تصویر راه دور دیگری توسط Astro بهینه‌سازی نخواهد شد.
+
+این گزینه به آرایه‌ای از نام‌های دامنه به‌صورت رشته نیاز دارد. وایلدکارد مجاز نیست. به‌جای آن از [`image.remotePatterns`](#imageremotepatterns) برای تعریف فهرست الگوهای URL منبع مجاز استفاده کنید.
+
+```js
+// astro.config.mjs
+{
+  image: {
+    // مثال: بهینه‌سازی تصویر راه دور از یک دامنهٔ واحد را مجاز کنید
+    domains: ['astro.build'],
+  },
+}
+```
+
+### image.remotePatterns
+
+<p>
+
+**نوع:** `Array<RemotePattern>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="2.10.10" />
+</p>
+
+فهرستی از الگوهای URL منبع تصویر مجاز برای بهینه‌سازی تصویر راه دور تعریف می‌کند.
+
+`remotePatterns` را می‌توان با چهار ویژگی پیکربندی کرد:
+1. protocol
+2. hostname
+3. port
+4. pathname
+
+```js
+{
+  image: {
+    // مثال: پردازش همهٔ تصاویر از باکت aws s3 خود را مجاز کنید
+    remotePatterns: [{
+      protocol: 'https',
+      hostname: '**.amazonaws.com',
+    }],
+  },
+}
+```
+
+می‌توانید از وایلدکاردها برای تعریف مقادیر مجاز `hostname` و `pathname` طبق توضیح زیر استفاده کنید. در غیر این صورت فقط مقادیر دقیق ارائه‌شده پیکربندی می‌شوند.
+
+`hostname` patterns:
+  - با `**.` شروع کنید تا همهٔ زیردامنه‌ها مجاز باشند (مانند `endsWith`).
+  - با `*.` شروع کنید تا فقط یک سطح زیردامنه مجاز باشد.
+
+`pathname` patterns:
+  - با `/**` تمام کنید تا همهٔ زیرمسیرها مجاز باشند (مانند `startsWith`).
+  - با `/*` تمام کنید تا فقط یک سطح زیرمسیر مجاز باشد.
+
+تغییر مسیرهای HTTP نیز وقتی URL تصویر با الگوی راه دور مطابقت دارد دنبال می‌شوند. URL مقصد نهایی باید میان الگوهای راه دور مجاز باشد تا بارگذاری شود.
+
+### image.responsiveStyles
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="5.10.0" />
+</p>
+
+این‌که آیا استایل‌های سراسری برای تصاویر واکنش‌گرا به‌صورت خودکار اضافه شوند. باید این گزینه را فعال کنید مگر این‌که خودتان تصاویر را استایل دهید.
+
+این گزینه فقط وقتی به‌کار می‌رود که `layout` با پیکربندی یا prop `layout` روی کامپوننت تصویر روی `constrained`، `full-width` یا `fixed` تنظیم شده باشد.
+
+برای اطلاعات بیشتر [مستندات تصاویر](/fa/guides/images/#responsive-image-styles) را ببینید.
+
+### image.layout
+
+<p>
+
+**نوع:** `ImageLayout`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="5.10.0" />
+</p>
+
+نوع لایهٔ پیش‌فرض برای تصاویر واکنش‌گرا. می‌تواند توسط مشخصهٔ `layout` روی کامپوننت تصویر بازنویسی شود.
+- `constrained` - تصویر برای جا شدن در ظرف مقیاس می‌شود، نسبت ابعاد را حفظ می‌کند، اما از ابعاد مشخص‌شده فراتر نمی‌رود.
+- `fixed` - تصویر ابعاد اصلی خود را حفظ می‌کند.
+- `full-width` - تصویر برای جا شدن در ظرف مقیاس می‌شود و نسبت ابعاد را حفظ می‌کند.
+
+برای جزئیات بیشتر [ویژگی کامپوننت `layout`](/fa/reference/modules/astro-assets/#layout) را ببینید.
+
+### image.objectFit
+
+<p>
+
+**نوع:** `ImageFit`<br />
+**پیش‌فرض:** `"cover"`<br />
+<Since v="5.10.0" />
+</p>
+
+[مقدار ویژگی CSS `object-fit`](https://developer.mozilla.org/en-US/docs/Web/CSS/object-fit) برای تصاویر واکنش‌گرا. می‌تواند با prop `fit` روی کامپوننت تصویر بازنویسی شود.
+نیاز به تنظیم مقدار برای `layout` دارد.
+
+برای جزئیات بیشتر [ویژگی کامپوننت `fit`](/fa/reference/modules/astro-assets/#fit) را ببینید.
+
+### image.objectPosition
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `"center"`<br />
+<Since v="5.10.0" />
+</p>
+
+[مقدار پیش‌فرض ویژگی CSS `object-position`](https://developer.mozilla.org/en-US/docs/Web/CSS/object-position) برای تصاویر واکنش‌گرا. می‌تواند با prop `position` روی کامپوننت تصویر بازنویسی شود.
+نیاز به تنظیم مقدار برای `layout` دارد.
+
+برای جزئیات بیشتر [ویژگی کامپوننت `position`](/fa/reference/modules/astro-assets/#position) را ببینید.
+
+### image.breakpoints
+
+<p>
+
+**نوع:** `Array<number>`<br />
+**پیش‌فرض:** `[640, 750, 828, 1080, 1280, 1668, 2048, 2560] | [640, 750, 828, 960, 1080, 1280, 1668, 1920, 2048, 2560, 3200, 3840, 4480, 5120, 6016]`<br />
+<Since v="5.10.0" />
+</p>
+
+نقاط شکست استفاده‌شده برای تولید تصاویر واکنش‌گرا. نیاز به تنظیم مقدار برای `layout` دارد. فهرست کامل معمولاً به‌کار نمی‌رود،
+بلکه طبق اندازهٔ منبع و خروجی فیلتر می‌شود. پیش‌فرض‌ها به این بستگی دارند که سرویس تصویر محلی یا راه دور باشد. برای سرویس‌های راه دور
+فهرست جامع‌تر به‌کار می‌رود چون فقط اندازه‌های لازم تولید می‌شوند. برای سرویس‌های محلی فهرست کوتاه‌تر است تا تعداد تصاویر تولیدشده کاهش یابد.
+
+<h2 id="markdown-options">گزینه‌های Markdown</h2>
+
+
+### markdown.shikiConfig
+
+<p>
+
+**نوع:** `Partial<ShikiConfig>`
+</p>
+
+Shiki برجسته‌ساز نحو پیش‌فرض ماست. می‌توانید همهٔ گزینه‌ها را از طریق شیء `markdown.shikiConfig` پیکربندی کنید:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  markdown: {
+    shikiConfig: {
+      // از تم‌های داخلی Shiki انتخاب کنید (یا تم خود را اضافه کنید)
+      // https://shiki.style/themes
+      theme: 'dracula',
+      // به‌جای آن، چند تم ارائه دهید
+      // برای استفاده از تم‌های دوگانهٔ روشن/تیره یادداشت زیر را ببینید
+      themes: {
+        light: 'github-light',
+        dark: 'github-dark',
+      },
+      // رنگ‌های پیش‌فرض را غیرفعال کنید
+      // https://shiki.style/guide/dual-themes#without-default-color
+      // (Added in v4.12.0)
+      defaultColor: false,
+      // زبان‌های سفارشی اضافه کنید
+      // توجه: Shiki زبان‌های داخلی بی‌شماری دارد، از جمله .astro!
+      // https://shiki.style/languages
+      langs: [],
+      // نام‌های مستعار سفارشی برای زبان‌ها اضافه کنید
+      // یک نام مستعار را به شناسهٔ زبان Shiki نگاشت کنید: https://shiki.style/languages#bundled-languages
+      // https://shiki.style/guide/load-lang#custom-language-aliases
+      langAlias: {
+        cjs: "javascript"
+      },
+      // برای جلوگیری از اسکرول افقی پیچیدن کلمه را فعال کنید
+      wrap: true,
+      // تبدیل‌کننده‌های سفارشی اضافه کنید: https://shiki.style/guide/transformers
+      // تبدیل‌کننده‌های رایج را پیدا کنید: https://shiki.style/packages/transformers
+      transformers: [],
+    },
+  },
+});
+```
+
+برای استفاده و مثال‌ها [راهنمای برجسته‌سازی نحو کد](/fa/guides/syntax-highlighting/) را ببینید.
+
+### markdown.syntaxHighlight
+
+<p>
+
+**نوع:** `SyntaxHighlightConfig | SyntaxHighlightConfigType | false`<br />
+**پیش‌فرض:** `{ type: 'shiki', excludeLangs: ['math'] }`
+</p>
+
+کدام برجسته‌ساز نحو برای بلوک‌های کد Markdown (\`\`\`) به‌کار رود، در صورت وجود. این کلاس‌های CSS را که Astro به بلوک‌های کد Markdown اعمال می‌کند تعیین می‌کند.
+
+- `shiki` - از برجسته‌ساز [Shiki](https://shiki.style) استفاده کنید (تم `github-dark` به‌صورت پیش‌فرض پیکربندی شده)
+- `prism` - از برجسته‌ساز [Prism](https://prismjs.com/) استفاده کنید و [شیوه‌نامهٔ Prism خود را ارائه دهید](/fa/guides/syntax-highlighting/#add-a-prism-stylesheet)
+- `false` - do not apply syntax highlighting.
+```js
+{
+  markdown: {
+    // مثال: برای برجسته‌سازی نحو در Markdown به prism سوییچ کنید
+    syntaxHighlight: 'prism',
+  }
+}
+```
+
+برای کنترل بیشتر روی برجسته‌سازی نحو، می‌توانید به‌جای آن شیء پیکربندی با ویژگی‌های فهرست‌شده در زیر مشخص کنید.
+
+#### markdown.syntaxHighlight.type
+
+<p>
+
+**نوع:** `'shiki' | 'prism'`<br />
+**پیش‌فرض:** `'shiki'`<br />
+<Since v="5.5.0" />
+</p>
+
+کلاس‌های CSS پیش‌فرض برای اعمال به بلوک‌های کد Markdown.
+(اگر پیکربندی برجسته‌سازی نحو دیگری لازم نباشد، می‌توانید `markdown.syntaxHighlight` را مستقیماً روی `shiki`، `prism` یا `false` تنظیم کنید.)
+
+#### markdown.syntaxHighlight.excludeLangs
+
+<p>
+
+**نوع:** `Array<string>`<br />
+**پیش‌فرض:** `['math']`<br />
+<Since v="5.5.0" />
+</p>
+
+آرایه‌ای از زبان‌ها برای حذف از برجسته‌سازی نحو پیش‌فرض مشخص‌شده در `markdown.syntaxHighlight.type`.
+این هنگام استفاده از ابزارهایی که از بلوک‌های کد Markdown نمودار می‌سازند، مانند Mermaid.js و D2، مفید است.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  markdown: {
+    syntaxHighlight: {
+      type: 'shiki',
+      excludeLangs: ['mermaid', 'math'],
+    },
+  },
+});
+```
+
+### markdown.remarkPlugins
+
+
+:::caution[منسوخ]
+این ویژگی منسوخ است و در نسخهٔ اصلی آینده حذف خواهد شد. به‌جای آن افزونه‌ها را به [`markdown.processor`](#markdownprocessor) پیکربندی‌شده بدهید.
+
+دربارهٔ [راه‌اندازی پردازشگر Markdown](/fa/guides/markdown-content/#setting-up-a-markdown-processor) و [استفاده از افزونه‌ها](/fa/guides/markdown-content/#markdown-processor-plugins) در راهنمای Markdown بیشتر بیاموزید.
+:::
+
+<p>
+
+**نوع:** `RemarkPlugins`
+</p>
+
+[افزونه‌های remark](https://github.com/remarkjs/remark) را بدهید تا نحوهٔ ساخت Markdown را سفارشی کنید. می‌توانید تابع افزونه را import و اعمال کنید (توصیه‌شده)، یا نام افزونه را به‌صورت رشته بدهید.
+
+```js
+import remarkToc from 'remark-toc';
+{
+  markdown: {
+    remarkPlugins: [ [remarkToc, { heading: "contents"} ] ]
+  }
+}
+```
+
+### markdown.rehypePlugins
+
+
+:::caution[منسوخ]
+این ویژگی منسوخ است و در نسخهٔ اصلی آینده حذف خواهد شد. به‌جای آن افزونه‌ها را به [`markdown.processor`](#markdownprocessor) پیکربندی‌شده بدهید.
+
+دربارهٔ [راه‌اندازی پردازشگر Markdown](/fa/guides/markdown-content/#setting-up-a-markdown-processor) و [استفاده از افزونه‌ها](/fa/guides/markdown-content/#markdown-processor-plugins) در راهنمای Markdown بیشتر بیاموزید.
+:::
+
+<p>
+
+**نوع:** `RehypePlugins`
+</p>
+
+[افزونه‌های rehype](https://github.com/remarkjs/remark-rehype) را بدهید تا نحوهٔ پردازش HTML خروجی Markdown را سفارشی کنید. می‌توانید تابع افزونه را import و اعمال کنید (توصیه‌شده)، یا نام افزونه را به‌صورت رشته بدهید.
+
+```js
+import { rehypeAccessibleEmojis } from 'rehype-accessible-emojis';
+{
+  markdown: {
+    rehypePlugins: [rehypeAccessibleEmojis]
+  }
+}
+```
+
+### markdown.gfm
+
+
+:::caution[منسوخ]
+این ویژگی منسوخ است و در نسخهٔ اصلی آینده حذف خواهد شد. به‌جای آن `gfm` را به [`markdown.processor`](#markdownprocessor) پیکربندی‌شده بدهید.
+
+دربارهٔ [راه‌اندازی پردازشگر Markdown](/fa/guides/markdown-content/#setting-up-a-markdown-processor) و [استفاده از GitHub-flavored Markdown](/fa/guides/markdown-content/#github-flavored-markdown) در راهنمای Markdown بیشتر بیاموزید.
+:::
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`<br />
+<Since v="2.0.0" />
+</p>
+
+Astro به‌صورت پیش‌فرض از [GitHub-flavored Markdown](https://github.com/remarkjs/remark-gfm) استفاده می‌کند. برای غیرفعال کردن، پرچم `gfm` را روی `false` بگذارید:
+
+```js
+{
+  markdown: {
+    gfm: false,
+  }
+}
+```
+
+### markdown.smartypants
+
+
+:::caution[منسوخ]
+این ویژگی منسوخ است و در نسخهٔ اصلی آینده حذف خواهد شد. به‌جای آن آن را به [`markdown.processor`](#markdownprocessor) پیکربندی‌شده بدهید. برای `unified()` از `smartypants` و برای `satteri()` از `smartPunctuation` استفاده کنید.
+
+دربارهٔ [راه‌اندازی پردازشگر Markdown](/fa/guides/markdown-content/#setting-up-a-markdown-processor) و [استفاده از نقطه‌گذاری هوشمند](/fa/guides/markdown-content/#smart-punctuation) در راهنمای Markdown بیشتر بیاموزید.
+:::
+
+<p>
+
+**نوع:** `boolean | Smartypants`<br />
+**پیش‌فرض:** `true`<br />
+<Since v="2.0.0" />
+</p>
+
+این‌که آیا از [قالب‌بند SmartyPants](https://daringfireball.net/projects/smartypants/) برای تبدیل نقل‌قول‌های ساده به نقل‌قول هوشمند، خط تیره به خط تیرهٔ en/em و سه نقطه به سه‌نقطه استفاده شود.
+
+برای غیرفعال کردن، پرچم `smartypants` را روی `false` بگذارید.
+
+برای کنترل بیشتر روی تایپوگرافی، می‌توانید به‌جای آن شیء پیکربندی با [ویژگی‌های پشتیبانی‌شده توسط `retext-smartypants`](https://github.com/retextjs/retext-smartypants?tab=readme-ov-file#fields) مشخص کنید.
+
+### markdown.remarkRehype
+
+
+:::caution[منسوخ]
+این ویژگی منسوخ است و در نسخهٔ اصلی آینده حذف خواهد شد.
+
+برای پیکربندی پانویس‌ها، به‌جای آن `remarkRehype` را به پردازشگر `unified()` یا `gfm.footnotes` را به پردازشگر `satteri()` بدهید. سایر گزینه‌های `remark-rehype` فقط هنگام استفاده از `unified()` پشتیبانی می‌شوند.
+
+دربارهٔ [راه‌اندازی پردازشگر Markdown](/fa/guides/markdown-content/#setting-up-a-markdown-processor) و [استفاده از ویژگی‌های داخلی](/fa/guides/markdown-content/#built-in-features) در راهنمای Markdown بیشتر بیاموزید.
+:::
+
+<p>
+
+**نوع:** `RemarkRehype`
+</p>
+
+گزینه‌ها را به [remark-rehype](https://github.com/remarkjs/remark-rehype#api) بدهید.
+
+```js
+{
+  markdown: {
+    // مثال: متن پانویس‌ها را به زبان دیگری ترجمه کنید؛ مقادیر پیش‌فرض انگلیسی این‌ها هستند
+    remarkRehype: { footnoteLabel: "Footnotes", footnoteBackLabel: "Back to reference 1"},
+  },
+};
+```
+
+### markdown.processor
+
+<p>
+
+**نوع:** `MarkdownProcessor`<br />
+<Since v="6.4.0" />
+</p>
+
+[پردازشگر Markdown](/fa/guides/markdown-content/#markdown-processors) استفاده‌شده برای رندر فایل‌های `.md` را پیکربندی می‌کند.
+
+Sätteri، خط لولهٔ بومی Markdown استرو، پردازشگر پیش‌فرض است. برای پیکربندی آن، `@astrojs/markdown-satteri` را نصب کنید و گزینه‌ها را به `satteri()` بدهید:
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import { satteri } from '@astrojs/markdown-satteri';
+
+export default defineConfig({
+  markdown: {
+    processor: satteri({
+      features: { gfm: false },
+    }),
+  },
+});
+```
+
+برای نگه داشتن خط لولهٔ remark/rehype، `@astrojs/markdown-remark` را نصب کنید و `unified()` را بدهید:
+
+```js
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
+import remarkToc from 'remark-toc';
+
+export default defineConfig({
+  markdown: {
+    processor: unified({
+      remarkPlugins: [remarkToc],
+    }),
+  },
+});
+```
+
+دربارهٔ [پردازشگرهای رسمی Markdown و نحوهٔ انتخاب یکی](/fa/guides/markdown-content/#choosing-a-markdown-processor) در راهنمای Markdown بیشتر بیاموزید.
+
+## i18n
+
+<p>
+
+**نوع:** `object`<br />
+<Since v="3.5.0" />
+</p>
+
+مسیریابی i18n را پیکربندی می‌کند و به شما امکان می‌دهد برخی گزینه‌های سفارشی‌سازی را مشخص کنید.
+
+برای اطلاعات بیشتر دربارهٔ [بین‌المللی‌سازی در Astro](/fa/guides/internationalization/) راهنمای ما را ببینید
+
+### i18n.locales
+
+<p>
+
+**نوع:** `Locales`<br />
+<Since v="3.5.0" />
+</p>
+
+فهرستی از همهٔ localeهای پشتیبانی‌شده توسط وب‌سایت. این فیلد الزامی است.
+
+زبان‌ها را می‌توان به‌صورت کدهای جداگانه (مثلاً `['en', 'es', 'pt-br']`) فهرست کرد یا به یک `path` مشترک از کدها نگاشت (مثلاً `{ path: "english", codes: ["en", "en-US"]}`). این کدها برای تعیین ساختار URL سایت استقرارشده به‌کار می‌روند.
+
+قالب یا نحو خاصی برای کد زبان اجباری نیست، اما پوشه‌های پروژه حاوی فایل‌های محتوا باید دقیقاً با موارد `locales` در فهرست مطابقت داشته باشند. در صورت چند `codes` اشاره‌کننده به پیشوند مسیر URL سفارشی، فایل‌های محتوا را در پوشه‌ای با همان نام `path` پیکربندی‌شده ذخیره کنید.
+
+### i18n.defaultLocale
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="3.5.0" />
+</p>
+
+locale پیش‌فرض وب‌سایت/برنامهٔ شما، که یکی از `locales` مشخص‌شده است. این فیلد الزامی است.
+
+قالب یا نحو خاصی برای زبان اجباری نیست، اما برای بیشترین سازگاری پیشنهاد می‌کنیم در صورت نیاز از حروف کوچک و خط تیره استفاده کنید (مثلاً «es»، «pt-br»).
+
+### i18n.fallback
+
+<p>
+
+**نوع:** `Record<string, string>`<br />
+<Since v="3.5.0" />
+</p>
+
+استراتژی جایگزین هنگام رفتن به صفحاتی که وجود ندارند (مثلاً صفحهٔ ترجمه‌شده ساخته نشده است).
+
+از این شیء برای اعلام مسیر `locale` جایگزین برای هر زبانی که پشتیبانی می‌کنید استفاده کنید. اگر جایگزینی مشخص نشود، صفحات در دسترس‌نبوده ۴۰۴ برمی‌گردانند.
+
+##### مثال
+
+مثال زیر استراتژی جایگزینی محتوا را طوری پیکربندی می‌کند که صفحات در دسترس‌نبوده در `/pt-br/` به نسخهٔ `es` و صفحات در دسترس‌نبوده در `/fr/` به نسخهٔ `en` تغییر مسیر دهند. صفحات در دسترس‌نبودهٔ `/es/` ۴۰۴ برمی‌گردانند.
+
+```js
+export default defineConfig({
+	i18n: {
+		defaultLocale: "en",
+		locales: ["en", "fr", "pt-br", "es"],
+		fallback: {
+			pt: "es",
+		  fr: "en"
+		}
+	}
+})
+```
+
+### i18n.routing
+
+<p>
+
+**نوع:** `object | "manual"`<br />
+**پیش‌فرض:** `object`<br />
+<Since v="3.7.0" />
+</p>
+
+استراتژی مسیریابی را برای تعیین URLهای سایت شما کنترل می‌کند. این را بر اساس پیکربندی پوشه/مسیر URL برای زبان پیش‌فرض خود تنظیم کنید.
+
+```js
+export default defineConfig({
+	i18n: {
+		defaultLocale: "en",
+		locales: ["en", "fr"],
+		routing: {
+			prefixDefaultLocale: false,
+			redirectToDefaultLocale: true,
+			fallbackType: "redirect",
+		}
+	}
+})
+```
+
+از نسخهٔ ۴٫۶٫۰ این گزینه را می‌توان روی `manual` هم تنظیم کرد. وقتی این استراتژی مسیریابی فعال باشد، Astro میان‌افزار i18n خود را **غیرفعال** می‌کند و هیچ گزینهٔ `routing` دیگری (مثلاً `prefixDefaultLocale`) قابل پیکربندی نیست. شما مسئول نوشتن منطق مسیریابی خود، یا اجرای دستی میان‌افزار i18n استرو در کنار منطق خود خواهید بود.
+
+```js
+export default defineConfig({
+	i18n: {
+		defaultLocale: "en",
+		locales: ["en", "fr"],
+		routing: "manual"
+	}
+})
+```
+
+#### i18n.routing.prefixDefaultLocale
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="3.7.0" />
+</p>
+
+وقتی `false` باشد، فقط زبان‌های غیرپیش‌فرض پیشوند زبان نمایش می‌دهند.
+`defaultLocale` پیشوند زبان نشان نمی‌دهد و فایل‌های محتوا در پوشهٔ محلی‌سازی‌شده وجود ندارند.
+URLها برای همهٔ زبان‌های غیرپیش‌فرض به‌شکل `example.com/[locale]/content/` و برای locale پیش‌فرض به‌شکل `example.com/content/` خواهند بود.
+
+وقتی `true` باشد، همهٔ URLها پیشوند زبان نمایش می‌دهند.
+URLها برای هر مسیر، از جمله زبان پیش‌فرض، به‌شکل `example.com/[locale]/content/` خواهند بود.
+پوشه‌های محلی‌سازی‌شده برای هر زبان، از جمله پیش‌فرض، به‌کار می‌روند.
+
+```js
+export default defineConfig({
+	i18n: {
+		defaultLocale: "en",
+		locales: ["en", "fr", "pt-br", "es"],
+		routing: {
+			prefixDefaultLocale: true,
+		}
+	}
+})
+```
+
+#### i18n.routing.redirectToDefaultLocale
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="4.2.0" />
+</p>
+
+پیکربندی می‌کند آیا URL خانه (`/`) تولیدشده توسط `src/pages/index.astro`
+وقتی `prefixDefaultLocale: true` تنظیم شده باشد به `/[defaultLocale]` تغییر مسیر دهد.
+
+`redirectToDefaultLocale: true` را تنظیم کنید تا این تغییر مسیر خودکار در ریشهٔ سایت فعال شود:
+```js
+// astro.config.mjs
+export default defineConfig({
+  i18n:{
+    defaultLocale: "en",
+		locales: ["en", "fr"],
+    routing: {
+      prefixDefaultLocale: true,
+      redirectToDefaultLocale: true
+    }
+  }
+})
+```
+
+#### i18n.routing.fallbackType
+
+<p>
+
+**نوع:** `"redirect" | "rewrite"`<br />
+**پیش‌فرض:** `"redirect"`<br />
+<Since v="4.15.0" />
+</p>
+
+وقتی [`i18n.fallback`](#i18nfallback) برای پرهیز از نمایش صفحهٔ ۴۰۴ برای مسیرهای گمشده پیکربندی شده باشد، این گزینه کنترل می‌کند آیا به صفحهٔ جایگزین [تغییر مسیر](/fa/guides/routing/#redirects) داده شود، یا محتوای صفحهٔ جایگزین در همان‌جا [بازنویسی](/fa/guides/routing/#rewrites) شود.
+
+به‌صورت پیش‌فرض، مسیریابی i18n استرو صفحاتی می‌سازد که بازدیدکنندگان را بر اساس پیکربندی جایگزین به مقصد جدید تغییر مسیر می‌دهند. مرورگر تازه‌سازی می‌شود و آدرس مقصد را در نوار URL نشان می‌دهد.
+
+وقتی `i18n.routing.fallback: "rewrite"` پیکربندی شده باشد، Astro صفحاتی می‌سازد که محتوای صفحهٔ جایگزین را روی URL اصلی درخواستی رندر می‌کنند.
+
+با پیکربندی زیر، اگر فایل `src/pages/en/about.astro` را داشته باشید اما `src/pages/fr/about.astro` را نه، دستور `astro build` فایل `dist/fr/about.html` را با همان محتوای صفحهٔ `dist/en/about.html` تولید می‌کند.
+بازدیدکنندهٔ سایت نسخهٔ انگلیسی صفحه را در `https://example.com/fr/about/` می‌بیند و تغییر مسیر داده نمی‌شود.
+
+```js
+//astro.config.mjs
+export default defineConfig({
+	 i18n: {
+    defaultLocale: "en",
+    locales: ["en", "fr"],
+    routing: {
+    	prefixDefaultLocale: false,
+    	fallbackType: "rewrite",
+    },
+    fallback: {
+    	fr: "en",
+    }
+  },
+})
+```
+
+### i18n.domains
+
+<p>
+
+**نوع:** `Record<string, string>`<br />
+**پیش‌فرض:** `{}`<br />
+<Since v="4.3.0" />
+</p>
+
+الگوی URL یک یا چند زبان پشتیبانی‌شده را برای استفاده از دامنه (یا زیردامنه) سفارشی پیکربندی می‌کند.
+
+وقتی یک locale به دامنه نگاشت شود، پیشوند مسیر `/[locale]/` به‌کار نمی‌رود.
+با این حال پوشه‌های محلی‌سازی‌شده داخل `src/pages/` همچنان لازم‌اند، از جمله برای `defaultLocale` پیکربندی‌شده.
+
+هر locale پیکربندی‌نشدهٔ دیگر طبق استراتژی `prefixDefaultLocale` شما به URL مبتنی بر مسیر محلی‌سازی‌شده پیش‌فرض می‌شود (مثلاً `https://example.com/[locale]/blog`).
+
+```js
+//astro.config.mjs
+export default defineConfig({
+	 site: "https://example.com",
+	 output: "server", // الزامی، بدون صفحات پیش‌رندرشده
+	 adapter: node({
+	   mode: 'standalone',
+	 }),
+	 i18n: {
+    defaultLocale: "en",
+    locales: ["en", "fr", "pt-br", "es"],
+    prefixDefaultLocale: false,
+    domains: {
+      fr: "https://fr.example.com",
+      es: "https://example.es"
+    }
+  },
+})
+```
+
+هم مسیرهای صفحهٔ ساخته‌شده و هم URLهای برگردانده‌شده توسط توابع کمکی `astro:i18n` یعنی [`getAbsoluteLocaleUrl()`](/fa/reference/modules/astro-i18n/#getabsolutelocaleurl) و [`getAbsoluteLocaleUrlList()`](/fa/reference/modules/astro-i18n/#getabsolutelocaleurllist) از گزینه‌های تنظیم‌شده در `i18n.domains` استفاده می‌کنند.
+
+برای جزئیات بیشتر، از جمله محدودیت‌های این ویژگی، [راهنمای بین‌المللی‌سازی](/fa/guides/internationalization/#domains) را ببینید.
+
+## env
+
+<p>
+
+**نوع:** `object`<br />
+**پیش‌فرض:** `{}`<br />
+<Since v="5.0.0" />
+</p>
+
+گزینه‌های پیکربندی برای متغیرهای محیطی type-safe.
+
+برای اطلاعات بیشتر دربارهٔ [متغیرهای محیطی در Astro](/fa/guides/environment-variables/) راهنمای ما را ببینید.
+
+### env.schema
+
+<p>
+
+**نوع:** `EnvSchema`<br />
+**پیش‌فرض:** `{}`<br />
+<Since v="5.0.0" />
+</p>
+
+متغیرهای محیطی را تعریف می‌کند که با اعتبارسنجی Zod اجباری می‌شوند و پشتیبانی TypeScript (مثلاً تکمیل خودکار، ایمنی نوع) برای آن‌ها در دسترس است. هر کلید با نام متغیر و مقدار با نوع داده و اعتبارسنجی‌های [تعریف‌شده با `envField`](/fa/reference/modules/astro-config/#envfield) متناظر است.
+
+چهار نوع داده پشتیبانی می‌شود: رشته، عدد، شمارش و بولی. هر نوع به یک `context` (کلاینت یا سرور)، سطح `access` (عمومی یا محرمانه) و اعتبارسنجی‌های اضافی مانند مقدار `default` و نشانه‌ای از این‌که متغیر `optional` است (پیش‌فرض `false`) نیاز دارد.
+
+```js
+// astro.config.mjs
+import { defineConfig, envField } from "astro/config"
+
+export default defineConfig({
+  env: {
+    schema: {
+      API_URL: envField.string({ context: "client", access: "public", optional: true }),
+      PORT: envField.number({ context: "server", access: "public", default: 4321 }),
+      API_SECRET: envField.string({ context: "server", access: "secret" }),
+    }
+  }
+})
+```
+
+### env.validateSecrets
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="5.0.0" />
+</p>
+
+این‌که آیا اسرار روی سرور هنگام شروع سرور توسعه یا اجرای ساخت اعتبارسنجی شوند یا نه.
+
+به‌صورت پیش‌فرض، فقط متغیرهای عمومی هنگام شروع سرور توسعه یا ساخت روی سرور اعتبارسنجی می‌شوند و متغیرهای خصوصی فقط در زمان اجرا اعتبارسنجی می‌شوند. اگر فعال باشد، متغیرهای خصوصی نیز در شروع بررسی می‌شوند. این در برخی خط لوله‌های یکپارچه‌سازی پیوسته (CI) مفید است تا مطمئن شوید همهٔ اسرار قبل از استقرار درست تنظیم شده‌اند.
+
+```js
+// astro.config.mjs
+import { defineConfig, envField } from "astro/config"
+
+export default defineConfig({
+  env: {
+    schema: {
+      // ...
+    },
+    validateSecrets: true
+  }
+})
+```
+
+## fonts
+
+<p>
+
+**نوع:** `Array<FontFamily>`<br />
+**پیش‌فرض:** `[]`<br />
+<Since v="6.0.0" />
+</p>
+
+فونت‌ها را پیکربندی می‌کند و به شما امکان می‌دهد برخی گزینه‌های سفارشی‌سازی را به‌ازای هر فونت مشخص کنید.
+
+برای اطلاعات بیشتر دربارهٔ [استفاده از فونت‌های سفارشی در Astro](/fa/guides/fonts/) راهنمای ما را ببینید.
+
+### font.provider
+
+<p>
+
+**نوع:** `FontProvider`<br />
+<Since v="6.0.0" />
+</p>
+
+منبع فایل‌های فونت شما. می‌توانید از یک [ارائه‌دهندهٔ داخلی](/fa/reference/font-provider-reference/#built-in-providers) استفاده کنید یا [ارائه‌دهندهٔ سفارشی](/fa/reference/font-provider-reference/#building-a-font-provider) خود را بنویسید:
+
+```js
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    provider: fontProviders.google(),
+    name: "Roboto",
+    cssVariable: "--font-roboto"
+  }]
+});
+```
+
+### font.name
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="6.0.0" />
+</p>
+
+نام خانوادهٔ فونت، همان‌طور که توسط ارائه‌دهندهٔ فونت شما شناسایی می‌شود:
+
+```js
+name: "Roboto"
+```
+
+### font.cssVariable
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="6.0.0" />
+</p>
+
+یک [ident](https://developer.mozilla.org/en-US/docs/Web/CSS/ident) معتبر به انتخاب شما به‌شکل متغیر CSS (یعنی شروع با `--`):
+
+```js
+cssVariable: "--font-roboto"
+```
+
+### font.fallbacks
+
+<p>
+
+**نوع:** `Array<string>`<br />
+**پیش‌فرض:** `["sans-serif"]`<br />
+<Since v="6.0.0" />
+</p>
+
+آرایه‌ای از فونت‌ها برای استفاده وقتی فونت انتخابی شما در دسترس نیست یا در حال بارگذاری است. فونت‌های جایگزین به ترتیب فهرست انتخاب می‌شوند. اولین فونت موجود استفاده خواهد شد:
+
+```js
+fallbacks: ["CustomFont", "serif"]
+```
+
+برای غیرفعال کردن کامل فونت‌های جایگزین، یک آرایهٔ خالی پیکربندی کنید:
+
+```js
+fallbacks: []
+```
+
+حداقل یک [نام خانوادهٔ عمومی](https://developer.mozilla.org/en-US/docs/Web/CSS/font-family#generic-name) مطابق ظاهر مورد نظر فونت مشخص کنید. سپس Astro تلاش می‌کند [جایگزین‌های بهینه‌شده](https://developer.chrome.com/blog/font-fallbacks) را با معیارهای فونت تولید کند. برای غیرفعال کردن این بهینه‌سازی، `optimizedFallbacks` را روی false بگذارید.
+
+### font.optimizedFallbacks
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`<br />
+<Since v="6.0.0" />
+</p>
+
+این‌که آیا بهینه‌سازی پیش‌فرض Astro هنگام تولید فونت‌های جایگزین فعال شود. می‌توانید این بهینه‌سازی پیش‌فرض را غیرفعال کنید تا کنترل کامل روی نحوهٔ تولید [`fallbacks`](#fontfallbacks) داشته باشید:
+
+```js
+optimizedFallbacks: false
+```
+
+### font.weights
+
+<p>
+
+**نوع:** `Array<(number|string)>`<br />
+**پیش‌فرض:** `[400]`<br />
+<Since v="6.0.0" />
+</p>
+
+آرایه‌ای از [وزن‌های فونت](https://developer.mozilla.org/en-US/docs/Web/CSS/font-weight). اگر مقداری در پیکربندی شما مشخص نشده باشد، فقط وزن `400` به‌صورت پیش‌فرض گنجانده می‌شود تا از دانلودهای غیرضروری جلوگیری شود. برای دسترسی به وزن‌های فونت دیگر باید این ویژگی را بگنجانید:
+
+```js
+weights: [200, "400", "bold"]
+```
+
+اگر فونت مرتبط یک [فونت متغیر](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_fonts/Variable_fonts_guide) باشد، می‌توانید محدوده‌ای از وزن‌ها مشخص کنید:
+
+```js
+weights: ["100 900"]
+```
+
+### font.styles
+
+<p>
+
+**نوع:** `Array<("normal"|"italic"|"oblique")>`<br />
+**پیش‌فرض:** `["normal", "italic"]`<br />
+<Since v="6.0.0" />
+</p>
+
+آرایه‌ای از [سبک‌های فونت](https://developer.mozilla.org/en-US/docs/Web/CSS/font-style):
+
+```js
+styles: ["normal", "oblique"]
+```
+
+### font.subsets
+
+<p>
+
+**نوع:** `Array<string>`<br />
+**پیش‌فرض:** `["latin"]`<br />
+<Since v="6.0.0" />
+</p>
+
+فهرستی از [زیرمجموعه‌های فونت](https://knaap.dev/posts/font-subsetting/) برای پیش‌بارگذاری تعریف می‌کند.
+
+```js
+subsets: ["latin"]
+```
+
+### font.formats
+
+<p>
+
+**نوع:** `Array<("woff2"|"woff"|"otf"|"ttf"|"eot")>`<br />
+**پیش‌فرض:** `["woff2"]`<br />
+<Since v="6.0.0" />
+</p>
+
+آرایه‌ای از [قالب‌های فونت](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/src#font_formats):
+
+```js
+formats: ["woff2", "woff"]
+```
+
+### font.options
+
+<p>
+
+**نوع:** `Record<string, any>`<br />
+<Since v="6.0.0" />
+</p>
+
+شیئی برای ارسال گزینه‌های مخصوص ارائه‌دهنده. بر اساس [ارائه‌دهنده](#fontprovider) خانوادهٔ فونت به‌صورت خودکار نوع‌دهی می‌شود:
+
+```js
+options: {
+  experimental: {
+    glyphs: ["a"]
+  }
+}
+```
+
+### font.display
+
+<p>
+
+**نوع:** `"auto" | "block" | "swap" | "fallback" | "optional"`<br />
+**پیش‌فرض:** `"swap"`<br />
+<Since v="6.0.0" />
+</p>
+
+تعریف می‌کند [فونت چگونه نمایش داده می‌شود](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-display) بر اساس زمان دانلود و آمادگی برای استفاده:
+
+```js
+display: "block"
+```
+
+### font.unicodeRange
+
+<p>
+
+**نوع:** `Array<string>`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+تعیین می‌کند فونت چه زمانی باید دانلود و استفاده شود بر اساس یک [محدودهٔ کاراکترهای یونیکد](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/unicode-range) مشخص. اگر کاراکتری در صفحه با محدودهٔ پیکربندی‌شده مطابقت داشته باشد، مرورگر فونت را دانلود می‌کند و همهٔ کاراکترها در صفحه در دسترس خواهند بود. برای پیکربندی زیرمجموعه‌ای از کاراکترهای ازپیش‌بارگذاری‌شده برای یک فونت، به‌جای آن ویژگی [subsets](#fontsubsets) را ببینید.
+
+این برای محلی‌سازی مفید است تا از دانلودهای غیرضروری فونت وقتی بخشی از وب‌سایت الفبای متفاوتی دارد و با فونت جداگانه نمایش داده می‌شود جلوگیری شود. مثلاً وب‌سایتی که نسخه‌های انگلیسی و ژاپنی ارائه می‌دهد می‌تواند مرورگر را از دانلود فونت ژاپنی در نسخه‌های انگلیسی صفحه‌ای که هیچ‌یک از کاراکترهای ژاپنی ارائه‌شده در `unicodeRange` را ندارد باز دارد.
+
+```js
+unicodeRange: ["U+26"]
+```
+
+### font.stretch
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+یک [کشیدگی فونت](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-stretch):
+
+```js
+stretch: "condensed"
+```
+
+### font.featureSettings
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+[قابلیت‌های تایپوگرافی فونت](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-feature-settings) را کنترل می‌کند (مثلاً لیگاتورها، حروف کوچک بزرگ، یا swashها):
+
+```js
+featureSettings: "'smcp' 2"
+```
+
+### font.variationSettings
+
+<p>
+
+**نوع:** `string`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+[تنظیمات variation](https://developer.mozilla.org/en-US/docs/Web/CSS/@font-face/font-variation-settings) فونت:
+
+```js
+variationSettings: "'xhgt' 0.7"
+```
+
+## cache
+
+<p>
+
+**نوع:** `object`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="7.0.0" />
+</p>
+
+کش مسیر را برای پاسخ‌های SSR فعال می‌کند. یک API مستقل از پلتفرم
+برای کش صفحات رندرشده و پاسخ‌های API فراهم می‌کند، با ارائه‌دهندگان قابل اتصال
+که آداپتورها می‌توانند به‌صورت خودکار پیکربندی کنند.
+
+```js
+// astro.config.mjs
+import { memoryCache } from 'astro/config';
+
+{
+  cache: {
+    provider: memoryCache(),
+  },
+  routeRules: {
+    '/blog/[...path]': { maxAge: 300, swr: 60 },
+  },
+}
+```
+
+از `Astro.cache.set()` در مسیرها و `context.cache.set()` در میان‌افزار
+یا مسیرهای API برای کنترل کش به‌ازای درخواست استفاده کنید.
+
+### cache.provider
+
+<p>
+
+**نوع:** `CacheProviderConfig`<br />
+<Since v="7.0.0" />
+</p>
+
+ارائه‌دهنده‌ای که کنترل می‌کند پاسخ‌ها چگونه کش شوند.
+
+از تابع پیکربندی ارائه‌دهنده برای گرفتن پیکربندی type-safe استفاده کنید:
+
+```js
+import { defineConfig, memoryCache } from 'astro/config';
+
+export default defineConfig({
+  cache: { provider: memoryCache() },
+});
+```
+
+## routeRules
+
+<p>
+
+**نوع:** `Record<string, RouteRule>`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="7.0.0" />
+</p>
+
+الگوهای مسیر نگاشته‌شده به قوانین کش.
+از همان نحو `[param]` و `[...rest]` [مسیریابی مبتنی بر فایل](/fa/guides/routing/#route-priority-order) استفاده می‌کند.
+از پارامتر `[...rest]` برای مطابقت با گروهی از مسیرها استفاده کنید:
+
+```js
+// astro.config.mjs
+import { memoryCache } from 'astro/config';
+
+{
+  cache: { provider: memoryCache() },
+  routeRules: {
+    '/api/[...path]': { swr: 600 },
+    '/products/[...slug]': { maxAge: 3600, tags: ['products'] },
+  },
+}
+```
+

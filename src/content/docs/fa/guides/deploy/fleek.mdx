@@ -1,0 +1,82 @@
+---
+title: استقرار سایت Astro در Fleek
+description: نحوه استقرار سایت Astro روی وب در Fleek.
+sidebar:
+  label: Fleek
+type: deploy
+logo: fleek
+supports: ['static']
+i18nReady: true
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+
+می‌توانید از [Fleek](http://fleek.xyz/) برای استقرار سایت ایستای Astro روی شبکهٔ غیرمتمرکز بهینه‌شده برای لبه استفاده کنید.
+
+این راهنما یک پیمایش کامل از استقرار سایت Astro در Fleek با رابط کاربری Fleek و CLI ارائه می‌دهد.
+
+## پیکربندی پروژه
+
+پروژه Astro را می‌توان در Fleek به‌صورت سایت ایستا مستقر کرد.
+
+## نحوه استقرار
+
+می‌توانید از طریق رابط کاربری وب‌سایت یا با رابط خط فرمان Fleek (CLI) در Fleek مستقر کنید.
+
+### استقرار با رابط کاربری پلتفرم
+
+<Steps>
+1. یک حساب [Fleek](https://app.fleek.xyz) بسازید.
+
+2. کد را به مخزن Git آنلاین (GitHub) پوش کنید.
+
+3. پروژه را در Fleek درون‌برد کنید.
+
+4. Fleek به‌صورت خودکار Astro را تشخیص می‌دهد و سپس می‌توانید تنظیمات درست را پیکربندی کنید.
+
+5. اپلیکیشن مستقر شد!
+</Steps>
+
+
+### Fleek CLI
+
+<Steps>
+1. Fleek CLI را نصب کنید.
+
+    ```bash
+    # باید Nodejs >= 18.18.2 داشته باشید
+    npm install -g @fleek-platform/cli
+    ```
+2. از ترمینال وارد حساب Fleek شوید.
+
+    ```bash
+    fleek login
+    ```
+
+3. دستور بیلد را اجرا کنید تا فایل‌های ایستا ساخته شوند. به‌طور پیش‌فرض این فایل‌ها در پوشهٔ `dist/` قرار می‌گیرند.
+
+    ```bash
+    npm run build
+    ```
+
+4. پروژه را مقداردهی اولیه کنید. این کار یک فایل پیکربندی می‌سازد.
+
+    ```bash
+    fleek sites init
+    ```
+
+5. از شما خواسته می‌شود یک Fleek Site جدید بسازید یا از یکی از موجود استفاده کنید. برای سایت نام بگذارید و پوشه‌ای را که پروژه در آن است انتخاب کنید.
+
+6. سایت را مستقر کنید.
+
+    ```bash
+    fleek sites deploy
+    ```
+
+</Steps>
+
+## یادگیری بیشتر
+
+<ReadMore>[استقرار سایت از رابط کاربری Fleek](https://fleek.xyz/docs/platform/deployments/)</ReadMore>
+<ReadMore>[استقرار سایت از Fleek CLI](https://fleek.xyz/docs/cli/hosting/)</ReadMore>

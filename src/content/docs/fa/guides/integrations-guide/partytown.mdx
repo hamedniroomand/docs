@@ -1,0 +1,213 @@
+---
+type: integration
+title: '@astrojs/partytown'
+description: بیاموزید چگونه از یکپارچه‌سازی @astrojs/partytown در پروژه Astro خود استفاده کنید.
+sidebar:
+  label: Partytown
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/partytown/'
+category: other
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+این **[یکپارچه‌سازی Astro][astro-integration]** امکان استفاده از [Partytown](https://partytown.qwik.dev/) را در پروژه Astro شما فراهم می‌کند.
+
+## چرا Astro Partytown
+
+Partytown یک کتابخانه با بارگذاری تنبل (lazy-loaded) است که کمک می‌کند اسکریپت‌های پرمصرف را به یک [web worker](https://developer.mozilla.org/en-US/docs/Web/API/Web_Workers_API) منتقل کنید و از [نخ اصلی](https://developer.mozilla.org/en-US/docs/Glossary/Main_thread) (main thread) خارج کنید.
+
+اگر از اسکریپت‌های شخص ثالث برای کارهایی مانند analytics یا تبلیغات استفاده می‌کنید، Partytown راه خوبی است تا مطمئن شوید سرعت سایت شما را کم نمی‌کنند.
+
+یکپارچه‌سازی Astro Partytown، Partytown را برای شما نصب می‌کند و تضمین می‌کند که در همهٔ صفحات شما فعال باشد.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+یکی از دستورهای زیر را در یک پنجرهٔ ترمینال جدید اجرا کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add partytown
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add partytown
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add partytown
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر با مشکلی مواجه شدید، [می‌توانید آن را در GitHub به ما گزارش دهید](https://github.com/withastro/astro/issues) و مراحل نصب دستی زیر را امتحان کنید.
+
+### نصب دستی
+
+ابتدا بستهٔ `@astrojs/partytown` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/partytown
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/partytown
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/partytown
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را با ویژگی `integrations` در فایل `astro.config.*` اعمال کنید:
+
+```js title="astro.config.mjs" ins={2} ins="partytown()"
+import { defineConfig } from 'astro/config';
+import partytown from '@astrojs/partytown';
+
+export default defineConfig({
+  // ...
+  integrations: [partytown()],
+});
+```
+
+## استفاده
+
+Partytown باید بدون هیچ پیکربندی‌ای آمادهٔ استفاده باشد. اگر از قبل یک اسکریپت شخص ثالث در سایت خود دارید، ویژگی `type="text/partytown"` را به آن اضافه کنید:
+
+```html ins="type="text/partytown""
+<script type="text/partytown" src="fancy-analytics.js"></script>
+```
+
+اگر زبانهٔ «Network» را در [ابزارهای توسعه‌دهندهٔ مرورگر خود](https://developer.chrome.com/docs/devtools/open/) باز کنید، باید ببینید که پروکسی `partytown` این درخواست را رهگیری می‌کند.
+
+## پیکربندی
+
+برای پیکربندی این یکپارچه‌سازی، یک شیء `config` را به فراخوانی تابع `partytown()` در `astro.config.mjs` پاس دهید.
+
+```js title="astro.config.mjs" {5-7}
+export default defineConfig({
+  // ...
+  integrations: [
+    partytown({
+      config: {
+        // گزینه‌ها اینجا قرار می‌گیرند
+      },
+    }),
+  ],
+});
+```
+
+این پیکربندی آینهٔ [شیء پیکربندی Partytown](https://partytown.qwik.dev/configuration/) است و همهٔ گزینه‌ها را می‌توان در `partytown.config` تنظیم کرد. برخی گزینه‌های رایج پیکربندی برای پروژه‌های Astro در این صفحه توضیح داده شده‌اند.
+
+
+### فعال‌سازی حالت debug
+
+Partytown دارای حالت `debug` است؛ با پاس دادن `true` یا `false` به `config.debug` آن را فعال یا غیرفعال کنید. اگر [حالت `debug`](https://partytown.qwik.dev/debugging) فعال باشد، لاگ‌های جزئی در کنسول مرورگر نمایش داده می‌شود.
+
+اگر این گزینه تنظیم نشده باشد، حالت `debug` به‌طور پیش‌فرض در حالت [dev](/fa/reference/cli-reference/#astro-dev) یا [preview](/fa/reference/cli-reference/#astro-preview) روشن خواهد بود.
+
+```js title="astro.config.mjs" {6}
+export default defineConfig({
+  // ...
+  integrations: [
+    partytown({
+      // مثال: غیرفعال کردن حالت debug.
+      config: { debug: false },
+    }),
+  ],
+});
+```
+
+### ارسال متغیرها (Forwarding)
+
+اسکریپت‌های شخص ثالث معمولاً متغیرهایی را به شیء `window` اضافه می‌کنند تا بتوانید در سراسر سایت با آن‌ها ارتباط برقرار کنید. اما وقتی اسکریپت در یک web worker بارگذاری می‌شود، به آن شیء سراسری `window` دسترسی ندارد.
+
+برای حل این مشکل، Partytown می‌تواند متغیرها را روی شیء سراسری window «وصله» (patch) کند و آن‌ها را به اسکریپت مناسب ارسال کند.
+
+می‌توانید با گزینهٔ `config.forward` مشخص کنید کدام متغیرها ارسال شوند. [جزئیات بیشتر را در مستندات Partytown بخوانید.](https://partytown.qwik.dev/forwarding-events)
+
+```js title="astro.config.mjs" {7}
+export default defineConfig({
+  // ...
+  integrations: [
+    partytown({
+      // مثال: افزودن dataLayer.push به‌عنوان رویداد ارسالی.
+      config: {
+        forward: ['dataLayer.push'],
+      },
+    }),
+  ],
+});
+```
+
+### پروکسی کردن درخواست‌ها
+
+برخی اسکریپت‌های شخص ثالث ممکن است به [پروکسی کردن](https://partytown.qwik.dev/proxying-requests/) از طریق `config.resolveUrl()` نیاز داشته باشند که داخل service worker اجرا می‌شود. می‌توانید این گزینهٔ پیکربندی را تنظیم کنید تا یک URL خاص را بررسی کند و در صورت تمایل به‌جای آن یک URL پروکسی‌شده برگرداند:
+
+```js title="astro.config.mjs" {7-13}
+export default defineConfig({
+  // ...
+  integrations: [
+    partytown({
+      // مثال: پروکسی کردن اسکریپت analytics فیسبوک
+      config: {
+        resolveUrl: (url) => {
+          const proxyMap = {
+            "connect.facebook.net": "my-proxy.com"
+          }
+          url.hostname = proxyMap[url.hostname] || url.hostname;
+          return url;
+        },
+      }
+    }),
+  ],
+});
+```
+
+با این حال، چون شیء `config` هنگام ارسال به کلاینت سریال‌سازی می‌شود، محدودیت‌هایی برای توابع پاس‌داده‌شده به پیکربندی شما وجود دارد:
+
+- توابع نمی‌توانند به چیزی خارج از محدودهٔ (scope) تابع ارجاع دهند.
+- توابع فقط می‌توانند به JavaScript نوشته شوند.
+
+در برخی موارد پیشرفته، ممکن است لازم باشد هنگام مقداردهی اولیهٔ Partytown داده‌ای به این تابع پاس دهید. برای این کار، می‌توانید به‌جای پیکربندی یکپارچه‌سازی، `resolveUrl()` را روی `window.partytown` تنظیم کنید:
+
+```astro title="Head.astro" {8-14}
+---
+const proxyMap = {
+  "connect.facebook.net": "my-proxy.com"
+};
+---
+
+<script is:inline set:html={`
+  window.partytown = {
+    resolveUrl: (url) => {
+      const proxyMap = ${JSON.stringify(proxyMap)};
+      url.hostname = proxyMap[url.hostname] || url.hostname;
+      return url;
+    },
+  };
+`} />
+```
+
+توجه کنید که اگر یک ویژگی را در هر دو جا تنظیم کنید، پیکربندی یکپارچه‌سازی مقدار `window.partytown` را بازنویسی می‌کند.
+
+## مثال‌ها
+
+* [پروژه‌های دارای Astro Partytown را در GitHub مرور کنید](https://github.com/search?q=%22%40astrojs%2Fpartytown%22+path%3A**%2Fpackage.json\&type=code) تا مثال‌های بیشتری ببینید!
+
+## منابع جامعه
+
+* [پیاده‌سازی Google Tag Manager با Partytown و Astro](https://medium.com/@tagperfect/implementing-google-tag-manager-with-partytown-js-in-astro-my-modest-experience-983388907b35)
+* [بهینه‌سازی Google Analytics با استفاده از Partytown در Astro](https://ricostacruz.com/posts/google-analytics-in-astro)
+
+[astro-integration]: /fa/guides/integrations/

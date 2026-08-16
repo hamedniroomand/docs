@@ -1,0 +1,206 @@
+---
+title: تجارت الکترونیک
+description: مقدمه‌ای بر افزودن گزینه‌های تجارت الکترونیک به سایت Astro شما
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+
+با Astro می‌توانید چندین گزینه تجارت الکترونیک بسازید؛ از لینک‌های پرداخت تا صفحات پرداخت میزبانی‌شده تا ساخت یک فروشگاه کامل با استفاده از API یک سرویس پرداخت.
+
+## پوشش‌های پردازش پرداخت
+
+برخی سرویس‌های پردازش پرداخت (مثلاً [Lemon Squeezy](#lemon-squeezy)، [Paddle](#paddle)) یک فرم پرداخت اضافه می‌کنند تا مشتری بتواند از سایت شما خرید کند. این‌ها می‌توانند پوشش‌های میزبانی‌شده باشند یا در صفحه‌ای از سایت شما جاسازی شوند. ممکن است سفارشی‌سازی پایه یا برندینگ سایت ارائه دهند و ممکن است به‌صورت اسکریپت، دکمه یا لینک خارجی به پروژه Astro شما اضافه شوند.
+
+### Lemon Squeezy
+
+[Lemon Squeezy](https://www.lemonsqueezy.com/) یک پلتفرم همه‌کاره برای پرداخت‌ها و اشتراک‌ها با پشتیبانی از چند ارز، انطباق مالیاتی سراسری، یکپارچه‌سازی PayPal و موارد دیگر است. به شما امکان می‌دهد محصولات و خدمات دیجیتال را از طریق داشبورد حساب خود ایجاد و مدیریت کنید و URLهای محصول را برای فرآیند پرداخت فراهم می‌کند.
+
+کتابخانه پایه [Lemon.js مربوط به JavaScript](https://docs.lemonsqueezy.com/help/lemonjs/what-is-lemonjs) به شما امکان می‌دهد محصولات Lemon Squeezy خود را با یک لینک پرداخت بفروشید.
+
+#### استفادهٔ پایه
+
+مثال زیر افزودن یک عنصر «Buy now» از Lemon Squeezy به یک صفحه Astro است. کلیک روی این لینک یک پرداخت را باز می‌کند و به بازدیدکننده امکان می‌دهد یک خرید تکی را کامل کند.
+
+<Steps>
+1. تگ `<script>` زیر را به `head` یا `body` صفحه خود اضافه کنید:
+
+    ```html title="src/pages/my-product-page.astro"
+    <script src="https://app.lemonsqueezy.com/js/lemon.js" defer></script>
+    ```
+
+2. یک تگ لنگر در صفحه بسازید که به URL محصول شما لینک شود. کلاس `lemonsqueezy-button` را اضافه کنید تا هنگام کلیک یک پوشش پرداخت باز شود.
+
+    ```html title="src/pages/my-product-page.astro"
+    <a class="lemonsqueezy-button" href="https://demo.lemonsqueezy.com/checkout/...">
+      Buy Now
+    </a>
+    ```
+</Steps>
+
+#### Lemon.js
+
+Lemon.js همچنین رفتارهای اضافی مانند [باز کردن برنامه‌ای پوشش‌ها](https://docs.lemonsqueezy.com/help/lemonjs/opening-overlays) و [مدیریت رویدادهای پوشش](https://docs.lemonsqueezy.com/help/lemonjs/handling-events) فراهم می‌کند.
+
+<ReadMore>برای اطلاعات بیشتر [راهنمای شروع توسعه‌دهنده Lemon Squeezy](https://docs.lemonsqueezy.com/guides/developer-guide) را بخوانید.</ReadMore>
+
+### Paddle
+
+[Paddle](https://www.paddle.com/) یک راهکار صورتحساب برای محصولات و خدمات دیجیتال است. پرداخت‌ها، مالیات‌ها و مدیریت اشتراک را از طریق یک پوشش یا پرداخت درون‌خطی مدیریت می‌کند.
+
+[Paddle.js](https://developer.paddle.com/paddlejs/overview) یک کتابخانه سبک JavaScript است که به شما امکان می‌دهد تجربه‌های غنی و یکپارچه صورتحساب اشتراک را با استفاده از Paddle بسازید.
+
+#### استفادهٔ پایه
+
+مثال زیر افزودن یک عنصر «Buy Now» از Paddle به یک صفحه Astro است. کلیک روی این لینک یک پرداخت را باز می‌کند و به بازدیدکننده امکان می‌دهد یک خرید تکی را کامل کند.
+
+پس از تأیید دامنه لینک پرداخت پیش‌فرض شما (وب‌سایت خودتان) توسط Paddle، می‌توانید هر عنصری در صفحه را با استفاده از ویژگی‌های داده HTML به یک محرک برای پوشش پرداخت تبدیل کنید.
+
+<Steps>
+1. دو تگ `<script>` زیر را به `head` یا `body` صفحه خود اضافه کنید:
+
+    ```html title="src/pages/my-product-page.astro"
+    <script src="https://cdn.paddle.com/paddle/v2/paddle.js"></script>
+    <script type="text/javascript">
+      Paddle.Setup({ 
+        token: '7d279f61a3499fed520f7cd8c08' // با یک توکن سمت کلاینت جایگزین کنید
+      });
+    </script>
+    ```
+
+2. هر عنصری در صفحه را با افزودن کلاس `paddle_button` به یک دکمه پرداخت Paddle تبدیل کنید:
+
+    ```html title="src/pages/my-product-page.astro"
+    <a href="#" class="paddle_button">Buy Now</a>
+    ```
+
+3. یک ویژگی `data-items` اضافه کنید تا `priceId` و `quantity` محصول در Paddle را مشخص کنید. همچنین می‌توانید به‌صورت اختیاری [ویژگی‌های داده HTML پشتیبانی‌شده](https://developer.paddle.com/paddlejs/html-data-attributes) اضافی را برای پیش‌پر کردن داده، مدیریت موفقیت پرداخت، یا استایل دکمه و پوشش پرداخت پاس دهید:
+
+    ```html title="src/pages/my-product-page.astro"
+    <a 
+      href="#"
+      class="paddle_button"
+      data-display-mode="overlay"
+      data-theme="light"
+      data-locale="en"
+      data-success-url="https://example.com/thankyou"
+      data-items='[
+        {
+          "priceId": "pri_01gs59hve0hrz6nyybj56z04eq", 
+          "quantity": 1
+        }
+      ]'
+    >
+      Buy now
+    </a>
+    ```
+</Steps>
+
+#### Paddle.js
+
+به‌جای ارسال ویژگی‌های داده HTML، می‌توانید داده را با JavaScript به پوشش پرداخت بفرستید تا چندین ویژگی و حتی سفارشی‌سازی بیشتر داشته باشید. همچنین می‌توانید گردش‌کارهای ارتقا را با یک پرداخت درون‌خطی بسازید.
+
+<ReadMore>دربارهٔ [استفاده از Paddle.js برای ساخت یک پرداخت درون‌خطی](https://developer.paddle.com/build/checkout/build-branded-inline-checkout) بیشتر بخوانید.</ReadMore>
+
+
+## راهکارهای کامل تجارت الکترونیک
+
+برای سفارشی‌سازی بیشتر سبد خرید و فرآیند پرداخت سایت خود، می‌توانید یک ارائه‌دهنده خدمات مالی کامل‌تر (مثلاً [Snipcart](#snipcart)) را به پروژه Astro متصل کنید. این پلتفرم‌های تجارت الکترونیک ممکن است همچنین با سایر سرویس‌های شخص ثالث برای مدیریت حساب کاربر، شخصی‌سازی، موجودی و تحلیل یکپارچه شوند.
+
+### Snipcart
+
+[Snipcart](https://snipcart.com/) یک پلتفرم قدرتمند سبد خرید HTML/JavaScript با رویکرد توسعه‌دهنده است.
+
+Snipcart همچنین به شما امکان می‌دهد با سرویس‌های شخص ثالث مانند ارائه‌دهندگان ارسال یکپارچه شوید، webhookها را برای یک یکپارچه‌سازی پیشرفته تجارت الکترونیک بین سبد خرید و سایر سامانه‌ها فعال کنید، از میان چندین درگاه پرداخت (مثلاً Stripe، Paypal و Square) انتخاب کنید، قالب‌های ایمیل را سفارشی کنید، و حتی محیط‌های آزمون زنده فراهم می‌کند.
+
+:::tip
+به‌جای آن یک راهکار ازپیش‌ساخته Snipcart می‌خواهید؟ [`astro-snipcart`](https://astro-snipcart.vercel.app/) را ببینید، یک قالب جامعه Astro کاملاً کاربردی شامل یک سامانه طراحی اختیاری، آماده برای یکپارچه‌سازی با حساب موجود Snipcart شما.
+:::
+
+#### استفادهٔ پایه
+
+مثال زیر پیکربندی یک پرداخت Snipcart و افزودن عناصر دکمه برای «Add to cart» و «Check out now» به یک صفحه Astro است. این به بازدیدکنندگان شما امکان می‌دهد محصولات را به سبد اضافه کنند بدون اینکه فوراً به صفحه پرداخت فرستاده شوند.
+
+<ReadMore>برای دستورالعمل‌های کامل، از جمله راه‌اندازی فروشگاه Snipcart، لطفاً [مستندات نصب Snipcart](https://docs.snipcart.com/v3/setup/installation) را ببینید.</ReadMore>
+
+<Steps>
+1. اسکریپت را [طبق دستورالعمل‌های نصب Snipcart](https://docs.snipcart.com/v3/setup/installation) پس از عنصر `<body>` در صفحه خود اضافه کنید.
+    ```html title="src/pages/my-product-page.astro"
+    <body></body>
+    <script>
+      window.SnipcartSettings = {
+        publicApiKey: "YOUR_API_KEY",
+        loadStrategy: "on-user-interaction",
+      };
+
+      (function()...); // در مستندات Snipcart موجود است
+    </script>
+    ```
+
+2. مقدار `window.SnipcartSettings` را با هر یک از [تنظیمات موجود Snipcart](https://docs.snipcart.com/v3/setup/installation#settings) سفارشی کنید تا رفتار و ظاهر سبد خود را کنترل کنید.
+
+    ```html title="src/pages/my-product-page.astro"
+    <script>
+      window.SnipcartSettings = {
+        publicApiKey: "YOUR_API_KEY",
+        loadStrategy: "manual",
+        version: "3.7.1",
+        addProductBehavior: "none",
+        modalStyle: "side",
+      };
+
+      (function()...); // در مستندات Snipcart موجود است
+    </script>
+    ```
+
+3. مقدار `class="snipcart-add-item"` را به هر عنصر HTML، مانند یک `<button>`، اضافه کنید تا هنگام کلیک یک آیتم به سبد اضافه شود. همچنین سایر عناصر داده را برای [ویژگی‌های رایج محصول Snipcart](https://docs.snipcart.com/v3/setup/products) مانند قیمت و توضیحات، و هر فیلد اختیاری، اضافه کنید.
+
+    ```html title="src/pages/my-product-page.astro"
+    <button
+      class="snipcart-add-item"
+      data-item-id="astro-print"
+      data-item-price="39.99"
+      data-item-description="A framed print of the Astro logo."
+      data-item-image="/assets/images/astro-print.jpg"
+      data-item-name="Astro Print"
+      data-item-custom1-name="Frame color"
+      data-item-custom1-options="Brown|Silver[+10.00]|Gold[+20.00]"
+      data-item-custom2-name="Delivery instructions"
+      data-item-custom2-type="textarea"
+    >
+      Add to cart
+    </button>
+    ```
+
+4. یک دکمه پرداخت Snipcart با کلاس `snipcart-checkout` اضافه کنید تا سبد باز شود و مهمانان بتوانند خرید خود را با یک مودال پرداخت کامل کنند.
+
+    ```html title="src/pages/my-product-page.astro"
+    <button class="snipcart-checkout">Click here to checkout</button>
+    ```
+</Steps>
+
+#### SDK مربوط به JavaScript از Snipcart
+
+[SDK مربوط به JavaScript از Snipcart](https://docs.snipcart.com/v3/sdk/basics) به شما امکان می‌دهد سبد Snipcart خود را به‌صورت برنامه‌ای پیکربندی، سفارشی و مدیریت کنید.
+
+این به شما امکان می‌دهد اقداماتی مانند موارد زیر انجام دهید:
+
+- بازیابی اطلاعات مرتبط دربارهٔ نشست فعلی Snipcart و اعمال عملیات خاص روی سبد.
+- گوش دادن به رویدادهای ورودی و راه‌اندازی پویای callbackها.
+- گوش دادن به تغییرات وضعیت و دریافت یک تصویر کامل از وضعیت سبد.
+
+<ReadMore>برای اطلاعات بیشتر دربارهٔ همهٔ گزینه‌های یکپارچه‌سازی Snipcart با پروژه Astro خود [مستندات Snipcart](https://docs.snipcart.com/v3/) را ببینید.</ReadMore>
+
+#### `astro-snipcart`
+
+دو بستهٔ جامعه `astro-snipcart` وجود دارد که می‌تواند استفاده از Snipcart را ساده‌تر کند.
+
+- [قالب Astro با نام `@lloydjatkinson/astro-snipcart`](https://astro-snipcart.vercel.app/): این قالب Astro شامل یک سامانه طراحی اختیاری برای یک راهکار کامل تجارت الکترونیک از ابتدا است. در سایت مستندات گسترده خود بیشتر بیاموزید، از جمله [انگیزه پشت ساخت `astro-snipcart`](https://astro-snipcart.vercel.app/motivation) به‌عنوان فراهم کردن راهی راحت و بومی Astro برای تعامل با API مربوط به Snipcart.
+
+- [یکپارچه‌سازی `@Adammatthiesen/astro-snipcart`](https://github.com/Adammatthiesen/astro-snipcart): این یکپارچه‌سازی به‌شدت از تم `astro-snipcart` الهام گرفته و کامپوننت‌های Astro (یا کامپوننت‌های Vue) فراهم می‌کند که می‌توانید به پروژه موجود Astro خود برای ایجاد محصولات، کنترل سبد و موارد دیگر اضافه کنید. برای اطلاعات بیشتر [آموزش کامل](https://matthiesen.xyz/blog/getting-started-with-my-astro-snipcart-addon) را ببینید.
+
+## منابع جامعه
+
+- [تجربه عملی: فروشگاه تجارت الکترونیک با Astro؟](https://crystallize.com/blog/building-ecommerce-with-astro)
+- [جمع‌آوری پرداخت با Stripe با استفاده از Astro](https://zellwk.com/blog/stripe-astro-recipe/)

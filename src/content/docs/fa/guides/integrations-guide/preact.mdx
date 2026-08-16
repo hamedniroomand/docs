@@ -1,0 +1,265 @@
+---
+type: integration
+title: '@astrojs/preact'
+description: بیاموزید چگونه از یکپارچه‌سازی فریم‌ورک @astrojs/preact برای گسترش پشتیبانی از کامپوننت‌ها در پروژه Astro خود استفاده کنید.
+sidebar:
+  label: Preact
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/preact/'
+category: renderer
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import Since from '~/components/Since.astro';
+
+این **[یکپارچه‌سازی Astro][astro-integration]** امکان رندر و هیدراسیون سمت کلاینت را برای کامپوننت‌های [Preact](https://preactjs.com/) شما فراهم می‌کند.
+
+## چرا Preact؟
+
+Preact کتابخانه‌ای است که به شما امکان می‌دهد کامپوننت‌های تعاملی رابط کاربری برای وب بسازید. اگر می‌خواهید ویژگی‌های تعاملی را در سایت خود با JavaScript بسازید، ممکن است ترجیح دهید به‌جای استفادهٔ مستقیم از APIهای مرورگر، از قالب کامپوننت آن استفاده کنید.
+
+Preact همچنین انتخاب خوبی است اگر قبلاً از React استفاده کرده‌اید. Preact همان API را که React دارد ارائه می‌دهد، اما در بسته‌ای بسیار کوچک‌تر به اندازهٔ ۳ کیلوبایت. حتی با گزینهٔ پیکربندی `compat` از رندر بسیاری از کامپوننت‌های React پشتیبانی می‌کند (پایین را ببینید).
+
+**می‌خواهید قبل از استفاده از این یکپارچه‌سازی بیشتر دربارهٔ Preact بدانید؟**\
+[«آموزش Preact»](https://preactjs.com/tutorial) را ببینید؛ یک آموزش تعاملی در وب‌سایت آن‌ها.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+برای نصب `@astrojs/preact` دستور زیر را از پوشهٔ پروژهٔ خود اجرا کنید و پیام‌ها را دنبال کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add preact
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add preact
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add preact
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر با مشکلی مواجه شدید، [می‌توانید آن را در GitHub به ما گزارش دهید](https://github.com/withastro/astro/issues) و مراحل نصب دستی زیر را امتحان کنید.
+
+### نصب دستی
+
+ابتدا بستهٔ `@astrojs/preact` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/preact
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/preact
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/preact
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+بیشتر مدیران بسته، وابستگی‌های همتا (peer dependencies) مرتبط را نیز نصب می‌کنند. اگر هنگام راه‌اندازی Astro هشداری مانند `Cannot find package 'preact'` (یا مشابه) دیدید، باید Preact را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install preact
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add preact
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add preact
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را با ویژگی `integrations` در فایل `astro.config.*` اعمال کنید:
+
+```js title="astro.config.mjs" ins={2} ins="preact()"
+import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
+
+export default defineConfig({
+  // ...
+  integrations: [preact()],
+});
+```
+
+و کد زیر را به فایل `tsconfig.json` اضافه کنید.
+
+```json title="tsconfig.json" ins={5-8}
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "preact"
+  }
+}
+```
+
+## استفاده
+
+برای استفاده از اولین کامپوننت Preact خود در Astro، به [مستندات فریم‌ورک رابط کاربری][astro-ui-frameworks] مراجعه کنید. در آنجا با این موارد آشنا می‌شوید:
+
+* 📦 نحوهٔ بارگذاری کامپوننت‌های فریم‌ورک،
+* 💧 گزینه‌های هیدراسیون سمت کلاینت، و
+* 🤝 فرصت‌های ترکیب و تودرتو کردن فریم‌ورک‌ها با یکدیگر
+
+همچنین [مستندات یکپارچه‌سازی Astro][astro-integration] را برای اطلاعات بیشتر دربارهٔ یکپارچه‌سازی‌ها ببینید.
+
+## پیکربندی
+
+یکپارچه‌سازی Astro Preact نحوهٔ رندر کامپوننت‌های Preact را مدیریت می‌کند و گزینه‌های مخصوص خود را دارد. این گزینه‌ها را در فایل `astro.config.mjs` تغییر دهید؛ جایی که تنظیمات یکپارچه‌سازی پروژهٔ شما قرار دارد.
+
+برای استفادهٔ پایه، نیازی به پیکربندی یکپارچه‌سازی Preact ندارید.
+
+### `compat`
+
+<p>
+
+**Type:** `boolean`<br />
+<Since pkg="@astrojs/preact" v="0.3.0" />
+</p>
+
+می‌توانید `preact/compat`، لایهٔ سازگاری Preact برای رندر کامپوننت‌های React را فعال کنید، بدون نیاز به نصب یا ارسال کتابخانه‌های بزرگ‌تر React به مرورگر کاربران.
+
+برای این کار، یک شیء به یکپارچه‌سازی Preact پاس دهید و `compat: true` را تنظیم کنید.
+
+```js title="astro.config.mjs" "compat: true"
+import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
+
+export default defineConfig({
+  integrations: [preact({ compat: true })],
+});
+```
+
+با فعال بودن گزینهٔ `compat`، یکپارچه‌سازی Preact هم کامپوننت‌های React و هم کامپوننت‌های Preact را در پروژهٔ شما رندر می‌کند و همچنین به شما امکان می‌دهد کامپوننت‌های React را داخل کامپوننت‌های Preact درون‌برد (import) کنید. جزئیات بیشتر را در [«مهاجرت به Preact (از React)»](https://preactjs.com/guide/v10/switching-to-preact) در وب‌سایت Preact بخوانید.
+
+هنگام درون‌برد کتابخانه‌های کامپوننت React، برای جایگزینی وابستگی‌های `react` و `react-dom` با `preact/compat`، می‌توانید از [`overrides`](https://docs.npmjs.com/cli/v8/configuring-npm/package-json#overrides) استفاده کنید.
+
+```json title="package.json"
+{
+  "overrides": {
+    "react": "npm:@preact/compat@latest",
+    "react-dom": "npm:@preact/compat@latest"
+  }
+}
+```
+
+مستندات [`overrides` در pnpm](https://pnpm.io/package_json#pnpmoverrides) و [`resolutions` در yarn](https://yarnpkg.com/configuration/manifest#resolutions) را برای ویژگی‌های معادل هر کدام ببینید.
+
+:::note
+در حال حاضر، گزینهٔ `compat` فقط برای کتابخانه‌های React که کد را به‌صورت ESM برون‌برد (export) می‌کنند کار می‌کند. اگر هنگام بیلد خطایی رخ داد، کتابخانه را در `vite.ssr.noExternal: ['the-react-library']` در فایل `astro.config.mjs` خود اضافه کنید.
+:::
+
+### `babel`
+
+<p>
+
+**Type:** [`BabelOptions`](https://github.com/preactjs/preset-vite#babel-configuration)<br />
+<Since pkg="@astrojs/preact" v="5.1.0" />
+</p>
+
+می‌توانید گزینه‌های اضافی [پیکربندی Babel](https://babeljs.io/docs/options) را به پلاگین Vite مربوط به Preact پاس دهید. این کار به شما امکان می‌دهد تبدیل Babel اعمال‌شده روی کامپوننت‌های Preact را سفارشی کنید.
+
+برای مثال، پیکربندی زیر به Babel می‌گوید هنگام پردازش کامپوننت‌های Preact شما، `.babelrc` را بارگذاری کند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
+
+export default defineConfig({
+  integrations: [
+    preact({
+      babel: {
+        babelrc: true,
+      },
+    }),
+  ],
+});
+```
+
+### `devtools`
+
+<p>
+
+**Type:** `boolean`<br />
+<Since pkg="@astrojs/preact" v="3.3.0" />
+</p>
+
+می‌توانید [Preact devtools](https://preactjs.github.io/preact-devtools/) را در حالت توسعه با پاس دادن یک شیء با `devtools: true` به پیکربندی یکپارچه‌سازی `preact()` فعال کنید:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
+
+export default defineConfig({
+  // ...
+  integrations: [preact({ devtools: true })],
+});
+```
+
+## گزینه‌ها
+
+### ترکیب چند فریم‌ورک JSX
+
+وقتی چند فریم‌ورک JSX (React، Preact، Solid) را در یک پروژه استفاده می‌کنید، Astro باید تعیین کند که تبدیل‌های مخصوص کدام فریم‌ورک JSX باید برای هر یک از کامپوننت‌های شما اعمال شود. اگر فقط یک یکپارچه‌سازی فریم‌ورک JSX به پروژهٔ خود اضافه کرده‌اید، نیازی به پیکربندی اضافی نیست.
+
+از گزینه‌های پیکربندی `include` (الزامی) و `exclude` (اختیاری) استفاده کنید تا مشخص کنید کدام فایل‌ها به کدام فریم‌ورک تعلق دارند. برای هر فریم‌ورکی که استفاده می‌کنید، آرایه‌ای از فایل‌ها و/یا پوشه‌ها را به `include` بدهید. می‌توانید از wildcard برای شامل کردن چند مسیر فایل استفاده کنید.
+
+توصیه می‌کنیم کامپوننت‌های مشترک هر فریم‌ورک را در یک پوشه قرار دهید (مثلاً `/components/react/` و `/components/solid/`) تا مشخص کردن includeها آسان‌تر شود، اما این کار الزامی نیست:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
+import react from '@astrojs/react';
+import svelte from '@astrojs/svelte';
+import vue from '@astrojs/vue';
+import solid from '@astrojs/solid-js';
+
+export default defineConfig({
+  // فعال‌سازی چند فریم‌ورک برای پشتیبانی از انواع مختلف کامپوننت‌ها.
+  // اگر فقط از یک فریم‌ورک JSX استفاده می‌کنید، نیازی به `include` نیست!
+  integrations: [
+    preact({
+      include: ['**/preact/*'],
+    }),
+    react({
+      include: ['**/react/*'],
+    }),
+    solid({
+      include: ['**/solid/*'],
+    }),
+  ],
+});
+```
+
+## مثال‌ها
+
+* [مثال Astro Preact](https://github.com/withastro/astro/tree/latest/examples/framework-preact) نشان می‌دهد چگونه از یک کامپوننت تعاملی Preact در یک پروژه Astro استفاده کنید.
+* [مثال Astro Nanostores](https://github.com/withastro/astro/tree/latest/examples/with-nanostores) نشان می‌دهد چگونه وضعیت را بین کامپوننت‌های مختلف — و حتی فریم‌ورک‌های مختلف! — در یک پروژه Astro به اشتراک بگذارید.
+
+[astro-integration]: /fa/guides/integrations/
+
+[astro-ui-frameworks]: /fa/guides/framework-components/#using-framework-components

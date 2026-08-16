@@ -1,0 +1,236 @@
+---
+title: Keystatic و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Keystatic به‌عنوان CMS
+sidebar:
+  label: Keystatic
+type: cms
+logo: keystatic
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[Keystatic](https://keystatic.com/) یک سیستم مدیریت محتوای متن‌باز و بدون رابط (headless) است که به شما امکان می‌دهد محتوا را ساختاربندی کنید و آن را با GitHub همگام کنید.
+
+:::tip
+اگر می‌خواهید یک **پروژهٔ جدید Astro + Keystatic را از صفر** شروع کنید، می‌توانید از [Keystatic CLI](https://keystatic.com/docs/quick-start#keystatic-cli) استفاده کنید تا در چند ثانیه یک پروژهٔ جدید بسازید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm create @keystatic@latest
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm create @keystatic@latest
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn create @keystatic
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+قالب Astro را انتخاب کنید و آمادهٔ [استقرار](#deploying-keystatic--astro) خواهید بود!
+:::
+
+## پیش‌نیازها
+
+- یک پروژه Astro موجود [با آداپتور پیکربندی‌شده](/fa/guides/on-demand-rendering/).
+
+:::note
+اگر قصد دارید دادهٔ Keystatic را با GitHub همگام کنید، به **یک حساب GitHub با مجوز `write`** روی مخزن این پروژه هم نیاز دارید.
+:::
+
+## نصب وابستگی‌ها
+
+هر دو یکپارچه‌سازی Markdoc (برای ورودی‌های محتوا) و React (برای داشبورد رابط مدیریت Keystatic) را با دستور `astro add` مربوط به مدیر بسته به پروژه Astro اضافه کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add react markdoc
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add react markdoc
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add react markdoc
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+همچنین به دو بستهٔ Keystatic نیاز دارید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @keystatic/core @keystatic/astro
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @keystatic/core @keystatic/astro
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @keystatic/core @keystatic/astro
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+## افزودن یکپارچه‌سازی Astro
+
+یکپارچه‌سازی Astro را از `@keystatic/astro` در فایل پیکربندی Astro اضافه کنید:
+
+```js  ins={6} ins=", keystatic()"
+// astro.config.mjs
+import { defineConfig } from 'astro/config'
+
+import react from '@astrojs/react'
+import markdoc from '@astrojs/markdoc'
+import keystatic from '@keystatic/astro'
+
+// https://astro.build/config
+export default defineConfig({
+  integrations: [react(), markdoc(), keystatic()],
+  output: 'static',
+})
+```
+
+## ساخت فایل پیکربندی Keystatic
+
+یک فایل پیکربندی Keystatic برای تعریف اسکیمای محتوا لازم است. این فایل همچنین به شما امکان می‌دهد پروژه را به یک مخزن مشخص GitHub متصل کنید (اگر تصمیم به این کار بگیرید).
+
+فایلی به نام `keystatic.config.ts` در ریشهٔ پروژه بسازید و کد زیر را اضافه کنید تا هم نوع ذخیره‌سازی (`local`) و هم یک کالکشن محتوا (`posts`) تعریف شود:
+
+```ts {8-25}
+// keystatic.config.ts
+import { config, fields, collection } from '@keystatic/core';
+
+export default config({
+  storage: {
+    kind: 'local',
+  },
+
+  collections: {
+    posts: collection({
+      label: 'Posts',
+      slugField: 'title',
+      path: 'src/content/posts/*',
+      format: { contentField: 'content' },
+      schema: {
+        title: fields.slug({ name: { label: 'Title' } }),
+        content: fields.markdoc({
+          label: 'Content',
+        }),
+      },
+    }),
+  },
+});
+```
+
+:::note[از قبل از کالکشن‌های محتوا استفاده می‌کنید؟]
+اگر از قبل از [کالکشن‌های محتوا](/fa/guides/content-collections/) در پروژه Astro استفاده می‌کنید، اسکیمای بالا را طوری به‌روز کنید که دقیقاً با کالکشن(ها)ی تعریف‌شده در اسکیمای موجود مطابقت داشته باشد.
+:::
+
+حالا Keystatic پیکربندی شده است تا محتوا را بر اساس اسکیمای شما مدیریت کند.
+
+## اجرای Keystatic به‌صورت محلی
+
+برای راه‌اندازی داشبورد رابط مدیریت Keystatic، سرور توسعهٔ Astro را شروع کنید:
+
+    ```bash
+    npm run dev
+    ```
+
+آدرس `http://127.0.0.1:4321/keystatic` را در مرورگر باز کنید تا رابط مدیریت Keystatic در حال اجرا را ببینید.
+
+## ساخت یک پست جدید
+
+<Steps>
+1. در داشبورد رابط مدیریت Keystatic، روی کالکشن “Posts” کلیک کنید.
+
+2. از دکمه برای ساخت یک پست جدید استفاده کنید. عنوان "My First Post" و مقداری محتوا اضافه کنید، سپس پست را ذخیره کنید.
+
+3. حالا این پست باید از کالکشن "Posts" قابل مشاهده باشد. می‌توانید پست‌های منفرد را از این صفحهٔ داشبورد ببینید و ویرایش کنید.
+
+4. به فایل‌های پروژه Astro برگردید. حالا یک فایل `.mdoc` جدید داخل پوشهٔ `src/content/posts` برای این پست جدید پیدا می‌کنید:
+    <FileTree title="ساختار پروژه">
+    - src/
+      - content/
+        - posts/
+          - **my-first-post.mdoc**
+    </FileTree>
+
+5. در ویرایشگر کد به آن فایل بروید و بررسی کنید که محتوای Markdown واردشده را می‌بینید. برای مثال: 
+      ```markdown
+      ---
+      title: My First Post
+      ---
+      
+      This is my very first post. I am **super** excited!
+      ```
+</Steps>
+
+## رندر محتوای Keystatic
+
+[پست‌ها و کالکشن‌ها را کوئری کنید و نمایش دهید](/fa/guides/content-collections/#querying-build-time-collections)، درست مانند هر پروژه Astro دیگر.
+
+### نمایش فهرست یک کالکشن
+
+مثال زیر فهرستی از عنوان هر پست را با لینک به صفحهٔ منفرد پست نمایش می‌دهد.
+
+```tsx {4}
+---
+import { getCollection } from 'astro:content'
+
+const posts = await getCollection('posts')
+---
+<ul>
+  {posts.map(post => (
+    <li>
+      <a href={`/posts/${post.id}`}>{post.data.title}</a>
+    </li>
+  ))}
+</ul>
+```
+
+### نمایش یک ورودی منفرد
+
+برای نمایش محتوا از یک پست منفرد، می‌توانید کامپوننت `<Content />` را درون‌برد کنید و به‌کار ببرید تا [محتوا را به HTML رندر کنید](/fa/guides/content-collections/#rendering-body-content):
+
+```tsx {4-5}
+---
+import { getEntry } from 'astro:content'
+
+const post = await getEntry('posts', 'my-first-post')
+const { Content } = await post.render()
+---
+
+<main>
+  <h1>{post.data.title}</h1>
+  <Content />
+</main>
+
+```
+
+برای اطلاعات بیشتر دربارهٔ کوئری، فیلتر، نمایش محتوای کالکشن‌ها و موارد دیگر، [مستندات کامل کالکشن‌ها](/fa/guides/content-collections/) را ببینید.
+<h2 id="deploying-keystatic--astro">استقرار Keystatic + Astro</h2>
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+احتمالاً می‌خواهید [Keystatic را به GitHub متصل کنید](https://keystatic.com/docs/connect-to-github) تا بتوانید محتوا را روی نمونهٔ مستقرشدهٔ پروژه مدیریت کنید.
+
+## منابع رسمی
+
+- [راهنمای رسمی Keystatic](https://keystatic.com/docs/installation-astro) را ببینید
+- [قالب شروع‌کنندهٔ Keystatic](https://github.com/Thinkmill/keystatic/tree/main/templates/astro)

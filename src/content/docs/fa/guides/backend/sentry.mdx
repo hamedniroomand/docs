@@ -1,0 +1,89 @@
+---
+title: پایش سایت Astro با Sentry
+description: نحوه پایش سایت Astro با Sentry
+sidebar:
+  label: Sentry
+type: backend
+logo: sentry
+stub: false
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[Sentry](https://sentry.io) یک سرویس جامع پایش برنامه و ردیابی خطا ارائه می‌دهد که به توسعه‌دهندگان کمک می‌کند مسائل را به‌صورت بلادرنگ شناسایی، تشخیص و رفع کنند.
+
+در وبلاگ ما بیشتر بخوانید دربارهٔ [همکاری Astro با Sentry](https://astro.build/blog/sentry-official-monitoring-partner/) و اپ نوار ابزار توسعه Spotlight از Sentry که یک پوشش غنی اشکال‌زدایی را به محیط توسعه Astro شما می‌آورد. Spotlight خطاها، ردپاها و بافت مهم را درست در مرورگر شما هنگام توسعهٔ محلی نشان می‌دهد.
+
+SDK مربوط به Astro از Sentry گزارش خودکار خطاها و داده‌های ردیابی را در برنامه Astro شما فعال می‌کند.
+
+## پیکربندی پروژه
+
+فهرست کامل پیش‌نیازها را می‌توانید در [راهنمای Sentry برای Astro](https://docs.sentry.io/platforms/javascript/guides/astro/#prerequisites) ببینید.
+
+## نصب
+
+Sentry داده‌ها را با استفاده از یک SDK در زمان اجرای برنامه شما ثبت می‌کند.
+
+SDK را با اجرای دستور زیر برای مدیر بستهٔ دلخواه خود در رابط خط فرمان Astro (CLI) نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add @sentry/astro
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add @sentry/astro
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add @sentry/astro
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+رابط خط فرمان Astro (CLI) بستهٔ SDK را نصب می‌کند و یکپارچه‌سازی Sentry را به فایل `astro.config.mjs` شما اضافه می‌کند.
+
+## پیکربندی
+
+برای پیکربندی یکپارچه‌سازی Sentry، باید اعتبارنامه‌های زیر را در فایل `astro.config.mjs` خود فراهم کنید.
+
+1. **کلید کلاینت (DSN)** — DSN را در تنظیمات پروژه Sentry خود در بخش *Client keys (DSN)* پیدا می‌کنید.
+2. **نام پروژه** — نام پروژه را در تنظیمات پروژه Sentry خود در بخش *General settings* پیدا می‌کنید.
+3. **توکن احراز هویت** — می‌توانید یک توکن احراز هویت در تنظیمات سازمان Sentry خود در بخش *Auth tokens* بسازید.
+
+:::note
+اگر در حال ایجاد یک پروژه جدید Sentry هستید، Astro را به‌عنوان پلتفرم خود انتخاب کنید تا تمام اطلاعات لازم برای پیکربندی SDK را دریافت کنید.
+:::
+
+```js title="astro.config.mjs" ins={2, 6-12}
+import { defineConfig } from 'astro/config';
+import sentry from '@sentry/astro';
+
+export default defineConfig({
+  integrations: [
+    sentry({
+      dsn: 'https://examplePublicKey@o0.ingest.sentry.io/0',
+      sourceMapsUploadOptions: {
+        project: 'example-project',
+        authToken: process.env.SENTRY_AUTH_TOKEN,
+      },
+    }),
+  ],
+});
+```
+پس از پیکربندی `sourceMapsUploadOptions` و افزودن `dsn`، SDK به‌طور خودکار خطاها و رویدادهای عملکرد را ثبت کرده و به Sentry می‌فرستد.
+
+## آزمون راه‌اندازی
+
+عنصر `<button>` زیر را به یکی از صفحات `.astro` خود اضافه کنید. این کار به شما امکان می‌دهد به‌صورت دستی یک خطا ایجاد کنید تا فرآیند گزارش خطا را بیازمایید.
+
+```astro title="src/pages/index.astro"
+<button onclick="throw new Error('This is a test error')">Throw test error</button>
+```
+
+برای مشاهده و رفع خطای ثبت‌شده، وارد [sentry.io](https://sentry.io/) شوید و پروژه خود را باز کنید.

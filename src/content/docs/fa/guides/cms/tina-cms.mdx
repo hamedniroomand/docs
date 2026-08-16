@@ -1,0 +1,160 @@
+---
+title: TinaCMS و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Tina به‌عنوان CMS
+sidebar:
+  label: TinaCMS
+type: cms
+stub: false
+logo: tina-cms
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+[TinaCMS](https://tina.io/) یک سیستم مدیریت محتوای بدون رابط (headless) مبتنی بر Git است.
+
+## یکپارچه‌سازی با Astro
+
+برای شروع، به یک پروژه Astro موجود نیاز دارید.
+
+<Steps>
+1. دستور زیر را اجرا کنید تا Tina را در پروژه Astro نصب کنید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npx @tinacms/cli@latest init
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm dlx @tinacms/cli@latest init
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn dlx @tinacms/cli@latest init
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+    - وقتی Cloud ID از شما خواسته شد، <kbd>Enter</kbd> را بزنید تا رد شود. اگر بخواهید از Tina Cloud استفاده کنید، بعداً یکی می‌سازید.
+    - وقتی پرسیده شد «What framework are you using»، گزینهٔ **Other** را انتخاب کنید.
+    - وقتی پرسیده شد دارایی‌های عمومی کجا ذخیره می‌شوند، <kbd>Enter</kbd> را بزنید.
+
+    پس از اتمام این کار، باید یک پوشهٔ `.tina` در ریشهٔ پروژه و یک فایل تولیدشدهٔ `hello-world.md` در `content/posts` داشته باشید.
+
+2. اسکریپت `dev` را در `package.json` تغییر دهید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```json del={4} ins={5}
+      // package.json
+      {
+          "scripts": {
+              "dev": "astro dev",
+              "dev": "tinacms dev -c \"astro dev\""
+          }
+      }
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```json del={4} ins={5}
+      // package.json
+      {
+          "scripts": {
+              "dev": "astro dev",
+              "dev": "tinacms dev -c \"astro dev\""
+          }
+      }
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```json del={4} ins={5}
+      // package.json
+      {
+          "scripts": {
+              "dev": "astro dev",
+              "dev": "tinacms dev -c \"astro dev\""
+          }
+      }
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+3. حالا TinaCMS در حالت محلی راه‌اندازی شده است. با اجرای اسکریپت `dev` و سپس رفتن به `/admin/index.html#/collections/post` آن را آزمایش کنید.
+
+    ویرایش پست «Hello, World!» فایل `content/posts/hello-world.md` را در پوشهٔ پروژه به‌روزرسانی می‌کند.
+
+4. کالکشن‌های Tina را با ویرایش ویژگی `schema.collections` در `.tina/config.ts` راه‌اندازی کنید.
+
+    برای مثال، می‌توانید یک ویژگی اجباری frontmatter به نام «date posted» به پست‌ها اضافه کنید:
+
+    ```js title=".tina/config.ts" ins={35-40}
+    import { defineConfig } from "tinacms";
+
+    // ارائه‌دهندهٔ میزبانی شما معمولاً این را به‌عنوان متغیر محیطی در دسترس می‌گذارد
+    const branch = process.env.HEAD || process.env.VERCEL_GIT_COMMIT_REF || "main";
+
+    export default defineConfig({
+      branch,
+      clientId: null, // این را از tina.io بگیرید
+      token: null, // این را از tina.io بگیرید
+      build: {
+        outputFolder: "admin",
+        publicFolder: "public",
+      },
+      media: {
+        tina: {
+          mediaRoot: "images",
+          publicFolder: "public",
+        },
+      },
+      schema: {
+        collections: [
+          {
+            name: "posts",
+            label: "Posts",
+            path: "src/content/posts",
+            format: 'mdx',
+            fields: [
+              {
+                type: "string",
+                name: "title",
+                label: "Title",
+                isTitle: true,
+                required: true,
+              },
+              {
+                type: "datetime",
+                name: "posted",
+                label: "Date Posted",
+                required: true,
+              },
+              {
+                type: "rich-text",
+                name: "body",
+                label: "Body",
+                isBody: true,
+              },
+            ],
+          },
+        ],
+      },
+    });
+    ```
+
+    دربارهٔ کالکشن‌های Tina [در مستندات Tina](https://tina.io/docs/reference/collections/) بیشتر بیاموزید.
+
+5. در محیط production، TinaCMS می‌تواند تغییرات را مستقیم در مخزن GitHub شما commit کند. برای راه‌اندازی TinaCMS در production، می‌توانید از [Tina Cloud](https://tina.io/docs/tina-cloud/) استفاده کنید یا [Tina Data Layer](https://tina.io/docs/self-hosted/overview/) را خودمیزبان کنید. می‌توانید [دربارهٔ ثبت‌نام در Tina Cloud](https://app.tina.io/register) در مستندات Tina بیشتر بخوانید.
+</Steps>
+
+## منابع رسمی
+
+- [راهنمای یکپارچه‌سازی TinaCMS با Astro](https://tina.io/docs/frameworks/astro/).
+
+## منابع جامعه
+
+- [شروع‌کنندهٔ Astro Tina با ویرایش بصری](https://github.com/dawaltconley/tina-astro) از Jeff See + Dylan Awalt-Conley
+- [شروع‌کنندهٔ Astro Tina با ویرایش پایه](https://github.com/tombennet/astro-tina-starter/tree/main) از Tom Bennet
+- [استفاده از بهینه‌سازی تصویر Astro با Tina](https://joschua.io/posts/2023/08/16/how-to-use-astro-assets-with-tina-cms/)

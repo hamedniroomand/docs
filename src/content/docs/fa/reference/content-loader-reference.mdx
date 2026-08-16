@@ -1,0 +1,1682 @@
+---
+title: مرجع API بارگذار محتوا Astro
+sidebar:
+  label: API بارگذار محتوا
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+API بارگذار محتوا Astro به شما امکان می‌دهد دادهٔ خود را از هر منبعی، محلی یا راه دور، بارگذاری کنید و با لایهٔ محتوای Astro برای مدیریت [مجموعه‌های محتوا](/fa/guides/content-collections/) تعامل داشته باشید.
+
+این API دو بارگذار آماده برای محتوای ذخیره‌شدهٔ محلی دارد. همچنین ابزارهایی برای ساخت اشیاء سفارشی خودتان فراهم می‌کند که می‌توانند داده را از هر منبعی به مجموعه‌های محتوا بارگذاری کنند.
+
+<ReadMore>دربارهٔ [پرس‌وجوی دادهٔ بارگذاری‌شده از بارگذارهای زمان ساخت](/fa/guides/content-collections/#querying-build-time-collections) یا [دسترسی به دادهٔ زنده از بارگذارهای زنده](/fa/guides/content-collections/#accessing-live-data) با توضیحات راهنما و نمونه استفاده در راهنمای مجموعه‌های محتوا بیشتر بیاموزید.</ReadMore>
+
+<h2 id="build-time-loaders">بارگذارهای زمان ساخت</h2>
+
+بارگذارهای زمان ساخت اشیائی با [متد `load()`](#loaderload) هستند که در زمان ساخت برای واکشی داده و به‌روزرسانی فروشگاه داده فراخوانی می‌شوند. این شیء همچنین می‌تواند یک schema برای ورودی‌ها تعریف کند که می‌توان برای اعتبارسنجی داده و تولید نوع‌های ایستا به‌کار برد.
+
+بارگذارهای [`glob()`](#glob-loader) و [`file()`](#file-loader) در Astro نمونه‌هایی از بارگذارهای شیء هستند که به‌صورت آماده برای استفاده با محتوای محلی ارائه می‌شوند. برای محتوای راه دور، بارگذار ازپیش‌ساخته‌ای ارائه نمی‌شود. باید یک بارگذار شیء بسازید یا از یک [بارگذار منتشرشده توسط جامعه](https://astro.build/integrations/?search=&categories%5B%5D=loaders) برای بازیابی محتوای راه دور و تعامل با فروشگاه داده استفاده کنید.
+
+برای واکشی سادهٔ داده، همچنین می‌توانید [بارگذار را به‌صورت یک تابع ناهمگام تعریف کنید](#defining-a-loader-as-a-function) که آرایه یا شیئی حاوی ورودی‌ها برمی‌گرداند.
+
+<h3 id="glob-loader">بارگذار `glob()`</h3>
+
+<p>
+
+**نوع:** <code>(options: GlobOptions) => <a href="#the-loader-object">Loader</a></code><br />
+<Since v="5.0.0" />
+</p>
+
+بارگذار `glob()` ورودی‌ها را از پوشه‌های فایل در هر جای سیستم فایل می‌سازد. انواع فایل پشتیبانی‌شده Markdown، MDX، Markdoc، JSON، YAML و TOML هستند.
+
+این بارگذار شیئی با ویژگی‌های زیر می‌پذیرد: `pattern`، `base` (اختیاری)، `generateId` (اختیاری)، `retainBody` (اختیاری) و `deferRender` (اختیاری).
+
+```ts title="src/content.config.ts"
+import { defineCollection } from 'astro:content';
+import { glob } from 'astro/loaders';
+
+const pages = defineCollection({
+  /* همهٔ فایل‌های Markdown را در پوشهٔ pages خود بازیابی کنید. */
+  loader: glob({ pattern: "**/*.md", base: "./src/data/pages" }),
+});
+const blog = defineCollection({
+  /* همهٔ فایل‌های Markdown و MDX را در پوشهٔ blog خود بازیابی کنید. */
+  loader: glob({ pattern: "**/*.(md|mdx)", base: "./src/data/blog" }),
+});
+const notes = defineCollection({
+  /* همهٔ فایل‌های Markdown را در پوشهٔ notes خود بازیابی کنید و از
+   * ذخیرهٔ بدنهٔ خام فایل‌های محتوا در فروشگاه داده جلوگیری کنید. */
+  loader: glob({
+    pattern: '**/*.md',
+    base: './src/data/notes',
+    retainBody: false
+  }),
+});
+const authors = defineCollection({
+  /* همهٔ فایل‌های JSON را در پوشهٔ authors خود بازیابی کنید در حالی که
+   * حروف بزرگ در شناسه حفظ می‌شوند. */
+  loader: glob({
+    pattern: '**/*.json',
+    base: "./src/data/authors",
+    generateId: ({ entry }) => entry.replace(/\.json$/, ''),
+  }),
+});
+
+export const collections = { pages, blog, authors };
+```
+
+#### `pattern`
+
+<p>
+
+**نوع:** `string | string[]`
+</p>
+
+ویژگی `pattern` یک رشته یا آرایه‌ای از رشته‌ها با تطبیق glob می‌پذیرد (مثلاً wildcards، globstars). الگوها باید نسبت به پوشهٔ پایهٔ فایل‌های ورودی برای تطبیق نسبی باشند.
+
+می‌توانید دربارهٔ نحو مورد استفاده در [مستندات micromatch](https://github.com/micromatch/micromatch#matching-features) بیشتر بیاموزید. همچنین می‌توانید اعتبار الگوی خود را با ابزاری آنلاین مثل [ابزار Glob دیجیتال‌اوشن](https://www.digitalocean.com/community/tools/glob) بررسی کنید.
+
+#### `base`
+
+<p>
+
+**نوع:** `string | URL`<br />
+**پیش‌فرض:** `"."`
+</p>
+
+یک مسیر نسبی یا [URL](https://developer.mozilla.org/en-US/docs/Web/API/URL) به پوشه‌ای که `pattern` از آن حل می‌شود.
+
+#### `generateId()`
+
+<p>
+
+**نوع:** `(options: GenerateIdOptions) => string`
+</p>
+
+یک تابع callback که یک رشتهٔ یکتا به‌ازای هر ورودی در مجموعه برمی‌گرداند. شیئی به‌عنوان پارامتر با ویژگی‌های زیر می‌پذیرد:
+* `entry` - مسیر فایل ورودی، نسبت به پوشهٔ پایه
+* `base` - [URL](https://developer.mozilla.org/en-US/docs/Web/API/URL) پوشهٔ پایه
+* `data` - دادهٔ تجزیه‌شده و اعتبارسنجی‌نشدهٔ ورودی
+
+به‌صورت پیش‌فرض از [`github-slugger`](https://github.com/Flet/github-slugger) برای تولید یک slug با کلمات [kebab-case](https://developer.mozilla.org/en-US/docs/Glossary/Kebab_case) استفاده می‌کند.
+
+#### `retainBody`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`
+<Since v="5.17.0" />
+</p>
+
+این‌که آیا بدنهٔ خام فایل‌های محتوا در فروشگاه داده ذخیره شود یا نه.
+
+وقتی `retainBody` برابر `false` باشد، [`entry.body`](/fa/reference/modules/astro-content/#collectionentrybody) به‌جای حاوی محتوای خام فایل، `undefined` خواهد بود.
+
+تنظیم این ویژگی روی `false` اندازهٔ استقرارشدهٔ فروشگاه داده را به‌طور قابل‌توجهی کاهش می‌دهد و به پرهیز از برخورد با محدودیت اندازه برای سایت‌هایی با مجموعه‌های بسیار بزرگ کمک می‌کند.
+
+برای فایل‌های Markdown، بدنهٔ رندرشده همچنان در [ویژگی `entry.rendered.html`](#dataentryrenderedhtml) در دسترس خواهد بود و [ویژگی `entry.filePath`](#dataentryfilepath) همچنان به فایل اصلی اشاره می‌کند. 
+
+برای مجموعه‌های MDX، این اندازهٔ مجموعه را به‌طور چشمگیری کاهش می‌دهد چون دیگر هیچ بدنه‌ای در فروشگاه نگه داشته نمی‌شود.
+
+#### `deferRender`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`
+<Since v="7.1.0" />
+</p>
+
+این‌که آیا رندر ورودی‌های Markdown تا رندر شدن در یک صفحه به تعویق بیفتد. وقتی `false` باشد (پیش‌فرض)، رندر آن‌ها مشتاقانه هنگام همگام‌سازی محتوا رخ می‌دهد. این گزینه برای MDX، Markdoc و ورودی‌های داده (مثلاً JSON، YAML) اعمال نمی‌شود.
+
+به‌صورت پیش‌فرض، بارگذار `glob()` هر ورودی Markdown را هنگام همگام‌سازی رندر می‌کند و HTML حاصل را در فروشگاه داده ذخیره می‌کند. این اجازه می‌دهد محتوای رندرشده کش شود و در ساخت‌ها دوباره استفاده شود. اما برای مجموعه‌های بزرگی که خروجی رندرشده خیلی بزرگ‌تر از منبع است، ذخیرهٔ همهٔ این HTML رندرشده در حافظه یک‌جا می‌تواند باعث اتمام حافظهٔ ساخت شود.
+
+وقتی `deferRender` برابر `true` باشد، رندر به‌جای آن تا رندر واقعی هر ورودی در یک صفحه به تعویق می‌افتد، با همان مسیر رندر درخواستی که فایل‌های `.mdx` از قبل استفاده می‌کنند. این مصرف حافظه را هنگام `astro build` محدود نگه می‌دارد به قیمت این‌که HTML رندرشده دیگر در فروشگاه داده کش نمی‌شود.
+
+```ts title="src/content.config.ts"
+import { defineCollection } from "astro:content";
+import { glob } from "astro/loaders";
+
+const docs = defineCollection({
+  /* رندر یک مجموعهٔ بزرگ Markdown را به تعویق بیندازید تا هنگام ساخت حافظه تمام نشود. */
+  loader: glob({
+    pattern: "**/*.md",
+    base: "./src/data/docs",
+    deferRender: true,
+  }),
+});
+```
+
+<h3 id="file-loader">بارگذار `file()`</h3>
+
+<p>
+
+**نوع:** <code>(fileName: string, options?: FileOptions) => <a href="#the-loader-object">Loader</a></code><br />
+<Since v="5.0.0" />
+</p>
+
+بارگذار `file()` ورودی‌ها را از یک فایل واحد می‌سازد که آرایه‌ای از اشیاء با فیلد `id` یکتا دارد، یا شیئی با شناسه‌ها به‌عنوان کلید و ورودی‌ها به‌عنوان مقدار.
+
+از فایل‌های JSON، YAML یا TOML پشتیبانی می‌کند و می‌توانید یک `parser` سفارشی برای فایل‌های داده‌ای که به‌صورت پیش‌فرض نمی‌تواند تجزیه کند، یا برای تجزیهٔ ناهمگام داده، ارائه دهید.
+
+این بارگذار یک ویژگی `fileName` و یک شیء گزینه‌های اختیاری به‌عنوان آرگومان دوم می‌پذیرد:
+
+```ts title="src/content.config.ts"
+import { defineCollection } from 'astro:content';
+import { file } from 'astro/loaders';
+
+const authors = defineCollection({
+  /* همهٔ ورودی‌ها را از یک فایل JSON بازیابی کنید. */
+  loader: file("src/data/authors.json"),
+});
+const products = defineCollection({
+  /* همهٔ ورودی‌ها را از یک فایل CSV با یک parser سفارشی بازیابی کنید. */
+  loader: file("src/data/products.csv", {
+    parser: (fileContent) => { /* منطق parser شما */ },
+  }),
+});
+
+export const collections = { authors, products };
+```
+
+#### `fileName`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+مسیر فایل مورد بارگذاری را نسبت به پوشهٔ ریشه تنظیم می‌کند.
+
+<h4 id="options">گزینه‌ها</h4>
+
+<p>
+
+**نوع:** `FileOptions`
+</p>
+
+یک شیء اختیاری با ویژگی‌های زیر:
+
+##### `parser()`
+
+<p>
+
+**نوع:** `(text: string) => Record<string, Record<string, unknown>> | Array<Record<string, unknown>> | Promise<Record<string, Record<string, unknown>> | Array<Record<string, unknown>>>`
+</p>
+
+یک تابع callback برای ساخت مجموعه از محتوای یک فایل. وقتی نیاز به پردازش فایل‌هایی غیر از JSON، YAML یا TOML دارید که به‌صورت پیش‌فرض پشتیبانی نمی‌شوند (مثلاً `.csv`) یا هنگام استفاده از [اسناد `.json` تو در تو](/fa/guides/content-collections/#nested-json-documents) از آن استفاده کنید.
+
+<h3 id="building-a-loader">ساخت یک بارگذار</h3>
+
+API بارگذار محتوا انعطاف‌پذیر و پرقابلیت است و گزینه‌های گوناگون واکشی داده را ممکن می‌کند. می‌توان هم بارگذارهای ساده و هم پیچیده ساخت. بارگذار سفارشی شما به منبع و شکل داده و همچنین نحوهٔ مدیریت لایهٔ ذخیره‌سازی پایدار داده بستگی دارد.
+
+بیشتر بارگذارها تابعی export می‌کنند که گزینه‌های پیکربندی می‌پذیرد و یک [شیء بارگذار](#the-loader-object) شامل `name` برای بارگذار، متد `load()` و `schema` تعریف‌کنندهٔ ورودی‌ها برمی‌گرداند.
+
+<h4 id="loading-collections-into-the-data-store">بارگذاری مجموعه‌ها در فروشگاه داده</h4>
+
+تابع [`load()`](#loaderload) برگردانده‌شده در شیء بارگذار تعریف می‌کند محتوا چگونه واکشی، تجزیه، اعتبارسنجی و به‌روز می‌شود. شیء `context` می‌پذیرد که به شما امکان می‌دهد مدیریت داده را به روش‌های گوناگون سفارشی کنید و با فروشگاه داده تعامل داشته باشید. یک تابع `load()` معمولی این کارها را می‌کند:
+
+- دادهٔ خود را از یک منبع واکشی کنید.
+- فروشگاه دادهٔ موجود را پاک کنید.
+- ورودی‌های داده را طبق schema ارائه‌شده تجزیه و اعتبارسنجی کنید.
+- فروشگاه داده را با ورودی‌های جدید به‌روز کنید.
+
+متد `load()` همچنین کمکی‌هایی برای ثبت پیام در کنسول، رندر محتوا به HTML، نظارت بر تغییرات در حالت توسعه و بارگذاری مجدد داده، دسترسی به متادیتا
+و حتی پیکربندی کامل Astro و بیشتر فراهم می‌کند.
+
+<ReadMore>فهرست کامل ویژگی‌های [`LoaderContext`](#loadercontext) را برای همهٔ گزینه‌های موجود برای تابع `load()` ببینید.</ReadMore>
+
+<h4 id="providing-a-schema">ارائهٔ schema</h4>
+
+ارائهٔ یک [`schema`](#loaderschema) از Zod در بارگذار به شما امکان می‌دهد ورودی‌های محتوای واکشی‌شده را با [`parseData()`](#loadercontextparsedata) قبل از افزودن به [فروشگاه](#loadercontextstore) داده اعتبارسنجی کنید. این schema همچنین به‌عنوان schema پیش‌فرض مجموعه وقتی در `src/content.config.ts` وجود نداشته باشد برای ایمنی نوع و ابزار ویرایشگر به‌کار می‌رود. اگر بارگذار این ویژگی را فراهم کند نیازی به تعریف schema در مجموعهٔ محتوا نیست.
+
+اما اگر مجموعهٔ محتوا نیز [یک schema تعریف کند](/fa/guides/content-collections/#defining-the-collection-schema)، آن schema به‌جای schema بارگذار شما به‌کار می‌رود. این برای اجازه به کاربران بارگذار شما برای گسترش schema یا تبدیل داده برای استفاده در پروژه‌شان است. اگر در حال [انتشار و توزیع بارگذار](#distributing-your-loader) برای دیگران هستید، ممکن است بخواهید این رفتار را مستند کنید و کاربران را تشویق کنید خودشان schema مجموعه تعریف نکنند، یا اگر نیاز به داده در قالب متفاوت دارند چگونه ایمن این کار را کنند.
+
+اگر نیاز دارید schema را به‌صورت پویا بر اساس گزینه‌های پیکربندی یا با درون‌نگری یک API تولید کنید، به‌جای آن از [`createSchema()`](#loadercreateschema) استفاده کنید.
+
+<h4 id="loader-example">مثال بارگذار</h4>
+
+مثال زیر بارگذاری را نشان می‌دهد که داده را از URL فید ارائه‌شده (با یک ابزار سفارشی `loadFeedData`) واکشی می‌کند و هر بار که سایت ساخته می‌شود فروشگاه داده را با ورودی‌های جدید به‌روز می‌کند:
+
+```ts title="src/feed-loader.ts"
+// ۱. نوع `Loader` و هر وابستگی لازم دیگر را import کنید
+import type { Loader } from 'astro/loaders';
+import { z } from 'astro/zod';
+import { loadFeedData } from "./feed.js";
+
+// ۲. هر گزینه‌ای که بارگذار شما نیاز دارد تعریف کنید
+export function feedLoader(options: { url: string, apiKey: string }) {
+  const feedUrl = new URL(options.url);
+  // ۳. یک شیء بارگذار برگردانید
+  return {
+    name: "feed-loader",
+    load: async ({ store, parseData }) => {
+      const feed = await loadFeedData(feedUrl, options.apiKey);
+
+      store.clear();
+
+      for (const item of feed.items) {
+        const id = item.guid;
+        const data = await parseData({
+          id,
+          data: item,
+        });
+        store.set({
+          id,
+          data,
+        });
+      }
+    },
+    // ۴. schema یک ورودی را تعریف کنید.
+    schema: z.object({
+      // ...
+    })
+  } satisfies Loader;
+}
+```
+
+#### تعریف مجموعه با بارگذار خود
+
+بارگذار سفارشی خود را به‌عنوان مقدار ویژگی `loader` وقتی مجموعه را در `src/content.config.ts` تعریف می‌کنید استفاده کنید. گزینه‌های پیکربندی را می‌توان به‌عنوان آرگومان به بارگذار ارسال کرد:
+
+```ts title="src/content.config.ts" 
+import { defineCollection } from 'astro:content';
+import { feedLoader } from './feed-loader.ts';
+
+const blog = defineCollection({
+  loader: feedLoader({
+    url: "https://api.example.com/posts",
+    apiKey: "my-secret",
+  }),
+});
+
+export const collections = { blog };
+```
+
+<h3 id="defining-a-loader-as-a-function">تعریف بارگذار به‌صورت تابع</h3>
+
+برای واکشی‌های سادهٔ داده که به مدیریت سفارشی فروشگاه داده، اعتبارسنجی، لاگ‌گذاری یا سایر کمکی‌های [شیء بارگذار زمان ساخت](#the-loader-object) نیاز ندارند، می‌توانید بارگذار را به‌صورت تابع تعریف کنید.
+
+تابع می‌تواند ناهمگام باشد و باید یا آرایه‌ای از ورودی‌ها که هر کدام فیلد `id` یکتا دارند برگرداند، یا شیئی که هر کلید یک شناسهٔ یکتا و هر مقدار ورودی است.
+
+این الگو میانبری راحت برای انجام وظایف پایه‌ای است که معمولاً توسط تابع `load()` برای [بارگذاری مجموعه‌ها به فروشگاه داده](#loading-collections-into-the-data-store) انجام می‌شود. در زمان ساخت، بارگذار به‌صورت خودکار فروشگاه داده را پاک می‌کند و همهٔ ورودی‌ها را دوباره بارگذاری می‌کند. گزینه‌های سفارشی‌سازی یا کمکی بیشتری برای مدیریت داده ارائه نمی‌شود.
+
+این بارگذارها اغلب آن‌قدر ساده‌اند که ممکن است بخواهید آن‌ها را درون‌خط در فایل `src/content.config.ts` تعریف کنید:
+
+```ts title="src/content.config.ts"
+import { defineCollection } from "astro:content";
+
+const countries = defineCollection({
+  loader: async () => {
+    const response = await fetch("https://restcountries.com/v3.1/all");
+    const data = await response.json();
+    // باید آرایه‌ای از ورودی‌ها با ویژگی id برگرداند
+    // یا شیئی با شناسه‌ها به‌عنوان کلید و ورودی‌ها به‌عنوان مقدار
+    return data.map((country: any) => ({
+      id: country.cca3,
+      ...country,
+    }));
+  },
+});
+
+export const collections = { countries };
+```
+
+<h2 id="live-loaders">بارگذارهای زنده</h2>
+
+API بارگذار زنده برای پرس‌وجوی هر داده به‌صورت بلادرنگ ساخته شده است. بارگذارهای زنده می‌توانند دادهٔ ورودی را فیلتر کنند و محتوا را با ایمنی نوع تأیید کنند. چون بارگذارهای زنده داده را در هر درخواست تازه واکشی می‌کنند، فروشگاه داده‌ای برای به‌روزرسانی وجود ندارد. این بارگذارها طوری طراحی شده‌اند که یا داده یا یک شیء `Error` برگردانند تا بتوانید خطاها را به‌خوبی مدیریت کنید.
+
+<h3 id="building-a-live-loader">ساخت یک بارگذار زنده</h3>
+
+بیشتر بارگذارهای زنده تابعی export می‌کنند که گزینه‌های پیکربندی می‌پذیرد و یک [شیء بارگذار زنده](#the-liveloader-object) شامل `name` برای بارگذار و دو متد برای تعریف نحوهٔ بارگذاری مجموعهٔ ورودی‌ها و یک ورودی واحد برمی‌گرداند: `loadCollection()` و `loadEntry()`. 
+
+<h4 id="loading-live-data">بارگذاری دادهٔ زنده</h4>
+
+برای برگرداندن داده دربارهٔ مجموعه، باید تابع [`loadCollection()`](#liveloaderloadcollection) فراهم کنید که داده را واکشی می‌کند و آرایه‌ای از [`entries`](#livedatacollectionentries) محتوا یا یک خطا برمی‌گرداند. 
+
+برای برگرداندن یک ورودی واحد مجموعهٔ زنده، باید تابع [`loadEntry()`](#liveloaderloadentry) فراهم کنید که دادهٔ فیلترشده برای یک `id` داده‌شده را واکشی می‌کند و یک [`entry`](#livedataentry) واحد، `undefined` یا یک خطا برمی‌گرداند.
+
+واکشی داده برای هر دو تابع معمولاً با یک [عبارت `try...catch`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Statements/try...catch) برای [مدیریت خطا هنگام دسترسی به دادهٔ زنده](#error-handling-in-live-loaders) انجام می‌شود.
+
+<ReadMore>[API بارگذار زنده](#live-loader-api) کامل را برای اطلاعات بیشتر دربارهٔ توابع و نوع‌های موجود برای ساخت بارگذار زنده ببینید.</ReadMore>
+
+<h4 id="providing-a-schema-for-live-loaders">ارائهٔ schema برای بارگذارهای زنده</h4>
+
+بارگذارهای زنده ویژگی schema ندارند. به‌جای آن می‌توانید با [تعریف یک schema از Zod برای مجموعه](/fa/guides/content-collections/#using-zod-schemas-with-live-collections) در `src/live.config.ts`، یا با ارسال نوع‌های generic به رابط `LiveLoader` برای داده‌ای که برمی‌گردانند ایمنی نوع فراهم کنید.
+
+<h4 id="example-live-loader">مثال بارگذار زنده</h4>
+
+مثال زیر یک بارگذار زنده را نشان می‌دهد که واکشی داده از یک CMS (با ابزار سفارشی `fetchFromCMS`) را هم برای مجموعهٔ ورودی‌ها و هم یک ورودی واحد، شامل ایمنی نوع و مدیریت خطا، تعریف می‌کند:
+
+```ts title="src/article-loader.ts"
+import type { LiveLoader } from 'astro/loaders';
+import { fetchFromCMS } from './cms-client.js';
+
+interface Article {
+  id: string;
+  title: string;
+  htmlContent: string;
+  author: string;
+}
+
+interface EntryFilter {
+  id: string;
+}
+
+interface CollectionFilter {
+  author?: string;
+}
+
+export function articleLoader(config: { apiKey: string }): LiveLoader<Article, EntryFilter, CollectionFilter> {
+  return {
+    name: 'article-loader',
+    loadCollection: async ({ filter }) => {
+      try {
+        const articles = await fetchFromCMS({
+          apiKey: config.apiKey,
+          type: 'article',
+          filter,
+        });
+
+        return {
+          entries: articles.map((article) => ({
+            id: article.id,
+            data: article,
+          })),
+        };
+      } catch (error) {
+        return {
+          error: new Error('Failed to load articles', { cause: error }),
+        };
+      }
+    },
+    loadEntry: async ({ filter }) => {
+      try {
+        // وقتی با رشته فراخوانی شود filter برابر { id: "some-id" } خواهد بود
+        const article = await fetchFromCMS({
+          apiKey: config.apiKey,
+          type: 'article',
+          id: filter.id,
+        });
+
+        if (!article) {
+          return {
+            error: new Error('Article not found'),
+          };
+        }
+
+        return {
+          id: article.id,
+          data: article,
+          rendered: {
+            html: article.htmlContent,
+          },
+        };
+      } catch (error) {
+        return {
+          error: new Error('Failed to load article', { cause: error }),
+        };
+      }
+    },
+  };
+}
+```
+
+#### تعریف مجموعهٔ زنده با بارگذار خود
+
+بارگذار زندهٔ سفارشی خود را به‌عنوان مقدار ویژگی `loader` وقتی مجموعه را در `src/live.config.ts` تعریف می‌کنید استفاده کنید. گزینه‌های پیکربندی را می‌توان به‌عنوان آرگومان به بارگذار ارسال کرد:
+
+```ts title="src/live.config.ts"  {2,5-7}  
+import { defineLiveCollection } from 'astro:content';
+import { articleLoader } from './article-loader.ts';
+
+const blog = defineLiveCollection({
+  loader: articleLoader({
+    apiKey: "my-secret",
+  }),
+});
+
+export const collections = { blog };
+```
+
+<h4 id="error-handling-in-live-loaders">مدیریت خطا در بارگذارهای زنده</h4>
+
+بارگذارهای زنده برای خطاها یک زیرکلاس [Error](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error) برمی‌گردانند. در صورت نیاز می‌توانید [نوع‌های خطای سفارشی](#creating-live-loader-error-types) بسازید و از آن‌ها برای مدیریت خطای دقیق‌تر استفاده کنید. اگر در بارگذار زنده خطایی پرتاب شود، گرفته می‌شود و در یک `LiveCollectionError` پیچیده برگردانده می‌شود.
+
+Astro بسته به پاسخ بارگذار زنده، برخی خطاها را خودش تولید می‌کند:
+
+- اگر `loadEntry` مقدار `undefined` برگرداند، Astro یک `LiveEntryNotFoundError` به کاربر برمی‌گرداند.
+- اگر برای مجموعه schema تعریف شده باشد و داده با schema مطابقت نداشته باشد، Astro یک `LiveCollectionValidationError` برمی‌گرداند.
+- اگر بارگذار راهنمایی کش نامعتبر برگرداند، Astro یک `LiveCollectionCacheHintError` برمی‌گرداند. فیلد `cacheHint` اختیاری است؛ بنابراین اگر دادهٔ معتبری برای برگرداندن ندارید، می‌توانید آن را حذف کنید.
+
+```ts title="my-loader.ts" {11-14}
+import type { LiveLoader } from "astro/loaders";
+import type { MyData } from "./types";
+import { MyLoaderError } from "./errors";
+
+export function myLoader(config: {
+  apiKey: string;
+}): LiveLoader<MyData, never, never, MyLoaderError> {
+  return {
+    name: "my-loader",
+    loadCollection: async () => {
+      // نوع خطای سفارشی خود را برگردانید
+      return {
+        error: new MyLoaderError("Failed to load", "LOAD_ERROR"),
+      };
+    },
+    loadEntry: async () => {
+      // ...
+    },
+  };
+}
+```
+
+<h5 id="creating-live-loader-error-types">ساخت نوع‌های خطای بارگذار زنده</h5>
+
+می‌توانید نوع‌های خطای سفارشی برای [خطاهای برگردانده‌شده توسط بارگذار](#error-handling-in-live-loaders) بسازید و آن‌ها را به‌صورت generic ارسال کنید تا تایپ مناسب بگیرید:
+
+```ts title="my-loader.ts"
+import type { LiveLoader } from "astro/loaders";
+import type { MyData } from "./types";
+
+export class MyLoaderError extends Error {
+  constructor(
+    message: string,
+    public code?: string,
+  ) {
+    super(message);
+    this.name = "MyLoaderError";
+  }
+}
+
+export function myLoader(config: {
+  apiKey: string;
+}): LiveLoader<MyData, never, never, MyLoaderError> {
+  return {
+    name: "my-loader",
+    loadCollection: async () => {
+      // نوع خطای سفارشی خود را برگردانید
+      return {
+        error: new MyLoaderError("Failed to load", "LOAD_ERROR"),
+      };
+    },
+    loadEntry: async () => {
+      // ...
+    },
+  };
+}
+```
+
+وقتی از `getLiveCollection()` یا `getLiveEntry()` استفاده می‌کنید، TypeScript نوع خطای سفارشی را استنتاج می‌کند تا بتوانید آن را به‌درستی مدیریت کنید:
+
+```astro title="src/pages/store.astro"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { getLiveEntry } from 'astro:content';
+import { MyLoaderError } from "../my-loader";
+
+const { entry, error } = await getLiveEntry('products', '123');
+
+if (error) {
+  if (error instanceof MyLoaderError) {
+    console.error(`Loader error: ${error.message} (code: ${error.code})`);
+  } else {
+    console.error(`Unexpected error: ${error.message}`);
+  }
+  return Astro.rewrite('/500');
+}
+---
+```
+
+#### تعریف نوع‌های فیلتر سفارشی
+
+بارگذارهای زنده می‌توانند نوع‌های فیلتر سفارشی برای هر دو `getLiveCollection()` و `getLiveEntry()` تعریف کنند. این پرس‌وجوی ایمن از نظر نوع را ممکن می‌کند که با قابلیت‌های API شما هم‌خوان است و کشف فیلترهای موجود و استفادهٔ درست از آن‌ها را برای کاربران آسان‌تر می‌کند. اگر کامنت‌های JSDoc را در نوع‌های فیلتر بگنجانید، کاربر هنگام استفاده از بارگذار آن‌ها را در IDE به‌صورت راهنما می‌بیند.
+
+```ts title="store-loader.ts" "EntryFilter, CollectionFilter" {6,8}
+import type { LiveLoader } from 'astro/loaders';
+import { fetchProduct, fetchCategory, type Product } from './store-client';
+
+interface CollectionFilter {
+  category?: string;
+  /** حداقل قیمت برای فیلتر محصولات */
+  minPrice?: number;
+  /** حداکثر قیمت برای فیلتر محصولات */
+  maxPrice?: number;
+}
+
+interface EntryFilter {
+  /** نام مستعار برای `sku` */
+  id?: string;
+  slug?: string;
+  sku?: string;
+}
+
+export function productLoader(config: {
+  apiKey: string;
+  endpoint: string;
+}): LiveLoader<Product, EntryFilter, CollectionFilter> {
+  return {
+    name: 'product-loader',
+    loadCollection: async ({ filter }) => {
+      // filter به‌صورت CollectionFilter تایپ شده است
+      const data = await fetchCategory({
+        apiKey: config.apiKey,
+        category: filter?.category ?? 'all',
+        minPrice: filter?.minPrice,
+        maxPrice: filter?.maxPrice,
+      });
+
+      return {
+        entries: data.products.map((product) => ({
+          id: product.sku,
+          data: product,
+        })),
+      };
+    },
+    loadEntry: async ({ filter }) => {
+      // filter به‌صورت EntryFilter | { id: string } تایپ شده است
+      const product = await fetchProduct({
+        apiKey: config.apiKey,
+        slug: filter.slug,
+        sku: filter.sku || filter.id,
+      });
+      if (!product) {
+        return {
+          error: new Error('Product not found'),
+        };
+      }
+      return {
+        id: product.sku,
+        data: product,
+      };
+    },
+  };
+}
+```
+
+<h4 id="cache-hints">راهنماهای کش</h4>
+
+بارگذارهای زنده می‌توانند راهنمایی‌های کش برای کمک به کش کردن پاسخ فراهم کنند. می‌توانید از این داده برای ارسال هدرهای کش HTTP یا اطلاع‌رسانی به استراتژی کش خود استفاده کنید.
+
+```ts title="my-loader.ts"
+import type { LiveLoader } from "astro/loaders";
+import {
+  loadStoreProduct,
+  loadStoreProducts,
+  getLastModifiedDate,
+} from "./store";
+import type {
+  Product,
+  ProductEntryFilter,
+  ProductCollectionFilter,
+} from "./types";
+
+export function myLoader(config: {
+  apiKey: string;
+}): LiveLoader<Product, ProductEntryFilter, ProductCollectionFilter> {
+  return {
+    name: "cached-loader",
+    loadCollection: async ({ filter }) => {
+      const products = await loadStoreProducts(filter);
+      return {
+        entries: products.map((item) => ({
+          id: item.id,
+          data: item,
+          // می‌توانید به‌صورت اختیاری راهنمایی‌های کش برای هر ورودی فراهم کنید
+          cacheHint: {
+            tags: [`product-${item.id}`, `category-${item.category}`],
+          },
+        })),
+        cacheHint: {
+          // همهٔ فیلدها اختیاری‌اند و با راهنمایی‌های کش هر ورودی ترکیب می‌شوند
+          // برچسب‌ها از همهٔ ورودی‌ها ادغام می‌شوند
+          // lastModified جدیدترین lastModified همهٔ ورودی‌ها و مجموعه است
+          lastModified: getLastModifiedDate(products),
+          tags: ["products"],
+        },
+      };
+    },
+    loadEntry: async ({ filter }) => {
+      const item = await loadStoreProduct(filter);
+      return {
+        id: item.id,
+        data: item,
+        cacheHint: {
+          lastModified: new Date(item.lastModified),
+          tags: [`product-${item.id}`, `category-${item.category}`],
+        },
+      };
+    },
+  };
+}
+```
+
+سپس می‌توانید از این راهنمایی‌ها در صفحات خود استفاده کنید. اگر [یک ارائه‌دهندهٔ کش پیکربندی کرده‌اید](/fa/guides/caching/#configure-caching)، راهنمایی‌های کش را مستقیماً به [`Astro.cache.set()`](/fa/reference/api-reference/#cacheset) بدهید:
+
+```astro title="src/pages/store/[id].astro"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { getLiveEntry } from 'astro:content';
+
+const { entry, error, cacheHint } = await getLiveEntry('products', Astro.params.id);
+
+if (error) {
+  return Astro.redirect('/404');
+}
+
+// راهنمایی‌های کش را به کش مسیر بدهید
+if (cacheHint) {
+  Astro.cache.set(cacheHint);
+}
+Astro.cache.set({ maxAge: 300 });
+---
+
+<h1>{entry.data.name}</h1>
+<p>{entry.data.description}</p>
+```
+
+بدون ارائه‌دهندهٔ کش، می‌توانید از راهنمایی‌های کش برای تنظیم دستی هدرهای پاسخ در استراتژی کش خود استفاده کنید:
+
+```astro title="src/pages/store/[id].astro"
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { getLiveEntry } from 'astro:content';
+
+const { entry, error, cacheHint } = await getLiveEntry('products', Astro.params.id);
+
+if (error) {
+  return Astro.redirect('/404');
+}
+
+if (cacheHint?.tags) {
+  Astro.response.headers.set('Cache-Tag', cacheHint.tags.join(','));
+}
+
+if (cacheHint?.lastModified) {
+  Astro.response.headers.set('Last-Modified', cacheHint.lastModified.toUTCString());
+}
+---
+
+<h1>{entry.data.name}</h1>
+<p>{entry.data.description}</p>
+```
+
+:::note
+راهنمایی‌های کش به‌صورت خودکار باعث کش شدن پاسخ توسط Astro نمی‌شوند. آن‌ها مقادیری فراهم می‌کنند که می‌توانید به [کش مسیر](/fa/guides/caching/) بدهید یا برای پیاده‌سازی استراتژی کش خود به‌کار ببرید.
+:::
+
+<h2 id="distributing-your-loader">توزیع بارگذار شما</h2>
+
+بارگذارها را می‌توان در سایت شما یا به‌صورت یک بستهٔ npm جداگانه تعریف کرد. اگر می‌خواهید بارگذار را با جامعه به اشتراک بگذارید، می‌توانید [آن را با کلیدواژه‌های `withastro` و `astro-loader` در npm منتشر کنید](/fa/guides/integrations/#packagejson-data).
+
+بارگذار باید تابعی export کند که برای بارگذارهای زنده یک شیء `LiveLoader` یا برای بارگذارهای زمان ساخت یک شیء `Loader` برگرداند تا کاربران بتوانند آن را با تنظیمات خود پیکربندی کنند.
+
+<h2 id="object-loader-api">API بارگذار شیء</h2>
+
+<p><Since v="5.0.0" /></p>
+
+این بخش API تعریف یک [بارگذار شیء زمان ساخت](#building-a-loader) را نشان می‌دهد.
+
+### The `Loader` object
+
+
+<p>
+
+**نوع:** `Loader`
+</p>
+
+تابع بارگذار شیئی با دو ویژگی الزامی برمی‌گرداند. علاوه بر ارائهٔ نام برای بارگذار، این شیء نحوهٔ واکشی دادهٔ مجموعه را توصیف می‌کند.
+
+اختیاری است که ویژگی سومی برگردانید که schema اعتبارسنجی ورودی‌های مجموعه را تعریف کند. به‌جای حاشیه‌نویسی نوع بازگشت، از [عملگر `satisfies` در TypeScript](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4-9.html#the-satisfies-operator) استفاده کنید تا ایمنی نوع داخل شیء بارگذار فراهم شود و استنتاج نوع هنگام استفاده از بارگذار در مجموعه حفظ گردد.
+
+#### `Loader.name`
+
+<p>
+
+**نوع:** `string`
+<Since v="5.0.0" />
+</p>
+
+نام یکتای بارگذار، استفاده‌شده در لاگ‌ها و [برای بارگذاری شرطی](/fa/reference/integrations-reference/#refreshcontent-option).
+
+#### `Loader.load()`
+
+<p>
+
+**نوع:** <code>(context: <a href="#loadercontext">LoaderContext</a>) => Promise&lt;void&gt;</code>
+<Since v="5.0.0" />
+</p>
+
+یک تابع ناهمگام که در زمان ساخت برای بارگذاری داده و به‌روزرسانی فروشگاه فراخوانی می‌شود. شیء [`LoaderContext`](#loadercontext) به آن داده می‌شود که شامل توابع کمکی و ویژگی‌هایی برای نوشتن منطق پیاده‌سازی بارگذار، و همچنین پایگاه دادهٔ `store` و متدهای تعامل با آن است.
+
+#### `Loader.schema`
+
+<p>
+
+**نوع:** `ZodSchema`
+<Since v="5.0.0" />
+</p>
+
+یک [schema از Zod](/fa/guides/content-collections/#defining-datatypes-with-zod) اختیاری که شکل ورودی‌ها را تعریف می‌کند. هم برای اعتبارسنجی داده و هم برای تولید نوع‌های TypeScript مجموعه به‌کار می‌رود.
+
+وقتی نیاز دارید schema را در زمان ساخت به‌صورت پویا بر اساس گزینه‌های پیکربندی یا با درون‌نگری یک API تولید کنید، به‌جای آن از [`createSchema()`](#loadercreateschema) استفاده کنید.
+
+در صورت وجود، با هر `schema` از Zod که برای مجموعه در فایل `src/content.config.ts` تعریف شده باشد بازنویسی می‌شود.
+
+#### `Loader.createSchema()`
+
+<p>
+
+**نوع:** `() => Promise<{ schema: ZodSchema; types: string }>`
+<Since v="6.0.0" />
+</p>
+
+یک تابع ناهمگام اختیاری که شیئی حاوی یک [schema از Zod](/fa/guides/content-collections/#defining-datatypes-with-zod) و نوع‌ها برمی‌گرداند. برای تولید پویای schema در زمان ساخت بر اساس گزینه‌های پیکربندی یا درون‌نگری یک API به‌کار می‌رود.
+
+وقتی فقط به یک schema ایستا نیاز دارید، به‌جای آن یک شیء اعتبارسنجی Zod را با [`schema`](#loaderschema) ارائه دهید.
+
+در صورت وجود، با هر `schema` از Zod که برای مجموعه در فایل `src/content.config.ts` تعریف شده باشد بازنویسی می‌شود.
+
+محتوای `types` برگردانده‌شده در یک فایل TypeScript نوشته می‌شود و باید یک نوع یا رابط `Entry` را export کند:
+
+```ts title="src/feed-loader.ts" ins={26-34}
+import type { Loader } from "astro/loaders";
+import { loadFeedData, getSchema, getTypes } from "./feed.js";
+
+export function myLoader(options: { url: string; apiKey: string }) {
+  const feedUrl = new URL(options.url);
+
+  return {
+    name: "feed-loader",
+    load: async ({ store, parseData }) => {
+      const feed = await loadFeedData(feedUrl, options.apiKey);
+
+      store.clear();
+
+      for (const item of feed.items) {
+        const id = item.guid;
+        const data = await parseData({
+          id,
+          data: item,
+        });
+        store.set({
+          id,
+          data,
+        });
+      }
+    },
+    createSchema: async () => {
+      const schema = await getSchema();
+      const types = await getTypes();
+
+      return {
+        schema,
+        types: `export type Entry = ${types}`,
+      };
+    },
+  } satisfies Loader;
+}
+```
+
+### `LoaderContext`
+
+این شیء به متد [`load()`](#loaderload) بارگذار داده می‌شود و ویژگی‌های زیر را دارد:
+
+#### `LoaderContext.collection`
+
+<p>
+
+**نوع:** `string`
+<Since v="5.0.0" />
+</p>
+
+نام یکتای مجموعه. این کلید در شیء `collections` در فایل `src/content.config.ts` است.
+
+#### `LoaderContext.store`
+
+<p>
+
+**نوع:** [`DataStore`](#datastore)
+<Since v="5.0.0" />
+</p>
+
+پایگاه داده‌ای برای ذخیرهٔ دادهٔ واقعی. از این برای به‌روزرسانی فروشگاه با ورودی‌های جدید استفاده کنید. برای اطلاعات بیشتر [`DataStore`](#datastore) را ببینید.
+
+#### `LoaderContext.meta`
+
+<p>
+
+**نوع:** `MetaStore`
+<Since v="5.0.0" />
+</p>
+
+فروشگاه کلید-مقدار محدود به مجموعه، طراحی‌شده برای چیزهایی مانند توکن‌های همگام‌سازی و زمان‌های آخرین تغییر. این متادیتا بین ساخت‌ها در کنار دادهٔ مجموعه پایدار می‌ماند اما فقط داخل بارگذار در دسترس است.
+
+```ts
+const lastModified = meta.get("lastModified");
+// ...
+meta.set("lastModified", new Date().toISOString());
+```
+
+#### `LoaderContext.logger`
+
+<p>
+
+**نوع:** [`AstroIntegrationLogger`](/fa/reference/integrations-reference/#astrointegrationlogger)
+<Since v="5.0.0" />
+</p>
+
+ثبت‌کننده‌ای که می‌تواند پیام‌ها را در کنسول لاگ کند. به‌جای `console.log` از این استفاده کنید تا لاگ‌های مفیدتری شامل محتوای خاص بارگذار مانند نام بارگذار یا اطلاعات فرآیند بارگذاری در پیام لاگ داشته باشید. برای اطلاعات بیشتر [`AstroIntegrationLogger`](/fa/reference/integrations-reference/#astrointegrationlogger) را ببینید.
+
+```ts title="Extract from the file() loader" {15} "logger"
+import type { Loader } from "astro/loaders";
+import { fileURLToPath } from "node:url";
+import { syncData } from "./helpers";
+
+export function file(fileName: string) {
+  return {
+    name: "file-loader",
+    load: async ({ config, store, logger, watcher }) => {
+      const url = new URL(fileName, config.root);
+      const filePath = fileURLToPath(url);
+      await syncData(filePath, store);
+
+      watcher?.on("change", async (changedPath) => {
+        if (changedPath === filePath) {
+          logger.info(`Reloading data from ${fileName}`);
+          await syncData(filePath, store);
+        }
+      });
+    },
+  } satisfies Loader;
+}
+```
+
+#### `LoaderContext.config`
+
+<p>
+
+**نوع:** `AstroConfig`
+<Since v="5.0.0" />
+</p>
+
+شیء پیکربندی کامل و حل‌شدهٔ Astro با همهٔ پیش‌فرض‌ها. برای اطلاعات بیشتر [مرجع پیکربندی](/fa/reference/configuration-reference/) را ببینید.
+
+```ts title="Extract from the file() loader" {9} "config"
+import type { Loader } from "astro/loaders";
+import { fileURLToPath } from "node:url";
+import { syncData } from "./helpers";
+
+export function file(fileName: string) {
+  return {
+    name: "file-loader",
+    load: async ({ config, store, logger, watcher }) => {
+      const url = new URL(fileName, config.root);
+      const filePath = fileURLToPath(url);
+      await syncData(filePath, store);
+
+      watcher?.on("change", async (changedPath) => {
+        if (changedPath === filePath) {
+          logger.info(`Reloading data from ${fileName}`);
+          await syncData(filePath, store);
+        }
+      });
+    },
+  } satisfies Loader;
+}
+```
+
+#### `LoaderContext.parseData()`
+
+<p>
+
+**نوع:** `(props: ParseDataOptions<TData>) => Promise<TData>`
+<Since v="5.0.0" />
+</p>
+
+داده را طبق schema مجموعه اعتبارسنجی و تجزیه می‌کند. داده را به این تابع بدهید تا قبل از ذخیره در فروشگاه داده اعتبارسنجی و تجزیه شود.
+
+```ts title=loader.ts {15-18}
+import type { Loader } from "astro/loaders";
+import { loadFeed } from "./feed.js";
+
+export function feedLoader({ url }: { url: string }) {
+  const feedUrl = new URL(url);
+  return {
+    name: "feed-loader",
+    load: async ({ store, logger, parseData }) => {
+      logger.info("Loading posts");
+      const feed = loadFeed(feedUrl);
+      store.clear();
+
+      for (const item of feed.items) {
+        const id = item.guid;
+        const data = await parseData({
+          id,
+          data: item,
+        });
+        store.set({
+          id,
+          data,
+        });
+      }
+    },
+  } satisfies Loader;
+}
+```
+
+#### `LoaderContext.renderMarkdown()`
+
+<p>
+
+**نوع:** `(content: string, options?: { fileURL?: URL }) => Promise<RenderedContent>`
+<Since v="5.9.0" />
+</p>
+
+یک رشتهٔ Markdown را به HTML رندر می‌کند و یک شیء `RenderedContent` برمی‌گرداند.
+
+این به شما امکان می‌دهد محتوای Markdown را مستقیماً داخل بارگذارها با همان پردازش Markdown بارگذار داخلی `glob()` در Astro رندر کنید و به تابع `render()` و کامپوننت `<Content />` برای [رندر محتوای بدنه](/fa/guides/content-collections/#rendering-body-content) دسترسی داشته باشید.
+
+این شیء را به فیلد [rendered](#dataentryrendered) شیء [DataEntry](#dataentry) اختصاص دهید تا کاربران بتوانند [محتوا را در یک صفحه رندر کنند](/fa/guides/content-collections/#rendering-body-content). اگر محتوای Markdown شامل frontmatter باشد، تجزیه می‌شود و در `metadata.frontmatter` در دسترس خواهد بود. frontmatter از خروجی HTML حذف می‌شود.
+
+```ts title=loader.ts {16-17}
+import type { Loader } from "astro/loaders";
+import { loadFromCMS } from "./cms.js";
+
+export function myLoader(settings: { apiKey: string }) {
+  return {
+    name: "cms-loader",
+    async load({ renderMarkdown, store }) {
+      const entries = await loadFromCMS(settings.apiKey);
+
+      store.clear();
+
+      for (const entry of entries) {
+        store.set({
+          id: entry.id,
+          data: entry,
+          // فرض کنید هر ورودی فیلد 'content' با محتوای markdown دارد
+          rendered: await renderMarkdown(entry.content),
+        });
+      }
+    },
+  } satisfies Loader;
+}
+```
+
+##### `fileURL`
+
+<p>
+
+**نوع:** `URL`
+<Since v="6.0.0" />
+</p>
+
+مسیر فایلی را مشخص می‌کند که برای حل مسیرهای نسبی تصویر در محتوای Markdown به‌کار می‌رود.
+
+مثال زیر از [دایرکتوری ریشهٔ پیکربندی‌شده](/fa/reference/configuration-reference/#root) برای حل مسیرهای تصویر استفاده می‌کند:
+
+```ts title=loader.ts {19}
+import type { Loader } from "astro/loaders";
+import { readFile } from "node:fs/promises";
+import { loadLocalMarkdown } from "./helpers";
+
+export function myLoader() {
+  return {
+    name: "custom-loader",
+    async load({ config, renderMarkdown, store }) {
+      const files = await loadLocalMarkdown();
+
+      store.clear();
+
+      for (const file of files) {
+        const content = await readFile(file.path, "utf8");
+        store.set({
+          id: file.id,
+          data: file.data,
+          rendered: await renderMarkdown(content, {
+            fileURL: new URL(file.path, config.root),
+          }),
+        });
+      }
+    },
+  } satisfies Loader;
+}
+```
+
+#### `LoaderContext.generateDigest()`
+
+<p>
+
+**نوع:** `(data: Record<string, unknown> | string) => string`
+<Since v="5.0.0" />
+</p>
+
+یک خلاصهٔ محتوای غیررمزنگاری از یک شیء یا رشته تولید می‌کند. می‌توان از آن برای پیگیری تغییر داده با تنظیم [فیلد `digest`](#dataentrydigest) یک ورودی استفاده کرد.
+
+```ts title=loader.ts {20,25}
+import type { Loader } from "astro/loaders";
+import { loadFeed } from "./feed.js";
+
+export function feedLoader({ url }: { url: string }) {
+  const feedUrl = new URL(url);
+  return {
+    name: "feed-loader",
+    load: async ({ store, logger, parseData, generateDigest }) => {
+      logger.info("Loading posts");
+      const feed = loadFeed(feedUrl);
+      store.clear();
+
+      for (const item of feed.items) {
+        const id = item.guid;
+        const data = await parseData({
+          id,
+          data: item,
+        });
+
+        const digest = generateDigest(data);
+
+        store.set({
+          id,
+          data,
+          digest,
+        });
+      }
+    },
+  } satisfies Loader;
+}
+```
+
+#### `LoaderContext.watcher`
+
+<p>
+
+**نوع:** `FSWatcher`
+<Since v="5.0.0" />
+</p>
+
+هنگام اجرا در حالت توسعه، این یک ناظر سیستم فایل است که می‌تواند به‌روزرسانی‌ها را تحریک کند. برای اطلاعات بیشتر [`ViteDevServer`](https://vite.dev/guide/api-javascript.html#vitedevserver) را ببینید.
+
+```ts title="Extract from the file() loader" {13-18}
+import type { Loader } from "astro/loaders";
+import { fileURLToPath } from "node:url";
+import { syncData } from "./helpers";
+
+export function file(fileName: string) {
+  return {
+    name: "file-loader",
+    load: async ({ config, logger, store, watcher }) => {
+      const url = new URL(fileName, config.root);
+      const filePath = fileURLToPath(url);
+      await syncData(filePath, store);
+
+      watcher?.on("change", async (changedPath) => {
+        if (changedPath === filePath) {
+          logger.info(`Reloading data from ${fileName}`);
+          await syncData(filePath, store);
+        }
+      });
+    },
+  } satisfies Loader;
+}
+```
+
+#### `LoaderContext.refreshContextData`
+
+<p>
+
+**نوع:** `Record<string, unknown>`
+<Since v="5.0.0" />
+</p>
+
+اگر بارگذار توسط یک یکپارچه‌سازی تحریک شده باشد، ممکن است به‌صورت اختیاری دادهٔ اضافی تنظیم‌شده توسط آن یکپارچه‌سازی را داشته باشد. فقط وقتی بارگذار توسط یک یکپارچه‌سازی تحریک شود تنظیم می‌شود. برای اطلاعات بیشتر مرجع هوک [`astro:server:setup`](/fa/reference/integrations-reference/#refreshcontent-option) را ببینید.
+
+```ts title=loader.ts {8-11}
+import type { Loader } from "astro/loaders";
+import { processWebhook } from "./lib/webhooks";
+
+export function myLoader(options: { url: string }) {
+  return {
+    name: "my-loader",
+    load: async ({ refreshContextData, store, logger }) => {
+      if(refreshContextData?.webhookBody) {
+        logger.info("Webhook triggered with body");
+        processWebhook(store, refreshContextData.webhookBody);
+      }
+      // ...
+    },
+  } satisfies Loader;
+}
+```
+
+### `DataStore`
+
+فروشگاه داده رابط بارگذار با دادهٔ مجموعهٔ محتوا است. یک فروشگاه کلید-مقدار (KV) محدود به مجموعه است؛ بنابراین بارگذار فقط به دادهٔ مجموعهٔ خودش دسترسی دارد.
+
+#### `DataStore.get()`
+
+<p>
+
+**نوع:** <code>(key: string) => <a href="#dataentry">DataEntry</a> | undefined</code>
+<Since v="5.0.0" />
+</p>
+
+یک ورودی را با شناسه‌اش از فروشگاه می‌گیرد. اگر ورودی وجود نداشته باشد `undefined` برمی‌گرداند. 
+
+```ts
+const existingEntry = store.get("my-entry");
+```
+
+شیء برگردانده‌شده یک شیء [`DataEntry`](#dataentry) است.
+
+#### `DataStore.set()`
+
+<p>
+
+**نوع:** <code>(entry: <a href="#dataentry">DataEntry</a>) => boolean</code>
+<Since v="5.0.0" />
+</p>
+
+پس از [اعتبارسنجی و تجزیهٔ](#loadercontextparsedata) داده برای افزودن یک ورودی به فروشگاه به‌کار می‌رود و اگر ورودی تنظیم شده باشد `true` برمی‌گرداند. وقتی ویژگی [`digest`](#dataentrydigest) تشخیص دهد ورودی تغییر نکرده و نباید به‌روز شود، `false` برمی‌گرداند.
+
+```ts title=loader.ts {20-27}
+import type { Loader } from "astro/loaders";
+import { loadFeed } from "./feed.js";
+
+export function feedLoader({ url }: { url: string }) {
+  const feedUrl = new URL(url);
+  return {
+    name: "feed-loader",
+    load: async ({ store, logger, parseData, generateDigest }) => {
+      logger.info("Loading posts");
+      const feed = loadFeed(feedUrl);
+      store.clear();
+
+      for (const item of feed.items) {
+        const id = item.guid;
+        const data = await parseData({
+          id,
+          data: item,
+        });
+        const digest = generateDigest(data);
+        store.set({
+          id,
+          data,
+          rendered: {
+            html: data.description ?? "",
+          },
+          digest,
+        });
+      }
+    },
+  } satisfies Loader;
+}
+```
+
+#### `DataStore.entries()`
+
+<p>
+
+**نوع:** <code>() => Array\<[id: string, <a href="#dataentry">DataEntry</a>]\></code>
+<Since v="5.0.0" />
+</p>
+
+همهٔ ورودی‌های مجموعه را به‌صورت آرایه‌ای از جفت‌های کلید-مقدار می‌گیرد.
+
+#### `DataStore.keys()`
+
+<p>
+
+**نوع:** `() => Array<string>`
+<Since v="5.0.0" />
+</p>
+
+همهٔ کلیدهای ورودی‌های مجموعه را می‌گیرد.
+
+#### `DataStore.values()`
+
+<p>
+
+**نوع:** <code>() => Array\<<a href="#dataentry">DataEntry</a>\></code>
+<Since v="5.0.0" />
+</p>
+
+همهٔ ورودی‌های مجموعه را به‌صورت آرایه می‌گیرد.
+
+#### `DataStore.delete()`
+
+<p>
+
+**نوع:** `(key: string) => void`
+<Since v="5.0.0" />
+</p>
+
+یک ورودی را با شناسه‌اش از فروشگاه حذف می‌کند.
+
+#### `DataStore.clear()`
+
+<p>
+
+**نوع:** `() => void`
+<Since v="5.0.0" />
+</p>
+
+همهٔ ورودی‌های مجموعه را پاک می‌کند.
+
+#### `DataStore.has()`
+
+<p>
+
+**نوع:** `(key: string) => boolean`
+<Since v="5.0.0" />
+</p>
+
+با شناسه بررسی می‌کند آیا ورودی در فروشگاه وجود دارد.
+
+### `DataEntry`
+
+این نوع شیئی است که در فروشگاه داده ذخیره می‌شود. ویژگی‌های زیر را دارد:
+
+#### `DataEntry.id`
+
+<p>
+
+**نوع:** `string`
+<Since v="5.0.0" />
+</p>
+
+شناسه‌ای برای ورودی که باید در مجموعه یکتا باشد. برای جستجوی ورودی در فروشگاه به‌کار می‌رود و کلید استفاده‌شده با [`getEntry()`](/fa/reference/modules/astro-content/#getentry) برای آن مجموعه است. 
+
+#### `DataEntry.data`
+
+<p>
+
+**نوع:** `Record<string, unknown>`
+<Since v="5.0.0" />
+</p>
+
+دادهٔ واقعی ورودی. وقتی کاربر به مجموعه دسترسی پیدا کند، نوع‌های TypeScript طبق schema مجموعه برای آن تولید شده‌اند.
+
+مسئولیت بارگذار است که از [`parseData()`](#loadercontextparsedata) برای اعتبارسنجی و تجزیهٔ داده قبل از ذخیره در فروشگاه استفاده کند: هنگام گرفتن یا تنظیم داده هیچ اعتبارسنجی انجام نمی‌شود.
+
+#### `DataEntry.filePath`
+
+<p>
+
+**نوع:** `string | undefined`
+<Since v="5.0.0" />
+</p>
+
+مسیری به فایلی که منبع این ورودی است، نسبت به ریشهٔ سایت. این فقط برای بارگذارهای مبتنی بر فایل اعمال می‌شود و برای حل مسیرهایی مانند تصاویر یا سایر دارایی‌ها به‌کار می‌رود.
+
+اگر تنظیم نشده باشد، هر فیلدی در schema که از [کمکی `image()`](/fa/guides/images/#images-in-content-collections) استفاده کند به‌عنوان [مسیر عمومی](/fa/guides/images/#where-to-store-images) در نظر گرفته می‌شود و تبدیل نمی‌شود.
+
+#### `DataEntry.body`
+
+<p>
+
+**نوع:** `string | undefined`
+<Since v="5.0.0" />
+</p>
+
+بدنهٔ خام ورودی، در صورت کاربرد. اگر ورودی شامل [محتوای رندرشده](#dataentryrendered) باشد، می‌توان از این فیلد برای ذخیرهٔ منبع خام استفاده کرد. این اختیاری است و به‌صورت داخلی به‌کار نمی‌رود.
+
+#### `DataEntry.digest`
+
+<p>
+
+**نوع:** `string | undefined`
+<Since v="5.0.0" />
+</p>
+
+یک خلاصهٔ محتوای اختیاری برای ورودی. می‌توان از آن برای بررسی تغییر داده استفاده کرد.
+
+هنگام [تنظیم یک ورودی](#datastoreset)، ورودی فقط وقتی به‌روز می‌شود که digest با ورودی موجود با همان شناسه مطابقت نداشته باشد.
+
+قالب digest به بارگذار بستگی دارد، اما باید رشته‌ای باشد که با تغییر داده عوض شود. این کار را می‌توان با تابع [`generateDigest`](#loadercontextgeneratedigest) انجام داد.
+
+#### `DataEntry.rendered`
+
+<p>
+
+**نوع:** `RenderedContent | undefined`
+<Since v="5.0.0" />
+</p>
+
+اگر ورودی به HTML رندر شده باشد، شیئی با محتوای رندرشده و متادیتای ورودی ذخیره می‌کند. مثلاً می‌توان از آن برای ذخیرهٔ محتوای رندرشدهٔ یک ورودی Markdown یا HTML از یک CMS استفاده کرد.
+
+اگر این فیلد ارائه شود، [تابع `render()` و کامپوننت `<Content />`](/fa/guides/content-collections/#rendering-body-content) برای رندر ورودی در یک صفحه در دسترس خواهند بود.
+
+اگر ورودی محتوای Markdown داشته باشد، می‌توانید از تابع [`renderMarkdown()`](#loadercontextrendermarkdown) برای تولید این شیء از رشتهٔ Markdown استفاده کنید.
+
+##### `DataEntry.rendered.html`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+رشتهٔ HTML رندرشده را دارد. توسط [`render()`](/fa/reference/modules/astro-content/#render) برای برگرداندن کامپوننتی که این HTML را رندر می‌کند به‌کار می‌رود.
+
+##### `DataEntry.rendered.metadata`
+
+<p>
+
+**نوع:** `object | undefined`
+</p>
+
+متادیتای موجود در این فایل را توصیف می‌کند. شامل `imagePaths`، `headings`، `frontmatter` و هر متادیتای دیگر فایل است. وقتی فایل به‌صورت HTML رندر نشده باشد، این مقدار `undefined` خواهد بود.
+
+###### `DataEntry.rendered.metadata.imagePaths`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+فهرست مسیرهای تصویر موجود در این ورودی را مشخص می‌کند. هر مسیر نسبت به [`filePath` ورودی](#dataentryfilepath) نسبی است.
+
+###### `DataEntry.rendered.metadata.headings`
+
+<p>
+
+**نوع:** `MarkdownHeading[]`
+</p>
+
+فهرست عنوان‌های موجود در این فایل را مشخص می‌کند. هر عنوان با یک `depth` تعیین‌شده توسط سطح عنوان (`h1 -> h6`)، یک `slug` تولیدشده با [`github-slugger`](https://github.com/Flet/github-slugger) و محتوای `text` آن توصیف می‌شود.
+
+###### `DataEntry.rendered.metadata.frontmatter`
+
+<p>
+
+**نوع:** `Record<string, any>`
+</p>
+
+frontmatter خام تجزیه‌شده از فایل را توصیف می‌کند. ممکن است شامل [دادهٔ تزریق‌شدهٔ برنامه‌ای از افزونه‌های پردازشگر Markdown](/fa/guides/markdown-content/#modifying-frontmatter-programmatically) باشد.
+
+<h2 id="live-loader-api">API بارگذار زنده</h2>
+
+<p><Since v="6.0.0" /></p>
+
+این بخش API تعریف یک [بارگذار زنده](#live-loaders) را نشان می‌دهد.
+
+### The `LiveLoader` object
+
+<p>
+
+**نوع:** `LiveLoader<TData, TEntryFilter, TCollectionFilter, TError>`
+<Since v="6.0.0" />
+</p>
+
+تابع بارگذار زنده شیئی با سه ویژگی الزامی بارگذار زنده برمی‌گرداند. علاوه بر ارائهٔ نام برای بارگذار، این شیء نحوهٔ واکشی هم ورودی‌های واحد و هم کل مجموعه از منبع دادهٔ زنده را توصیف می‌کند.
+
+از نوع generic `LiveLoader` برای ایمنی نوع در بارگذار استفاده کنید. این نوع پارامترهای نوع زیر را به این ترتیب می‌پذیرد:
+
+- **`TData`** (پیش‌فرض `Record<string, unknown>`): ساختار دادهٔ هر ورودی برگردانده‌شده توسط بارگذار.
+- **`TEntryFilter`** (پیش‌فرض `never`): نوع شیء فیلتر پذیرفته‌شده توسط [`getLiveEntry()`](/fa/reference/modules/astro-content/#getliveentry) و در دسترس در [`loadEntry()`](#liveloaderloadentry). وقتی فیلتر ورودی‌های واحد را پشتیبانی نمی‌کنید از `never` استفاده کنید.
+- **`TCollectionFilter`** (پیش‌فرض `never`): نوع شیء فیلتر پذیرفته‌شده توسط [`getLiveCollection()`](/fa/reference/modules/astro-content/#getlivecollection) و در دسترس در [`loadCollection()`](#liveloaderloadcollection). وقتی فیلتر مجموعه‌ها را پشتیبانی نمی‌کنید از `never` استفاده کنید.
+- **`TError`** (پیش‌فرض `Error`): یک [کلاس `Error` سفارشی](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Error#custom_error_types) که بارگذار می‌تواند برای مدیریت خطای ریزدانه‌تر برگرداند.
+
+#### `LiveLoader.name`
+
+<p>
+
+**نوع:** `string`
+<Since v="6.0.0" />
+</p>
+
+
+نام یکتای بارگذار، استفاده‌شده در لاگ‌ها.
+
+#### `LiveLoader.loadCollection()`
+
+<p>
+
+**نوع:** <code>(context: <a href="#loadcollectioncontext">LoadCollectionContext</a>\<TCollectionFilter\>) => Promise\<<a href="#livedatacollection">LiveDataCollection</a>\<TData\> | \{ error: TError; \}\></code>
+<Since v="6.0.0" />
+</p>
+
+متدی برای بارگذاری مجموعه‌ای از ورودی‌ها تعریف می‌کند. این تابع یک [شیء زمینه](#loadcollectioncontext) با ویژگی اختیاری `filter` دریافت می‌کند و باید دادهٔ مرتبط با این مجموعه یا خطاها را برگرداند.
+
+#### `LiveLoader.loadEntry()`
+
+<p>
+
+**نوع:** <code>(context: <a href="#loadentrycontext">LoadEntryContext</a>\<TEntryFilter\>) => Promise\<<a href="#livedataentry">LiveDataEntry</a>\<TData\> | undefined | \{ error: TError; \}\></code>
+<Since v="6.0.0" />
+</p>
+
+متدی برای بارگذاری یک ورودی واحد تعریف می‌کند. این تابع یک [شیء زمینه](#loadentrycontext) با ویژگی `filter` دریافت می‌کند و یا دادهٔ مرتبط با ورودی درخواستی، یا وقتی ورودی پیدا نشود `undefined`، یا خطاها را برمی‌گرداند.
+
+### `LoadCollectionContext`
+
+<p>
+
+**نوع:** `{ filter?: TCollectionFilter; }`
+<Since v="6.0.0" />
+</p>
+
+این شیء به [متد `loadCollection()`](#liveloaderloadcollection) بارگذار داده می‌شود و ویژگی‌های زیر را دارد:
+
+#### `LoadCollectionContext.filter`
+
+<p>
+
+**نوع:** `Record<string, any> | never`<br />
+**پیش‌فرض:** `never`
+<Since v="6.0.0" />
+</p>
+
+شیئی که [فیلترهای پشتیبانی‌شده توسط بارگذار شما](#defining-custom-filter-types) را توصیف می‌کند.
+
+### `LoadEntryContext`
+
+<p>
+
+**نوع:** `{ filter: TEntryFilter; }`
+<Since v="6.0.0" />
+</p>
+
+این شیء به [متد `loadEntry()`](#liveloaderloadentry) بارگذار داده می‌شود و ویژگی‌های زیر را دارد:
+
+#### `LoadEntryContext.filter`
+
+<p>
+
+**نوع:** `Record<string, any> | never`<br />
+**پیش‌فرض:** `never`
+<Since v="6.0.0" />
+</p>
+
+شیئی که [فیلترهای پشتیبانی‌شده توسط بارگذار شما](#defining-custom-filter-types) را توصیف می‌کند.
+
+
+### `LiveDataEntry`
+
+<p>
+
+**نوع:** <code>\{ id: string; data: TData; rendered?: \{ html: string \}; cacheHint?: <a href="#cachehint">CacheHint</a>; \}</code>
+<Since v="6.0.0" />
+</p>
+
+این نوع شیئی است که توسط متد [`loadEntry()`](#liveloaderloadentry) برگردانده می‌شود. ویژگی‌های زیر را دارد:
+
+#### `LiveDataEntry.id`
+
+<p>
+
+**نوع:** `string`
+<Since v="6.0.0" />
+</p>
+
+شناسه‌ای برای ورودی که باید در مجموعه یکتا باشد. این کلید استفاده‌شده با [`getLiveEntry()`](/fa/reference/modules/astro-content/#getliveentry) برای آن مجموعه است. 
+
+#### `LiveDataEntry.data`
+
+<p>
+
+**نوع:** `Record<string, unknown>`
+<Since v="6.0.0" />
+</p>
+
+دادهٔ واقعی ورودی. وقتی کاربر به مجموعه دسترسی پیدا کند، نوع‌های TypeScript طبق schema مجموعه برای آن تولید شده‌اند.
+
+مسئولیت بارگذار است که داده را قبل از برگرداندن اعتبارسنجی و تجزیه کند.
+
+#### `LiveDataEntry.rendered`
+
+<p>
+
+**نوع:** `{ html: string }`
+<Since v="6.0.0" />
+</p>
+
+شیئی با محتوای رندرشدهٔ ورودی اگر به HTML رندر شده باشد. مثلاً می‌تواند محتوای رندرشدهٔ یک ورودی Markdown یا HTML از یک CMS باشد.
+
+اگر این فیلد ارائه شود، [تابع `render()` و کامپوننت `<Content />`](/fa/guides/content-collections/#rendering-body-content) برای رندر ورودی در یک صفحه در دسترس خواهند بود.
+
+اگر بارگذار ویژگی `rendered` را برای یک ورودی برنگرداند، کامپوننت `<Content />` چیزی رندر نمی‌کند.
+
+#### `LiveDataEntry.cacheHint`
+
+<p>
+
+**نوع:** [`CacheHint`](#cachehint)
+<Since v="6.0.0" />
+</p>
+
+شیئی اختیاری برای ارائهٔ راهنمایی دربارهٔ نحوهٔ کش این ورودی خاص.
+
+<ReadMore>در راهنمای مجموعه‌های محتوا ببینید چگونه [از راهنماهای کش در سطح ورودی استفاده کنید](/fa/guides/content-collections/#entry-level-cache-hints).</ReadMore>
+
+### `LiveDataCollection`
+
+<p>
+
+**نوع:** <code>\{ entries: Array\<<a href="#livedataentry">LiveDataEntry</a>\<TData\>\>; cacheHint?: <a href="#cachehint">CacheHint</a>; \}</code>
+<Since v="6.0.0" />
+</p>
+
+این نوع شیئی است که توسط متد [`loadCollection()`](#liveloaderloadcollection) برگردانده می‌شود. ویژگی‌های زیر را دارد:
+
+#### `LiveDataCollection.entries`
+
+<p>
+
+**نوع:** <code>Array\<<a href="#livedataentry">LiveDataEntry</a>\<TData\>\></code>
+<Since v="6.0.0" />
+</p>
+
+آرایه‌ای از اشیاء [`LiveDataEntry`](#livedataentry).
+
+#### `LiveDataCollection.cacheHint`
+
+<p>
+
+**نوع:** [`CacheHint`](#cachehint)
+<Since v="6.0.0" />
+</p>
+
+شیئی اختیاری که راهنمایی دربارهٔ نحوهٔ کش این مجموعه فراهم می‌کند. اگر ارائه شود، این شیء با راهنمایی‌های کش تعریف‌شده برای هر ورودی ادغام می‌شود.
+
+<ReadMore>در راهنمای مجموعه‌های محتوا ببینید چگونه [از راهنماهای کش در سطح کالکشن استفاده کنید](/fa/guides/content-collections/#collection-level-cache-hints).</ReadMore>
+
+### `CacheHint`
+
+شیئی که بارگذارها می‌توانند از طریق ویژگی `cacheHint` در [`LiveDataCollection`](#livedatacollection) یا [`LiveDataEntry`](#livedataentry) برگردانند تا راهنمایی‌هایی برای کمک به [کش کردن پاسخ](/fa/guides/caching/) فراهم کنند. ویژگی‌های زیر را دارد: 
+
+#### `CacheHint.tags`
+
+<p>
+
+**نوع:** `Array<string>`
+<Since v="6.0.0" />
+</p>
+
+آرایه‌ای از شناسه‌های رشته‌ای که کنترل ریزدانهٔ کش را ممکن می‌کند. این به شما امکان می‌دهد محتوای مرتبط را گروه‌بندی کنید و وقتی محتوای خاصی تغییر می‌کند پاسخ‌های کش‌شده را به‌صورت انتخابی باطل کنید.
+
+مثال زیر برچسب‌های راهنمایی کش را برای مجموعه‌ای از پست‌های فیلترشده بر اساس نویسنده تعریف می‌کند:
+
+```ts title="src/cms-loader.ts" collapse={1-4, 19-21} {14-16}
+import type { LiveLoader } from "astro/loaders";
+import { loadRemotePosts } from "./cms";
+import type { Post, PostEntryFilter, PostCollectionFilter } from "./types";
+
+export function myLoader(config: {
+  apiKey: string;
+}): LiveLoader<Post, PostEntryFilter, PostCollectionFilter> {
+  return {
+    name: "cms-loader",
+    loadCollection: async ({ filter }) => {
+      const posts = await loadRemotePosts(config.apiKey, filter);
+      return {
+        entries: posts,
+        cacheHint: {
+          tags: ["posts", `posts-${filter.author}`],
+        },
+      };
+    },
+    loadEntry: async () => {
+      /* ... */
+    },
+  };
+}
+```
+
+#### `CacheHint.lastModified`
+
+<p>
+
+**نوع:** `Date`
+<Since v="6.0.0" />
+</p>
+
+تاریخ آخرین تغییر محتوا (مثلاً آخرین به‌روزرسانی یک ورودی در مجموعه). می‌توان از آن برای تنظیم هدرهای کش HTTP مانند [`Last-Modified`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Last-Modified) و [`If-Modified-Since`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/If-Modified-Since) استفاده کرد.
+
+مثال زیر یک راهنمایی کش برای یک محصول واحد با استفاده از تاریخ آخرین به‌روزرسانی آن تعریف می‌کند:
+
+```ts title="src/store-loader.ts" collapse={1-8, 15-21} {27-29}
+import type { LiveLoader } from "astro/loaders";
+import { loadStoreProduct, loadStoreProducts } from "./store";
+import type {
+  Product,
+  ProductEntryFilter,
+  ProductCollectionFilter,
+} from "./types";
+
+export function myLoader(): LiveLoader<
+  Product,
+  ProductEntryFilter,
+  ProductCollectionFilter
+> {
+  return {
+    name: "store-loader",
+    loadCollection: async ({ filter }) => {
+      const products = await loadStoreProducts(filter);
+      return {
+        entries: products,
+      };
+    },
+    loadEntry: async ({ filter }) => {
+      const product = await loadStoreProduct(filter);
+      return {
+        id: product.id,
+        data: product,
+        cacheHint: {
+          lastModified: new Date(product.updatedAt),
+        },
+      };
+    },
+  };
+}
+```

@@ -1,0 +1,241 @@
+---
+title: Prepr CMS و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Prepr به‌عنوان CMS
+sidebar:
+  label: Prepr CMS
+type: cms
+logo: preprcms
+stub: true
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[Prepr CMS](https://www.prepr.io/) یک سیستم مدیریت محتوای بدون رابط (headless) با شخصی‌سازی داخلی است.
+
+## یکپارچه‌سازی با Astro
+
+Prepr CMS یک [GraphQL API](https://docs.prepr.io/reference/graphql/v1/overview) فراهم می‌کند تا داده‌های شما را به Astro متصل کند.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+- یک پروژه Astro جدید یا موجود که برای [رندر به‌محض درخواست](/fa/guides/on-demand-rendering/) پیکربندی شده باشد.
+- [یک حساب رایگان Prepr](https://signup.prepr.io/)
+- [یک محیط Prepr با پست‌های وبلاگ موجود](https://docs.prepr.io/account/set-up-environments#create-an-envirntonment). این پست‌ها باید شامل `title` و `content` باشند. فیلدهای دیگر اختیاری هستند.
+
+### راه‌اندازی اعتبارنامه‌ها
+
+برای افزودن نقطهٔ پایانی Prepr به پروژه Astro، اگر از قبل وجود ندارد یک فایل `.env` در ریشهٔ پروژه بسازید و متغیر زیر را اضافه کنید:
+
+```ini title=".env"
+PREPR_ENDPOINT=YOUR_PREPR_API_URL
+```
+
+مقدار `YOUR_PREPR_API_URL` را از تنظیمات حساب Prepr پیدا می‌کنید:
+
+<Steps>
+1. به  **Settings > Access tokens** بروید تا هم توکن‌های دسترسی Preview و هم Production را ببینید.
+
+2. از مقدار **API URL** مربوط به توکن دسترسی **GraphQL Production** استفاده کنید تا فقط آیتم‌های محتوای منتشرشده برای سایت Astro واکشی شوند.
+</Steps>
+
+### پیکربندی نقطهٔ پایانی Prepr
+
+یک پوشهٔ جدید `src/lib/` بسازید و فایل جدیدی به نام `prepr.js` اضافه کنید. اینجا نقطهٔ پایانی Prepr را پیکربندی می‌کنید. کد زیر را اضافه کنید تا داده را از Prepr CMS واکشی کنید:
+
+```js title="src/lib/prepr.js"
+
+export async function Prepr(query, variables) {
+    const response = await fetch(import.meta.env.PREPR_ENDPOINT, {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ query, variables }),
+    })
+    return response
+}
+```
+
+حالا ریشهٔ پروژه باید این فایل‌ها را داشته باشد:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - **prepr.js**
+- **.env**
+- astro.config.mjs
+- package.json
+
+</FileTree>
+
+### واکشی داده
+
+داده را از Prepr با نوشتن کوئری‌هایی برای تعامل با GraphQL API آن واکشی می‌کنید.
+
+#### یک کوئری GraphQL برای دریافت مقاله‌های وبلاگ بسازید:
+
+<Steps>
+1. یک پوشهٔ جدید `src/queries/` بسازید و فایلی به نام `get-articles.js` اضافه کنید.
+
+2. کوئری زیر را به این فایل اضافه کنید تا همهٔ مقاله‌ها را دریافت کنید:
+    ```js title="src/queries/get-articles.js"
+
+    const GetArticles = `
+    query {
+        Articles {
+          items {
+            _id
+            _slug
+            title
+        }
+      }
+    }
+    `
+    export default GetArticles
+    ```
+
+3. برای نمایش فهرستی لینک‌دار از پست‌های وبلاگ در یک صفحه، کوئری را درون‌برد و اجرا کنید، از جمله نقطهٔ پایانی لازم Prepr. سپس به همهٔ عنوان پست‌ها و اسلاگ‌هایشان برای رندر در صفحه دسترسی خواهید داشت. (در گام بعد، [صفحات منفرد پست وبلاگ را می‌سازید](#creating-individual-blog-post-pages).)
+    ```astro title="src/pages/index.astro" ins={3-4, 6-8, 15-23}
+    ---
+    import Layout from '../layouts/Layout.astro';
+    import { Prepr } from '../lib/prepr.js';
+    import GetArticles from '../queries/get-articles.js';
+
+    const response = await Prepr(GetArticles)
+    const { data } = await response.json()
+    const articles = data.Articles
+    ---
+
+    <Layout title="My blog site">
+      <h1>
+        My blog site
+      </h1>
+      <ul>
+        {
+          articles.items.map((post) => (
+            <li>
+              <a href={post._slug}>{post.title}</a>
+            </li>
+          ))
+        }
+      </ul>
+    </Layout>
+    ```
+</Steps>
+
+ریشهٔ پروژه باید این فایل‌های جدید را داشته باشد:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - prepr.js
+  - pages/
+    - index.astro
+  - **queries**/
+      - **get-articles.js**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+<h4 id="creating-individual-blog-post-pages">ساخت صفحات منفرد پست وبلاگ</h4>
+
+برای ساخت یک صفحه برای هر پست وبلاگ، یک کوئری GraphQL جدید را روی یک صفحهٔ `.astro` با [مسیریابی پویا](/fa/guides/routing/#on-demand-dynamic-routes) اجرا می‌کنید. این کوئری یک مقالهٔ مشخص را بر اساس اسلاگ واکشی می‌کند و برای هر پست منفرد وبلاگ یک صفحهٔ جدید ساخته می‌شود.
+
+<Steps>
+1. فایلی به نام `get-article-by-slug.js` در پوشهٔ `queries` بسازید و موارد زیر را اضافه کنید تا یک مقالهٔ مشخص را بر اساس اسلاگ کوئری کنید و داده‌هایی مانند `title` و `content` مقاله را برگردانید:
+    ```js title="src/lib/queries/get-article-by-slug.js"
+    const GetArticleBySlug = `
+    query ($slug: String) {
+       Article (slug: $slug) {
+         _id
+         title
+         content {
+           __typename
+           ... on Text {
+             body
+             text
+           }
+           ... on Assets {
+             items {
+               url
+             }
+           }
+         }
+       }
+    }`
+
+    export default GetArticleBySlug
+    ```
+
+    :::tip
+    می‌توانید کوئری‌های GraphQL را با استفاده از [کاوشگر Apollo](https://studio.apollographql.com/sandbox/explorer) در Prepr [بسازید و آزمایش کنید](https://docs.prepr.io/reference/graphql/v1/test-queries). API Explorer را از صفحهٔ آیتم محتوای *Article* در Prepr باز کنید.
+    محتوای Article در یک *Dynamic content field* ذخیره می‌شود. برای جزئیات بیشتر دربارهٔ [نحوهٔ واکشی داده در این فیلد](https://docs.prepr.io/reference/graphql/v1/schema-field-types-dynamic-content-field) مستندات GraphQL را ببینید.
+    :::
+
+2. داخل پوشهٔ `src/pages` فایلی به نام `[…slug].astro` بسازید. کد زیر را اضافه کنید تا کوئری گام قبل را درون‌برد و اجرا کنید و مقالهٔ دریافت‌شده را نمایش دهید:
+    ```astro title="src/pages/[...slug].astro"
+    ---
+    import Layout from '../layouts/Layout.astro';
+    import {Prepr} from '../lib/prepr.js';
+    import GetArticleBySlug from '../queries/get-article-by-slug.js';
+
+    const { slug } = Astro.params;
+    const response = await Prepr(GetArticleBySlug, {slug})
+    const { data } = await response.json()
+    const article = data.Article
+    ---
+
+    <Layout title={article.title}>
+      <main>
+        <h1>{article.title}</h1>
+        {
+          article.content.map((content) => (
+            <div>
+              {
+                content.__typename === "Assets" &&
+                <img src={content.items[0].url} width="300" height="250"/>
+              }
+              {
+                content.__typename === 'Text' &&
+                <div set:html={content.body}></div>
+              }
+            </div>
+          ))
+        }
+      </main>
+    </Layout>
+    ```
+</Steps>
+
+حالا ریشهٔ پروژه باید این فایل‌های جدید را داشته باشد:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - prepr.js
+  - pages/
+    - index.astro
+    - **[…slug].astro**
+  - queries/
+      - get-articles.js
+      - **get-article-by-slug.js**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+حالا وقتی روی لینک یک مقاله از فهرست اصلی پست‌های وبلاگ کلیک کنید، به صفحه‌ای با محتوای منفرد آن می‌روید.
+
+### انتشار سایت
+
+برای استقرار وبلاگ Prepr، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+## منابع رسمی
+
+- راهنمای [شروع سریع Prepr CMS Astro](https://github.com/preprio/astro-quick-start) را دنبال کنید تا یک وبلاگ ساده با Astro و Prepr CMS بسازید. 
+- [اتصال Prepr CMS به Astro](https://docs.prepr.io/connecting-front-end-apps/astro) را برای مروری بر منابع Astro و Prepr CMS ببینید.

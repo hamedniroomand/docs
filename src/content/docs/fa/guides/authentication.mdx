@@ -1,0 +1,287 @@
+---
+title: احراز هویت
+description: مقدمه‌ای بر احراز هویت در Astro
+i18nReady: true
+---
+
+import { Steps } from '@astrojs/starlight/components'
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import UIFrameworkTabs from '~/components/tabs/UIFrameworkTabs.astro'
+import ReadMore from '~/components/ReadMore.astro'
+
+احراز هویت و مجوزدهی دو فرآیند امنیتی هستند که دسترسی به وب‌سایت یا برنامه شما را مدیریت می‌کنند. احراز هویت هویت بازدیدکننده را تأیید می‌کند، در حالی که مجوزدهی دسترسی به ناحیه‌ها و منابع محافظت‌شده را اعطا می‌کند.
+
+احراز هویت به شما امکان می‌دهد ناحیه‌هایی از سایت را برای افراد واردشده سفارشی کنید و بیشترین محافظت را برای اطلاعات شخصی یا خصوصی فراهم می‌کند. کتابخانه‌های احراز هویت (مثلاً [Better Auth](https://better-auth.com/)، [Clerk](https://clerk.com)) ابزارهایی برای روش‌های متعدد احراز هویت مانند ورود با ایمیل و ارائه‌دهندگان OAuth فراهم می‌کنند.
+
+:::tip
+راه‌حل رسمی احراز هویت برای Astro وجود ندارد، اما می‌توانید [یکپارچه‌سازی‌های جامعه «auth»](https://astro.build/integrations/?search=auth) را در فهرست یکپارچه‌سازی‌ها پیدا کنید.
+:::
+
+<ReadMore>ببینید چگونه [احراز هویت را با Supabase اضافه کنید](/fa/guides/backend/supabase/#adding-authentication-with-supabase)، [احراز هویت را با Firebase اضافه کنید](/fa/guides/backend/firebase/#adding-authentication-with-firebase)، یا [احراز هویت را با Scalekit اضافه کنید](/fa/guides/backend/scalekit/#adding-authentication-with-scalekit) در راهنماهای اختصاصی ما برای این سرویس‌های بک‌اند.</ReadMore>
+
+## Better Auth
+
+Better Auth یک فریم‌ورک احراز هویت (و مجوزدهی) مستقل از فریم‌ورک برای TypeScript است. مجموعه‌ای جامع از ویژگی‌ها را از ابتدا فراهم می‌کند و شامل یک اکوسیستم افزونه است که افزودن قابلیت‌های پیشرفته را ساده می‌کند.
+
+از ابتدا از Astro پشتیبانی می‌کند و می‌توانید از آن برای افزودن احراز هویت به پروژه Astro خود استفاده کنید.
+
+### نصب
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install better-auth
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add better-auth
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add better-auth
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+برای دستورالعمل‌های دقیق راه‌اندازی، [راهنمای نصب Better Auth](https://www.better-auth.com/docs/installation) را ببینید.
+
+### پیکربندی
+
+جدول پایگاه داده خود را برای ذخیره داده کاربر و روش‌های احراز هویت ترجیحی خود طبق [راهنمای نصب Better Auth](https://www.better-auth.com/docs/installation#configure-database) پیکربندی کنید. سپس باید handler مربوط به Better Auth را در پروژه Astro خود سوار کنید.
+
+```ts title="src/pages/api/auth/[...all].ts"
+import { auth } from "../../../lib/auth"; // نمونه Better Auth خود را درون‌برد کنید
+import type { APIRoute } from "astro";
+
+export const prerender = false; // در حالت 'server' لازم نیست
+
+export const ALL: APIRoute = async (ctx) => {
+	return auth.handler(ctx.request);
+};
+```
+
+برای یادگیری بیشتر [راهنمای Astro مربوط به Better Auth](https://www.better-auth.com/docs/integrations/astro) را دنبال کنید.
+
+### استفاده
+
+Better Auth یک تابع کمکی `createAuthClient` برای فریم‌ورک‌های مختلف از جمله Vanilla JS، React، Vue، Svelte و Solid ارائه می‌دهد.
+
+برای مثال، برای ایجاد یک کلاینت برای React، تابع کمکی را از `'better-auth/react'` درون‌برد کنید:
+
+
+
+<UIFrameworkTabs>
+  <Fragment slot="react">
+   ```ts title="src/lib/auth-client.ts"
+  import { createAuthClient } from 'better-auth/react';
+
+  export const authClient = createAuthClient();
+
+  export const { signIn, signOut } = authClient;
+  ```
+  </Fragment>
+  <Fragment slot="solid">
+  ```ts title="src/lib/auth-client.ts"
+  import { createAuthClient } from 'better-auth/solid';
+
+  export const authClient = createAuthClient();
+
+  export const { signIn, signOut } = authClient;
+  ```
+  </Fragment>
+  <Fragment slot="svelte">
+   ```ts title="src/lib/auth-client.ts"
+  import { createAuthClient } from 'better-auth/svelte';
+
+  export const authClient = createAuthClient();
+
+  export const { signIn, signOut } = authClient;
+  ```
+  </Fragment>
+  <Fragment slot="vue">
+  ```ts title="src/lib/auth-client.ts"
+  import { createAuthClient } from 'better-auth/vue';
+
+  export const authClient = createAuthClient();
+
+  export const { signIn, signOut } = authClient;
+  ```
+  </Fragment>
+</UIFrameworkTabs>
+
+پس از راه‌اندازی کلاینت، می‌توانید از آن برای احراز هویت کاربران در کامپوننت‌های Astro یا هر فایل اختصاصی فریم‌ورک استفاده کنید. مثال زیر قابلیت ورود یا خروج را با توابع پیکربندی‌شده `signIn()` و `signOut()` اضافه می‌کند.
+
+
+```astro title="src/pages/index.astro"
+---
+import Layout from 'src/layouts/Base.astro';
+---
+<Layout>
+  <button id="login">Login</button>
+  <button id="logout">Logout</button>
+
+  <script>
+    const { signIn, signOut } = await import("./lib/auth-client")
+    document.querySelector("#login").onclick = () => signIn.social({
+      provider: "github",
+      callbackURL: "/dashboard",
+    })
+    document.querySelector("#logout").onclick = () => signOut()
+  </script>
+</Layout>
+```
+
+سپس می‌توانید از شیء `auth` برای دریافت داده نشست کاربر در کد سمت سرور استفاده کنید. مثال زیر محتوای صفحه را با نمایش نام کاربر احراز هویت‌شده شخصی‌سازی می‌کند:
+
+```astro title="src/pages/index.astro"
+---
+import { auth } from "../../../lib/auth"; // نمونه Better Auth خود را درون‌برد کنید
+
+export const prerender = false; // در حالت 'server' لازم نیست
+ 
+const session = await auth.api.getSession({
+	headers: Astro.request.headers,
+});
+---
+
+<p>{session.user?.name}</p>
+```
+
+همچنین می‌توانید از شیء `auth` برای محافظت از مسیرها با استفاده از میان‌افزار استفاده کنید. مثال زیر بررسی می‌کند که آیا کاربری که می‌خواهد به مسیر داشبورد واردشده دسترسی پیدا کند احراز هویت شده است یا نه، و در غیر این صورت او را به صفحه اصلی هدایت می‌کند.
+
+```ts title="src/middleware.ts"
+import { auth } from "../../../auth"; // نمونه Better Auth خود را درون‌برد کنید
+import { defineMiddleware } from "astro:middleware";
+ 
+export const onRequest = defineMiddleware(async (context, next) => {
+	const isAuthed = await auth.api
+		.getSession({
+			headers: context.request.headers,
+		})
+	if (context.url.pathname === "/dashboard" && !isAuthed) {
+		return context.redirect("/");
+	}
+	return next();
+});
+```
+
+### گام‌های بعدی
+
+- [راهنمای Astro مربوط به Better Auth](https://www.better-auth.com/docs/integrations/astro)
+- [نمونه Astro مربوط به Better Auth](https://github.com/better-auth/examples/tree/main/astro-example)
+- [مستندات Better Auth](https://www.better-auth.com/docs)
+- [مخزن GitHub مربوط به Better Auth](https://github.com/better-auth/better-auth)
+
+## Clerk
+
+Clerk مجموعه‌ای کامل از رابط‌های کاربری قابل جاسازی، APIهای انعطاف‌پذیر و داشبوردهای مدیریت برای احراز هویت و مدیریت کاربران شماست. یک [SDK رسمی Clerk برای Astro](https://clerk.com/docs/references/astro/overview) در دسترس است.
+
+### نصب
+
+بستهٔ `@clerk/astro` را با مدیر بستهٔ دلخواه خود نصب کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @clerk/astro
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @clerk/astro
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @clerk/astro
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### پیکربندی
+
+[راهنمای شروع سریع Astro خود Clerk](https://clerk.com/docs/quickstarts/astro) را دنبال کنید تا یکپارچه‌سازی Clerk و میان‌افزار را در پروژه Astro خود راه‌اندازی کنید.
+
+### استفاده
+
+Clerk کامپوننت‌هایی فراهم می‌کند که به شما امکان می‌دهند دید صفحات را بر اساس وضعیت احراز هویت کاربر کنترل کنید. به کاربران خارج‌شده به‌جای محتوای در دسترس کاربران واردشده، یک دکمه ورود نشان دهید:
+
+```astro title="src/pages/index.astro"
+---
+import Layout from 'src/layouts/Base.astro';
+import { SignedIn, SignedOut, UserButton, SignInButton } from '@clerk/astro/components';
+
+export const prerender = false; // در حالت 'server' لازم نیست
+---
+
+<Layout>
+    <SignedIn>
+        <UserButton />
+    </SignedIn>
+    <SignedOut>
+        <SignInButton />
+    </SignedOut>
+</Layout>
+```
+
+Clerk همچنین به شما امکان می‌دهد مسیرها را در سرور با استفاده از میان‌افزار محافظت کنید. مشخص کنید کدام مسیرها محافظت‌شده هستند و کاربران احراز هویت‌نشده را به ورود دعوت کنید:
+
+```ts title="src/middleware.ts"
+import { clerkMiddleware, createRouteMatcher } from '@clerk/astro/server';
+
+const isProtectedRoute = createRouteMatcher([
+  '/dashboard(.*)',
+  '/forum(.*)',
+]);
+
+export const onRequest = clerkMiddleware((auth, context) => {
+  if (!auth().userId && isProtectedRoute(context.request)) {
+    return auth().redirectToSignIn();
+  }
+});
+```
+
+### گام‌های بعدی
+
+- [مستندات رسمی `@clerk/astro`](https://clerk.com/docs/references/astro/overview) را بخوانید
+- با [پروژه شروع سریع Clerk + Astro](https://github.com/clerk/clerk-astro-quickstart) از یک قالب شروع کنید
+
+## Lucia
+
+[Lucia](https://lucia-auth.com/) منبعی برای پیاده‌سازی احراز هویت مبتنی بر نشست در چندین فریم‌ورک از جمله Astro است.
+
+### راهنماها
+
+<Steps>
+
+1. یک [API پایه نشست‌ها](https://lucia-auth.com/sessions/basic-api/) با پایگاه داده انتخابی خود بسازید.
+2. [کوکی‌های نشست](https://lucia-auth.com/sessions/cookies/astro) را با استفاده از نقاط پایانی و میان‌افزار اضافه کنید.
+3. [OAuth مربوط به GitHub](https://lucia-auth.com/tutorials/github-oauth/astro) را با استفاده از APIهایی که پیاده‌سازی کردید اعمال کنید.
+
+</Steps>
+
+### مثال‌ها
+
+- [نمونه GitHub OAuth در Astro](https://github.com/lucia-auth/example-astro-github-oauth)
+- [نمونه Google OAuth در Astro](https://github.com/lucia-auth/example-astro-google-oauth)
+- [نمونه ایمیل و رمز عبور با 2FA در Astro](https://github.com/lucia-auth/example-astro-email-password-2fa)
+- [نمونه ایمیل و رمز عبور با 2FA و WebAuthn در Astro](https://github.com/lucia-auth/example-astro-email-password-webauthn)
+
+## Scalekit
+
+[Scalekit](https://scalekit.com/) یک پلتفرم احراز هویت ساخته‌شده برای برنامه‌های B2B و هوش مصنوعی است. ورود اجتماعی، SSO سازمانی، لینک‌های جادویی و موارد دیگر را فراهم می‌کند — جریان کامل OAuth 2.0 / OIDC را مدیریت می‌کند تا بدون ساخت هیچ رابط کاربری ورود، توکن‌ها و نمایه کاربر را دریافت کنید. یک محیط واحد Scalekit از چندین برنامه پشتیبانی می‌کند، بنابراین کاربران یک‌بار احراز هویت می‌شوند و همان نشست را در همهٔ دارایی‌های شما به اشتراک می‌گذارند (برای مثال `app.yourcompany.com` و `docs.yourcompany.com`).
+
+### راهنما
+
+[راهنمای Scalekit و Astro](/fa/guides/backend/scalekit/) را دنبال کنید تا احراز هویت را با ورود اجتماعی، SSO سازمانی و موارد دیگر به پروژه SSR مربوط به Astro خود اضافه کنید.
+
+### مثال‌ها
+
+- [آموزش وبلاگ Astro با احراز هویت Scalekit (جریان Authorization Code)](https://github.com/scalekit-developers/astro-scalekit-auth-example)
+- [منبع سایت مستندات توسعه‌دهنده Scalekit (جریان PKCE، بدون SDK)](https://github.com/scalekit-inc/developer-docs)
+
+## منابع جامعه
+
+- [استفاده از Microsoft Entra Id EasyAuth با Astro و Azure Static Web App](https://agramont.net/blog/entra-id-easyauth-with-astro/)

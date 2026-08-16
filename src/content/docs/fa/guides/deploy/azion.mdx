@@ -1,0 +1,124 @@
+---
+title: استقرار سایت Astro در Azion
+description: نحوه استقرار سایت Astro روی وب با Azion.
+sidebar:
+  label: Azion
+type: deploy
+logo: azion
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را روی [Azion](https://console.azion.com/) مستقر کنید؛ پلتفرمی برای توسعه‌دهندگان فرانت‌اند تا روی وب‌سایت‌های ایستا (JAMstack) و SSR همکاری کنند و آن‌ها را مستقر سازند.
+
+## پیش‌نیازها
+
+برای شروع به این موارد نیاز دارید:
+
+- یک [حساب Azion](https://www.azion.com/). اگر ندارید، می‌توانید یک حساب رایگان بسازید.  
+- کد اپلیکیشن که در یک مخزن [GitHub](https://github.com/) ذخیره شده باشد.  
+- [رابط خط فرمان Azion (CLI)](https://www.azion.com/en/documentation/products/azion-cli/overview/) نصب‌شده برای راه‌اندازی و استقرار سریع‌تر پروژه.
+
+## نحوه استقرار از داشبورد Azion Console
+
+برای شروع ساخت، این مراحل را دنبال کنید:
+
+<Steps>
+1. وارد [Azion Console](https://console.azion.com) شوید.  
+2. در صفحهٔ اصلی روی دکمهٔ **\+ Create** کلیک کنید.  
+   - پنجره‌ای با گزینه‌های ساخت اپلیکیشن‌ها و منابع جدید باز می‌شود.  
+3. گزینهٔ **Import from GitHub** را انتخاب کنید و روی کارت کلیک کنید.  
+   - این کار صفحهٔ تنظیمات را باز می‌کند.  
+4. حساب Azion را به GitHub وصل کنید.  
+   - یک پنجرهٔ پاپ‌آپ برای مجوز ظاهر می‌شود.  
+5. مخزنی را که می‌خواهید از GitHub درون‌برد کنید انتخاب کنید.  
+6. تنظیمات بیلد را پیکربندی کنید:  
+   - **Framework preset:** فریم‌ورک مناسب را انتخاب کنید (مثلاً `Astro`).  
+   - **Root Directory:** به پوشه‌ای اشاره دارد که کد در آن قرار دارد. کد باید در ریشه باشد، نه در یک زیرپوشه. نماد ./ در این فیلد ظاهر می‌شود که نشان می‌دهد ریشه است.  
+   - **Install Command:** دستوری که تنظیمات را برای بیلد production کامپایل می‌کند. دستورهای بیلد از طریق اسکریپت‌ها اجرا می‌شوند. مثلاً: npm run build یا npm install برای یک بستهٔ NPM.  
+7. روی **Save and Deploy** کلیک کنید.  
+8. استقرار را با **Azion Real-Time Metrics** پایش کنید و مطمئن شوید سایت روی لبه زنده است.
+</Steps>
+
+## نحوه استقرار سایت ایستا با Azion CLI
+
+<Steps>
+
+1. **نصب Azion CLI:**  
+     
+   - [Azion CLI](https://www.azion.com/en/documentation/products/azion-cli/overview/) را دانلود و نصب کنید تا مدیریت و استقرار آسان‌تر شود.
+
+   :::caution
+   Azion CLI در حال حاضر از محیط‌های بومی Windows پشتیبانی نمی‌کند. با این حال می‌توانید آن را روی Windows از طریق Windows Subsystem for Linux (WSL) استفاده کنید. برای راه‌اندازی محیط Linux روی ماشین Windows، [راهنمای نصب WSL](https://docs.microsoft.com/en-us/windows/wsl/install) را دنبال کنید.
+   :::
+
+2. **احراز هویت CLI:**  
+     
+   - دستور زیر را اجرا کنید تا CLI را با حساب Azion احراز هویت کنید.
+
+   ```bash
+   azion login
+   ```
+
+3. **راه‌اندازی اپلیکیشن:**  
+     
+   - از دستورهای زیر برای مقداردهی اولیه و پیکربندی پروژه استفاده کنید:
+
+   ```bash
+   azion init
+   ```  
+
+4. **بیلد پروژه Astro:**  
+     
+   - دستور بیلد را به‌صورت محلی اجرا کنید:
+
+   ```bash
+   azion build
+   ```
+
+5. **استقرار فایل‌های ایستا:**  
+     
+   - فایل‌های ایستا را با Azion CLI مستقر کنید:
+
+   ```bash
+   azion deploy
+   ```
+</Steps>
+
+این راهنما نمای کلی از استقرار اپلیکیشن‌های ایستا را ارائه می‌دهد.
+
+## فعال‌سازی توسعهٔ محلی با Azion CLI
+
+برای کار کردن پیش‌نمایش، باید دستور زیر را اجرا کنید:
+
+```bash
+azion dev
+```
+
+پس از راه‌اندازی سرور توسعهٔ محلی، اپلیکیشن فرآیند `build` را طی می‌کند.
+
+```bash 
+Building your Edge Application. This process may take a few minutes
+Running build step command:
+...
+```
+
+سپس وقتی بیلد کامل شد، دسترسی به اپلیکیشن اعلام می‌شود: 
+
+```bash
+[Azion Bundler] [Server] › ✔  success   Function running on port http://localhost:3000 
+```
+
+## عیب‌یابی
+
+
+### APIهای زمان اجرای Node.js
+
+پروژه‌ای که از یک بستهٔ NPM استفاده می‌کند با پیامی مانند `[Error] Could not resolve "XXXX. The package "XXXX" wasn't found on the file system but is built into node.` در بیلد شکست می‌خورد:
+
+این یعنی بسته‌ای که استفاده می‌کنید یا import شما با APIهای زمان اجرای Azion سازگار نیست.
+
+اگر مستقیماً یک API زمان اجرای Node.js را import می‌کنید، برای مراحل بعدی رفع مشکل به [سازگاری Node.js در Azion](https://www.azion.com/en/documentation/products/azion-edge-runtime/compatibility/node/) مراجعه کنید.
+
+اگر بسته‌ای را import می‌کنید که خودش یک API زمان اجرای Node.js را import می‌کند، از نویسندهٔ بسته بپرسید آیا از نحو import مربوط به `node:*` پشتیبانی می‌کنند. اگر نه، ممکن است لازم باشد بستهٔ جایگزینی پیدا کنید.

@@ -1,0 +1,71 @@
+---
+type: tutorial
+title: اولین خط کد Astro خود را بنویسید
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  اولین ویرایش‌های خود را در صفحه اصلی پروژه آموزشی ایجاد کنید
+i18nReady: true
+---
+import Checklist from '~/components/Checklist.astro';
+import Box from '~/components/tutorial/Box.astro';
+import InstallGuideTabGroup from '~/components/TabGroup/InstallGuideTabGroup.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+<PreCheck>
+  - اولین تغییر را در وب‌سایت جدید خود ایجاد کنید
+</PreCheck>
+
+## صفحه اصلی خود را ویرایش کنید
+
+<Steps>
+1. در ویرایشگر کد خود، در پنل مدیریت فایل (Explorer) به مسیر `src/pages/index.astro` بروید و روی آن کلیک کنید تا محتوای فایل در یک تب قابل ویرایش باز شود.
+
+    محتوای فایل `index.astro` شما باید به این صورت باشد:
+
+    ```astro title="src/pages/index.astro"
+    ---
+    ---
+
+    <html lang="en">
+      <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="generator" content={Astro.generator} >
+        <title>Astro</title>
+      </head>
+      <body>
+        <h1>Astro</h1>
+      </body>
+    </html>
+    ```
+
+2. محتوای `<body>` صفحه خود را ویرایش کنید.
+
+    در ویرایشگر تایپ کنید تا متن سربرگ (heading) در صفحه شما تغییر کند و سپس فایل را ذخیره کنید.
+
+    ```astro title="src/pages/index.astro" del={2} ins={3}
+    <body>
+      <h1>Astro</h1>
+      <h1>سایت Astro من</h1>
+    </body>
+    ```
+
+3. پیش‌نمایش مرورگر را بررسی کنید؛ باید ببینید که محتوای صفحه شما با متن جدید به‌روزرسانی شده است.
+</Steps>
+
+تبریک! شما اکنون یک توسعه‌دهنده Astro هستید!
+
+بقیه این بخش شما را با کنترل نسخه و انتشار یک وب‌سایت در اینترنت که بتوانید آن را به دیگران نشان دهید آماده می‌کند.
+
+
+<Box icon="check-list">
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم تغییراتی ایجاد کنم و آن‌ها را در مرورگر مشاهده کنم.
+- [ ] من یک توسعه‌دهنده Astro هستم!
+</Checklist>
+</Box>

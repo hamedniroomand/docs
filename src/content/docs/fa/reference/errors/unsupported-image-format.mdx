@@ -1,0 +1,19 @@
+---
+title: Unsupported image format.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **UnsupportedImageFormat**: Received unsupported format `FORMAT` from `IMAGE_PATH`. Currently only SUPPORTED_FORMATS.JOIN(', ') are supported by our image services.
+
+## چه مشکلی رخ داده است؟
+سرویس‌های تصویر داخلی در حال حاضر بهینه‌سازی همهٔ فرمت‌های تصویر را پشتیبانی نمی‌کنند.
+
+برای فرمت‌های پشتیبانی‌نشده مانند GIF، ممکن است بتوانید مستقیماً از یک تگ `img` استفاده کنید:
+```astro
+---
+import rocket from '../assets/images/rocket.gif';
+---
+
+<img src={rocket.src} width={rocket.width} height={rocket.height} alt="A rocketship in space." />
+```

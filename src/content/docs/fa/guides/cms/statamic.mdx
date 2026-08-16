@@ -1,0 +1,118 @@
+---
+title: Headless Statamic و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Statamic به‌عنوان CMS
+sidebar:
+  label: Statamic
+type: cms
+stub: false
+logo: statamic
+i18nReady: true
+---
+
+[Statamic](https://statamic.com/) یک CMS مدرن مبتنی بر فایل تخت است. به توسعه‌دهندگان امکان می‌دهد به‌راحتی وب‌سایت‌ها و برنامه‌های پویا بسازند و در عین حال به ویرایشگران محتوا یک رابط شهودی و کاربرپسند برای مدیریت محتوا می‌دهد.
+
+## یکپارچه‌سازی با Astro
+
+Statamic یک [REST API](https://statamic.dev/rest-api) و [GraphQL API](https://statamic.dev/graphql) داخلی دارد تا داده‌های شما را به Astro متصل کند.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. REST API و GraphQL API فقط در نسخهٔ pro مربوط به Statamic در دسترس هستند. می‌توانید نسخهٔ Pro را رایگان روی [ماشین محلی](https://statamic.dev/tips/how-to-enable-statamic-pro#trial-mode) خود امتحان کنید.
+2. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) ما خیلی سریع شما را راه می‌اندازد.
+3. **یک سایت Statamic** - اگر به یک وب‌سایت Statamic نیاز دارید، [این راهنما](https://statamic.dev/quick-start-guide) به شما کمک می‌کند شروع کنید.
+به‌یاد داشته باشید با افزودن `STATAMIC_API_ENABLED=true` یا `STATAMIC_GRAPHQL_ENABLED=true` در فایل `.env`، [REST API](https://statamic.dev/rest-api#enable-the-api) یا [GraphQL API](https://statamic.dev/graphql#enable-graphql) را فعال کنید و منابع لازم را در فایل پیکربندی API فعال کنید.
+
+:::caution
+همهٔ مثال‌ها فرض می‌کنند وب‌سایت شما یک کالکشن به نام `posts` دارد، که یک blueprint به نام `post` دارد، و این blueprint یک فیلد title (نوع فیلد text) و content (نوع فیلد markdown) دارد.
+:::
+
+### واکشی داده
+:::caution
+اگر Statamic و Astro را روی ماشین محلی اجرا می‌کنید، هنگام واکشی API به‌جای `localhost` از `127.0.0.1` استفاده کنید. 
+
+وقتی از سرور Astro درخواست می‌کنید، `localhost` مثل مرورگر به‌درستی resolve نمی‌شود و هر واکشی به هر کدام از APIها شکست می‌خورد.
+:::
+
+#### REST API
+
+داده‌های Statamic را از URL مربوط به REST API سایت واکشی کنید. به‌طور پیش‌فرض این آدرس `https://[YOUR-SITE]/api/` است. سپس می‌توانید ویژگی‌های داده را با دایرکتیو `set:html={}` در Astro رندر کنید. 
+
+برای مثال، برای نمایش فهرستی از عنوان‌ها و محتوای آن‌ها از یک [کالکشن](https://statamic.dev/collections) انتخاب‌شده:
+
+```astro title="src/pages/index.astro"
+---
+const res = await fetch("https://[YOUR-SITE]/api/collections/posts/entries?sort=-date")
+const posts = await res.json()
+---
+<h1>Astro + Statamic 🚀</h1>
+{
+  posts.map((post) => (
+      <h2 set:html={post.title} />
+      <p set:html={post.content} />
+  ))
+}
+```
+
+#### GraphQL
+
+داده‌های Statamic را با URL مربوط به GraphQL API سایت واکشی کنید. به‌طور پیش‌فرض این آدرس `https://[YOUR-SITE]/graphql/` است. سپس می‌توانید ویژگی‌های داده را با دایرکتیو `set:html={}` در Astro رندر کنید. 
+
+برای مثال، برای نمایش فهرستی از عنوان‌ها و محتوای آن‌ها از یک [کالکشن](https://statamic.dev/collections) انتخاب‌شده:
+
+```astro title="src/pages/index.astro"
+---
+const graphqlQuery = {
+  query: `
+    query Entries($page: Int, $locale: String) {
+      entries(
+        collection: "posts"
+        sort: "date asc"
+        limit: 20
+        page: $page
+        filter: { locale: $locale }
+      ) {
+        current_page
+        has_more_pages
+        data {
+          title
+          ... on Entry_Posts_Post {
+              content
+            }
+        }
+      }
+    }
+  `,
+  variables: {
+    page: page,
+    locale: locale,
+  },
+};
+
+const res = await fetch("https://[YOUR-SITE]/graphql", {
+  method: "POST",
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(graphqlQuery),
+})
+
+const { data } = await res.json();
+const entries = data?.entries;
+---
+<h1>Astro + Statamic 🚀</h1>
+{
+  entries.data.map((post) => (
+      <h2 set:html={post.title} />
+      <p set:html={post.content} />
+  ))
+}
+```
+
+### انتشار سایت
+
+برای استقرار سایت Astro، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+## منابع جامعه 
+
+- [چگونه با استفاده از Statamic به‌عنوان CMS بدون رابط یک سایت ایستا بسازیم](https://buddy.works/guides/statamic-rest-api)
+- [پیاده‌سازی پیش‌نمایش زنده Astro در Statamic بدون رابط](https://maciekpalmowski.dev/implementing-live-previews-in-headless-statamic-when-using-astro/)

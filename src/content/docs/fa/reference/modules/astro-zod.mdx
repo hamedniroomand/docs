@@ -1,0 +1,120 @@
+---
+title: مرجع API مربوط به Zod
+sidebar:
+  label: 'astro/zod'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 6
+---
+import ReadMore from '~/components/ReadMore.astro';
+
+[Zod](https://github.com/colinhacks/zod) یک کتابخانهٔ اعلان و اعتبارسنجی اسکیما مبتنی بر TypeScript است. این کتابخانه به شما اجازه می‌دهد اسکیماهایی تعریف کنید که می‌توانید با آن‌ها داده را اعتبارسنجی و تبدیل کنید؛ از یک نوع ساده (مثلاً `string`، `number`) تا ساختارهای پیچیدهٔ داده (مثلاً آبجکت‌های تو در تو).
+
+ماژول `astro/zod` یک بازصادرات از Zod را در اختیار شما می‌گذارد که به همهٔ قابلیت‌های Zod نسخهٔ ۴ دسترسی می‌دهد. با استفاده از این ماژول، نیازی نیست Zod را خودتان نصب کنید. این کار همچنین تضمین می‌کند که پروژهٔ شما هنگام استفاده از قابلیت‌هایی مانند [مجموعه‌های محتوا](/fa/guides/content-collections/) یا [اکشن‌ها](/fa/guides/actions/) همان نسخه‌های API را به کار می‌برد که Astro استفاده می‌کند.
+
+<ReadMore>برای مستندات کامل دربارهٔ نحوهٔ کار Zod و قابلیت‌های موجود، [وب‌سایت Zod](https://zod.dev/) را ببینید.</ReadMore>
+
+## درون‌بردها از `astro/zod`
+
+```ts
+import { z } from 'astro/zod';
+```
+
+### `z`
+
+<p>
+
+**نوع:** `object`
+</p>
+
+ابزار `z` به شما دسترسی به اعتبارسنج‌ها برای طیف گسترده‌ای از انواع داده، متدها و نوع‌ها برای کار با داده‌تان را می‌دهد.
+
+<ReadMore>دربارهٔ ابزار `z` در [مستندات Zod](https://zod.dev/basics) بیشتر بدانید.</ReadMore>
+
+#### اعتبارسنج‌های رایج نوع داده
+
+با Zod می‌توانید هر نوع داده‌ای را اعتبارسنجی کنید؛ مانند [مقادیر اولیه](https://zod.dev/api#primitives)، [آبجکت‌ها](https://zod.dev/api#objects)، [آرایه‌ها](https://zod.dev/api#arrays) و موارد دیگر.
+
+مثال زیر یک برگهٔ تقلب از بسیاری از انواع رایج دادهٔ Zod را برای ساخت یک اسکیمای `user` نشان می‌دهد:
+
+```ts
+import { z } from 'astro/zod';
+
+const user = z.object({
+  username: z.string(),
+  name: z.string().min(2),
+  email: z.email(),
+  role: z.enum(["admin", "editor"]),
+  language: z.enum(["en", "fr", "es"]).default("en"),
+  hobbies: z.array(z.string()),
+  age: z.number(),
+  isEmailConfirmed: z.boolean(),
+  inscriptionDate: z.date(),
+  website: z.url().optional(),
+});
+```
+
+#### استخراج یک نوع TypeScript
+
+Zod به شما اجازه می‌دهد از هر اسکیما [با استفاده از استنتاج نوع Zod](https://zod.dev/basics#inferring-types) یک نوع TypeScript بسازید. این کار می‌تواند هنگام [تعریف props کامپوننت](/fa/guides/typescript/#component-props) برای توصیف یک ساختار دادهٔ مورد انتظار مفید باشد.
+
+مثال زیر یک نوع `User` بر اساس اسکیمای قبلی می‌سازد:
+
+```ts
+type User = z.infer<typeof user>;
+
+/* نوع `User` به این شکل خواهد بود:
+ * type User = {
+ *   username: string;
+ *   name: string;
+ *   email: string;
+ *   role: "admin" | "editor";
+ *   language: "en" | "fr" | "es";
+ *   hobbies: string[];
+ *   age: number;
+ *   isEmailConfirmed: boolean;
+ *   inscriptionDate: Date;
+ *   website?: string | undefined;
+ * }
+ */
+```
+
+#### استفاده از متدهای Zod
+
+Zod متدهای اسکیمای گوناگونی برای [سفارشی‌سازی پیام‌های خطا](https://zod.dev/error-customization)، [تبدیل داده](https://zod.dev/api#transforms) یا ساخت [منطق اعتبارسنجی سفارشی](https://zod.dev/api#refinements) فراهم می‌کند.
+
+```ts
+import { z } from "astro/zod";
+
+// سفارشی‌سازی پیام خطا
+const nonEmptyStrings = z.array(z.string()).nonempty("Can't be empty!");
+
+// اعتبارسنجی داده از یک اسکیما
+nonEmptyStrings.parse([]); // خطای سفارشی ما را پرتاب می‌کند
+
+// ساخت یک آبجکت از یک URL برای یک تصویر تزئینی
+const decorativeImg = z.string().transform((value) => {
+  return { src: value, alt: "" };
+});
+
+// ساخت یک اعتبارسنج سفارشی و پیام خطا برای یک رشته
+const constrainedString = z
+  .string()
+  .refine((val) => val.length > 0 && val.length <= 255, {
+    error: "Must be between 1 and 255 characters.",
+  });
+```
+
+### درون‌بردهای جداگانه
+
+به‌صورت جایگزین، می‌توانید همهٔ اعتبارسنج‌ها، متدها و نوع‌های Zod موجود در [ابزار `z`](#z) را مستقیماً از ماژول درون‌برد کنید.
+
+مثال زیر `coerce` را درون‌برد می‌کند تا از یک رشتهٔ تاریخ یک آبجکت `Date` بسازد:
+
+```ts
+import { coerce } from 'astro/zod';
+
+const publishedOn = coerce.date();
+const publicationDate = publishedOn.parse("2025-12-03");
+```

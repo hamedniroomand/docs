@@ -1,0 +1,161 @@
+---
+title: مرجع خطاها
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+مرجع زیر فهرست کاملی از خطاهایی است که ممکن است هنگام استفاده از Astro با آن‌ها روبه‌رو شوید. برای کمک بیشتر، از جمله مشکلات رایج، [راهنمای عیب‌یابی](/fa/guides/troubleshooting/) را نیز ببینید.
+
+## خطاهای Astro
+
+- [**UnknownCompilerError**](/fa/reference/errors/unknown-compiler-error/)<br/>خطای ناشناختهٔ کامپایلر.
+- [**ClientAddressNotAvailable**](/fa/reference/errors/client-address-not-available/)<br/>`Astro.clientAddress` در آداپتور فعلی در دسترس نیست.
+- [**PrerenderClientAddressNotAvailable**](/fa/reference/errors/prerender-client-address-not-available/)<br/>`Astro.clientAddress` را نمی‌توان داخل مسیرهای پیش‌رندرشده استفاده کرد.
+- [**StaticClientAddressNotAvailable**](/fa/reference/errors/static-client-address-not-available/)<br/>`Astro.clientAddress` در صفحات پیش‌رندرشده در دسترس نیست.
+- [**NoMatchingStaticPathFound**](/fa/reference/errors/no-matching-static-path-found/)<br/>مسیر ایستایی برای مسیر درخواست‌شده پیدا نشد.
+- [**OnlyResponseCanBeReturned**](/fa/reference/errors/only-response-can-be-returned/)<br/>نوع نامعتبر برگردانده‌شده توسط صفحهٔ Astro.
+- [**MissingMediaQueryDirective**](/fa/reference/errors/missing-media-query-directive/)<br/>مقدار برای دایرکتیو `client:media` موجود نیست.
+- [**NoMatchingRenderer**](/fa/reference/errors/no-matching-renderer/)<br/>رندرکنندهٔ منطبق پیدا نشد.
+- [**NoClientEntrypoint**](/fa/reference/errors/no-client-entrypoint/)<br/>نقطهٔ ورود کلاینت در رندرکننده مشخص نشده است.
+- [**NoClientOnlyHint**](/fa/reference/errors/no-client-only-hint/)<br/>راهنمایی روی دایرکتیو `client:only` موجود نیست.
+- [**InvalidGetStaticPathParam**](/fa/reference/errors/invalid-get-static-path-param/)<br/>مقدار نامعتبر برگردانده‌شده توسط یک مسیر از `getStaticPaths()`.
+- [**InvalidGetStaticPathsEntry**](/fa/reference/errors/invalid-get-static-paths-entry/)<br/>ورودی نامعتبر داخل مقدار بازگشتی `getStaticPaths()`.
+- [**InvalidGetStaticPathsReturn**](/fa/reference/errors/invalid-get-static-paths-return/)<br/>مقدار نامعتبر برگردانده‌شده توسط `getStaticPaths()`.
+- [**GetStaticPathsExpectedParams**](/fa/reference/errors/get-static-paths-expected-params/)<br/>ویژگی params روی مسیر `getStaticPaths()` موجود نیست.
+- [**GetStaticPathsInvalidRouteParam**](/fa/reference/errors/get-static-paths-invalid-route-param/)<br/>پارامتر مسیر نامعتبر برگردانده‌شده توسط `getStaticPaths()`.
+- [**GetStaticPathsRequired**](/fa/reference/errors/get-static-paths-required/)<br/>تابع `getStaticPaths()` برای مسیرهای پویا الزامی است.
+- [**ReservedSlotName**](/fa/reference/errors/reserved-slot-name/)<br/>نام slot نامعتبر.
+- [**NoAdapterInstalled**](/fa/reference/errors/no-adapter-installed/)<br/>نمی‌توان بدون آداپتور از رندر سمت سرور استفاده کرد.
+- [**AdapterSupportOutputMismatch**](/fa/reference/errors/adapter-support-output-mismatch/)<br/>آداپتور از خروجی سرور پشتیبانی نمی‌کند.
+- [**NoAdapterInstalledServerIslands**](/fa/reference/errors/no-adapter-installed-server-islands/)<br/>نمی‌توان بدون آداپتور از جزایر سرور استفاده کرد.
+- [**NoMatchingImport**](/fa/reference/errors/no-matching-import/)<br/>درون‌بردی برای کامپوننت پیدا نشد.
+- [**InvalidPrerenderExport**](/fa/reference/errors/invalid-prerender-export/)<br/>برون‌برد پیش‌رندر نامعتبر.
+- [**InvalidComponentArgs**](/fa/reference/errors/invalid-component-args/)<br/>آرگومان‌های نامعتبر کامپوننت.
+- [**PageNumberParamNotFound**](/fa/reference/errors/page-number-param-not-found/)<br/>پارامتر شمارهٔ صفحه پیدا نشد.
+- [**ImageMissingAlt**](/fa/reference/errors/image-missing-alt/)<br/>تصویر ویژگی الزامی «alt» را ندارد.
+- [**InvalidImageService**](/fa/reference/errors/invalid-image-service/)<br/>خطا هنگام بارگذاری سرویس تصویر.
+- [**MissingImageDimension**](/fa/reference/errors/missing-image-dimension/)<br/>ابعاد تصویر موجود نیست.
+- [**FailedToFetchRemoteImageDimensions**](/fa/reference/errors/failed-to-fetch-remote-image-dimensions/)<br/>واکشی ابعاد تصویر از راه دور ناموفق بود.
+- [**RemoteImageNotAllowed**](/fa/reference/errors/remote-image-not-allowed/)<br/>تصویر از راه دور مجاز نیست.
+- [**UnsupportedImageFormat**](/fa/reference/errors/unsupported-image-format/)<br/>فرمت تصویر پشتیبانی نمی‌شود.
+- [**UnsupportedImageConversion**](/fa/reference/errors/unsupported-image-conversion/)<br/>تبدیل تصویر پشتیبانی نمی‌شود.
+- [**CannotOptimizeSvg**](/fa/reference/errors/cannot-optimize-svg/)<br/>نمی‌توان SVG را بهینه‌سازی کرد.
+- [**PrerenderDynamicEndpointPathCollide**](/fa/reference/errors/prerender-dynamic-endpoint-path-collide/)<br/>نقطهٔ پایانی پویای پیش‌رندرشده تداخل مسیر دارد.
+- [**PrerenderRouteConflict**](/fa/reference/errors/prerender-route-conflict/)<br/>مسیر پیش‌رندرشده همان مسیر مسیر دیگری را تولید می‌کند.
+- [**ExpectedImage**](/fa/reference/errors/expected-image/)<br/>انتظار می‌رفت src یک تصویر باشد.
+- [**ExpectedImageOptions**](/fa/reference/errors/expected-image-options/)<br/>انتظار گزینه‌های تصویر می‌رفت.
+- [**ExpectedNotESMImage**](/fa/reference/errors/expected-not-esmimage/)<br/>انتظار گزینه‌های تصویر می‌رفت، نه یک تصویر درون‌بردشدهٔ ESM.
+- [**GetImageNotUsedOnServer**](/fa/reference/errors/get-image-not-used-on-server/)<br/>`getImage()` باید روی سرور استفاده شود.
+- [**IncompatibleDescriptorOptions**](/fa/reference/errors/incompatible-descriptor-options/)<br/>نمی‌توان هم `densities` و هم `widths` را تنظیم کرد.
+- [**ImageNotFound**](/fa/reference/errors/image-not-found/)<br/>تصویر پیدا نشد.
+- [**NoImageMetadata**](/fa/reference/errors/no-image-metadata/)<br/>نمی‌توان فرادادهٔ تصویر را پردازش کرد.
+- [**CouldNotTransformImage**](/fa/reference/errors/could-not-transform-image/)<br/>نمی‌توان تصویر را تبدیل کرد.
+- [**ResponseSentError**](/fa/reference/errors/response-sent-error/)<br/>نمی‌توان پاسخ را تنظیم کرد.
+- [**MiddlewareNoDataOrNextCalled**](/fa/reference/errors/middleware-no-data-or-next-called/)<br/>میان‌افزار یک `Response` برنگرداند.
+- [**MiddlewareNotAResponse**](/fa/reference/errors/middleware-not-aresponse/)<br/>میان‌افزار چیزی برگرداند که شیء `Response` نیست.
+- [**EndpointDidNotReturnAResponse**](/fa/reference/errors/endpoint-did-not-return-aresponse/)<br/>نقطهٔ پایانی یک `Response` برنگرداند.
+- [**LocalsNotAnObject**](/fa/reference/errors/locals-not-an-object/)<br/>مقدار اختصاص‌داده‌شده به `locals` پذیرفته نمی‌شود.
+- [**LocalsReassigned**](/fa/reference/errors/locals-reassigned/)<br/>`locals` نباید دوباره اختصاص داده شود.
+- [**AstroResponseHeadersReassigned**](/fa/reference/errors/astro-response-headers-reassigned/)<br/>`Astro.response.headers` نباید دوباره اختصاص داده شود.
+- [**MiddlewareCantBeLoaded**](/fa/reference/errors/middleware-cant-be-loaded/)<br/>نمی‌توان میان‌افزار را بارگذاری کرد.
+- [**LocalImageUsedWrongly**](/fa/reference/errors/local-image-used-wrongly/)<br/>تصاویر محلی باید درون‌برد شوند.
+- [**AstroGlobUsedOutside**](/fa/reference/errors/astro-glob-used-outside/)<br/>Astro.glob() خارج از فایل Astro استفاده شد.
+- [**AstroGlobNoMatch**](/fa/reference/errors/astro-glob-no-match/)<br/>Astro.glob() با هیچ فایلی مطابقت نداشت.
+- [**RedirectWithNoLocation**](/fa/reference/errors/redirect-with-no-location/)<br/>هدایت باید با هدر `Location` یک مقصد دریافت کند.
+- [**UnsupportedExternalRedirect**](/fa/reference/errors/unsupported-external-redirect/)<br/>URL پشتیبانی‌نشده یا بدشکل.
+- [**InvalidRedirectDestination**](/fa/reference/errors/invalid-redirect-destination/)<br/>مقصد هدایت نامعتبر.
+- [**InvalidDynamicRoute**](/fa/reference/errors/invalid-dynamic-route/)<br/>مسیر پویای نامعتبر.
+- [**MissingSharp**](/fa/reference/errors/missing-sharp/)<br/>Sharp پیدا نشد.
+- [**UnknownViteError**](/fa/reference/errors/unknown-vite-error/)<br/>خطای ناشناختهٔ Vite.
+- [**FailedToLoadModuleSSR**](/fa/reference/errors/failed-to-load-module-ssr/)<br/>نمی‌توان فایل را درون‌برد کرد.
+- [**InvalidGlob**](/fa/reference/errors/invalid-glob/)<br/>الگوی glob نامعتبر.
+- [**FailedToFindPageMapSSR**](/fa/reference/errors/failed-to-find-page-map-ssr/)<br/>Astro نتوانست صفحهٔ درست را برای رندر پیدا کند.
+- [**MissingLocale**](/fa/reference/errors/missing-locale/)<br/>محلی‌سازی ارائه‌شده وجود ندارد.
+- [**MissingIndexForInternationalization**](/fa/reference/errors/missing-index-for-internationalization/)<br/>صفحهٔ ایندکس پیدا نشد.
+- [**IncorrectStrategyForI18n**](/fa/reference/errors/incorrect-strategy-for-i18n/)<br/>تابع با راهبرد فعلی ناسازگار است.
+- [**NoPrerenderedRoutesWithDomains**](/fa/reference/errors/no-prerendered-routes-with-domains/)<br/>مسیرهای پیش‌رندرشده وقتی دامنه‌های بین‌المللی‌سازی فعال باشند پشتیبانی نمی‌شوند.
+- [**MissingMiddlewareForInternationalization**](/fa/reference/errors/missing-middleware-for-internationalization/)<br/>مسیریابی دستی بین‌المللی‌سازی بدون میان‌افزار فعال شده است.
+- [**InvalidI18nMiddlewareConfiguration**](/fa/reference/errors/invalid-i18n-middleware-configuration/)<br/>پیکربندی میان‌افزار بین‌المللی‌سازی نامعتبر.
+- [**CantRenderPage**](/fa/reference/errors/cant-render-page/)<br/>Astro نمی‌تواند مسیر را رندر کند.
+- [**UnhandledRejection**](/fa/reference/errors/unhandled-rejection/)<br/>رد شدن مدیریت‌نشده.
+- [**i18nNotEnabled**](/fa/reference/errors/i18n-not-enabled/)<br/>مسیریابی بین‌المللی‌سازی فعال نیست.
+- [**i18nNoLocaleFoundInPath**](/fa/reference/errors/i18n-no-locale-found-in-path/)<br/>مسیر هیچ محلی‌سازی‌ای ندارد.
+- [**RouteNotFound**](/fa/reference/errors/route-not-found/)<br/>مسیر پیدا نشد.
+- [**EnvInvalidVariables**](/fa/reference/errors/env-invalid-variables/)<br/>متغیرهای محیطی نامعتبر.
+- [**EnvPrefixConflictsWithSecret**](/fa/reference/errors/env-prefix-conflicts-with-secret/)<br/>`envPrefix` با متغیرهای محیطی محرمانه تداخل دارد.
+- [**ServerOnlyModule**](/fa/reference/errors/server-only-module/)<br/>ماژول فقط در سمت سرور در دسترس است.
+- [**RewriteWithBodyUsed**](/fa/reference/errors/rewrite-with-body-used/)<br/>نمی‌توان پس از خواندن بدنهٔ درخواست از `Astro.rewrite()` استفاده کرد.
+- [**ForbiddenRewrite**](/fa/reference/errors/forbidden-rewrite/)<br/>بازنویسی ممنوع به یک مسیر ایستا.
+- [**UnknownFilesystemError**](/fa/reference/errors/unknown-filesystem-error/)<br/>خطای ناشناخته هنگام خواندن یا نوشتن فایل‌ها روی دیسک رخ داد.
+- [**CannotExtractFontType**](/fa/reference/errors/cannot-extract-font-type/)<br/>نمی‌توان نوع فونت را از URL داده‌شده استخراج کرد.
+- [**CannotDetermineWeightAndStyleFromFontFile**](/fa/reference/errors/cannot-determine-weight-and-style-from-font-file/)<br/>نمی‌توان وزن و سبک را از فایل فونت تعیین کرد.
+- [**CannotFetchFontFile**](/fa/reference/errors/cannot-fetch-font-file/)<br/>نمی‌توان فایل فونت داده‌شده را واکشی کرد.
+- [**FontFamilyNotFound**](/fa/reference/errors/font-family-not-found/)<br/>خانوادهٔ فونت پیدا نشد.
+- [**FontFileUrlNotFound**](/fa/reference/errors/font-file-url-not-found/)<br/>URL فایل فونت پیدا نشد.
+- [**MissingGetFontFileRequestUrl**](/fa/reference/errors/missing-get-font-file-request-url/)<br/>`experimental_getFontFileURL()` با رندر درخواستی به URL درخواست نیاز دارد.
+- [**UnavailableAstroGlobal**](/fa/reference/errors/unavailable-astro-global/)<br/>شیء سراسری Astro در `getStaticPaths()` در دسترس نیست.
+- [**UnableToLoadLogger**](/fa/reference/errors/unable-to-load-logger/)<br/>نمی‌توان logger را بارگذاری کرد.
+- [**LoggerConfigurationNotSerializable**](/fa/reference/errors/logger-configuration-not-serializable/)<br/>پیکربندی logger قابل سریال‌سازی نیست.
+
+## خطاهای CSS
+
+- [**UnknownCSSError**](/fa/reference/errors/unknown-csserror/)<br/>خطای ناشناختهٔ CSS.
+- [**CSSSyntaxError**](/fa/reference/errors/csssyntax-error/)<br/>خطای نحو CSS.
+
+## خطاهای Markdown
+
+- [**UnknownMarkdownError**](/fa/reference/errors/unknown-markdown-error/)<br/>خطای ناشناختهٔ Markdown.
+- [**MarkdownFrontmatterParseError**](/fa/reference/errors/markdown-frontmatter-parse-error/)<br/>تجزیهٔ frontmatter مارک‌داون ناموفق بود.
+- [**InvalidFrontmatterInjectionError**](/fa/reference/errors/invalid-frontmatter-injection-error/)<br/>تزریق frontmatter نامعتبر.
+- [**MdxIntegrationMissingError**](/fa/reference/errors/mdx-integration-missing-error/)<br/>یکپارچه‌سازی MDX موجود نیست.
+- [**UnknownConfigError**](/fa/reference/errors/unknown-config-error/)<br/>خطای ناشناختهٔ پیکربندی.
+- [**ConfigNotFound**](/fa/reference/errors/config-not-found/)<br/>فایل پیکربندی مشخص‌شده پیدا نشد.
+- [**ConfigLegacyKey**](/fa/reference/errors/config-legacy-key/)<br/>پیکربندی قدیمی شناسایی شد.
+
+## خطاهای رابط خط فرمان (CLI)
+
+- [**UnknownCLIError**](/fa/reference/errors/unknown-clierror/)<br/>خطای ناشناختهٔ رابط خط فرمان (CLI).
+- [**GenerateContentTypesError**](/fa/reference/errors/generate-content-types-error/)<br/>تولید تایپ‌های محتوا ناموفق بود.
+
+## خطاهای مجموعهٔ محتوا
+
+- [**UnknownContentCollectionError**](/fa/reference/errors/unknown-content-collection-error/)<br/>خطای ناشناختهٔ مجموعهٔ محتوا.
+- [**RenderUndefinedEntryError**](/fa/reference/errors/render-undefined-entry-error/)<br/>تلاش برای رندر یک ورودی تعریف‌نشدهٔ مجموعهٔ محتوا.
+- [**GetEntryDeprecationError**](/fa/reference/errors/get-entry-deprecation-error/)<br/>استفادهٔ نامعتبر از تابع `getDataEntryById` یا `getEntryBySlug`.
+- [**InvalidContentEntryFrontmatterError**](/fa/reference/errors/invalid-content-entry-frontmatter-error/)<br/>frontmatter ورودی محتوا با اسکیما مطابقت ندارد.
+- [**InvalidContentEntryDataError**](/fa/reference/errors/invalid-content-entry-data-error/)<br/>دادهٔ ورودی محتوا با اسکیما مطابقت ندارد.
+- [**LegacyContentConfigError**](/fa/reference/errors/legacy-content-config-error/)<br/>فایل پیکربندی محتوای قدیمی پیدا شد.
+- [**ContentCollectionMissingLoader**](/fa/reference/errors/content-collection-missing-loader/)<br/>مجموعهٔ محتوا تعریف `loader` ندارد.
+- [**ContentCollectionInvalidType**](/fa/reference/errors/content-collection-invalid-type/)<br/>مجموعهٔ محتوا فیلد `type` نامعتبر دارد.
+- [**ContentLoaderReturnsInvalidId**](/fa/reference/errors/content-loader-returns-invalid-id/)<br/>بارگذار محتوا ورودی با `id` نامعتبر برگرداند.
+- [**ContentEntryDataError**](/fa/reference/errors/content-entry-data-error/)<br/>دادهٔ ورودی محتوا با اسکیما مطابقت ندارد.
+- [**LiveContentConfigError**](/fa/reference/errors/live-content-config-error/)<br/>خطا در پیکربندی محتوای زنده.
+- [**ContentLoaderInvalidDataError**](/fa/reference/errors/content-loader-invalid-data-error/)<br/>ورودی محتوا شناسه ندارد.
+- [**InvalidContentEntrySlugError**](/fa/reference/errors/invalid-content-entry-slug-error/)<br/>slug ورودی محتوا نامعتبر.
+- [**ContentSchemaContainsSlugError**](/fa/reference/errors/content-schema-contains-slug-error/)<br/>اسکیمای محتوا نباید `slug` داشته باشد.
+- [**MixedContentDataCollectionError**](/fa/reference/errors/mixed-content-data-collection-error/)<br/>محتوا و داده نمی‌توانند در یک مجموعه باشند.
+- [**ContentCollectionTypeMismatchError**](/fa/reference/errors/content-collection-type-mismatch-error/)<br/>مجموعه ورودی‌هایی از نوع متفاوت دارد.
+- [**DataCollectionEntryParseError**](/fa/reference/errors/data-collection-entry-parse-error/)<br/>تجزیهٔ ورودی مجموعهٔ داده ناموفق بود.
+- [**DuplicateContentEntrySlugError**](/fa/reference/errors/duplicate-content-entry-slug-error/)<br/>slug تکراری ورودی محتوا.
+- [**UnsupportedConfigTransformError**](/fa/reference/errors/unsupported-config-transform-error/)<br/>تبدیل پشتیبانی‌نشده در پیکربندی محتوا.
+- [**FileParserNotFound**](/fa/reference/errors/file-parser-not-found/)<br/>پارسر فایل پیدا نشد.
+- [**FileGlobNotSupported**](/fa/reference/errors/file-glob-not-supported/)<br/>الگوهای glob در بارگذار فایل پشتیبانی نمی‌شوند.
+
+## خطاهای Action
+
+- [**ActionsWithoutServerOutputError**](/fa/reference/errors/actions-without-server-output-error/)<br/>Actionها باید با خروجی سرور استفاده شوند.
+- [**ActionsReturnedInvalidDataError**](/fa/reference/errors/actions-returned-invalid-data-error/)<br/>مدیریت‌کنندهٔ action دادهٔ نامعتبر برگرداند.
+- [**ActionNotFoundError**](/fa/reference/errors/action-not-found-error/)<br/>Action پیدا نشد.
+- [**ActionCalledFromServerError**](/fa/reference/errors/action-called-from-server-error/)<br/>Action از سرور بدون `Astro.callAction()` فراخوانی شد.
+- [**ActionsCantBeLoaded**](/fa/reference/errors/actions-cant-be-loaded/)<br/>نمی‌توان actionهای Astro را بارگذاری کرد.
+
+## خطاهای نشست
+
+- [**SessionStorageInitError**](/fa/reference/errors/session-storage-init-error/)<br/>ذخیره‌سازی نشست راه‌اندازی نشد.
+- [**SessionStorageSaveError**](/fa/reference/errors/session-storage-save-error/)<br/>دادهٔ نشست ذخیره نشد.
+
+## خطاهای کش
+
+- [**CacheProviderNotFound**](/fa/reference/errors/cache-provider-not-found/)<br/>ارائه‌دهندهٔ کش پیدا نشد.
+- [**CacheNotEnabled**](/fa/reference/errors/cache-not-enabled/)<br/>کش فعال نیست.
+- [**CacheQueryConfigConflict**](/fa/reference/errors/cache-query-config-conflict/)<br/>پیکربندی query کش متضاد.

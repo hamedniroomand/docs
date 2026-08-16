@@ -1,0 +1,40 @@
+---
+title: استقرار سایت Astro با Buddy
+description: نحوه استقرار سایت Astro روی وب با Buddy.
+sidebar:
+  label: Buddy
+type: deploy
+logo: buddy
+supports: ['static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را با [Buddy](https://buddy.works/) مستقر کنید؛ راه‌حل CI/CD که سایت را بیلد می‌کند و آن را به هدف‌های استقرار گوناگون از جمله سرورهای FTP و ارائه‌دهندگان میزبانی ابری می‌فرستد.
+
+:::note
+خود Buddy سایت را میزبانی نمی‌کند. در عوض به شما کمک می‌کند فرآیند بیلد را مدیریت کنید و نتیجه را به پلتفرم استقرار دلخواه برسانید.
+:::
+
+## نحوه استقرار
+
+<Steps>
+1. [یک حساب **Buddy** بسازید](https://buddy.works/sign-up).
+
+2. یک پروژه جدید بسازید و آن را به یک مخزن git وصل کنید (GitHub، GitLab، BitBucket، هر مخزن Git خصوصی، یا می‌توانید از Buddy Git Hosting استفاده کنید).
+
+3. یک pipeline جدید اضافه کنید.
+
+4. در pipeline تازه‌ساخته‌شده یک اکشن **[Node.js](https://buddy.works/actions/node-js)** اضافه کنید.
+
+5. در این اکشن این موارد را اضافه کنید:
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+6. یک اکشن استقرار اضافه کنید — گزینه‌های زیادی وجود دارد و می‌توانید آن‌ها را در [کاتالوگ اکشن‌های Buddy](https://buddy.works/actions) ببینید. هرچند تنظیماتشان ممکن است فرق کند، به‌خاطر داشته باشید **Source path** را روی `dist` بگذارید.
+
+7. دکمهٔ **Run** را بزنید.
+</Steps>

@@ -1,0 +1,25 @@
+---
+title: Invalid value returned by a route from getStaticPaths().
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **InvalidGetStaticPathParam**: Invalid `params` value returned by a route from `getStaticPaths()`. Expected an `object`, got `PARAM_TYPE`.
+
+## چه مشکلی رخ داده است؟
+ویژگی `params` در مقدار بازگشتی `getStaticPaths()` (آرایه‌ای از اشیاء) نیز باید یک شیء باشد.
+
+```astro title="pages/blog/[id].astro"
+---
+export async function getStaticPaths() {
+	return [
+		{ params: { id: "blog" } },
+		{ params: { id: "about" } }
+	];
+}
+---
+```
+
+**مطالعه بیشتر:**
+-  [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths)
+-  [`params`](/fa/reference/api-reference/#params)

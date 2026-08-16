@@ -1,0 +1,81 @@
+---
+title: مهاجرت از Jekyll
+description: نکاتی برای مهاجرت یک پروژهٔ موجود Jekyll به Astro
+sidebar:
+  label: Jekyll
+type: migration
+stub: true
+framework: Jekyll
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+[Jekyll](https://jekyllrb.com) یک مولد سایت ایستا است که روی Ruby ساخته شده.
+
+## شباهت‌های کلیدی بین Jekyll و Astro
+
+Jekyll و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- هم Jekyll و هم Astro مولدهای سایت ایستا هستند که معمولاً برای ساخت وبلاگ استفاده می‌شوند.
+
+- هم Jekyll و هم Astro به شما امکان می‌دهند محتوا را در Markdown و HTML بنویسید. Jekyll و Astro هر دو بعضی ویژگی‌های ویژهٔ YAML در frontmatter را برای لایهٔ صفحه و پیش‌نویس‌های منتشرنشده فراهم می‌کنند. می‌توانید به استفاده از فایل‌های Markdown موجود در Astro ادامه دهید.
+
+- هم Jekyll و هم Astro از [مسیریابی مبتنی بر فایل](/fa/guides/routing/) برای ایجاد صفحات از پست‌های وبلاگ استفاده می‌کنند. Astro یک [پوشهٔ ویژهٔ `src/pages/` برای همهٔ صفحات و پست‌ها](/fa/basics/project-structure/#srcpages) فراهم می‌کند. Jekyll از پوشهٔ ویژهٔ مشابهی به نام `_posts/` برای پست‌های Markdown وبلاگ استفاده می‌کند، اما صفحات سایت می‌توانند جای دیگری باشند. ایجاد پست‌های جدید وبلاگ باید آشنا به نظر برسد.
+
+
+## تفاوت‌های کلیدی بین Jekyll و Astro
+
+وقتی سایت Jekyll خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- از آنجا که Jekyll عمدتاً یک پلتفرم وبلاگ‌نویسی است، چندین قابلیت وبلاگ به‌صورت داخلی وجود دارد که ممکن است در Astro مجبور شوید خودتان بسازید. یا یک [تم قالب شروع وبلاگ](https://astro.build/themes?search=&categories%5B%5D=blog) انتخاب کنید که این قابلیت‌ها را دارد. برای مثال، Jekyll پشتیبانی داخلی از برچسب‌ها و دسته‌ها دارد که در چندین تم وبلاگ Astro پیدا می‌کنید، اما در یک پروژهٔ حداقلی Astro گنجانده نشده است.
+
+- Jekyll از قالب‌های Liquid برای عناصر لایهٔ قابل استفادهٔ مجدد و قالب‌بندی استفاده می‌کند. Astro از [فایل‌های `.astro` شبیه JSX برای قالب‌بندی و کامپوننت‌ها](/fa/basics/astro-components/) استفاده می‌کند. هر فایل `.astro` می‌تواند یک کامپوننت، یک لایه یا یک صفحهٔ کامل باشد و می‌تواند هر کامپوننت Astro دیگری را درون‌برد و رندر کند. همچنین می‌توانید با [کامپوننت‌های فریم‌ورک رابط کاربری دیگر (مثلاً React، Svelte، Vue، Solid)](/fa/guides/framework-components/) و همچنین محتوا یا فراداده از [فایل‌های دیگر پروژه](/fa/guides/imports/) مثل Markdown یا MDX بسازید.
+
+
+## مهاجرت از Jekyll به Astro
+
+برای تبدیل یک وبلاگ Jekyll به Astro، با قالب شروع تم وبلاگ ما شروع کنید، یا تم‌های وبلاگ جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes/) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template blog
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template blog
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template blog
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+فایل‌های Markdown موجود را به‌عنوان محتوا بیاورید تا [صفحات Markdown بسازید](/fa/guides/markdown-content/)، با استفاده از یک [لایهٔ Markdown در Astro](/fa/basics/layouts/#markdown-layouts) به‌جای قالب Liquid.
+
+بسیاری از محتوای HTML موجود صفحات را می‌توان به [صفحات Astro](/fa/basics/astro-pages/) تبدیل کرد، و علاوه بر آن می‌توانید [مستقیماً در قالب HTML از متغیرها، عبارت‌های شبیه JSX و درون‌برد کامپوننت استفاده کنید](/fa/reference/astro-syntax/#jsx-like-expressions).
+
+Astro ویژگی `permalink` ندارد که placeholder بپذیرد. اگر می‌خواهید ساختار URL موجود را نگه دارید، ممکن است لازم باشد بیشتر دربارهٔ [مسیریابی صفحه در Astro](/fa/guides/routing/) بخوانید. یا [تنظیم تغییر مسیرها در میزبانی مثل Netlify](https://docs.netlify.com/routing/redirects/) را در نظر بگیرید.
+
+برای تبدیل انواع دیگر سایت‌ها، مثل نمونه‌کار یا سایت مستندات، قالب‌های شروع رسمی بیشتری را در [astro.new](https://astro.new) ببینید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="From Jekyll to Astro" href="https://jackcarey.co.uk/posts/astro-rewrite/"/>
+  <LinkCard title="Goodbye Jekyll, Hello Astro" href="https://kiranrao.in/blog/bye-jekyll-hello-astro/" />
+  <LinkCard title="Back to the Future: Our Tech Blog's Transition from Jekyll to Astro" href="https://alasco.tech/2023/09/06/migrating-to-astro"/>
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت Jekyll به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-jekyll.mdx)!
+:::

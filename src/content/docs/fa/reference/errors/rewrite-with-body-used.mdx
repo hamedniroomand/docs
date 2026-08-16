@@ -1,0 +1,20 @@
+---
+title: Cannot use Astro.rewrite() after the request body has been read.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **RewriteWithBodyUsed**: `Astro.rewrite()` cannot be used if the request body has already been read. If you need to read the body, first clone the request.
+
+## چه مشکلی رخ داده است؟
+اگر بدنهٔ درخواست از قبل خوانده شده باشد نمی‌توان از `Astro.rewrite()` استفاده کرد. اگر نیاز به خواندن بدنه دارید، ابتدا از درخواست یک رونوشت (`clone`) بگیرید. برای مثال:
+
+```js
+const data = await Astro.request.clone().formData();
+
+Astro.rewrite("/target")
+```
+
+**مطالعه بیشتر:**
+-  [Request.clone()](https://developer.mozilla.org/en-US/docs/Web/API/Request/clone)
+-  [Astro.rewrite](/fa/reference/api-reference/#rewrite)

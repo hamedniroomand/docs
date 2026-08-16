@@ -1,0 +1,430 @@
+---
+title: Strapi و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از CMS بدون رابط (headless) Strapi
+sidebar:
+  label: Strapi
+type: cms
+logo: strapi
+stub: false
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+[Strapi](https://strapi.io/) یک سیستم مدیریت محتوای متن‌باز، قابل‌سفارشی‌سازی و بدون رابط (headless) است.
+
+## یکپارچه‌سازی با Astro
+
+این راهنما یک تابع wrapper می‌سازد تا Strapi را به Astro متصل کند.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) خیلی سریع شما را راه می‌اندازد.
+2. **یک سرور CMS مربوط به Strapi** - می‌توانید [سرور Strapi را در محیط محلی راه‌اندازی کنید](https://docs.strapi.io/dev-docs/quick-start).
+
+### افزودن URL مربوط به Strapi در `.env`
+
+برای افزودن URL مربوط به Strapi به Astro، فایل `.env` را در ریشهٔ پروژه بسازید (اگر از قبل وجود ندارد) و متغیر زیر را اضافه کنید:
+
+```ini title=".env"
+STRAPI_URL="http://127.0.0.1:1337" # یا از آدرس IP خود استفاده کنید
+```
+
+سرور توسعه را از نو راه‌اندازی کنید تا این متغیر محیطی در پروژه Astro به‌کار برود.
+
+اگر می‌خواهید برای متغیر محیطی IntelliSense داشته باشید، می‌توانید فایل `env.d.ts` را در پوشهٔ `src/` بسازید و `ImportMetaEnv` را این‌طور پیکربندی کنید:
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly STRAPI_URL: string;
+}
+```
+
+دایرکتوری ریشهٔ شما حالا باید فایل(های) جدید را شامل شود:
+
+<FileTree title="Project Structure">
+  - src/
+    - **env.d.ts**
+  - **.env**
+  - astro.config.mjs
+  - package.json
+</FileTree>
+
+<ReadMore>دربارهٔ [متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بدانید.</ReadMore>
+
+### ساخت wrapper مربوط به API
+
+فایل جدیدی در `src/lib/strapi.ts` بسازید و تابع wrapper زیر را برای تعامل با Strapi API اضافه کنید:
+
+```ts title="src/lib/strapi.ts"
+interface Props {
+  endpoint: string;
+  query?: Record<string, string>;
+  wrappedByKey?: string;
+  wrappedByList?: boolean;
+}
+
+/**
+ * داده را از Strapi API واکشی می‌کند
+ * @param endpoint - نقطهٔ پایانی که از آن واکشی می‌شود
+ * @param query - پارامترهای کوئری که به url اضافه می‌شوند
+ * @param wrappedByKey - کلید برای باز کردن پاسخ از داخل آن
+ * @param wrappedByList - اگر پاسخ یک فهرست باشد، آن را باز می‌کند
+ * @returns
+ */
+export default async function fetchApi<T>({
+  endpoint,
+  query,
+  wrappedByKey,
+  wrappedByList,
+}: Props): Promise<T> {
+  if (endpoint.startsWith('/')) {
+    endpoint = endpoint.slice(1);
+  }
+
+  const url = new URL(`${import.meta.env.STRAPI_URL}/api/${endpoint}`);
+
+  if (query) {
+    Object.entries(query).forEach(([key, value]) => {
+      url.searchParams.append(key, value);
+    });
+  }
+  const res = await fetch(url.toString());
+  let data = await res.json();
+
+  if (wrappedByKey) {
+    data = data[wrappedByKey];
+  }
+
+  if (wrappedByList) {
+    data = data[0];
+  }
+
+  return data as T;
+}
+```
+
+این تابع به شیئی با ویژگی‌های زیر نیاز دارد:
+
+1. `endpoint` - نقطهٔ پایانی که واکشی می‌کنید.
+2. `query` - پارامترهای کوئری که به انتهای URL اضافه می‌شوند
+3. `wrappedByKey` - کلید `data` در شیئی که `Response` شما را می‌پیچد.
+4. `wrappedByList` - پارامتری برای «باز کردن» فهرستی که Strapi برمی‌گرداند و فقط برگرداندن اولین آیتم.
+
+### اختیاری: ساخت interface مربوط به Article
+
+اگر از TypeScript استفاده می‌کنید، interface زیر را برای Article بسازید تا با انواع محتوای Strapi در `src/interfaces/article.ts` مطابقت داشته باشد:
+
+```ts title="src/interfaces/article.ts"
+export default interface Article {
+  documentId: number;
+  title: string;
+  description: string;
+  content: string;
+  slug: string;
+  createdAt: string;
+  updatedAt: string;
+  publishedAt: string;
+}
+```
+
+:::note
+می‌توانید این interface را تغییر دهید، یا چند interface بسازید، تا با دادهٔ پروژهٔ خودتان مطابقت داشته باشد.
+:::
+
+<FileTree title="Project Structure">
+  - src/
+    - interfaces/
+      - **article.ts**
+    - lib/
+      - strapi.ts
+    - env.d.ts
+  - .env
+  - astro.config.mjs
+  - package.json
+</FileTree>
+
+### نمایش فهرست مقاله‌ها
+
+<Steps>
+1. صفحهٔ اصلی `src/pages/index.astro` را به‌روز کنید تا فهرستی از پست‌های وبلاگ را نشان دهد؛ هر کدام با توضیح و پیوند به صفحهٔ خودش.
+
+2. تابع wrapper و interface را درون‌برد کنید. فراخوانی API زیر را اضافه کنید تا مقاله‌ها را واکشی کند و یک فهرست برگرداند:
+    ```astro title="src/pages/index.astro"
+    ---
+    import fetchApi from '../lib/strapi';
+    import type Article from '../interfaces/article';
+
+    const articles = await fetchApi<Article[]>({
+      endpoint: 'articles', // نوع محتوایی که باید واکشی شود
+      wrappedByKey: 'data', // کلید برای باز کردن پاسخ
+    });
+    ---
+    ```
+
+    فراخوانی API داده را از `http://localhost:1337/api/articles` درخواست می‌کند و `articles` را برمی‌گرداند: آرایه‌ای از اشیای json که دادهٔ شما را نشان می‌دهند:
+
+    ```json
+    [
+      {
+        documentId: 1,
+        title: "What's inside a Black Hole",
+        description: "Maybe the answer is in this article, or not...",
+        content: "Well, we don't know yet...",
+        slug: "what-s-inside-a-black-hole",
+        createdAt: "2023-05-28T13:19:46.421Z",
+        updatedAt: "2023-05-28T13:19:46.421Z",
+        publishedAt: "2023-05-28T13:19:45.826Z"
+      },
+      // ...
+    ]
+    ```
+
+3. با دادهٔ آرایهٔ `articles` برگشتی از API، پست‌های وبلاگ Strapi را در یک فهرست نشان دهید. این پست‌ها به صفحات جداگانهٔ خودشان پیوند می‌خورند که در مرحلهٔ بعد می‌سازید.
+    ```astro title="src/pages/index.astro"
+    ---
+    import fetchApi from '../lib/strapi';
+    import type Article from '../interfaces/article';
+
+    const articles = await fetchApi<Article[]>({
+      endpoint: 'articles?populate=image',
+      wrappedByKey: 'data',
+    });
+    ---
+
+    <!DOCTYPE html>
+    <html lang="en">
+      <head>
+        <title>Strapi & Astro</title>
+      </head>
+
+      <body>
+        <main>
+          <ul>
+            {
+              articles.map((article) => (
+                <li>
+                  <a href={`/blog/${article.slug}/`}>
+                    {article.title}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </main>
+      </body>
+    </html>
+    ```
+</Steps>
+
+### تولید صفحات مقاله
+
+فایل `src/pages/blog/[slug].astro` را بسازید تا [برای هر مقاله به‌صورت پویا یک صفحه تولید شود](/fa/guides/routing/#dynamic-routes).
+
+<FileTree title="Project Structure">
+  - src/
+    - interfaces/
+      - article.ts
+    - lib/
+      - strapi.ts
+    - pages/
+      - index.astro
+      - blog/
+        - **[slug].astro**
+    - env.d.ts
+  - .env
+  - astro.config.mjs
+  - package.json
+</FileTree>
+
+#### تولید سایت ایستا
+
+در حالت ایستای پیش‌فرض Astro (SSG)، از [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths) برای واکشی فهرست مقاله‌ها از Strapi استفاده کنید.
+
+```astro title="src/pages/blog/[slug].astro"
+---
+import fetchApi from '../../lib/strapi';
+import type Article from '../../interfaces/article';
+
+export async function getStaticPaths() {
+  const articles = await fetchApi<Article[]>({
+    endpoint: 'articles',
+    wrappedByKey: 'data',
+  });
+
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+    props: article,
+  }));
+}
+type Props = Article;
+
+const article = Astro.props;
+---
+```
+
+قالب هر صفحه را با ویژگی‌های هر شیء پست بسازید.
+
+```astro title="src/pages/blog/[slug].astro" ins={21-43}
+---
+import fetchApi from '../../lib/strapi';
+import type Article from '../../interfaces/article';
+
+export async function getStaticPaths() {
+  const articles = await fetchApi<Article[]>({
+    endpoint: 'articles',
+    wrappedByKey: 'data',
+  });
+
+  return articles.map((article) => ({
+    params: { slug: article.slug },
+    props: article,
+  }));
+}
+type Props = Article;
+
+const article = Astro.props;
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>{article.title}</title>
+  </head>
+
+  <body>
+    <main>
+      <img src={import.meta.env.STRAPI_URL + article.image.data.url} />
+
+      <h1>{article.title}</h1>
+
+      <!-- رندر متن ساده -->
+      <p>{article.content}</p>
+      <!-- رندر markdown -->
+      <MyMarkdownComponent>
+        {article.content}
+      </MyMarkdownComponent>
+      <!-- رندر html -->
+      <Fragment set:html={article.content} />
+    </main>
+  </body>
+</html>
+```
+:::tip
+مطمئن شوید رندر درست را برای محتوا انتخاب می‌کنید. برای markdown [راهنمای markdown](/fa/guides/markdown-content/) را ببینید. اگر html رندر می‌کنید برای ایمنی به [این راهنما](/fa/reference/directives-reference/#sethtml) مراجعه کنید.
+:::
+
+#### رندر به‌محض درخواست
+
+اگر [رندر به‌محض درخواست را با یک آداپتور فعال کرده‌اید](/fa/guides/on-demand-rendering/)، [مسیرهای پویا را](/fa/guides/routing/#on-demand-dynamic-routes) با کد زیر تولید کنید:
+
+فایل `src/pages/blog/[slug].astro` را بسازید:
+
+```astro title="src/pages/blog/[slug].astro"
+---
+import fetchApi from '../../../lib/strapi';
+import type Article from '../../../interfaces/article';
+
+const { slug } = Astro.params;
+
+let article: Article;
+
+try {
+  article = await fetchApi<Article>({
+    endpoint: 'articles',
+    wrappedByKey: 'data',
+    wrappedByList: true,
+    query: {
+      'filters[slug][$eq]': slug || '',
+    },
+  });
+} catch (error) {
+  return Astro.redirect('/404');
+}
+---
+
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <title>{article.title}</title>
+  </head>
+
+  <body>
+    <main>
+      <img src={import.meta.env.STRAPI_URL + article.image.data.url} />
+
+      <h1>{article.title}</h1>
+
+      <!-- رندر متن ساده -->
+      <p>{article.content}</p>
+      <!-- رندر markdown -->
+      <MyMarkdownComponent>
+        {article.content}
+      </MyMarkdownComponent>
+      <!-- رندر html -->
+      <Fragment set:html={article.content} />
+    </main>
+  </body>
+</html>
+```
+
+این فایل دادهٔ صفحه‌ای را از Strapi واکشی و رندر می‌کند که با پارامتر پویای `slug` مطابقت دارد.
+
+چون از هدایت به `/404` استفاده می‌کنید، صفحهٔ ۴۰۴ را در `src/pages` بسازید:
+
+```astro title="src/pages/404.astro"
+<html lang="en">
+  <head>
+    <title>Not found</title>
+  </head>
+  <body>
+    <p>Sorry, this page does not exist.</p>
+    <img src="https://http.cat/404" />
+  </body>
+</html>
+```
+
+اگر مقاله پیدا نشود، کاربر به این صفحهٔ ۴۰۴ هدایت می‌شود و یک گربهٔ دوست‌داشتنی به او خوش‌آمد می‌گوید.
+
+### انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل ارائه‌دهندهٔ میزبانی دلخواهتان را دنبال کنید.
+
+#### بازسازی هنگام تغییر
+
+اگر پروژه از حالت ایستای پیش‌فرض Astro استفاده می‌کند، باید یک webhook راه‌اندازی کنید تا هنگام تغییر محتوا بیلد جدیدی اجرا شود. اگر از Netlify یا Vercel به‌عنوان ارائه‌دهندهٔ میزبانی استفاده می‌کنید، می‌توانید از قابلیت webhook آن‌ها برای اجرای بیلد جدید از Strapi استفاده کنید.
+
+##### Netlify
+
+برای راه‌اندازی webhook در Netlify:
+
+<Steps>
+1. به داشبورد سایت بروید و روی **Build & deploy** کلیک کنید.
+
+2. زیر زبانهٔ **Continuous Deployment** بخش **Build hooks** را پیدا کنید و روی **Add build hook** کلیک کنید.
+
+3. نامی برای webhook بگذارید و شاخه‌ای را که می‌خواهید بیلد روی آن اجرا شود انتخاب کنید. روی **Save** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### Vercel
+
+برای راه‌اندازی webhook در Vercel:
+
+<Steps>
+1. به داشبورد پروژه بروید و روی **Settings** کلیک کنید.
+
+2. زیر زبانهٔ **Git** بخش **Deploy Hooks** را پیدا کنید.
+
+3. نامی برای webhook و شاخه‌ای که می‌خواهید بیلد روی آن اجرا شود وارد کنید. روی **Add** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### افزودن webhook به Strapi
+
+[راهنمای webhook در Strapi](https://strapi.io/blog/webhooks) را دنبال کنید تا webhook را در پنل مدیریت Strapi بسازید.
+
+## منابع رسمی
+
+- [Strapi Blog Guide For React](https://strapi.io/blog/build-a-blog-with-next-react-js-strapi) نوشتهٔ Strapi

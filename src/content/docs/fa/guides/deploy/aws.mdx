@@ -1,0 +1,362 @@
+---
+title: استقرار سایت Astro در AWS
+description: نحوه استقرار سایت Astro روی وب با AWS.
+sidebar:
+  label: AWS
+type: deploy
+logo: aws
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[AWS](https://aws.amazon.com/) یک پلتفرم میزبانی وب‌اپلیکیشن با امکانات کامل است که می‌توان از آن برای استقرار سایت Astro استفاده کرد.
+
+استقرار پروژه در AWS نیازمند استفاده از [کنسول AWS](https://aws.amazon.com/console/) است. (بیشتر این کارها را می‌توان با [رابط خط فرمان AWS (CLI)](https://aws.amazon.com/cli/) هم انجام داد.) این راهنما مراحل استقرار سایت در AWS را با [AWS Amplify](https://aws.amazon.com/amplify/)، [میزبانی وب‌سایت ایستا در S3](https://aws.amazon.com/s3/) و [CloudFront](https://aws.amazon.com/cloudfront/) پوشش می‌دهد.
+
+## AWS Amplify 
+
+AWS Amplify مجموعه‌ای از ابزارها و قابلیت‌های هدفمند است که به توسعه‌دهندگان فرانت‌اند وب و موبایل اجازه می‌دهد به‌سرعت و به‌سادگی اپلیکیشن‌های فول‌استک را روی AWS بسازند. می‌توانید پروژه Astro را به‌صورت سایت ایستا یا سایت رندرشده در سرور مستقر کنید.
+
+### سایت ایستا
+
+پروژه Astro به‌طور پیش‌فرض یک سایت ایستا است.
+
+<Steps>
+1. یک پروژه جدید Amplify Hosting بسازید.
+
+2. مخزن خود را به Amplify وصل کنید.
+
+3. تنظیمات بیلد را طوری تغییر دهید که با فرآیند بیلد پروژه هم‌خوان باشد.
+
+    <PackageManagerTabs>
+    <Fragment slot="pnpm">
+    ```yaml
+    version: 1
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm i -g pnpm
+            - pnpm config set store-dir .pnpm-store
+            - pnpm i
+        build:
+          commands:
+            - pnpm run build
+      artifacts:
+        baseDirectory: /dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - .pnpm-store/**/*
+    ```
+    </Fragment>
+    <Fragment slot="npm">
+    ```yaml
+    version: 1
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci
+        build:
+          commands:
+            - npm run build
+      artifacts:
+        baseDirectory: /dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```yaml
+    version: 1
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - yarn install
+        build:
+          commands:
+            - yarn build
+      artifacts:
+        baseDirectory: /dist
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+    ```
+    </Fragment>
+    </PackageManagerTabs>
+</Steps>
+
+Amplify وب‌سایت را به‌صورت خودکار مستقر می‌کند و با هر push یک commit به مخزن آن را به‌روز می‌کند.
+
+### آداپتور برای رندر درخواستی
+
+برای استقرار پروژه به‌صورت سایت رندرشده در سرور، باید از [آداپتور AWS Amplify که توسط جامعه نگهداری می‌شود](https://github.com/alexnguyennz/astro-aws-amplify) استفاده کنید و چند تغییر در پیکربندی بدهید.
+
+ابتدا آداپتور Amplify را نصب کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add astro-aws-amplify
+  ```
+  </Fragment>
+  <Fragment slot="npm">
+  ```shell
+  npm install astro-aws-amplify
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add astro-aws-amplify
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس در فایل `astro.config.*` آداپتور را اضافه کنید و خروجی را روی `server` تنظیم کنید.
+
+```js title="astro.config.mjs" ins={2, 6, 7}
+import { defineConfig } from 'astro/config';
+import awsAmplify from 'astro-aws-amplify';
+
+export default defineConfig({
+  // ...
+  output: "server",
+  adapter: awsAmplify(),
+});
+```
+
+پس از نصب آداپتور، می‌توانید پروژه Amplify را راه‌اندازی کنید.
+
+<Steps>
+1. یک پروژه جدید Amplify Hosting بسازید.
+
+2. مخزن خود را به Amplify وصل کنید.
+
+3. تنظیمات بیلد را طوری تغییر دهید که با فرآیند بیلد آداپتور هم‌خوان باشد؛ یا از کنسول AWS تنظیمات بیلد را ویرایش کنید، یا فایل `amplify.yaml` را در ریشهٔ پروژه اضافه کنید.
+
+    <PackageManagerTabs>
+    <Fragment slot="pnpm">
+    ```yaml
+    version: 1
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm i -g pnpm
+            - pnpm config set store-dir .pnpm-store
+            - pnpm i
+        build:
+          commands:
+            - pnpm run build
+            - mv node_modules ./.amplify-hosting/compute/default
+      artifacts:
+        baseDirectory: .amplify-hosting
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - .pnpm-store/**/*
+    ```
+    </Fragment>
+    <Fragment slot="npm">
+    ```yaml
+    version: 1
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - npm ci --cache .npm --prefer-offline
+        build:
+          commands:
+            - npm run build
+            - mv node_modules ./.amplify-hosting/compute/default
+      artifacts:
+        baseDirectory: .amplify-hosting
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - .npm/**/*
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```yaml
+    version: 1
+    frontend:
+      phases:
+        preBuild:
+          commands:
+            - yarn install
+        build:
+          commands:
+            - yarn build
+            - mv node_modules ./.amplify-hosting/compute/default
+      artifacts:
+        baseDirectory: .amplify-hosting
+        files:
+          - '**/*'
+      cache:
+        paths:
+          - node_modules/**/*
+    ```
+    </Fragment>
+    </PackageManagerTabs>
+</Steps>
+
+Amplify وب‌سایت را به‌صورت خودکار مستقر می‌کند و با هر push یک commit به مخزن آن را به‌روز می‌کند.
+
+<ReadMore>
+  برای اطلاعات بیشتر [راهنمای استقرار Astro در AWS](https://docs.aws.amazon.com/amplify/latest/userguide/get-started-astro.html) را ببینید.
+</ReadMore>
+
+## میزبانی وب‌سایت ایستا با S3
+
+S3 نقطهٔ شروع هر اپلیکیشن است. فایل‌های پروژه و سایر دارایی‌ها در آنجا ذخیره می‌شوند. S3 بابت ذخیره‌سازی فایل و تعداد درخواست‌ها هزینه می‌گیرد. اطلاعات بیشتر دربارهٔ S3 را در [مستندات AWS](https://aws.amazon.com/s3/) پیدا می‌کنید.
+
+<Steps>
+1. یک باکت S3 با نام پروژه بسازید.
+
+    :::tip
+    نام باکت باید در سطح جهانی یکتا باشد. ترکیبی از نام پروژه و دامنهٔ سایت را پیشنهاد می‌کنیم.
+    :::
+
+2. گزینهٔ **"Block all public access"** را غیرفعال کنید. به‌طور پیش‌فرض AWS همهٔ باکت‌ها را خصوصی می‌گذارد. برای عمومی کردن، باید تیک "Block public access" را در ویژگی‌های باکت بردارید.
+
+3. فایل‌های بیلدشده در `dist` را در S3 آپلود کنید. این کار را می‌توانید دستی در کنسول انجام دهید یا از AWS CLI استفاده کنید. اگر از AWS CLI استفاده می‌کنید، پس از [احراز هویت با اعتبارنامهٔ AWS](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-files.html) دستور زیر را اجرا کنید:
+
+    ```
+    aws s3 cp dist/ s3://<BUCKET_NAME>/ --recursive
+    ```
+
+4. سیاست باکت را به‌روز کنید تا دسترسی عمومی مجاز شود. این تنظیم را در **Permissions > Bucket policy** باکت پیدا می‌کنید.
+
+    ```json
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+        {
+          "Sid": "PublicReadGetObject",
+          "Effect": "Allow",
+          "Principal": "*",
+          "Action": "s3:GetObject",
+          "Resource": "arn:aws:s3:::<BUCKET_NAME>/*"
+        }
+      ]
+    }
+    ```
+
+    :::caution
+    فراموش نکنید `<BUCKET_NAME>` را با نام باکت جایگزین کنید.
+    :::
+
+5. میزبانی وب‌سایت را برای باکت فعال کنید. این تنظیم را در **Properties > Static website hosting** باکت پیدا می‌کنید. سند ایندکس را روی `index.html` و سند خطا را روی `404.html` بگذارید. در نهایت، URL وب‌سایت جدید را در **Properties > Static website hosting** باکت می‌بینید.
+
+    :::note
+    اگر یک اپلیکیشن تک‌صفحه‌ای (SPA) مستقر می‌کنید، سند خطا را روی `index.html` بگذارید.
+    :::
+</Steps>
+
+## S3 همراه با CloudFront
+
+CloudFront یک سرویس وب است که قابلیت شبکهٔ تحویل محتوا (CDN) را فراهم می‌کند. برای کش کردن محتوای یک سرور وب و توزیع آن بین کاربران نهایی استفاده می‌شود. CloudFront بابت حجم دادهٔ منتقل‌شده هزینه می‌گیرد. افزودن CloudFront به باکت S3 مقرون‌به‌صرفه‌تر است و تحویل سریع‌تری می‌دهد.
+
+برای اتصال S3 به CloudFront، یک توزیع CloudFront با مقادیر زیر بسازید:
+  - **Origin domain:** نقطهٔ پایانی وب‌سایت ایستای باکت S3. این نقطهٔ پایانی را در **Properties > Static website hosting** باکت S3 پیدا می‌کنید. همچنین می‌توانید باکت s3 را انتخاب کنید و روی اعلان کلیک کنید تا آدرس باکت با نقطهٔ پایانی ایستای باکت جایگزین شود.
+  - **Viewer protocol policy:** "Redirect to HTTPS"
+
+این پیکربندی سایت را از طریق شبکهٔ CDN مربوط به CloudFront سرو می‌کند. URL توزیع CloudFront را در **Distributions > Domain name** باکت پیدا می‌کنید.
+
+:::note
+وقتی CloudFront را به نقطهٔ پایانی وب‌سایت ایستای S3 وصل می‌کنید، برای کنترل دسترسی به سیاست‌های باکت S3 تکیه می‌کنید. برای اطلاعات بیشتر دربارهٔ سیاست‌های باکت، بخش [میزبانی وب‌سایت ایستا با S3](#میزبانی-وبسایت-ایستا-با-s3) را ببینید.
+:::
+
+## استقرار پیوسته با GitHub Actions
+
+راه‌های زیادی برای راه‌اندازی استقرار پیوسته در AWS وجود دارد. یکی از گزینه‌ها برای کدی که روی GitHub میزبانی می‌شود، استفاده از [GitHub Actions](https://github.com/features/actions) است تا با هر push یک commit وب‌سایت مستقر شود.
+
+<Steps>
+1. با [IAM](https://aws.amazon.com/iam/) در حساب AWS یک سیاست جدید با مجوزهای زیر بسازید. این سیاست اجازه می‌دهد فایل‌های بیلدشده را در باکت S3 آپلود کنید و هنگام push یک commit، فایل‌های توزیع CloudFront را نامعتبر کنید.
+
+    ```json
+    {
+      "Version": "2012-10-17",
+      "Statement": [
+          {
+              "Sid": "VisualEditor0",
+              "Effect": "Allow",
+              "Action": [
+                  "s3:PutObject",
+                  "s3:ListBucket",
+                  "s3:DeleteObject",
+                  "cloudfront:CreateInvalidation"
+              ],
+              "Resource": [
+                  "<DISTRIBUTION_ARN>",
+                  "arn:aws:s3:::<BUCKET_NAME>/*",
+                  "arn:aws:s3:::<BUCKET_NAME>"
+              ]
+          }
+      ]
+    }
+    ```
+
+    :::caution
+    فراموش نکنید `<DISTRIBUTION_ARN>` و `<BUCKET_NAME>` را جایگزین کنید. DISTRIBUTION_ARN را در **CloudFront > Distributions > Details** پیدا می‌کنید.
+    :::
+
+2. یک کاربر IAM جدید بسازید و سیاست را به کاربر متصل کنید. با این کار `AWS_SECRET_ACCESS_KEY` و `AWS_ACCESS_KEY_ID` در اختیارتان قرار می‌گیرد.
+
+3. این نمونهٔ workflow را در مخزن در مسیر `.github/workflows/deploy.yml` اضافه کنید و به GitHub پوش کنید. باید `AWS_ACCESS_KEY_ID`، `AWS_SECRET_ACCESS_KEY`، `BUCKET_ID` و `DISTRIBUTION_ID` را به‌عنوان «secrets» در مخزن GitHub در **Settings** > **Secrets** > **Actions** اضافه کنید. برای افزودن هر کدام روی <kbd>New repository secret</kbd> کلیک کنید.
+
+    ```yaml
+    name: Deploy Website
+
+    on:
+      push:
+        branches:
+          - main
+
+    jobs:
+      deploy:
+        runs-on: ubuntu-latest
+        steps:
+          - name: Checkout
+            uses: actions/checkout@v7
+          - name: Configure AWS Credentials
+            uses: aws-actions/configure-aws-credentials@v6
+            with:
+              aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+              aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+              aws-region: us-east-1
+          - name: Install modules
+            run: npm ci
+          - name: Build application
+            run: npm run build
+          - name: Deploy to S3
+            run: aws s3 sync --delete ./dist/ s3://${{ secrets.BUCKET_ID }}
+          - name: Create CloudFront invalidation
+            run: aws cloudfront create-invalidation --distribution-id ${{ secrets.DISTRIBUTION_ID }} --paths "/*"
+    ```
+
+    :::note
+    مقدار `BUCKET_ID` نام باکت S3 شماست. مقدار `DISTRIBUTION_ID` شناسهٔ توزیع CloudFront است. شناسهٔ توزیع CloudFront را در **CloudFront > Distributions > ID** پیدا می‌کنید.
+    :::
+</Steps>
+
+## منابع جامعه
+
+- [استقرار Astro در AWS Amplify](https://www.launchfa.st/blog/deploy-astro-aws-amplify)
+- [استقرار Astro در AWS Elastic Beanstalk](https://www.launchfa.st/blog/deploy-astro-aws-elastic-beanstalk)
+- [استقرار Astro در Amazon ECS روی AWS Fargate](https://www.launchfa.st/blog/deploy-astro-aws-fargate)
+- [عیب‌یابی استقرارهای SSR در Amplify](https://docs.aws.amazon.com/amplify/latest/userguide/troubleshooting-ssr-deployment.html)

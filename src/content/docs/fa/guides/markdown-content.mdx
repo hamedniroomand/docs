@@ -1,0 +1,721 @@
+---
+title: Markdown در Astro
+sidebar:
+  label: Markdown
+description: دربارهٔ پشتیبانی داخلی Astro از Markdown بیاموزید.
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+import RecipeLinks from "~/components/RecipeLinks.astro";
+import ReadMore from '~/components/ReadMore.astro';
+import { FileTree, Steps } from '@astrojs/starlight/components';
+import MarkdownProcessorTabs from '~/components/tabs/MarkdownProcessorTabs.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[Markdown](https://daringfireball.net/projects/markdown/) معمولاً برای نوشتن محتوای متن‌محور مثل پست‌های وبلاگ و مستندات استفاده می‌شود. Astro پشتیبانی داخلی از فایل‌های Markdown دارد که همچنین می‌توانند [frontmatter YAML](https://dev.to/paulasantamaria/introduction-to-yaml-125f) (یا [TOML](https://toml.io)) داشته باشند تا ویژگی‌های سفارشی مثل عنوان، توضیحات و تگ‌ها را تعریف کنند.
+
+در Astro، می‌توانید محتوا را در [GitHub Flavored Markdown](https://github.github.com/gfm/) بنویسید، سپس آن را در کامپوننت‌های `.astro` رندر کنید. این قالب نوشتن آشنای طراحی‌شده برای محتوا را با انعطاف نحو و معماری کامپوننت Astro ترکیب می‌کند.
+
+:::tip
+برای قابلیت‌های اضافی، مثل گنجاندن کامپوننت‌ها و عبارت‌های JSX در Markdown، [یکپارچه‌سازی `@astrojs/mdx`](/fa/guides/integrations-guide/mdx/) را اضافه کنید تا محتوای Markdown را با [MDX](https://mdxjs.com/) بنویسید.
+:::
+
+## سازمان‌دهی فایل‌های Markdown (Organizing Markdown files)
+
+فایل‌های Markdown محلی می‌توانند هر جا داخل دایرکتوری `src/` نگه داشته شوند. فایل‌های Markdown واقع در `src/pages/` به‌صورت خودکار [صفحات Markdown روی سایت](#individual-markdown-pages) تولید می‌کنند.
+
+محتوای Markdown و ویژگی‌های frontmatter از طریق [import فایل محلی](#importing-markdown) یا وقتی [از دادهٔ واکشی‌شده توسط تابع کمکی مجموعه‌های محتوا پرس‌وجو و رندر می‌شوند](#markdown-from-content-collections-queries) در کامپوننت‌ها در دسترس هستند.
+
+### Import فایل در مقابل پرس‌وجوهای مجموعه‌های محتوا (File imports vs content collections queries)
+
+Markdown محلی می‌تواند به کامپوننت‌های `.astro` با دستور `import` برای یک فایل واحد و [`import.meta.glob()` وایت](/fa/guides/imports/#importmetaglob) برای پرس‌وجوی چند فایل هم‌زمان import شود. سپس [دادهٔ exportشده از این فایل‌های Markdown](#importing-markdown) می‌تواند در کامپوننت `.astro` استفاده شود.
+
+اگر گروه‌هایی از فایل‌های Markdown مرتبط دارید، [تعریف آن‌ها به‌عنوان کالکشن](/fa/guides/content-collections/) را در نظر بگیرید. این چند مزیت می‌دهد، از جمله توانایی ذخیرهٔ فایل‌های Markdown هر جا روی فایل‌سیستم یا از راه دور.
+
+کالکشن‌ها از APIهای بهینه‌شدهٔ خاص محتوا برای [پرس‌وجو و رندر محتوای Markdown](#markdown-from-content-collections-queries) به‌جای import فایل استفاده می‌کنند. کالکشن‌ها برای مجموعه‌هایی از داده که ساختار یکسان دارند در نظر گرفته شده‌اند، مثل پست‌های وبلاگ یا آیتم‌های محصول. وقتی آن شکل را در schema تعریف می‌کنید، علاوه بر آن اعتبارسنجی، ایمنی نوع و Intellisense در ویرایشگر می‌گیرید.
+
+<ReadMore>بیشتر دربارهٔ [چه زمانی از مجموعه‌های محتوا استفاده کنید](/fa/guides/content-collections/#when-to-create-a-collection) به‌جای import فایل ببینید.</ReadMore>
+
+## عبارت‌های پویای شبیه JSX (Dynamic JSX-like expressions)
+
+پس از import یا پرس‌وجوی فایل‌های Markdown، می‌توانید قالب‌های HTML پویا در کامپوننت‌های `.astro` بنویسید که شامل دادهٔ frontmatter و محتوای بدنه هستند.
+
+```md title="src/pages/posts/great-post.md"
+---
+title: 'The greatest post of all time'
+author: 'Ben'
+---
+
+Here is my _great_ post!
+```
+
+```astro title="src/pages/my-posts.astro"
+---
+import * as greatPost from "./posts/great-post.md";
+const compiled = await greatPost.compiledContent();
+const posts = Object.values(import.meta.glob("./posts/*.md", { eager: true }));
+---
+
+<p>{greatPost.frontmatter.title}</p>
+<p>Written by: {greatPost.frontmatter.author}</p>
+
+<Fragment set:html={compiled} />
+
+<p>Post Archive:</p>
+<ul>
+  {
+    posts.map((post: any) => (
+      <li>
+        <a href={post.url}>{post.frontmatter.title}</a>
+      </li>
+    ))
+  }
+</ul>
+```
+
+### ویژگی‌های موجود (Available properties)
+
+#### Markdown از پرس‌وجوهای مجموعه‌های محتوا (Markdown from content collections queries)
+
+وقتی داده را از کالکشن‌ها با توابع کمکی `getCollection()` یا `getEntry()` واکشی می‌کنید، ویژگی‌های frontmatter مربوط به Markdown روی شیء `data` در دسترس هستند (مثلاً `post.data.title`). علاوه بر این، `body` محتوای بدنهٔ خام و کامپایل‌نشده را به‌صورت رشته دارد.
+
+تابع [`render()`](/fa/reference/modules/astro-content/#render) محتوای بدنهٔ Markdown، فهرست تولیدشده از headingها، و همچنین شیء frontmatter تغییریافته پس از اعمال هر پلاگین پردازندهٔ Markdown را برمی‌گرداند.
+
+<ReadMore>بیشتر دربارهٔ [استفاده از محتوای برگشتی توسط پرس‌وجوی کالکشن](/fa/guides/content-collections/#using-content-in-astro-templates) بخوانید.</ReadMore>
+
+#### Import کردن Markdown (Importing Markdown)
+
+ویژگی‌های exportشدهٔ زیر در کامپوننت `.astro` هنگام import کردن Markdown با `import` یا `import.meta.glob()` در دسترس هستند:
+
+- **`file`** - مسیر مطلق فایل (مثلاً `/home/user/projects/.../file.md`).
+- **`url`** - URL صفحه (مثلاً `/fa/guides/markdown-content`).
+- **`frontmatter`** - هر دادهٔ مشخص‌شده در frontmatter YAML (یا TOML) فایل را دارد.
+- **`<Content />`** - کامپوننتی که محتوای کامل رندرشدهٔ فایل را برمی‌گرداند.
+- **`rawContent()`** - تابعی که سند Markdown خام را به‌صورت رشته برمی‌گرداند.
+- **`compiledContent()`** - تابع async که سند Markdown کامپایل‌شده به رشتهٔ HTML را برمی‌گرداند.
+- **`getHeadings()`** - تابع async که آرایه‌ای از همهٔ headingها (`<h1>` تا `<h6>`) در فایل با نوع `{ depth: number; slug: string; text: string }[]` برمی‌گرداند. `slug` هر heading با ID تولیدشده برای آن heading مطابقت دارد و می‌تواند برای لینک‌های لنگر استفاده شود.
+
+یک نمونه پست وبلاگ Markdown ممکن است شیء `Astro.props` زیر را بدهد:
+
+```js
+Astro.props = {
+  file: "/home/user/projects/.../file.md",
+  url: "/en/guides/markdown-content/",
+  frontmatter: {
+    /** Frontmatter از یک پست وبلاگ */
+    title: "Astro 0.18 Release",
+    date: "Tuesday, July 27 2021",
+    author: "Matthew Phillips",
+    description: "Astro 0.18 is our biggest release since Astro launch.",
+  },
+  getHeadings: () => [
+    {"depth": 1, "text": "Astro 0.18 Release", "slug": "astro-018-release"},
+    {"depth": 2, "text": "Responsive partial hydration", "slug": "responsive-partial-hydration"}
+    /* ... */
+  ],
+  rawContent: () => "# Astro 0.18 Release\nA little over a month ago, the first public beta [...]",
+  compiledContent: () => "<h1>Astro 0.18 Release</h1>\n<p>A little over a month ago, the first public beta [...]</p>",
+}
+```
+
+
+## کامپوننت `<Content />` (The `<Content />` component)
+
+کامپوننت `<Content />` با import کردن `Content` از فایل Markdown در دسترس است. این کامپوننت محتوای بدنهٔ کامل فایل را، رندرشده به HTML، برمی‌گرداند. می‌توانید اختیاری `Content` را به هر نام کامپوننتی که ترجیح می‌دهید تغییر نام دهید.
+
+به‌طور مشابه می‌توانید [محتوای HTML یک ورودی کالکشن Markdown را رندر کنید](/fa/guides/content-collections/#rendering-body-content) با رندر کردن کامپوننت `<Content />`.
+
+```astro title="src/pages/content.astro" "Content"
+---
+// دستور import
+import {Content as PromoBanner} from '../components/promoBanner.md';
+
+// پرس‌وجوی کالکشن‌ها
+import { getEntry, render } from 'astro:content';
+
+const product = await getEntry('products', 'shirt');
+const { Content } = await render(product);
+---
+<h2>Today's promo</h2>
+<PromoBanner />
+
+<p>Sale Ends: {product.data.saleEndDate.toDateString()}</p>
+<Content />
+```
+
+## شناسه‌های heading (Heading IDs)
+
+نوشتن headingها در Markdown به‌صورت خودکار لینک‌های لنگر می‌دهد تا بتوانید مستقیماً به بخش‌های خاصی از صفحه لینک دهید.
+
+```markdown title="src/pages/page-1.md"
+---
+title: My page of content
+---
+## Introduction
+
+I can link internally to [my conclusion](#conclusion) on the same page when writing Markdown.
+
+## Conclusion
+
+I can visit `https://example.com/page-1/#introduction` in a browser to navigate directly to my Introduction.
+```
+
+Astro شناسه‌های heading را بر اساس `github-slugger` تولید می‌کند. نمونه‌های بیشتر را در [مستندات github-slugger](https://github.com/Flet/github-slugger#usage) پیدا می‌کنید.
+
+### شناسه‌های heading و پلاگین‌ها (Heading IDs and plugins)
+
+Astro ویژگی `id` را به همهٔ عناصر heading (`<h1>` تا `<h6>`) در فایل‌های Markdown و MDX تزریق می‌کند. می‌توانید این داده را از ابزار `getHeadings()` که به‌عنوان [ویژگی exportشدهٔ Markdown](#available-properties) از فایل importشده در دسترس است، یا از تابع `render()` وقتی [از Markdown برگشتی از پرس‌وجوی مجموعه‌های محتوا استفاده می‌کنید](#markdown-from-content-collections-queries) بازیابی کنید.
+
+می‌توانید این شناسه‌های heading را با [پلاگین پردازندهٔ Markdown](#markdown-processor-plugins) که ویژگی‌های `id` تزریق می‌کند (مثلاً `rehype-slug`) سفارشی کنید. شناسه‌های سفارشی شما، به‌جای پیش‌فرض‌های Astro، در خروجی HTML و آیتم‌های برگشتی توسط `getHeadings()` منعکس می‌شوند.
+
+Astro ویژگی‌های `id` را پس از اجرای پلاگین‌های سفارشی تزریق می‌کند، پس هر ID تنظیم‌شده توسط پلاگین حفظ می‌شود. اگر یکی از پلاگین‌های سفارشی نیاز به دسترسی به شناسه‌های تزریق‌شده توسط Astro دارد، می‌توانید پلاگین شناسه‌های heading آسترو را import کنید و آن را قبل از هر پلاگینی که به آن متکی است قرار دهید:
+
+<MarkdownProcessorTabs>
+  <Fragment slot="satteri">
+    ```js title="astro.config.mjs" ins={2-3, 9}
+    import { defineConfig } from 'astro/config';
+    import { satteri, satteriHeadingIdsPlugin } from '@astrojs/markdown-satteri';
+    import { otherPluginThatReliesOnHeadingIDs } from 'some/plugin/source';
+
+    export default defineConfig({
+      markdown: {
+        processor: satteri({
+          hastPlugins: [
+            satteriHeadingIdsPlugin(),
+            otherPluginThatReliesOnHeadingIDs,
+          ],
+        }),
+      },
+    });
+    ```
+  </Fragment>
+  <Fragment slot="unified">
+    ```js title="astro.config.mjs" ins={2-3, 9}
+    import { defineConfig } from 'astro/config';
+    import { unified, rehypeHeadingIds } from '@astrojs/markdown-remark';
+    import { otherPluginThatReliesOnHeadingIDs } from 'some/plugin/source';
+
+    export default defineConfig({
+      markdown: {
+        processor: unified({
+          rehypePlugins: [
+            rehypeHeadingIds,
+            otherPluginThatReliesOnHeadingIDs,
+          ],
+        }),
+      },
+    });
+    ```
+  </Fragment>
+</MarkdownProcessorTabs>
+
+## پردازنده‌های Markdown (Markdown processors)
+
+<p><Since v="6.4.0" /></p>
+
+یک پردازندهٔ Markdown نحو Markdown را تجزیه و به HTML رندر می‌کند. می‌تواند [قابلیت‌های داخلی](#built-in-features) ارائه دهد یا [پلاگین‌ها](#markdown-processor-plugins) را برای گسترش قابلیت‌های Markdown بپذیرد.
+
+Astro دو پردازندهٔ رسمی فراهم می‌کند، [Sätteri](https://satteri.bruits.org/) و [Unified](https://unifiedjs.com/). می‌توانید پردازنده‌ای برای کل پروژه پیکربندی کنید یا پردازندهٔ متفاوتی برای فایل‌های Markdown و MDX انتخاب کنید.
+
+از Astro v7، Sätteri پردازندهٔ Markdown پیش‌فرض است. می‌توانید از آن برای رندر فایل‌های Markdown و MDX بدون هیچ نصب یا پیکربندی طبق نیازهای پروژه استفاده کنید.
+
+### انتخاب پردازندهٔ Markdown (Choosing a Markdown processor)
+
+هر پردازنده همان [قابلیت‌های داخلی](#built-in-features) را ارائه می‌دهد، اما کمی در معماری و مزایا تفاوت دارد.
+
+#### چه زمانی از Sätteri استفاده کنید (When to use Sätteri)
+
+Sätteri پردازندهٔ Markdown پیش‌فرض از Astro v7 است. از آن استفاده کنید وقتی:
+- می‌خواهید از کامپایلر سریع Markdown و MDX مبتنی بر Rust بهره ببرید.
+- پروژه به هیچ پلاگینی نیاز ندارد، یا راحت هستید پلاگین‌های خودتان را بنویسید.
+
+#### چه زمانی از Unified استفاده کنید (When to use Unified)
+
+Unified پردازنده‌ای است که نسخه‌های قدیمی‌تر Astro استفاده می‌کردند. از آن استفاده کنید وقتی:
+- می‌خواهید از اکوسیستم بزرگ پلاگین‌های [remark](https://remark.js.org/) یا [rehype](https://github.com/rehypejs/rehype) بهره ببرید، یا به [پلاگین‌های recma در فایل‌های MDX](/fa/guides/integrations-guide/mdx/#recmaplugins) نیاز دارید.
+- آماده نیستید پلاگین‌های Unified موجود را به Sätteri پورت کنید.
+
+### راه‌اندازی پردازندهٔ Markdown (Setting up a Markdown processor)
+
+Astro [گزینه‌های پیکربندی Markdown](/fa/reference/configuration-reference/#markdown-options) فراهم می‌کند که به شما امکان می‌دهد [برجسته‌سازی نحو](/fa/guides/syntax-highlighting/) و پردازندهٔ Markdown را کنترل کنید. علاوه بر این، هر پردازندهٔ Markdown [قابلیت‌های قابل پیکربندی](#built-in-features) ارائه می‌دهد و به شما امکان می‌دهد [پلاگین اضافه کنید](#markdown-processor-plugins) تا رندر Markdown را سفارشی کنید.
+
+<MarkdownProcessorTabs>
+  <Fragment slot="satteri">
+    Sätteri به‌صورت پیش‌فرض بدون هیچ نصب یا پیکربندی کار می‌کند. آن را صریحاً نصب کنید تا قابلیت‌هایش را پیکربندی کنید یا پلاگین اضافه کنید:
+
+    <Steps>
+
+    1. بستهٔ [`@astrojs/markdown-satteri`](https://www.npmjs.com/package/@astrojs/markdown-satteri) را نصب کنید:
+        <PackageManagerTabs>
+          <Fragment slot="npm">
+          ```shell
+          npm install @astrojs/markdown-satteri
+          ```
+          </Fragment>
+          <Fragment slot="pnpm">
+          ```shell
+          pnpm add @astrojs/markdown-satteri
+          ```
+          </Fragment>
+          <Fragment slot="yarn">
+          ```shell
+          yarn add @astrojs/markdown-satteri
+          ```
+          </Fragment>
+        </PackageManagerTabs>
+
+    2. `satteri` را از `@astrojs/markdown-satteri` import کنید و به گزینهٔ [`markdown.processor`](/fa/reference/configuration-reference/#markdownprocessor) در پیکربندی Astro بدهید:
+        ```js title="astro.config.mjs"
+        import { defineConfig } from "astro/config";
+        import { satteri } from "@astrojs/markdown-satteri";
+
+        export default defineConfig({
+          markdown: {
+            processor: satteri(),
+          },
+        });
+        ```
+
+    </Steps>
+  </Fragment>
+  <Fragment slot="unified">
+    Unified با Astro همراه نیست. آن را نصب کنید تا به‌عنوان پردازندهٔ Markdown استفاده کنید:
+
+    <Steps>
+
+    1. بستهٔ [`@astrojs/markdown-remark`](https://www.npmjs.com/package/@astrojs/markdown-remark) را نصب کنید:
+        <PackageManagerTabs>
+          <Fragment slot="npm">
+          ```shell
+          npm install @astrojs/markdown-remark
+          ```
+          </Fragment>
+          <Fragment slot="pnpm">
+          ```shell
+          pnpm add @astrojs/markdown-remark
+          ```
+          </Fragment>
+          <Fragment slot="yarn">
+          ```shell
+          yarn add @astrojs/markdown-remark
+          ```
+          </Fragment>
+        </PackageManagerTabs>
+
+    2. `unified` را از `@astrojs/markdown-remark` import کنید و به گزینهٔ [`markdown.processor`](/fa/reference/configuration-reference/#markdownprocessor) در پیکربندی Astro بدهید:
+        ```js title="astro.config.mjs"
+        import { defineConfig } from "astro/config";
+        import { unified } from "@astrojs/markdown-remark";
+
+        export default defineConfig({
+          markdown: {
+            processor: unified(),
+          },
+        });
+        ```
+
+    </Steps>
+  </Fragment>
+</MarkdownProcessorTabs>
+
+### قابلیت‌های داخلی (Built-in features)
+
+دو پردازندهٔ رسمی Markdown به‌صورت پیش‌فرض همان قابلیت‌ها را فراهم می‌کنند، از جمله پشتیبانی از [GitHub-Flavored Markdown](#github-flavored-markdown) و [نشانه‌گذاری هوشمند](#smart-punctuation). می‌توانید آن‌ها را غیرفعال کنید، سفارشی کنید، یا [پلاگین اضافه کنید](#markdown-processor-plugins) تا قابلیت‌های جدید معرفی شود.
+
+#### GitHub-Flavored Markdown
+
+پردازنده‌های Markdown در Astro به‌صورت پیش‌فرض از [GitHub-Flavored Markdown](https://github.github.com/gfm/) (GFM) پشتیبانی می‌کنند. این ابرمجموعه‌ای از مشخصات اصلی Markdown است که قابلیت‌هایی مثل جدول‌ها، خط‌خوردگی، فهرست وظایف و پانویس‌ها را اضافه می‌کند.
+
+اگر می‌خواهید GFM را غیرفعال کنید، می‌توانید `gfm` را روی `false` در گزینه‌های پردازنده تنظیم کنید:
+
+<MarkdownProcessorTabs>
+  <Fragment slot="satteri">
+  ```js title="astro.config.mjs"
+  import { defineConfig } from "astro/config";
+  import { satteri } from "@astrojs/markdown-satteri";
+
+  export default defineConfig({
+    markdown: {
+      processor: satteri({ 
+        features: { gfm: false },
+      }),
+    },
+  });
+  ```
+  </Fragment>
+  <Fragment slot="unified">
+  ```js title="astro.config.mjs"
+  import { defineConfig } from "astro/config";
+  import { unified } from "@astrojs/markdown-remark";
+
+  export default defineConfig({
+    markdown: {
+      processor: unified({ gfm: false }),
+    },
+  });
+  ```
+  </Fragment>
+</MarkdownProcessorTabs>
+
+برای پیکربندی پانویس‌ها، شیء پیکربندی را به `gfm.footnotes` برای Sätteri یا `remarkRehype` برای Unified بدهید:
+
+<MarkdownProcessorTabs>
+  <Fragment slot="satteri">
+  ```js title="astro.config.mjs"
+  import { defineConfig } from "astro/config";
+  import { satteri } from "@astrojs/markdown-satteri";
+
+  export default defineConfig({
+    markdown: {
+      processor: satteri({
+        features: {
+          gfm: {
+            // پیکربندی پیش‌فرض پانویس
+            footnotes: {
+              backContent: "↩",
+              backLabel: "Back to reference {reference}",
+              label: "Footnotes",
+            },
+          },
+        },
+      }),
+    },
+  });
+  ```
+
+  <ReadMore>بیشتر دربارهٔ [پیکربندی پانویس‌ها در Sätteri](https://satteri.bruits.org/docs/features/#customizing-footnotes) بیاموزید.</ReadMore>
+  </Fragment>
+  <Fragment slot="unified">
+  ```js title="astro.config.mjs"
+  import { defineConfig } from "astro/config";
+  import { unified } from "@astrojs/markdown-remark";
+
+  export default defineConfig({
+    markdown: {
+      processor: unified({
+        // پیکربندی پیش‌فرض پانویس
+        remarkRehype: {
+          footnoteBackContent: "↩",
+          footnoteBackLabel: (referenceIndex, rereferenceIndex) =>
+            `Back to reference ${referenceIndex + 1}${rereferenceIndex > 1 ? '-' + rereferenceIndex : ''}`,
+          footnoteLabel: "Footnotes",
+        },
+      }),
+    },
+  });
+  ```
+
+  <ReadMore>بیشتر دربارهٔ [پیکربندی پانویس‌ها با `remark-rehype`](https://github.com/remarkjs/remark-rehype#options) بیاموزید.</ReadMore>
+  </Fragment>
+</MarkdownProcessorTabs>
+
+#### نشانه‌گذاری هوشمند (Smart punctuation)
+
+پردازنده‌های Markdown در Astro به‌صورت پیش‌فرض از نشانه‌گذاری هوشمند مبتنی بر [Smartypants](https://daringfireball.net/projects/smartypants/) پشتیبانی می‌کنند. این قابلیت به‌صورت خودکار نقل‌قول‌های مستقیم را به نقل‌قول‌های خمیده، خط تیرهٔ دوتایی را به خط تیرهٔ em، و سه نقطه را به سه‌نقطه تبدیل می‌کند.
+
+اگر نمی‌خواهید از تبدیل خودکار استفاده کنید، می‌توانید نشانه‌گذاری هوشمند را در گزینه‌های پردازنده غیرفعال کنید:
+
+<MarkdownProcessorTabs>
+  <Fragment slot="satteri">
+  ```js title="astro.config.mjs"
+  import { defineConfig } from "astro/config";
+  import { satteri } from "@astrojs/markdown-satteri";
+
+  export default defineConfig({
+    markdown: {
+      processor: satteri({
+        features: { smartPunctuation: false },
+      }),
+    },
+  });
+  ```
+  </Fragment>
+  <Fragment slot="unified">
+  ```js title="astro.config.mjs"
+  import { defineConfig } from "astro/config";
+  import { unified } from "@astrojs/markdown-remark";
+
+  export default defineConfig({
+    markdown: {
+      processor: unified({ smartypants: false }),
+    },
+  });
+  ```
+  </Fragment>
+</MarkdownProcessorTabs>
+
+برای کنترل بیشتر روی تایپوگرافی، می‌توانید به‌جای آن شیء پیکربندی را در گزینه‌های پردازنده مشخص کنید:
+
+<MarkdownProcessorTabs>
+  <Fragment slot="satteri">
+  ```js title="astro.config.mjs"
+  import { defineConfig } from "astro/config";
+  import { satteri } from "@astrojs/markdown-satteri";
+
+  export default defineConfig({
+    markdown: {
+      processor: satteri({
+        features: {
+          smartPunctuation: {
+            quotes: true,
+            dashes: false,
+            ellipses: false,
+          },
+        },
+      }),
+    },
+  });
+  ```
+
+  <ReadMore>بیشتر دربارهٔ [پیکربندی نشانه‌گذاری هوشمند در Sätteri](https://satteri.bruits.org/docs/features/#customizing-smart-punctuation) بیاموزید.</ReadMore>
+  </Fragment>
+  <Fragment slot="unified">
+  ```js title="astro.config.mjs"
+  import { defineConfig } from "astro/config";
+  import { unified } from "@astrojs/markdown-remark";
+
+  export default defineConfig({
+    markdown: {
+      processor: unified({
+        smartypants: {
+          quotes: true,
+          dashes: false,
+          ellipses: false,
+        },
+      }),
+    },
+  });
+  ```
+
+  <ReadMore>بیشتر دربارهٔ [ویژگی‌های پشتیبانی‌شده توسط `retext-smartypants`](https://github.com/retextjs/retext-smartypants?tab=readme-ov-file#fields) بیاموزید.</ReadMore>
+  </Fragment>
+</MarkdownProcessorTabs>
+
+## پلاگین‌های پردازندهٔ Markdown (Markdown processor plugins)
+
+پلاگین‌های پردازندهٔ Markdown به شما امکان می‌دهند Markdown را با قابلیت‌های جدید گسترش دهید، مثل [تولید خودکار فهرست مطالب](https://github.com/remarkjs/remark-toc)، [اعمال برچسب‌های emoji دسترس‌پذیر](https://github.com/florianeckerstorfer/remark-a11y-emoji)، و [استایل‌دهی Markdown](/fa/guides/styling/#markdown-styling). این پلاگین‌ها می‌توانند درخت نحو را در مراحل مختلف pipeline پردازش تغییر دهند.
+
+دو نوع پلاگین پشتیبانی می‌شود:
+
+- **پلاگین‌های mdast** روی [درخت نحو Markdown (mdast)](https://github.com/syntax-tree/mdast) قبل از تبدیل به HTML عمل می‌کنند. Unified این‌ها را پلاگین‌های remark می‌نامد.
+- **پلاگین‌های hast** روی [درخت نحو HTML (hast)](https://github.com/syntax-tree/hast) پس از تبدیل Markdown به HTML عمل می‌کنند. Unified این‌ها را پلاگین‌های rehype می‌نامد.
+
+<MarkdownProcessorTabs>
+  <Fragment slot="satteri">
+  وقتی پلاگین‌های [mdast](https://satteri.bruits.org/docs/plugins/#mdast-plugins) یا [hast](https://satteri.bruits.org/docs/plugins/#hast-plugins) گزینه‌هایی برای پیکربندی رفتار می‌پذیرند، می‌توانید آن‌ها را به‌عنوان شیء گزینه‌ها به تابع پلاگین بدهید.
+
+  مثال زیر [`satteri-imgattr`](https://www.npmjs.com/package/satteri-imgattr) و [`satteri-callouts`](https://www.npmjs.com/package/satteri-callouts) را به فایل‌های Markdown اعمال می‌کند:
+
+  ```js title="astro.config.mjs" {3-4,9-14}
+  import { defineConfig } from "astro/config";
+  import { satteri } from "@astrojs/markdown-satteri";
+  import imgAttr from "satteri-imgattr";
+  import satteriCallouts from "satteri-callouts";
+
+  export default defineConfig({
+    markdown: {
+      processor: satteri({
+        mdastPlugins: [
+          imgAttr({
+            defaults: { loading: "lazy", decoding: "async" },
+          }),
+        ],
+        hastPlugins: [satteriCallouts()],
+      }),
+    },
+  });
+  ```
+  </Fragment>
+  <Fragment slot="unified">
+  وقتی پلاگین‌های [remark](https://github.com/remarkjs/remark) یا [rehype](https://github.com/rehypejs/rehype) گزینه‌هایی برای پیکربندی رفتار می‌پذیرند، می‌توانید آن‌ها را در آرایهٔ تو در تو بدهید. عنصر اول پلاگین است، و عنصر دوم شیء گزینه‌ها.
+
+  مثال زیر [`remark-imgattr`](https://www.npmjs.com/package/remark-imgattr) و [`rehype-github-alerts`](https://www.npmjs.com/package/rehype-github-alerts) را به فایل‌های Markdown اعمال می‌کند:
+
+  ```js title="astro.config.mjs" {3-4,9-12}
+  import { defineConfig } from "astro/config";
+  import { unified } from "@astrojs/markdown-remark";
+  import remarkImgAttr from "remark-imgattr";
+  import rehypeGithubAlerts from "rehype-github-alerts";
+
+  export default defineConfig({
+    markdown: {
+      processor: unified({
+        remarkPlugins: [
+          [remarkImgAttr, { defaults: { width: 700, format: "avif" } }],
+        ],
+        rehypePlugins: [rehypeGithubAlerts],
+      }),
+    },
+  });
+  ```
+
+  تشویق می‌کنیم [awesome-remark](https://github.com/remarkjs/awesome-remark) و [awesome-rehype](https://github.com/rehypejs/awesome-rehype) را برای پلاگین‌های محبوب مرور کنید! README هر پلاگین را برای دستورالعمل‌های نصب خاص ببینید.
+  </Fragment>
+</MarkdownProcessorTabs>
+
+### تغییر برنامه‌ای frontmatter (Modifying frontmatter programmatically)
+
+می‌توانید ویژگی‌های frontmatter را به همهٔ فایل‌های Markdown و MDX با استفاده از پلاگین‌های پردازنده اضافه کنید.
+
+<Steps>
+
+1. ویژگی‌های سفارشی را به شیء `data.astro.frontmatter` اضافه کنید.
+
+    `data.astro.frontmatter` از قبل همهٔ ویژگی‌های frontmatter سند Markdown یا MDX را دارد. این به شما امکان می‌دهد ویژگی‌های frontmatter موجود را تغییر دهید، یا ویژگی‌های جدید از آن‌ها محاسبه کنید.
+
+    <MarkdownProcessorTabs>
+      <Fragment slot="satteri">
+      ```ts title="example-mdast-plugin.ts"
+      import { defineMdastPlugin } from "satteri";
+
+      export const exampleMdastPlugin = defineMdastPlugin({
+        name: "example-mdast-plugin",
+        text(node, ctx) {
+          if (ctx.data.astro !== undefined) {
+            ctx.data.astro.frontmatter.newProperty = "New property";
+            // با فرض اینکه `title` ویژگی frontmatter الزامی است
+            ctx.data.astro.frontmatter.computedProperty = `${ctx.data.astro.frontmatter.title} | My Site Name`;
+          }
+        },
+      });
+      ```
+      </Fragment>
+      <Fragment slot="unified">
+      ```js title="example-remark-plugin.mjs"
+      export function exampleRemarkPlugin() {
+        return function (tree, file) {
+          file.data.astro.frontmatter.newProperty = "New property";
+          // با فرض اینکه `title` ویژگی frontmatter الزامی است
+          file.data.astro.frontmatter.computedProperty = `${file.data.astro.frontmatter.title} | My Site Name`;
+        };
+      }
+      ```
+      </Fragment>
+    </MarkdownProcessorTabs>
+
+2. این پلاگین را به پیکربندی Markdown اضافه کنید:
+
+    <MarkdownProcessorTabs>
+      <Fragment slot="satteri">
+      ```js title="astro.config.mjs" {2,3,7}
+      import { defineConfig } from "astro/config";
+      import { satteri } from "@astrojs/markdown-satteri";
+      import { exampleMdastPlugin } from "./example-mdast-plugin";
+
+      export default defineConfig({
+        markdown: {
+          processor: satteri({ mdastPlugins: [exampleMdastPlugin()] }),
+        },
+      });
+      ```
+      </Fragment>
+      <Fragment slot="unified">
+      ```js title="astro.config.mjs" {2,3,7}
+      import { defineConfig } from "astro/config";
+      import { unified } from "@astrojs/markdown-remark";
+      import { exampleRemarkPlugin } from "./example-remark-plugin.mjs";
+
+      export default defineConfig({
+        markdown: {
+          processor: unified({ remarkPlugins: [exampleRemarkPlugin] }),
+        },
+      });
+      ```
+      </Fragment>
+    </MarkdownProcessorTabs>
+
+</Steps>
+
+حالا، هر فایل Markdown یا MDX دارای `newProperty` و `computedProperty` در frontmatter خواهد بود، که آن‌ها را از طریق [فایل Markdown importشده](#importing-markdown)، [ویژگی `Astro.props.frontmatter` هنگام استفاده از لایه‌ها](#frontmatter-layout-property)، یا [`remarkPluginFrontmatter` هنگام رندر مجموعه‌های محتوا](/fa/reference/modules/astro-content/#render) در دسترس می‌کند.
+
+<RecipeLinks slugs={["fa/recipes/reading-time"]} />
+
+## صفحات Markdown منفرد (Individual Markdown pages)
+
+:::tip
+[مجموعه‌های محتوا](/fa/guides/content-collections/) و [import کردن Markdown به کامپوننت‌های `.astro`](#dynamic-jsx-like-expressions) قابلیت‌های بیشتری برای رندر Markdown فراهم می‌کنند و روش توصیه‌شده برای مدیریت بیشتر محتوا هستند. با این حال، ممکن است مواقعی باشد که راحتی افزودن فایل به `src/pages/` و ساخت خودکار صفحهٔ ساده را بخواهید.
+:::
+
+Astro [هر فایل پشتیبانی‌شده داخل دایرکتوری `/src/pages/`](/fa/basics/astro-pages/#supported-page-files) را به‌عنوان صفحه در نظر می‌گیرد، از جمله `.md` و سایر انواع فایل Markdown.
+
+قرار دادن فایل در این دایرکتوری، یا هر زیردایرکتوری، به‌صورت خودکار مسیر صفحه را با استفاده از pathname فایل می‌سازد و محتوای Markdown رندرشده به HTML را نمایش می‌دهد. Astro به‌صورت خودکار تگ `<meta charset="utf-8">` را به صفحه اضافه می‌کند تا نوشتن محتوای غیر ASCII آسان‌تر شود.
+
+```markdown title="src/pages/page-1.md"
+---
+title: Hello, World
+---
+
+# Hi there!
+
+This Markdown file creates a page at `your-domain.com/page-1/`
+
+It probably isn't styled much, but Markdown does support:
+- **bold** and _italics._
+- lists
+- [links](https://astro.build)
+- <p>HTML elements</p>
+- and more!
+```
+
+### ویژگی frontmatter یعنی `layout` (Frontmatter `layout` property)
+
+برای کمک به قابلیت محدود صفحات Markdown منفرد، Astro ویژگی ویژهٔ frontmatter یعنی `layout` فراهم می‌کند که مسیر نسبی به [کامپوننت لایهٔ Markdown](/fa/basics/layouts/#markdown-layouts) آسترو است. `layout` وقتی از [مجموعه‌های محتوا](/fa/guides/content-collections/) برای پرس‌وجو و رندر محتوای Markdown استفاده می‌کنید ویژگی ویژه‌ای نیست، و تضمین نمی‌شود خارج از مورد استفادهٔ در نظر گرفته‌شده پشتیبانی شود.
+
+اگر فایل Markdown داخل `src/pages/` قرار دارد، کامپوننت لایه بسازید و آن را در این ویژگی layout اضافه کنید تا پوستهٔ صفحه دور محتوای Markdown فراهم شود.
+
+```markdown title="src/pages/posts/post-1.md" {2}
+---
+layout: ../../layouts/BlogPostLayout.astro
+title: Astro in brief
+author: Himanshu
+description: Find out what makes Astro awesome!
+---
+This is a post written in Markdown.
+```
+
+این کامپوننت لایه یک کامپوننت Astro معمولی است با [ویژگی‌های خاصی که به‌صورت خودکار در دسترس هستند](/fa/basics/layouts/#markdown-layout-props) از طریق `Astro.props` برای قالب Astro. مثلاً می‌توانید به ویژگی‌های frontmatter فایل Markdown از طریق `Astro.props.frontmatter` دسترسی داشته باشید:
+
+```astro title="src/layouts/BlogPostLayout.astro" /frontmatter(?:.\w+)?/
+---
+const {frontmatter} = Astro.props;
+---
+<html>
+  <head>
+    <!-- ... -->
+    <meta charset="utf-8"> // دیگر به‌صورت پیش‌فرض اضافه نمی‌شود
+  </head>
+  <!-- ... -->
+  <h1>{frontmatter.title}</h1>
+  <h2>Post author: {frontmatter.author}</h2>
+  <p>{frontmatter.description}</p>
+  <slot /> <!-- محتوای Markdown اینجا تزریق می‌شود -->
+  <!-- ... -->
+</html>
+```
+
+وقتی از ویژگی frontmatter یعنی `layout` استفاده می‌کنید، باید تگ `<meta charset="utf-8">` را در لایه بگنجانید چون Astro دیگر آن را به‌صورت خودکار اضافه نمی‌کند. حالا همچنین می‌توانید [Markdown را استایل دهید](/fa/guides/styling/#markdown-styling) در کامپوننت لایه.
+
+<ReadMore>بیشتر دربارهٔ [لایه‌های Markdown](/fa/basics/layouts/#markdown-layouts) بیاموزید.</ReadMore>
+
+## واکشی Markdown راه دور (Fetching remote Markdown)
+
+پردازندهٔ داخلی Markdown آسترو برای پردازش Markdown راه دور در دسترس نیست.
+
+برای واکشی Markdown راه دور برای استفاده در [مجموعه‌های محتوا](/fa/guides/content-collections/)، می‌توانید [یک loader سفارشی بسازید](/fa/guides/content-collections/#custom-build-time-loaders) با دسترسی به [تابع `renderMarkdown()`](/fa/reference/content-loader-reference/#loadercontextrendermarkdown).
+
+برای واکشی مستقیم Markdown راه دور و رندر آن به HTML، باید parser Markdown خودتان را از NPM نصب و پیکربندی کنید. این هیچ‌یک از تنظیمات داخلی Markdown آسترو که پیکربندی کرده‌اید را به ارث نمی‌برد.
+
+قبل از پیاده‌سازی این در پروژه مطمئن شوید این محدودیت‌ها را درک می‌کنید، و واکشی Markdown راه دور با loader مجموعه‌های محتوا را در نظر بگیرید.
+
+```astro title="src/pages/remote-example.astro"
+---
+// مثال: Markdown را از API راه دور واکشی کن
+// و آن را در زمان اجرا به HTML رندر کن.
+// با استفاده از "marked" (https://github.com/markedjs/marked)
+import { marked } from 'marked';
+const response = await fetch('https://raw.githubusercontent.com/wiki/adam-p/markdown-here/Markdown-Cheatsheet.md');
+const markdown = await response.text();
+const content = marked.parse(markdown);
+---
+<article set:html={content} />
+```

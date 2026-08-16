@@ -1,0 +1,251 @@
+---
+title: نقطه‌های پایانی
+description: بیاموزید چگونه نقطه‌های پایانی بسازید که هر نوع داده‌ای را سرو کنند
+i18nReady: true
+---
+import RecipeLinks from "~/components/RecipeLinks.astro";
+
+Astro به شما امکان می‌دهد نقطه‌های پایانی سفارشی بسازید تا هر نوع داده‌ای را سرو کنید. می‌توانید از این برای تولید تصاویر، ارائهٔ یک سند RSS، یا استفاده به‌عنوان مسیرهای API برای ساخت یک API کامل برای سایت خود استفاده کنید.
+
+در سایت‌های تولیدشده به‌صورت ایستا، نقطه‌های پایانی سفارشی شما در زمان ساخت فراخوانی می‌شوند تا فایل‌های ایستا تولید کنند. اگر حالت [SSR](/fa/guides/on-demand-rendering/) را فعال کنید، نقطه‌های پایانی سفارشی به نقطه‌های پایانی زندهٔ سرور تبدیل می‌شوند که هنگام درخواست فراخوانی می‌شوند. نقطه‌های پایانی ایستا و SSR به‌صورت مشابه تعریف می‌شوند، اما نقطه‌های پایانی SSR از قابلیت‌های اضافی پشتیبانی می‌کنند.
+
+## نقطه‌های پایانی فایل ایستا (Static File Endpoints)
+
+برای ساخت یک نقطهٔ پایانی سفارشی، یک فایل `.js` یا `.ts` به پوشهٔ `/pages` اضافه کنید. پسوند `.js` یا `.ts` هنگام ساخت حذف می‌شود، بنابراین نام فایل باید پسوند داده‌ای که می‌خواهید بسازید را شامل شود. مثلاً `src/pages/data.json.ts` یک نقطهٔ پایانی `/data.json` می‌سازد.
+
+نقطه‌های پایانی یک تابع `GET` (اختیاریاً `async`) export می‌کنند که یک [شیء context](/fa/reference/api-reference/) با ویژگی‌هایی مشابه شیء سراسری `Astro` دریافت می‌کند. اینجا یک شیء [`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) با `name` و `url` برمی‌گرداند و Astro این را در زمان ساخت فراخوانی می‌کند و از محتویات بدنه برای تولید فایل استفاده می‌کند.
+
+```ts title="src/pages/builtwith.json.ts"
+// خروجی: /builtwith.json
+export function GET({ params, request }) {
+  return new Response(
+    JSON.stringify({
+      name: "Astro",
+      url: "https://astro.build/",
+    }),
+  );
+}
+```
+
+از Astro v3.0 به بعد، شیء `Response` برگشتی دیگر لازم نیست ویژگی `encoding` داشته باشد. مثلاً برای تولید یک تصویر باینری `.png`:
+
+```ts title="src/pages/astro-logo.png.ts" {6}
+export async function GET({ params, request }) {
+  const response = await fetch(
+    "https://docs.astro.build/assets/full-logo-light.png",
+  );
+  
+  return new Response(await response.arrayBuffer());
+}
+```
+
+همچنین می‌توانید با نوع `APIRoute` و عملگر `satisfies` ایمنی نوع در توابع نقطهٔ پایانی داشته باشید:
+
+```ts
+import type { APIRoute } from "astro";
+
+export const GET = (async ({ params, request }) => { /* ... */ }) satisfies APIRoute;
+```
+
+توجه کنید که نقطه‌های پایانی که URL آن‌ها شامل پسوند فایل است (مثلاً `src/pages/sitemap.xml.ts`) فقط بدون اسلش انتهایی قابل دسترسی هستند (مثلاً `/sitemap.xml`)، صرف‌نظر از پیکربندی [`build.trailingSlash`](/fa/reference/configuration-reference/#trailingslash).
+
+### `params` و مسیریابی پویا (`params` and Dynamic routing)
+
+نقطه‌های پایانی از همان قابلیت‌های [مسیریابی پویا](/fa/guides/routing/#dynamic-routes) که صفحات دارند پشتیبانی می‌کنند. فایل را با نام پارامتر داخل براکت نام‌گذاری کنید و یک [تابع `getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths) export کنید. سپس می‌توانید با ویژگی `params` که به تابع نقطهٔ پایانی داده می‌شود به پارامتر دسترسی داشته باشید:
+
+```ts title="src/pages/api/[id].json.ts"
+import type { APIRoute } from "astro";
+
+const usernames = ["Sarah", "Chris", "Yan", "Elian"];
+
+export const GET = (({ params, request }) => {
+  const id = Number(params.id);
+  
+  return new Response(
+    JSON.stringify({
+      name: usernames[id],
+    }),
+  );
+}) satisfies APIRoute;
+
+export function getStaticPaths() {
+  return [
+    { params: { id: "0" } },
+    { params: { id: "1" } },
+    { params: { id: "2" } },
+    { params: { id: "3" } },
+  ];
+}
+```
+
+این در زمان ساخت چهار نقطهٔ پایانی JSON تولید می‌کند: `/api/0.json`، `/api/1.json`، `/api/2.json` و `/api/3.json`. مسیریابی پویا با نقطه‌های پایانی مثل صفحات کار می‌کند. در حالت ایستا می‌توانید [با `getStaticPaths()` props را به نقطهٔ پایانی بدهید](/fa/reference/routing-reference/#data-passing-with-props). اما با رندر درخواستی، چون نقطهٔ پایانی یک تابع است نه کامپوننت، دادن props پشتیبانی نمی‌شود.
+
+### `request`
+
+همهٔ نقطه‌های پایانی ویژگی `request` دریافت می‌کنند، اما در حالت ایستا فقط به `request.url` دسترسی دارید. این URL کامل نقطهٔ پایانی فعلی را برمی‌گرداند و مثل [Astro.request.url](/fa/reference/api-reference/#request) برای صفحات کار می‌کند.
+
+```ts title="src/pages/request-path.json.ts"
+import type { APIRoute } from "astro";
+
+export const GET = (({ params, request }) => {
+  return new Response(
+    JSON.stringify({
+      path: new URL(request.url).pathname,
+    }),
+  );
+}) satisfies APIRoute;
+```
+
+## نقطه‌های پایانی سرور (مسیرهای API) (Server Endpoints (API Routes))
+
+همهٔ چیزهایی که در بخش نقطه‌های پایانی فایل ایستا توضیح داده شد در حالت SSR هم قابل استفاده است: فایل‌ها می‌توانند یک تابع `GET` export کنند که یک [شیء context](/fa/reference/api-reference/) با ویژگی‌هایی مشابه شیء سراسری `Astro` دریافت می‌کند.
+
+اما برخلاف حالت `static`، وقتی رندر درخواستی را برای یک مسیر فعال کنید، نقطهٔ پایانی هنگام درخواست ساخته می‌شود. این قابلیت‌های جدیدی را که در زمان ساخت در دسترس نیستند باز می‌کند و به شما امکان می‌دهد مسیرهای API بسازید که به درخواست‌ها گوش دهند و کد را به‌صورت امن روی سرور در زمان اجرا اجرا کنند.
+
+مسیرهای شما در حالت `server` به‌صورت پیش‌فرض به‌صورت درخواستی رندر می‌شوند. در حالت `static` باید برای هر نقطهٔ پایانی سفارشی با `export const prerender = false` از پیش‌رندر انصراف دهید.
+
+<RecipeLinks slugs={["fa/recipes/call-endpoints" ]}/>
+
+:::note
+قبل از امتحان این مثال‌ها مطمئن شوید [یک حالت رندر درخواستی را فعال کرده‌اید](/fa/guides/on-demand-rendering/) و در حالت `static` از پیش‌رندر انصراف داده‌اید.
+:::
+
+نقطه‌های پایانی سرور می‌توانند بدون export کردن `getStaticPaths` به `params` دسترسی داشته باشند و می‌توانند یک شیء `Response` برگردانند که به شما امکان می‌دهد کدهای وضعیت و هدرها را تنظیم کنید:
+
+```js title="src/pages/[id].json.js"
+import type { APIRoute } from "astro";
+import { getProduct } from "../db";
+
+export const GET = (async ({ params }) => {
+  const id = params.id;
+  const product = await getProduct(id);
+
+  if (!product) {
+    return new Response(null, {
+      status: 404,
+      statusText: "Not found",
+    });
+  }
+
+  return new Response(JSON.stringify(product), {
+    status: 200,
+    headers: {
+      "Content-Type": "application/json",
+    },
+  });
+}) satisfies APIRoute;
+```
+
+این به هر درخواستی که با مسیر پویا مطابقت داشته باشد پاسخ می‌دهد. مثلاً اگر به `/helmet.json` برویم، `params.id` روی `helmet` تنظیم می‌شود. اگر `helmet` در پایگاه دادهٔ ساختگی محصول وجود داشته باشد، نقطهٔ پایانی از یک شیء `Response` برای پاسخ JSON و برگرداندن [کد وضعیت HTTP](https://developer.mozilla.org/en-US/docs/Web/API/Response/status) موفق استفاده می‌کند. در غیر این صورت از یک شیء `Response` برای پاسخ `404` استفاده می‌کند.
+
+در حالت SSR، بعضی ارائه‌دهندگان برای برگرداندن تصویر به هدر `Content-Type` نیاز دارند. در این صورت از یک شیء `Response` برای مشخص کردن ویژگی `headers` استفاده کنید. مثلاً برای تولید یک تصویر باینری `.png`:
+
+```ts title="src/pages/astro-logo.png.ts"
+import type { APIRoute } from "astro";
+
+export const GET = (async ({ params, request }) => {
+  const response = await fetch(
+    "https://docs.astro.build/assets/full-logo-light.png",
+  );
+  const buffer = Buffer.from(await response.arrayBuffer()); // برای ایمنی نوع به `@types/node` در وابستگی‌ها نیاز دارد
+
+  return new Response(buffer, {
+    headers: { "Content-Type": "image/png" },
+  });
+}) satisfies APIRoute;
+```
+
+### متدهای HTTP (HTTP methods)
+
+علاوه بر تابع `GET`، می‌توانید تابعی با نام هر [متد HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Methods) export کنید. وقتی درخواستی بیاید، Astro متد را بررسی می‌کند و تابع مربوط را فراخوانی می‌کند.
+
+همچنین می‌توانید یک تابع `ALL` export کنید تا با هر متدی که تابع exportشدهٔ متناظر ندارد مطابقت کند. اگر درخواستی بدون متد منطبق بیاید، به [صفحهٔ 404](/fa/basics/astro-pages/#custom-404-error-page) سایت شما هدایت می‌شود.
+
+```ts title="src/pages/methods.json.ts"
+import type { APIRoute } from "astro";
+
+export const GET = (({ params, request }) => {
+  return new Response(
+    JSON.stringify({
+      message: "This was a GET!",
+    }),
+  );
+}) satisfies APIRoute;
+
+export const POST = (({ request }) => {
+  return new Response(
+    JSON.stringify({
+      message: "This was a POST!",
+    }),
+  );
+}) satisfies APIRoute;
+
+export const DELETE = (({ request }) => {
+  return new Response(
+    JSON.stringify({
+      message: "This was a DELETE!",
+    }),
+  );
+}) satisfies APIRoute;
+
+export const ALL = (({ request }) => {
+  return new Response(
+    JSON.stringify({
+      message: `This was a ${request.method}!`,
+    }),
+  );
+}) satisfies APIRoute;
+```
+
+اگر تابع `GET` تعریف کنید اما تابع `HEAD` نداشته باشید، Astro به‌صورت خودکار درخواست‌های `HEAD` را با فراخوانی تابع `GET` و حذف بدنه از پاسخ مدیریت می‌کند.
+
+<RecipeLinks slugs={["fa/recipes/captcha", "fa/recipes/build-forms-api" ]}/>
+
+### `request`
+
+در حالت SSR، ویژگی `request` یک شیء کاملاً قابل استفادهٔ [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) برمی‌گرداند که به درخواست فعلی اشاره دارد. این به شما امکان می‌دهد داده بپذیرید و هدرها را بررسی کنید:
+
+```ts title="src/pages/test-post.json.ts"
+import type { APIRoute } from "astro";
+
+export const POST = (async ({ request }) => {
+  if (request.headers.get("Content-Type") === "application/json") {
+    const body = await request.json();
+    const name = body.name;
+    
+    return new Response(
+      JSON.stringify({
+        message: "Your name was: " + name,
+      }),
+      {
+        status: 200,
+      },
+    );
+  }
+  
+  return new Response(null, { status: 400 });
+}) satisfies APIRoute;
+```
+
+### تغییر مسیرها (Redirects)
+
+context نقطهٔ پایانی یک ابزار `redirect()` مشابه `Astro.redirect` export می‌کند:
+
+```js title="src/pages/links/[id].js" {15}
+import type { APIRoute } from "astro";
+import { getLinkUrl } from "../db";
+
+export const GET = (async ({ params, redirect }) => {
+  const { id } = params;
+  const link = await getLinkUrl(id);
+
+  if (!link) {
+    return new Response(null, {
+      status: 404,
+      statusText: "Not found",
+    });
+  }
+
+  return redirect(link, 307);
+}) satisfies APIRoute;
+```

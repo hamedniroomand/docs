@@ -1,0 +1,252 @@
+---
+title: Cosmic و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Cosmic به‌عنوان CMS
+sidebar:
+  label: Cosmic
+type: cms
+logo: cosmic
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+[Cosmic](https://www.cosmicjs.com/) یک [سیستم مدیریت محتوای بدون رابط (headless)](https://www.cosmicjs.com/headless-cms) است که یک داشبورد مدیریت برای مدیریت محتوا و یک API که می‌تواند با طیف متنوعی از ابزارهای فرانت‌اند یکپارچه شود فراهم می‌کند.
+
+## پیش‌نیازها
+
+1. **یک پروژه Astro** - اگر می‌خواهید با یک پروژهٔ تازه Astro شروع کنید، [راهنمای نصب](/fa/install-and-setup/) را بخوانید. این راهنما از [Tailwind CSS](https://tailwindcss.com/) برای استایل‌دهی استفاده می‌کند.
+2. **یک حساب Cosmic و Bucket** - اگر حساب ندارید [یک حساب رایگان Cosmic بسازید](https://app.cosmicjs.com/signup). پس از ساخت حساب، از شما خواسته می‌شود یک پروژهٔ خالی جدید بسازید. همچنین یک [قالب Simple Astro Blog](https://www.cosmicjs.com/marketplace/templates/simple-astro-blog) در دسترس است (همان قالب Astro Headless CMS Theme) تا به‌طور خودکار همهٔ محتوای استفاده‌شده در این راهنما را درون‌برد کند.
+3. **کلیدهای Cosmic API**  - از داشبورد Cosmic باید هم **Bucket slug** و هم **Bucket read key** را پیدا کنید تا به Cosmic متصل شوید.
+
+## یکپارچه‌سازی Cosmic با Astro
+
+### نصب وابستگی‌های لازم
+
+[Cosmic JavaScript SDK](https://www.npmjs.com/package/@cosmicjs/sdk) را اضافه کنید تا داده را از Cosmic Bucket واکشی کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @cosmicjs/sdk
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @cosmicjs/sdk
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @cosmicjs/sdk
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### پیکربندی کلیدهای API
+
+یک فایل `.env` در ریشهٔ پروژه Astro بسازید (اگر از قبل وجود ندارد). هم **Bucket slug** و هم **Bucket read key** موجود در داشبورد Cosmic را به‌عنوان متغیرهای محیطی عمومی اضافه کنید.
+
+```ini title=".env"
+PUBLIC_COSMIC_BUCKET_SLUG=YOUR_BUCKET_SLUG
+PUBLIC_COSMIC_READ_KEY=YOUR_READ_KEY
+```
+
+<h2 id="fetching-data-from-cosmic">واکشی داده از Cosmic</h2>
+
+<Steps>
+1. فایل جدیدی به نام `cosmic.js` بسازید. این فایل را داخل پوشهٔ `src/lib` پروژه قرار دهید.
+
+2. کد زیر را اضافه کنید تا داده را از Cosmic با استفاده از SDK و متغیرهای محیطی واکشی کنید. 
+
+    مثال زیر تابعی به نام `getAllPosts()` می‌سازد تا فراداده را از اشیاء `posts` در Cosmic واکشی کند:
+
+    ```js
+    // src/lib/cosmic.js
+    import { createBucketClient } from '@cosmicjs/sdk'
+
+    const cosmic = createBucketClient({
+      bucketSlug: import.meta.env.PUBLIC_COSMIC_BUCKET_SLUG,
+      readKey: import.meta.env.PUBLIC_COSMIC_READ_KEY
+    })
+
+    export async function getAllPosts() {
+      const data = await cosmic.objects
+        .find({
+          type: 'posts'
+        })
+        .props('title,slug,metadata,created_at')
+      return data.objects
+    }
+    ```
+
+    دربارهٔ [کوئری‌ها در مستندات Cosmic](https://www.cosmicjs.com/docs/api/queries) بیشتر بخوانید.
+
+3. تابع کوئری را در یک کامپوننت `.astro` درون‌برد کنید. پس از واکشی داده، نتایج کوئری را می‌توان در قالب Astro به‌کار برد.
+
+    مثال زیر واکشی فراداده از `posts` در Cosmic و پاس دادن این مقادیر به‌عنوان props به یک کامپوننت `<Card />` را نشان می‌دهد تا فهرستی از پست‌های وبلاگ ساخته شود:
+
+    ```astro
+    ---
+    // src/pages/index.astro
+    import Card from '../components/Card.astro'
+    import { getAllPosts } from '../lib/cosmic'
+
+    const data = await getAllPosts()
+    ---
+
+    <section>
+      <ul class="grid gap-8 md:grid-cols-2">
+        {
+          data.map((post) => (
+            <Card
+              title={post.title}
+              href={post.slug}
+              body={post.metadata.excerpt}
+              tags={post.metadata.tags.map((tag) => tag)}
+            />
+          ))
+        }
+      </ul>
+    </section>
+    ```
+
+    [کد منبع کامپوننت Card را ببینید](https://github.com/cosmicjs/simple-astro-blog/blob/main/src/components/Card.astro)
+</Steps>
+
+## ساخت وبلاگ با Astro و Cosmic
+
+می‌توانید محتوای وبلاگ Astro را با Cosmic مدیریت کنید و webhookهایی بسازید تا هنگام به‌روزرسانی یا افزودن محتوای جدید، وب‌سایت به‌طور خودکار دوباره مستقر شود.
+
+### اشیاء محتوای Cosmic
+
+دستورالعمل‌های زیر فرض می‌کنند که یک **Object Type** در Cosmic به نام **posts** دارید. هر پست منفرد وبلاگ یک `post` است که در داشبورد Cosmic با Metafieldهای زیر تعریف می‌شود:
+
+1. **Text input** - Author
+2. **Image** - Cover Image
+3. **Repeater** - Tags
+    - **Text input** - Title
+4. **Text area** - Excerpt  
+5. **Rich Text** - Content
+
+### نمایش فهرستی از پست‌های وبلاگ در Astro
+
+با همان [روش واکشی داده](#fetching-data-from-cosmic) که در بالا آمد، کوئری `getAllPosts()` را از فایل اسکریپت درون‌برد کنید و منتظر داده بمانید. این تابع فراداده‌ای دربارهٔ هر `post` فراهم می‌کند که می‌توان آن را به‌صورت پویا نمایش داد.
+
+مثال زیر این مقادیر را به یک کامپوننت `<Card />` پاس می‌دهد تا فهرستی قالب‌بندی‌شده از پست‌های وبلاگ نمایش داده شود:
+
+```astro
+---
+// src/pages/index.astro
+import Card from '../components/Card.astro'
+import { getAllPosts } from '../lib/cosmic'
+
+const data = await getAllPosts()
+---
+
+<section>
+  <ul class="grid gap-8 md:grid-cols-2">
+    {
+      data.map((post) => (
+        <Card
+          title={post.title}
+          href={post.slug}
+          body={post.metadata.excerpt}
+          tags={post.metadata.tags.map((tag) => tag)}
+        />
+      ))
+    }
+  </ul>
+</section>
+```
+
+### تولید پست‌های منفرد وبلاگ با Astro
+
+برای تولید یک صفحهٔ منفرد با محتوای کامل برای هر پست وبلاگ، یک [صفحه با مسیریابی پویا](/fa/guides/routing/#dynamic-routes) در `src/pages/blog/[slug].astro` بسازید.
+
+این صفحه یک تابع `getStaticPaths()` برون‌برد می‌کند تا یک مسیر صفحه در `slug` برگردانده‌شده از هر شیء `post` تولید کند. این تابع در زمان بیلد فراخوانی می‌شود و همهٔ پست‌های وبلاگ را یک‌جا تولید و رندر می‌کند.
+
+برای دسترسی به داده از Cosmic:
+
+- داخل `getStaticPaths()` از Cosmic کوئری بگیرید تا داده دربارهٔ هر پست واکشی شود و به تابع داده شود.
+- از هر `post.slug` به‌عنوان پارامتر مسیر استفاده کنید تا URLهای هر پست وبلاگ ساخته شود.
+- هر `post` را داخل `Astro.props` برگردانید تا دادهٔ پست برای بخش قالب HTML کامپوننت صفحه برای رندر در دسترس باشد.
+
+نشانه‌گذاری HTML زیر از داده‌های مختلف Cosmic استفاده می‌کند، مانند عنوان پست، تصویر جلد، و **محتوای متن غنی** (محتوای کامل پست وبلاگ). از [set&colon;html](/fa/reference/directives-reference/#sethtml) روی عنصری که محتوای متن غنی Cosmic را نمایش می‌دهد استفاده کنید تا عناصر HTML دقیقاً همان‌طور که از Cosmic واکشی شده‌اند در صفحه رندر شوند.
+
+```astro
+---
+// src/pages/blog/[slug].astro
+import { getAllPosts } from '../../lib/cosmic'
+import { Image } from 'astro:assets'
+
+export async function getStaticPaths() {
+  const data = (await getAllPosts()) || []
+
+  return data.map((post) => {
+    return {
+      params: { slug: post.slug },
+      props: { post }
+    }
+  })
+}
+
+const { post } = Astro.props
+---
+
+<article class="mx-auto max-w-screen-md pt-20">
+  <section class="border-b pb-8">
+    <h1 class="text-4xl font-bold">{post.title}</h1>
+    <div class="my-4"></div>
+    <span class="text-sm font-semibold">{post.metadata.author?.title}</span>
+  </section>
+  {
+    post.metadata.cover_image && (
+      <Image
+        src={post.metadata.cover_image.imgix_url}
+        format="webp"
+        width={1200}
+        height={675}
+        aspectRatio={16 / 9}
+        quality={50}
+        alt={`Cover image for the blog ${post.title}`}
+        class={'my-12 rounded-md shadow-lg'}
+      />
+    )
+  }
+  <div set:html={post.metadata.content} />
+</article>
+```
+
+### انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+#### بیلد مجدد هنگام به‌روزرسانی محتوای Cosmic
+
+می‌توانید مستقیماً در Cosmic یک webhook راه‌اندازی کنید تا هر زمان اشیاء محتوا را به‌روز یا اضافه می‌کنید، استقرار مجدد سایت روی پلتفرم میزبانی (مثلاً Vercel) راه‌اندازی شود.
+
+زیر "Settings" > "webhooks"، نقطهٔ پایانی URL را از Vercel اضافه کنید و Object Typeای را که می‌خواهید webhook را راه‌اندازی کند انتخاب کنید. روی “Add webhook” کلیک کنید تا ذخیره شود.
+
+##### Netlify
+
+برای راه‌اندازی یک webhook در Netlify:
+
+<Steps>
+1. به داشبورد سایت بروید و روی **Build & deploy** کلیک کنید.
+
+2. زیر زبانهٔ **Continuous Deployment**، بخش **Build hooks** را پیدا کنید و روی **Add build hook** کلیک کنید.
+
+3. نامی برای webhook بگذارید و شاخه‌ای را که می‌خواهید بیلد روی آن راه‌اندازی شود انتخاب کنید. روی **Save** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### Vercel
+
+برای راه‌اندازی یک webhook در Vercel:
+
+<Steps>
+1. به داشبورد پروژه بروید و روی **Settings** کلیک کنید.
+
+2. زیر زبانهٔ **Git**، بخش **Deploy Hooks** را پیدا کنید.
+
+3. نامی برای webhook و شاخه‌ای را که می‌خواهید بیلد روی آن راه‌اندازی شود وارد کنید. روی **Add** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>

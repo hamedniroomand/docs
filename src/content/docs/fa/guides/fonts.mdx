@@ -1,0 +1,437 @@
+---
+title: استفاده از فونت‌های سفارشی
+sidebar:
+  label: فونت‌ها
+description: >-
+  می‌خواهید تایپ‌فیس سفارشی به سایت Astro اضافه کنید؟ از Google Fonts
+  با Fontsource استفاده کنید یا فونت دلخواه خود را اضافه کنید.
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps, Tabs, TabItem } from '@astrojs/starlight/components';
+
+این راهنما نشان می‌دهد چگونه [فونت‌های وب](https://developer.mozilla.org/en-US/docs/Learn/CSS/Styling_text/Web_fonts) را به پروژه اضافه کنید و در کامپوننت‌ها استفاده کنید.
+
+Astro راهی برای استفاده از فونت‌های فایل‌سیستم و ارائه‌دهندگان مختلف فونت (مثلاً Fontsource، Google) از طریق یک API یکپارچه، [کاملاً قابل سفارشی‌سازی](/fa/reference/configuration-reference/#fonts) و type-safe فراهم می‌کند.
+
+فونت‌های وب می‌توانند روی عملکرد صفحه در زمان بارگذاری و رندر اثر بگذارند. این API با بهینه‌سازی‌های خودکار [فونت وب](https://web.dev/learn/performance/optimize-web-fonts) شامل پیوندهای preload، جایگزین‌های بهینه، و پیش‌فرض‌های مشخص به حفظ عملکرد سایت کمک می‌کند. [نمونه‌های رایج استفاده را ببینید](#examples).
+
+API فونت‌ها روی عملکرد و حریم خصوصی تمرکز دارد: فونت‌ها را دانلود و کش می‌کند تا از سایت خودتان سرو شوند. این می‌تواند از ارسال داده کاربر به سایت‌های شخص ثالث جلوگیری کند و تضمین می‌کند مجموعه ثابتی از فونت‌ها برای همه بازدیدکنندگان در دسترس باشد.
+
+<h2 id="configuring-custom-fonts">پیکربندی فونت‌های سفارشی</h2>
+
+ثبت فونت‌های سفارشی برای پروژه Astro از طریق [گزینه `fonts`](/fa/reference/configuration-reference/#fonts) در پیکربندی Astro انجام می‌شود.
+
+برای هر فونتی که می‌خواهید استفاده کنید باید [نام](/fa/reference/configuration-reference/#fontname)، یک [متغیر CSS](/fa/reference/configuration-reference/#fontcssvariable) و یک ارائه‌دهنده فونت Astro را مشخص کنید.
+
+Astro [پشتیبانی داخلی از محبوب‌ترین ارائه‌دهندگان فونت](/fa/reference/font-provider-reference/#built-in-providers) را دارد: Adobe، Bunny، Fontshare، Fontsource، Google، Google Icons و NPM، و همچنین استفاده از فایل‌های فونت محلی خودتان. علاوه بر این می‌توانید [پیکربندی فونت را دقیق‌تر سفارشی کنید](#granular-font-configuration) تا عملکرد و تجربه بازدیدکننده بهینه شود.
+
+
+<h3 id="using-a-local-font-file">استفاده از فایل فونت محلی</h3>
+
+این مثال افزودن فونت سفارشی با فایل `DistantGalaxy.woff2` را نشان می‌دهد.
+
+<Steps>
+
+1. فایل فونت را داخل [پوشه `src/`](/fa/basics/project-structure/#src) بگذارید، مثلاً `src/assets/fonts/`.
+
+2. یک خانواده فونت جدید در فایل پیکربندی Astro با [ارائه‌دهنده فونت محلی](/fa/reference/font-provider-reference/#local) بسازید و واریانت‌های شامل‌شده را مشخص کنید:
+
+    ```js title="astro.config.mjs"
+    import { defineConfig, fontProviders } from "astro/config";
+
+    export default defineConfig({
+      fonts: [{
+        provider: fontProviders.local(),
+        name: "DistantGalaxy",
+        cssVariable: "--font-distant-galaxy",
+        options: {
+          variants: [{
+            src: ['./src/assets/fonts/DistantGalaxy.woff2'],
+            weight: 'normal',
+            style: 'normal'
+          }]
+        }
+      }]
+    });
+    ```
+3. فونت حالا پیکربندی شده و آماده است تا [به head صفحه اضافه شود](#applying-custom-fonts) و در پروژه استفاده شود.
+
+</Steps>
+
+<h3 id="using-fontsource">استفاده از Fontsource</h3>
+
+Astro از [چند ارائه‌دهنده فونت](/fa/reference/font-provider-reference/#built-in-providers) به‌صورت آماده پشتیبانی می‌کند، از جمله [Fontsource](https://fontsource.org/) که استفاده از Google Fonts و سایر فونت‌های متن‌باز را ساده می‌کند.
+
+مثال زیر از Fontsource برای افزودن پشتیبانی فونت سفارشی استفاده می‌کند، اما فرایند برای هر ارائه‌دهنده داخلی Astro (مثلاً [Adobe](https://fonts.adobe.com/)، [Bunny](https://fonts.bunny.net/)) مشابه است.
+
+<Steps>
+
+1. فونت مورد نظر را در [کاتالوگ Fontsource](https://fontsource.org/) پیدا کنید. این مثال از [Roboto](https://fontsource.org/fonts/roboto) استفاده می‌کند.
+
+2. یک خانواده فونت جدید در فایل پیکربندی Astro با [ارائه‌دهنده Fontsource](/fa/reference/font-provider-reference/#fontsource) بسازید:
+
+    ```js title="astro.config.mjs"
+    import { defineConfig, fontProviders } from "astro/config";
+
+    export default defineConfig({
+      fonts: [{
+        provider: fontProviders.fontsource(),
+        name: "Roboto",
+        cssVariable: "--font-roboto",
+      }]
+    });
+    ```
+3. فونت حالا پیکربندی شده و آماده است تا [به head صفحه اضافه شود](#applying-custom-fonts) و در پروژه استفاده شود.
+
+</Steps>
+
+<h2 id="applying-custom-fonts">اعمال فونت‌های سفارشی</h2>
+
+پس از [پیکربندی فونت](#configuring-custom-fonts)، باید با یک متغیر CSS شناسایی‌کننده به head صفحه اضافه شود. سپس می‌توانید هنگام تعریف استایل‌های صفحه از این متغیر استفاده کنید.
+
+<Steps>
+
+1. کامپوننت [`<Font />`](/fa/reference/modules/astro-assets/#font-) را با ویژگی الزامی `cssVariable` در head صفحه import و بگنجانید، معمولاً در یک کامپوننت اختصاصی `Head.astro` یا مستقیماً در یک کامپوننت [لایه](/fa/basics/layouts/):
+
+    ```astro title="src/layouts/Layout.astro" ins={2,7}
+    ---
+    import { Font } from "astro:assets";
+    ---
+
+    <html>
+      <head>
+        <Font cssVariable="--font-distant-galaxy" />
+      </head>
+      <body>
+        <slot />
+      </body>
+    </html>
+    ```
+
+2. در هر صفحه‌ای که با آن لایه رندر شود، از جمله خود کامپوننت لایه، حالا می‌توانید استایل‌ها را با `cssVariable` فونت تعریف کنید تا فونت سفارشی اعمال شود.
+
+    در مثال زیر، عنوان `<h1>` فونت سفارشی می‌گیرد، در حالی که پاراگراف `<p>` نمی‌گیرد.
+
+    ```astro title="src/pages/example.astro" ins={10-12}
+    ---
+    import Layout from "../layouts/Layout.astro";
+    ---
+    <Layout>
+      <h1>In a galaxy far, far away...</h1>
+
+      <p>فونت‌های سفارشی عنوان‌های من را خیلی جذاب‌تر می‌کنند!</p>
+
+      <style>
+      h1 {
+        font-family: var(--font-distant-galaxy);
+      }
+      </style>
+    </Layout>
+    ```
+
+</Steps>
+
+## پیش‌بارگذاری فونت‌ها
+
+پیش‌بارگذاری فونت باید کم‌مصرف انجام شود، چون می‌تواند بارگذاری منابع مهم دیگر را مسدود کند یا فونت‌هایی را دانلود کند که برای صفحه فعلی لازم نیستند. فقط ضروری‌ترین فونت‌ها را، لازم برای نمایش محتوای بالای صفحه، پیش‌بارگذاری کنید.
+
+برای پیش‌بارگذاری یک فونت، ویژگی [`preload`](/fa/reference/modules/astro-assets/#preload) را به کامپوننت `<Font />` متناظر بدهید. اگر چند فایل به یک فونت مربوط باشند، می‌توانید با پاس دادن یک آرایه مشخص کنید کدام را پیش‌بارگذاری کنید.
+
+```astro title="src/layouts/Layout.astro" {7}
+---
+import { Font } from "astro:assets";
+---
+
+<html>
+  <head>
+    <Font cssVariable="--font-distant-galaxy" preload />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+```
+
+## ثبت فونت‌ها در Tailwind
+
+اگر برای استایل از [Tailwind](/fa/guides/styling/#tailwind) استفاده می‌کنید، استایل‌ها را با ویژگی CSS مربوط به `font-face` اعمال نمی‌کنید.
+
+به‌جای آن، پس از [پیکربندی فونت سفارشی](#configuring-custom-fonts) و [افزودن آن به head صفحه](#applying-custom-fonts)، باید پیکربندی Tailwind را برای ثبت فونت به‌روز کنید:
+
+    <Tabs>
+
+    <TabItem label="Tailwind CSS 4.0">
+
+    ```css title="src/styles/global.css" ins={4} ins="inline"
+    @import "tailwindcss";
+
+    @theme inline {
+      --font-sans: var(--font-roboto);
+    }
+    ```
+
+    </TabItem>
+
+    <TabItem label="Tailwind CSS 3.0">
+
+    ```js title="tailwind.config.mjs" ins={6-8}
+    /** @type {import("tailwindcss").Config} */
+    export default {
+      content: ["./src/**/*.{astro,html,js,jsx,md,mdx,svelte,ts,tsx,vue}"],
+      theme: {
+        extend: {},
+        fontFamily: {
+          sans: ["var(--font-roboto)"]
+        }
+      },
+      plugins: []
+    };
+    ```
+
+    </TabItem>
+
+    </Tabs>
+
+برای اطلاعات بیشتر [مستندات Tailwind درباره افزودن خانواده‌های فونت سفارشی](https://tailwindcss.com/docs/font-family#using-a-custom-value) را ببینید.
+
+## استفاده از فونت‌های متغیر
+
+برای استفاده از [فونت‌های متغیر](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_fonts/Variable_fonts_guide) در پروژه، به‌جای وزن‌های تکی، بازه وزن موجود را در پیکربندی ارائه‌دهنده مشخص کنید.
+
+<Tabs>
+<TabItem label="ارائه‌دهنده محلی">
+
+وقتی [از فایل فونت محلی استفاده می‌کنید](#using-a-local-font-file)، می‌توانید با تنظیم [ویژگی `weight` واریانت](/fa/reference/font-provider-reference/#weight) به رشته‌ای متناظر با بازه دقیق وزن موجود، مشخص کنید فونت متغیر است.
+
+مثال زیر Inter را به‌عنوان فونت متغیر محلی با بازه وزن موجود پیکربندی می‌کند:
+
+```js title="astro.config.mjs" {11}
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    provider: fontProviders.local(),
+    name: "Inter",
+    cssVariable: "--font-inter",
+    options: {
+      variants: [
+        {
+          weight: "100 900",
+          style: "normal",
+          src: ["./src/assets/fonts/InterVariable.woff2"],
+        },
+      ],
+    },
+  }]
+});
+```
+
+</TabItem>
+<TabItem label="سایر ارائه‌دهندگان">
+
+وقتی از [ارائه‌دهندگان دیگر (مثلاً Fontsource)](#using-fontsource) که از فونت متغیر پشتیبانی می‌کنند استفاده می‌کنید، می‌توانید با تنظیم [ویژگی `weights`](/fa/reference/configuration-reference/#fontweights) به آرایه‌ای شامل بازه دقیق وزن‌های موجود، نسخه متغیر فونت را بخواهید.
+
+مثال زیر [Fira Code را از Fontsource](https://fontsource.org/fonts/fira-code) به‌عنوان فونت متغیر با بازه وزن موجود دانلود می‌کند:
+
+```js title="astro.config.mjs" {9}
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    cssVariable: "--font-fira-code",
+    name: "Fira Code",
+    provider: fontProviders.fontsource(),
+    styles: ["normal"],
+    weights: ["300 700"],
+  }]
+});
+```
+
+</TabItem>
+</Tabs>
+
+## سفارشی‌سازی فونت‌های جایگزین
+
+فونت‌های جایگزین وقتی استفاده می‌شوند که فونت اصلی هنوز بارگذاری نشده، نویسه‌های گم‌شده دارد، یا به هر دلیلی بارگذاری نمی‌شود. وقتی فونت جایگزین با فونت اصلی تفاوت زیادی داشته باشد، ممکن است هنگام بارگذاری صفحه جابه‌جایی چیدمان رخ دهد.
+
+برای جلوگیری از این، Astro به‌طور خودکار سعی می‌کند فونت‌های جایگزین بهینه را از آخرین [جایگزین تعریف‌شده](/fa/reference/configuration-reference/#fontfallbacks) بسازد اگر آن یک [خانواده فونت عمومی](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/Properties/font-family#generic-name) باشد. به‌طور پیش‌فرض از `sans-serif` استفاده می‌کند، اما ممکن است با ظاهر مطلوب فونت اصلی جور نباشد. می‌توانید آن را در پیکربندی فونت تنظیم کنید:
+
+```mjs title="astro.config.mjs" {8}
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [{
+    provider: fontProviders.fontsource(),
+    name: "Cousine",
+    cssVariable: "--font-cousine",
+    fallbacks: ["monospace"]
+  }]
+});
+```
+
+می‌توانید با تنظیم [`font.optimizedFallbacks`](/fa/reference/configuration-reference/#fontoptimizedfallbacks) به `false` در پیکربندی فونت از بهینه‌سازی پیش‌فرض انصراف دهید. سپس Astro فونت‌های جایگزین مشخص‌شده در پیکربندی را بدون پردازش خودکار اضافی استفاده می‌کند.
+
+## دسترسی برنامه‌ای به داده فونت
+
+Astro APIهای سطح پایین برای دسترسی برنامه‌ای به داده در معرض می‌گذارد:
+
+- داده خانواده فونت از طریق شیء [`fontData`](/fa/reference/modules/astro-assets/#fontdata)
+- URL فایل فونت با تابع [`experimental_getFontFileURL()`](/fa/reference/modules/astro-assets/#experimental_getfontfileurl).
+
+این برای موارد پیشرفته که به دسترسی مستقیم به فایل‌های فونت نیاز دارید مفید است، مثل تولید تصاویر OpenGraph با [Satori](https://github.com/vercel/satori) در یک [مسیر API](/fa/guides/endpoints/#server-endpoints-api-routes).
+
+شیء `fontData` به همه فایل‌های فونت دانلودشده توسط Astro برای پروژه، همراه با فراداده‌شان، دسترسی می‌دهد. یعنی خودتان مسئول فیلتر کردن فایل‌های فونت برای یافتن فایل خاص و واکشی داده پس از resolve کردن URLها هستید.
+
+مثال زیر یک تصویر OpenGraph را در یک نقطه پایانی فایل ایستا می‌سازد، با این فرض که فقط [یک فونت و قالب آن پیکربندی شده](/fa/reference/configuration-reference/#fontformats) با [قالبی که Satori پشتیبانی می‌کند](https://github.com/vercel/satori?tab=readme-ov-file#fonts):
+
+```tsx title="src/pages/og.png.ts" {2,14-15} "fontData[\"--font-roboto\"]"
+import type { APIRoute } from "astro";
+import { fontData, experimental_getFontFileURL } from "astro:assets";
+import satori from "satori";
+import { html } from "satori-html";
+import sharp from "sharp";
+
+export const GET: APIRoute = async (context) => {
+  const fontPath = fontData["--font-roboto"][0]?.src[0]?.url;
+
+  if (fontPath === undefined) {
+    throw new Error("Cannot find the font path.");
+  }
+
+  const url = experimental_getFontFileURL(fontPath, context.url);
+  const data = await fetch(url).then((res) => res.arrayBuffer());
+
+  const svg = await satori(
+    html`<div style="color: black;">hello, world</div>`,
+    {
+      width: 600,
+      height: 400,
+      fonts: [
+        {
+          name: "Roboto",
+          data,
+          weight: 400,
+          style: "normal",
+        },
+      ],
+    },
+  );
+
+  const pngBuffer = await sharp(Buffer.from(svg)) // برای ایمنی نوع به `@types/node` در وابستگی‌ها نیاز دارد
+    .resize(600, 400)
+    .png()
+    .toBuffer();
+
+  return new Response(new Uint8Array(pngBuffer), {
+    headers: {
+      "Content-Type": "image/png",
+    },
+  });
+};
+```
+
+<h2 id="granular-font-configuration">پیکربندی دقیق فونت</h2>
+
+یک خانواده فونت با ترکیبی از ویژگی‌هایی مثل وزن و سبک تعریف می‌شود (مثلاً `weights: [500, 600]` و `styles: ["normal", "bold"]`)، اما ممکن است بخواهید فقط ترکیب‌های خاصی را دانلود کنید.
+
+برای کنترل بیشتر روی اینکه کدام فایل‌های فونت دانلود شوند، می‌توانید همان فونت (یعنی با همان ویژگی‌های `cssVariable`، `name` و `provider`) را چند بار با ترکیب‌های مختلف مشخص کنید. Astro نتایج را ادغام می‌کند و فقط فایل‌های لازم را دانلود می‌کند. مثلاً می‌توان `500` و `600` معمولی را دانلود کرد در حالی که فقط `500` ایتالیک دانلود شود:
+
+```js title="astro.config.mjs"
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [
+    {
+      name: "Roboto",
+      cssVariable: "--roboto",
+      provider: fontProviders.google(),
+      weights: [500, 600],
+      styles: ["normal"]
+    },
+    {
+      name: "Roboto",
+      cssVariable: "--roboto",
+      provider: fontProviders.google(),
+      weights: [500],
+      styles: ["italic"]
+    }
+  ]
+});
+```
+
+## کش
+
+پیاده‌سازی کش API فونت‌ها طوری طراحی شده که در توسعه عملی و در production کارآمد باشد. هنگام ساخت، فایل‌های فونت به پوشه خروجی `_astro/fonts` کپی می‌شوند تا از کش HTTP دارایی‌های ایستا (معمولاً یک سال) بهره ببرند.
+
+برای پاک کردن کش در توسعه، پوشه `.astro/fonts` را حذف کنید. برای پاک کردن کش ساخت، پوشه `node_modules/.astro/fonts` را حذف کنید.
+
+<h2 id="examples">نمونه‌ها</h2>
+
+قابلیت فونت Astro بر گزینه‌های پیکربندی انعطاف‌پذیر استوار است. پیکربندی فونت پروژه خودتان ممکن است با مثال‌های ساده‌شده فرق داشته باشد، پس موارد زیر نشان می‌دهند پیکربندی‌های مختلف فونت در production چگونه ممکن است به نظر برسند.
+
+```js title="astro.config.mjs"
+import { defineConfig, fontProviders } from "astro/config";
+
+export default defineConfig({
+  fonts: [
+    {
+      name: "Roboto",
+      cssVariable: "--font-roboto",
+      provider: fontProviders.google(),
+      // به‌طور پیش‌فرض شامل:
+      // weights: [400] ,
+      // styles: ["normal", "italic"],
+      // subsets: ["latin"],
+      // fallbacks: ["sans-serif"], 
+      // formats: ["woff2"],
+    },
+    {
+      name: "Inter",
+      cssVariable: "--font-inter",
+      provider: fontProviders.fontsource(),
+      // وزن‌هایی را مشخص کنید که واقعاً استفاده می‌شوند
+      weights: [400, 500, 600, 700],
+      // سبک‌هایی را مشخص کنید که واقعاً استفاده می‌شوند
+      styles: ["normal"],
+      // فقط فایل‌های فونت نویسه‌های استفاده‌شده در صفحه را دانلود کنید
+      subsets: ["latin", "cyrillic"],
+      // قالب‌های فونت بیشتری دانلود کنید
+      formats: ["woff2", "woff"],
+    },
+    {
+      name: "JetBrains Mono",
+      cssVariable: "--font-jetbrains-mono",
+      provider: fontProviders.fontsource(),
+      // فقط فایل‌های فونت نویسه‌های استفاده‌شده در صفحه را دانلود کنید
+      subsets: ["latin", "latin-ext"],
+      // از خانواده فونت جایگزین مطابق ظاهر مورد نظر استفاده کنید
+      fallbacks: ["monospace"],
+    },
+    {
+      name: "Poppins",
+      cssVariable: "--font-poppins",
+      provider: fontProviders.local(),
+      options: {
+        // وزن و سبک مشخص نشده‌اند پس Astro
+        // سعی می‌کند آن‌ها را برای هر واریانت استنباط کند
+        variants: [
+          {
+            src: [
+              "./src/assets/fonts/Poppins-regular.woff2",
+              "./src/assets/fonts/Poppins-regular.woff",
+            ]
+          },
+          {
+            src: [
+              "./src/assets/fonts/Poppins-bold.woff2",
+              "./src/assets/fonts/Poppins-bold.woff",
+            ]
+          },
+        ]
+      }
+    }
+  ],
+});
+```

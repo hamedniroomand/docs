@@ -1,0 +1,131 @@
+---
+title: ساخت یک کامپوننت تصویر سفارشی
+description: یاد بگیرید چگونه با تابع getImage یک کامپوننت تصویر سفارشی بسازید که از media query پشتیبانی می‌کند.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+
+Astro دو کامپوننت داخلی ارائه می‌دهد که می‌توانید از آن‌ها برای نمایش و بهینه‌سازی تصاویر استفاده کنید. کامپوننت `<Picture>` به شما اجازه می‌دهد تصاویر واکنش‌گرا را نمایش دهید و با فرمت‌ها و اندازه‌های مختلف کار کنید. کامپوننت `<Image>` تصاویر شما را بهینه می‌کند و امکان پاس دادن فرمت‌ها و ویژگی‌های کیفیت مختلف را فراهم می‌سازد.
+
+وقتی به گزینه‌هایی نیاز دارید که کامپوننت‌های `<Picture>` و `<Image>` در حال حاضر پشتیبانی نمی‌کنند، می‌توانید از تابع `getImage()` برای ساخت یک کامپوننت سفارشی استفاده کنید.
+
+در این دستورالعمل، از [تابع `getImage()`](/fa/guides/images/#generating-images-with-getimage) استفاده می‌کنید تا کامپوننت تصویر سفارشی خود را بسازید که بر اساس media query، تصاویر منبع متفاوتی را نمایش می‌دهد.
+
+## دستورالعمل
+
+<Steps>
+1. یک کامپوننت جدید Astro بسازید و تابع `getImage()` را درون‌برد کنید.
+
+    ```astro title="src/components/MyCustomImageComponent.astro" 
+    ---
+     import { getImage } from "astro:assets";
+    ---
+
+    ```
+
+2. یک کامپوننت جدید برای تصویر سفارشی خود بسازید. `MyCustomComponent.astro` سه `props` از `Astro.props` دریافت می‌کند. پراپ‌های `mobileImgUrl` و `desktopImgUrl` برای ساخت تصویر در اندازه‌های مختلف viewport استفاده می‌شوند. پراپ `alt` برای متن جایگزین تصویر به کار می‌رود. این پراپ‌ها هر جایی که کامپوننت تصویر سفارشی خود را رندر کنید پاس داده می‌شوند. درون‌بردهای زیر را اضافه کنید و پراپ‌هایی را که در کامپوننت استفاده خواهید کرد تعریف کنید. همچنین می‌توانید از TypeScript برای تایپ کردن پراپ‌ها استفاده کنید.
+
+    ```astro title="src/components/MyCustomImageComponent.astro" ins={3, 11}
+    ---
+    import type { ImageMetadata } from "astro";
+    import { getImage } from "astro:assets";
+
+    interface Props {
+        mobileImgUrl: string | ImageMetadata;
+        desktopImgUrl: string | ImageMetadata;
+        alt: string;
+    }
+
+    const { mobileImgUrl, desktopImgUrl, alt } = Astro.props;
+    ---
+
+    ```
+
+3. با فراخوانی تابع `getImage()` و ویژگی‌های مورد نظر، هر یک از تصاویر واکنش‌گرا را تعریف کنید.
+
+    ```astro title="src/components/MyCustomImageComponent.astro" ins={13-18, 20-25}
+    ---
+    import type { ImageMetadata } from "astro";
+    import { getImage } from "astro:assets";
+
+    interface Props {
+        mobileImgUrl: string | ImageMetadata;
+        desktopImgUrl: string | ImageMetadata;
+        alt: string;
+    }
+
+    const { mobileImgUrl, desktopImgUrl, alt } = Astro.props;
+
+    const mobileImg = await getImage({
+        src: mobileImgUrl,
+        format: "webp",
+        width: 200,
+        height: 200,
+    });
+
+    const desktopImg = await getImage({
+        src: desktopImgUrl,
+        format: "webp",
+        width: 800,
+        height: 200,
+    });
+    ---
+
+    ```
+
+4. یک عنصر `<picture>` بسازید که بر اساس media queryهای مورد نظر شما، یک `srcset` با تصاویر مختلف تولید کند.
+
+    ```astro title="src/components/MyCustomImageComponent.astro" ins={28-32}
+    ---
+    import type { ImageMetadata } from "astro";
+    import { getImage } from "astro:assets";
+
+    interface Props {
+        mobileImgUrl: string | ImageMetadata;
+        desktopImgUrl: string | ImageMetadata;
+        alt: string;
+    }
+
+    const { mobileImgUrl, desktopImgUrl, alt } = Astro.props;
+
+    const mobileImg = await getImage({
+        src: mobileImgUrl,
+        format: "webp",
+        width: 200,
+        height: 200,
+    });
+
+    const desktopImg = await getImage({
+        src: desktopImgUrl,
+        format: "webp",
+        width: 800,
+        height: 200,
+    });
+    ---
+
+    <picture>
+        <source media="(max-width: 799px)" srcset={mobileImg.src} />
+        <source media="(min-width: 800px)" srcset={desktopImg.src} />
+        <img src={desktopImg.src} alt={alt} />
+    </picture>
+
+    ```
+
+5. کامپوننت `<MyCustomImageComponent />` را در هر فایل `.astro` درون‌برد کنید و به کار ببرید. حتماً پراپ‌های لازم را برای تولید دو تصویر متفاوت در اندازه‌های مختلف viewport پاس دهید:
+
+    ```astro title="src/pages/index.astro" 
+    ---
+    import MyCustomImageComponent from "../components/MyCustomImageComponent.astro";
+    import mobileImage from "../images/mobile-profile-image.jpg";
+    import desktopImage from "../images/desktop-profile-image.jpg";
+    ---
+
+    <MyCustomImageComponent
+        mobileImgUrl={mobileImage}
+        desktopImgUrl={desktopImage}
+        alt="user profile picture"
+    />
+
+    ```
+</Steps>

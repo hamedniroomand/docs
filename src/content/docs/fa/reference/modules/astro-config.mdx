@@ -1,0 +1,395 @@
+---
+title: مرجع API درون‌بردهای پیکربندی
+sidebar:
+  label: 'astro:config'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 6
+---
+
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+
+<p><Since v="5.7.0" /></p>
+
+این ماژول مجازی `astro:config` یک نسخهٔ غیرجامع، قابل‌سریال‌سازی و ایمن از نظر نوع از پیکربندی Astro را در معرض می‌گذارد. دو زیرماژول برای دسترسی به زیرمجموعه‌های متفاوتی از مقادیر پیکربندی شما وجود دارد: [`/client`](#درونبردها-از-astroconfigclient) و [`/server`](#درونبردها-از-astroconfigserver).
+
+همهٔ مقادیر پیکربندی موجود را می‌توان از `astro:config/server` دسترسی داشت. با این حال، برای کدی که روی کلاینت اجرا می‌شود، فقط مقادیری که توسط `astro:config/client` در معرض گذاشته شده‌اند در دسترس خواهند بود. این از اطلاعات شما محافظت می‌کند و فقط برخی داده‌ها را در دسترس کلاینت قرار می‌دهد.
+
+## درون‌بردها از `astro:config/client`
+
+کمک‌کننده‌های زیر از پوشهٔ `client` ماژول مجازی پیکربندی درون‌برد می‌شوند.
+
+```js
+import {
+  i18n, 
+  trailingSlash,
+  base,
+  build,
+  site,
+  compressHTML,
+} from "astro:config/client";
+```
+
+از این زیرماژول برای کد سمت کلاینت استفاده کنید:
+
+```js title="src/utils.js" ins={1} ins="trailingSlash"
+import { trailingSlash } from "astro:config/client";
+
+function addForwardSlash(path) {
+  if (trailingSlash === "always") {
+    return path.endsWith("/") ? path : path + "/"
+  } else {
+    return path
+  }
+}
+```
+
+دربارهٔ درون‌بردهای پیکربندی موجود از `astro:config/client` بیشتر ببینید:
+
+- [`i18n`](/fa/reference/configuration-reference/#i18n)
+- [`trailingSlash`](/fa/reference/configuration-reference/#trailingslash)
+- [`base`](/fa/reference/configuration-reference/#base)
+- [`build.format`](/fa/reference/configuration-reference/#buildformat)
+- [`site`](/fa/reference/configuration-reference/#site)
+- [`compressHTML`](/fa/reference/configuration-reference/#compresshtml)
+
+
+
+## درون‌بردها از `astro:config/server`
+
+کمک‌کننده‌های زیر از پوشهٔ `server` ماژول مجازی پیکربندی درون‌برد می‌شوند.
+
+```js
+import {
+  i18n, 
+  trailingSlash,
+  base,
+  build,
+  site,
+  srcDir,
+  cacheDir,
+  outDir,
+  publicDir,
+  root,
+  compressHTML,
+} from "astro:config/server";
+```
+
+این درون‌بردها همهٔ موارد موجود از `astro:config/client` و همچنین اطلاعات حساس اضافی دربارهٔ پیکربندی سیستم فایل شما را شامل می‌شوند که افشای آن‌ها به کلاینت ایمن نیست.
+
+از این زیرماژول برای کد سمت سرور استفاده کنید:
+
+```js title="astro.config.mjs"
+import { integration } from "./integration.mjs";
+
+export default defineConfig({
+    integrations: [
+      integration(),
+    ]
+});
+```
+
+```js title="integration.mjs" ins={1} ins="outDir"
+import { outDir } from "astro:config/server";
+import { writeFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
+
+export default function() {
+  return {
+    name: "internal-integration",
+    hooks: {
+      "astro:build:done": () => {
+        let file = new URL("result.json", outDir);
+        // generate data from some operation
+        let data = JSON.stringify([]);
+        writeFileSync(fileURLToPath(file), data, "utf-8");
+      }
+    }
+  }
+}
+```
+
+دربارهٔ درون‌بردهای پیکربندی موجود از `astro:config/server` بیشتر ببینید:
+
+- [`i18n`](/fa/reference/configuration-reference/#i18n)
+- [`trailingSlash`](/fa/reference/configuration-reference/#trailingslash)
+- [`base`](/fa/reference/configuration-reference/#base)
+- [`build.format`](/fa/reference/configuration-reference/#buildformat)
+- [`build.client`](/fa/reference/configuration-reference/#buildclient)
+- [`build.server`](/fa/reference/configuration-reference/#buildserver)
+- [`build.assetsPrefix`](/fa/reference/configuration-reference/#buildassetsprefix)
+- [`site`](/fa/reference/configuration-reference/#site)
+- [`srcDir`](/fa/reference/configuration-reference/#srcdir)
+- [`cacheDir`](/fa/reference/configuration-reference/#cachedir)
+- [`outDir`](/fa/reference/configuration-reference/#outdir)
+- [`publicDir`](/fa/reference/configuration-reference/#publicdir)
+- [`root`](/fa/reference/configuration-reference/#root)
+- [`compressHTML`](/fa/reference/configuration-reference/#compresshtml)
+
+## درون‌بردها از `astro/config`
+
+کمک‌کننده‌های زیر از ماژول معمولی پیکربندی درون‌برد می‌شوند:
+
+```js
+import {
+  defineConfig,
+  envField,
+  fontProviders,
+  getViteConfig,
+  memoryCache,
+  logHandlers,
+  mergeConfig,
+  passthroughImageService,
+  sessionDrivers,
+  sharpImageService,
+  validateConfig,
+} from "astro/config";
+```
+
+### `defineConfig()`
+
+<p>
+
+**نوع:** <code>(config: <a href="/fa/reference/configuration-reference/">AstroUserConfig</a>) => AstroUserConfig</code>
+</p>
+
+پروژهٔ شما را با ایمنی نوع [در یک فایل پیکربندی پشتیبانی‌شدهٔ Astro](/fa/guides/configuring-astro/#the-astro-config-file) پیکربندی می‌کند.
+
+### `envField`
+
+<p>
+
+**نوع:** `object`<br />
+<Since v="5.0.0" />
+</p>
+
+انواع دادهٔ پشتیبانی‌شده را هنگام [تعریف متغیرهای محیطی](/fa/reference/configuration-reference/#envschema) توصیف می‌کند.
+
+هر نوع داده باید [نوع متغیر](/fa/guides/environment-variables/#variable-types) را با `context` (`"client"` یا `"server"`) و `access` (`"secret"` یا `"public"`) تعریف کند. علاوه بر این، می‌توانید یک مقدار `default` تعریف کنید، مشخص کنید آیا متغیر `optional` است (پیش‌فرض `false`)، و برخی انواع داده متدهای اعتبارسنجی اختیاری فراهم می‌کنند.
+
+<ReadMore>دربارهٔ [استفاده از متغیرهای محیطی ایمن از نظر نوع](/fa/guides/environment-variables/#type-safe-environment-variables) در پروژهٔ Astro خود بیشتر بدانید.</ReadMore>
+
+#### `envField.string()`
+
+<p>
+
+**نوع:** `(options: StringFieldInput) => StringField`
+</p>
+
+یک متغیر محیطی از نوع رشته تعریف می‌کند. می‌توانید [اعتبارسنجی رشته با Zod](https://zod.dev/api#strings) را با ویژگی‌های زیر انجام دهید: `max`، `min`، `length`، `url`، `includes`، `startsWith` و `endsWith`.
+
+مثال زیر شکل مورد انتظار را برای یک متغیر محیطی که یک URL مربوط به API را ذخیره می‌کند تعریف می‌کند:
+
+```js title="astro.config.mjs" "envField"
+import { defineConfig, envField } from "astro/config";
+
+export default defineConfig({
+  env: {
+    schema: {
+      API_URL: envField.string({
+        context: "client",
+        access: "public",
+        optional: false,
+        default: "",
+        min: 12,
+        url: true,
+        includes: "astro",
+        startsWith: "https",
+      }),
+    }
+  }
+})
+```
+
+#### `envField.number()`
+
+<p>
+
+**نوع:** `(options: NumberFieldInput) => NumberField`
+</p>
+
+یک متغیر محیطی از نوع عدد تعریف می‌کند. می‌توانید [اعتبارسنجی عدد با Zod](https://zod.dev/api#numbers) را با ویژگی‌های زیر انجام دهید: `gt`، `lt`، `min`، `max` و `int`.
+
+مثال زیر شکل مورد انتظار را برای یک متغیر محیطی که یک پورت API را ذخیره می‌کند تعریف می‌کند:
+
+```js title="astro.config.mjs" "envField"
+import { defineConfig, envField } from "astro/config";
+
+export default defineConfig({
+  env: {
+    schema: {
+      API_PORT: envField.number({
+        context: "server",
+        access: "public",
+        optional: true,
+        default: 4321,
+        min: 2,
+        int: true,
+      }),
+    }
+  }
+})
+```
+
+#### `envField.boolean()`
+
+<p>
+
+**نوع:** `(options: BooleanFieldInput) => BooleanField`
+</p>
+
+یک متغیر محیطی از نوع بولی تعریف می‌کند.
+
+مثال زیر شکل مورد انتظار را برای یک متغیر محیطی که ذخیره می‌کند آیا analytics فعال است تعریف می‌کند:
+
+```js title="astro.config.mjs" "envField"
+import { defineConfig, envField } from "astro/config";
+
+export default defineConfig({
+  env: {
+    schema: {
+      ANALYTICS_ENABLED: envField.boolean({
+        context: "client",
+        access: "public",
+        optional: true,
+        default: true,
+      }),
+    }
+  }
+})
+```
+
+#### `envField.enum()`
+
+<p>
+
+**نوع:** `(options: EnumFieldInput<T>) => EnumField`
+</p>
+
+یک متغیر محیطی از نوع enum را با فراهم کردن `values` مجاز به‌صورت آرایه تعریف می‌کند.
+
+مثال زیر شکل مورد انتظار را برای یک متغیر محیطی که حالت debug پیکربندی‌شده را ذخیره می‌کند تعریف می‌کند:
+
+```js title="astro.config.mjs" "envField" {9}
+import { defineConfig, envField } from "astro/config";
+
+export default defineConfig({
+  env: {
+    schema: {
+      DEBUG_MODE: envField.enum({
+        context: "server",
+        access: "public",
+        values: ['info', 'warnings', 'errors'], // required
+        optional: true,
+        default: 'errors',
+      }),
+    }
+  }
+})
+```
+
+### `fontProviders`
+
+<p>
+
+**نوع:** `object`<br />
+<Since v="6.0.0" />
+</p>
+
+[ارائه‌دهندهٔ داخلی](/fa/reference/font-provider-reference/#built-in-providers) استفاده‌شده [برای بازیابی فونت پیکربندی‌شده](/fa/reference/configuration-reference/#fontprovider) را توصیف می‌کند.
+
+### `getViteConfig()`
+
+<p>
+
+**نوع:** <code>(userViteConfig: <a href="/fa/reference/configuration-reference/#vite">ViteUserConfig</a>, inlineAstroConfig?: <a href="/fa/reference/configuration-reference/">AstroInlineConfig</a>) => ViteUserConfigFn</code>
+</p>
+
+پیکربندی Vite را برای استفاده با ادغام یک آبجکت پیکربندی سفارشی Vite و یک آبجکت پیکربندی اختیاری Astro بازیابی می‌کند. این برای [راه‌اندازی Vitest برای آزمون](/fa/guides/testing/#vitest) مفید است.
+
+### `memoryCache()`
+
+<p>
+**نوع:** <code>(config?: <a href="/fa/reference/cache-provider-reference/#memorycache-options">MemoryCacheProviderOptions</a>) => <a href="/fa/reference/cache-provider-reference/#cacheproviderconfig">CacheProviderConfig\<MemoryCacheProviderOptions\></a></code>
+</p>
+
+[`memoryCache()` را در مرجع ارائه‌دهندهٔ کش](/fa/reference/cache-provider-reference/#ارائه‌دهندهٔ-کش-حافظهٔ-داخلی) ببینید.
+
+### `logHandlers`
+
+<p>
+
+**نوع:** `object`<br />
+<Since v="7.0.0" />
+</p>
+
+[هندلرهای لاگ داخلی موجود](/fa/reference/logger-reference/#لاگرهای-داخلی) را توصیف می‌کند که می‌توان از آن‌ها برای [پیکربندی یک لاگر](/fa/reference/configuration-reference/#logger-options) در پیکربندی Astro خود استفاده کرد.
+
+### `mergeConfig()`
+
+[`mergeConfig()` را در مرجع API برنامه‌ای](/fa/reference/programmatic-reference/#mergeconfig) ببینید.
+
+### `passthroughImageService()`
+
+<p>
+
+**نوع:** <code>() => <a href="/fa/reference/modules/astro-assets/#imageserviceconfig">ImageServiceConfig</a></code>
+</p>
+
+یک سرویس تصویر بدون عملیات را بازیابی می‌کند. این وقتی مفید است که آداپتور شما بهینه‌سازی تصویر داخلی Sharp در Astro را پشتیبانی نمی‌کند و می‌خواهید [از کامپوننت‌های `<Image />` و `<Picture />` استفاده کنید](/fa/guides/images/#astro-components-for-images).
+
+مثال زیر `passthroughImageService()` را به‌عنوان سرویس تصویر در فایل پیکربندی Astro تعریف می‌کند تا از پردازش تصویر Sharp اجتناب شود:
+
+```js title="astro.config.mjs" "passthroughImageService"
+import { defineConfig, passthroughImageService } from "astro/config";
+
+export default defineConfig({
+  image: {
+    service: passthroughImageService()
+  }
+});
+```
+
+<ReadMore>دربارهٔ [پیکربندی یک سرویس passthrough بدون عملیات](/fa/guides/images/#configure-no-op-passthrough-service) بیشتر بدانید.</ReadMore>
+
+### `sessionDrivers`
+
+<p>
+
+**نوع:** `object`<br />
+<Since v="5.7.0" />
+</p>
+
+[درایور داخلی](/fa/reference/session-driver-reference/#درایورهای-داخلی) استفاده‌شده [برای ذخیرهٔ نشست](/fa/reference/configuration-reference/#session-options) را توصیف می‌کند.
+
+مثال زیر درایور Redis را برای فعال‌سازی نشست‌ها پیکربندی می‌کند:
+
+```js title="astro.config.mjs" "sessionDrivers"
+import { defineConfig, sessionDrivers } from "astro/config";
+
+export default defineConfig({
+  session: {
+    driver: sessionDrivers.redis({
+      url: process.env.REDIS_URL
+    }),
+  }
+})
+```
+
+<ReadMore>دربارهٔ [استفاده از نشست‌ها](/fa/guides/sessions/) در پروژهٔ Astro خود بیشتر بدانید.</ReadMore>
+
+### `sharpImageService()`
+
+<p>
+
+**نوع:** <code>(config?: SharpImageServiceConfig) => <a href="/fa/reference/modules/astro-assets/#imageserviceconfig">ImageServiceConfig</a></code><br />
+<Since v="2.4.1" />
+</p>
+
+سرویس Sharp استفاده‌شده برای پردازش دارایی‌های تصویر Astro را بازیابی می‌کند. این یک آبجکت اختیاری می‌گیرد که [گزینه‌های پیکربندی برای Sharp](/fa/reference/configuration-reference/#imageservice) را توصیف می‌کند.
+
+### `validateConfig()`
+
+[`validateConfig()` را در مرجع API برنامه‌ای](/fa/reference/programmatic-reference/#validateconfig) ببینید.

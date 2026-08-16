@@ -1,0 +1,16 @@
+---
+title: Astro.clientAddress is not available in prerendered pages.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **StaticClientAddressNotAvailable**: `Astro.clientAddress` is only available on pages that are server-rendered.
+
+## چه مشکلی رخ داده است؟
+ویژگی `Astro.clientAddress` فقط وقتی در دسترس است که [رندر سمت سرور](/fa/guides/on-demand-rendering/) فعال باشد.
+
+برای گرفتن آدرس IP کاربر در حالت ایستا، می‌توان از APIهای مختلفی مانند [Ipify](https://www.ipify.org/) در یک [اسکریپت سمت کلاینت](/fa/guides/client-side-scripts/) استفاده کرد، یا ممکن است بتوان IP کاربر را با یک تابع serverless میزبانی‌شده روی ارائه‌دهندهٔ میزبانی شما گرفت.
+
+**مطالعه بیشتر:**
+-  [فعال‌سازی SSR در پروژه](/fa/guides/on-demand-rendering/)
+-  [`Astro.clientAddress`](/fa/reference/api-reference/#clientaddress)

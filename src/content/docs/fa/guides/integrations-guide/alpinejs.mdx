@@ -1,0 +1,161 @@
+---
+type: integration
+title: '@astrojs/alpinejs'
+description: راهنمای جامع استفاده از یکپارچه‌سازی @astrojs/alpinejs برای افزودن قابلیت‌های تعاملی Alpine.js به پروژه Astro.
+sidebar:
+  label: Alpine.js
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/alpinejs/'
+category: renderer
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import Since from '~/components/Since.astro';
+
+این **[یکپارچه‌سازی رسمی Astro][astro-integration]** کتابخانه سبک و تعاملی [Alpine.js](https://alpinejs.dev/) را به پروژه شما اضافه می‌کند تا بتوانید از دایرکتیوها و سینتکس Alpine.js در هر کجای صفحات خود استفاده کنید.
+
+## نصب و راه‌اندازی
+
+فریم‌ورک Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید از [نصب دستی](#نصب-دستی) استفاده کنید.
+
+برای نصب `@astrojs/alpinejs` یکی از دستورات زیر را در پوشه پروژه اجرا کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+    ```sh
+    npx astro add alpinejs
+    ```
+  </Fragment>
+  <Fragment slot="pnpm">
+    ```sh
+    pnpm astro add alpinejs
+    ```
+  </Fragment>
+  <Fragment slot="yarn">
+    ```sh
+    yarn astro add alpinejs
+    ```
+  </Fragment>
+</PackageManagerTabs>
+
+### نصب دستی
+
+ابتدا پکیج `@astrojs/alpinejs` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+    ```sh
+    npm install @astrojs/alpinejs
+    ```
+  </Fragment>
+  <Fragment slot="pnpm">
+    ```sh
+    pnpm add @astrojs/alpinejs
+    ```
+  </Fragment>
+  <Fragment slot="yarn">
+    ```sh
+    yarn add @astrojs/alpinejs
+    ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر وابستگی‌های همتا به طور خودکار نصب نشدند، تایپ‌ها و پکیج `alpinejs` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install alpinejs @types/alpinejs
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add alpinejs @types/alpinejs
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add alpinejs @types/alpinejs
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را در فایل `astro.config.mjs` اعمال کنید:
+
+```js ins="alpinejs()" title="astro.config.mjs" ins={2}
+import { defineConfig } from 'astro/config';
+import alpinejs from '@astrojs/alpinejs';
+
+export default defineConfig({
+  // ...
+  integrations: [alpinejs()],
+});
+```
+
+---
+
+## گزینه‌های پیکربندی
+
+### `entrypoint`
+
+<p>
+**نوع داده:** `string` <Since v="0.4.0" pkg="@astrojs/alpinejs" />
+</p>
+
+می‌توانید قابلیت‌های Alpine را با تعیین مسیر یک فایل ورودی توسعه دهید (مانند `entrypoint: "/src/entrypoint"`). صادرات پیش‌فرض این فایل تابعی است که نمونه `Alpine` را پیش از آغاز برنامه دریافت می‌کند و برای ثبت پلاگین‌ها و دایرکتیوهای سفارشی کاربرد دارد:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import alpinejs from '@astrojs/alpinejs';
+
+export default defineConfig({
+  integrations: [alpinejs({ entrypoint: '/src/entrypoint' })],
+});
+```
+
+```js title="src/entrypoint.ts"
+import type { Alpine } from 'alpinejs';
+import intersect from '@alpinejs/intersect';
+
+export default (Alpine: Alpine) => {
+  Alpine.plugin(intersect);
+};
+```
+
+---
+
+## نحوهٔ استفاده
+
+پس از نصب، می‌توانید از سینتکس استاندارد [Alpine.js](https://alpinejs.dev/) درون هر کامپوننت Astro استفاده کنید. اسکریپت Alpine.js به صورت خودکار به تمام صفحات اضافه می‌شود و نیازی به دایرکتیوهای کلاینت (`client:*`) ندارد:
+
+```astro title="src/pages/index.astro" ins={6} ins="x-collapse"
+---
+---
+<html>
+	<head>
+		<script defer src="https://cdn.jsdelivr.net/npm/@alpinejs/collapse@3.x.x/dist/cdn.min.js"></script>
+	</head>
+	<body>
+		<div x-data="{ expanded: false }">
+			<button @click="expanded = ! expanded">نمایش/مخفی‌سازی متن</button>
+
+			<p x-show="expanded" x-collapse>
+        این یک متن نمونه است که با پلاگین collapse باز و بسته می‌شود.
+			</p>
+		</div>
+	</body>
+</html>
+```
+
+---
+
+## پشتیبانی از هوشمندی و انواع داده در TypeScript
+
+برای فعال‌سازی تکمیل خودکار متدهای `window.Alpine` در ویرایشگر، کد زیر را به فایل `src/env.d.ts` پروژه اضافه کنید:
+
+```ts title="src/env.d.ts"
+interface Window {
+  Alpine: import('alpinejs').Alpine;
+}
+```
+
+[astro-integration]: /fa/guides/integrations/

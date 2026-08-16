@@ -1,0 +1,19 @@
+---
+title: پیکربندی پرچم‌های آزمایشی (Experimental Flags)
+description: نحوه فعال‌سازی و آزمایش قابلیت‌های در حال توسعه در فریم‌ورک Astro.
+i18nReady: true
+---
+
+قابلیت‌های آزمایشی (Experimental) تنها پس از فعال‌سازی پرچم مربوطه در شیء `experimental` فایل `astro.config.mjs` در دسترس قرار می‌گیرند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    // فعال‌سازی پرچم‌های آزمایشی
+  },
+});
+```
+
+این پرچم‌ها امکان تست زودرس ویژگی‌های جدید و ارسال بازخورد به تیم توسعه Astro را فراهم می‌سازند. توجه داشته باشید که این امکانات در طول توسعه ممکن است دستخوش تغییرات ناسازگار (Breaking Changes) شوند.

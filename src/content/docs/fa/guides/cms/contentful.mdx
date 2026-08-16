@@ -1,0 +1,574 @@
+---
+title: Contentful و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Contentful به‌عنوان CMS
+sidebar:
+  label: Contentful
+type: cms
+logo: contentful
+i18nReady: true
+---
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+[Contentful](https://www.contentful.com/) یک سیستم مدیریت محتوای بدون رابط (headless) است که به شما امکان می‌دهد محتوا را مدیریت کنید، با سرویس‌های دیگر یکپارچه شوید و در چند پلتفرم منتشر کنید.
+
+## یکپارچه‌سازی با Astro
+
+در این بخش، از [SDK مربوط به Contentful](https://github.com/contentful/contentful.js) استفاده می‌کنیم تا space شما در Contentful را بدون هیچ جاوااسکریپت سمت کلاینت به Astro متصل کنیم.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) خیلی سریع شما را راه می‌اندازد.
+
+2. **یک حساب Contentful و یک space در Contentful**. اگر حساب ندارید، می‌توانید برای یک حساب رایگان [ثبت‌نام](https://www.contentful.com/sign-up/) کنید و یک space جدید بسازید. اگر از قبل space دارید، می‌توانید از همان استفاده کنید.
+
+3. **اعتبارنامه‌های Contentful** - این اعتبارنامه‌ها را در داشبورد Contentful در **Settings > API keys** پیدا می‌کنید. اگر API key ندارید، با انتخاب **Add API key** یکی بسازید.
+
+    - **Contentful space ID** - شناسهٔ space شما در Contentful.
+    - **Contentful delivery access token** - توکن دسترسی برای مصرف محتوای _منتشرشده_ از space شما در Contentful.
+    - **Contentful preview access token** - توکن دسترسی برای مصرف محتوای _منتشرنشده_ از space شما در Contentful.
+
+### تنظیم اعتبارنامه‌ها
+
+برای افزودن اعتبارنامه‌های space در Contentful به Astro، یک فایل `.env` در ریشهٔ پروژه با متغیرهای زیر بسازید:
+
+```ini title=".env"
+CONTENTFUL_SPACE_ID=YOUR_SPACE_ID
+CONTENTFUL_DELIVERY_TOKEN=YOUR_DELIVERY_TOKEN
+CONTENTFUL_PREVIEW_TOKEN=YOUR_PREVIEW_TOKEN
+```
+
+حالا می‌توانید این متغیرهای محیطی را در پروژه به‌کار ببرید.
+
+اگر می‌خواهید برای متغیرهای محیطی Contentful قابلیت IntelliSense داشته باشید، می‌توانید فایل `env.d.ts` را در پوشهٔ `src/` بسازید و `ImportMetaEnv` را این‌طور پیکربندی کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly CONTENTFUL_SPACE_ID: string;
+  readonly CONTENTFUL_DELIVERY_TOKEN: string;
+  readonly CONTENTFUL_PREVIEW_TOKEN: string;
+}
+```
+:::tip
+دربارهٔ [استفاده از متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بخوانید.
+:::
+
+دایرکتوری ریشهٔ شما حالا باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="Project Structure">
+- src/
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### نصب وابستگی‌ها
+
+برای اتصال به space در Contentful، هر دو مورد زیر را با یک فرمان برای مدیر بستهٔ دلخواهتان نصب کنید:
+- [`contentful.js`](https://github.com/contentful/contentful.js)، SDK رسمی Contentful برای JavaScript
+- [`rich-text-html-renderer`](https://github.com/contentful/rich-text/tree/master/packages/rich-text-html-renderer)، بسته‌ای برای رندر فیلدهای متن غنی Contentful به HTML.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install contentful @contentful/rich-text-html-renderer
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add contentful @contentful/rich-text-html-renderer
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add contentful @contentful/rich-text-html-renderer
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس فایل جدیدی به نام `contentful.ts` در پوشهٔ `src/lib/` پروژه بسازید.
+
+```ts title="src/lib/contentful.ts"
+import * as contentful from "contentful";
+
+export const contentfulClient = contentful.createClient({
+  space: import.meta.env.CONTENTFUL_SPACE_ID,
+  accessToken: import.meta.env.DEV
+    ? import.meta.env.CONTENTFUL_PREVIEW_TOKEN
+    : import.meta.env.CONTENTFUL_DELIVERY_TOKEN,
+  host: import.meta.env.DEV ? "preview.contentful.com" : "cdn.contentful.com",
+});
+
+```
+
+قطعه کد بالا یک کلاینت جدید Contentful می‌سازد و اعتبارنامه‌ها را از فایل `.env` به آن پاس می‌دهد.
+
+:::caution
+در حالت توسعه، محتوا از **Contentful preview API** واکشی می‌شود. یعنی می‌توانید محتوای منتشرنشده را از وب‌اپ Contentful ببینید.
+
+در زمان بیلد، محتوا از **Contentful delivery API** واکشی می‌شود. یعنی در زمان بیلد فقط محتوای منتشرشده در دسترس است.
+:::
+
+در نهایت، دایرکتوری ریشه باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="Project Structure">
+- src/
+  - env.d.ts
+  - lib/
+    - **contentful.ts**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### واکشی داده
+
+کامپوننت‌های Astro می‌توانند با استفاده از `contentfulClient` و مشخص کردن `content_type` داده را از حساب Contentful شما واکشی کنند.
+
+برای مثال، اگر نوع محتوای "blogPost" دارید که یک فیلد متنی برای عنوان و یک فیلد متن غنی برای محتوا دارد، کامپوننت شما ممکن است شبیه این باشد:
+
+```astro
+---
+import { contentfulClient } from "../lib/contentful";
+import { documentToHtmlString } from "@contentful/rich-text-html-renderer";
+import type { EntryFieldTypes } from "contentful";
+
+interface BlogPost {
+  contentTypeId: "blogPost",
+  fields: {
+    title: EntryFieldTypes.Text
+    content: EntryFieldTypes.RichText,
+  }
+}
+
+const entries = await contentfulClient.getEntries<BlogPost>({
+  content_type: "blogPost",
+});
+---
+<body>
+  {entries.items.map((item) => (
+    <section>
+      <h2>{item.fields.title}</h2>
+      <article set:html={documentToHtmlString(item.fields.content)}></article>
+    </section>
+  ))}
+</body>
+```
+
+:::tip
+اگر space شما در Contentful خالی است، [راه‌اندازی مدل Contentful](#راه‌اندازی-مدل-contentful) را ببینید تا یاد بگیرید چطور یک مدل وبلاگ ساده برای محتوا بسازید.
+:::
+
+گزینه‌های بیشتر کوئری را در [مستندات Contentful](https://contentful.github.io/contentful.js/) پیدا می‌کنید.
+
+## ساخت وبلاگ با Astro و Contentful
+
+با راه‌اندازی بالا، حالا می‌توانید وبلاگی بسازید که از Contentful به‌عنوان CMS استفاده می‌کند.
+
+### پیش‌نیازها
+
+1. **یک space در Contentful** - برای این آموزش پیشنهاد می‌کنیم با یک space خالی شروع کنید. اگر از قبل مدل محتوا دارید، می‌توانید از آن استفاده کنید، اما باید قطعه‌کدهای ما را با مدل محتوای خودتان هماهنگ کنید.
+2. **یک پروژه Astro یکپارچه‌شده با [SDK مربوط به Contentful](https://github.com/contentful/contentful.js)** - برای جزئیات بیشتر دربارهٔ راه‌اندازی پروژه Astro با Contentful، [یکپارچه‌سازی با Astro](#یکپارچه‌سازی-با-astro) را ببینید.
+
+### راه‌اندازی مدل Contentful
+
+داخل space در Contentful، در بخش **Content model**، یک مدل محتوای جدید با فیلدها و مقادیر زیر بسازید:
+
+- **Name:** Blog Post
+- **API identifier:** `blogPost`
+- **Description:** This content type is for a blog post
+
+در نوع محتوای تازه‌ساخته‌شده، با دکمهٔ **Add Field** پنج فیلد جدید با پارامترهای زیر اضافه کنید:
+
+1. فیلد Text
+    - **Name:** title
+    - **API identifier:** `title`
+    (بقیهٔ پارامترها را روی مقدار پیش‌فرض بگذارید)
+2. فیلد Date and time
+    - **Name:** date
+    - **API identifier:** `date`
+3. فیلد Text
+    - **Name:** slug
+    - **API identifier:** `slug`
+    (بقیهٔ پارامترها را روی مقدار پیش‌فرض بگذارید)
+4. فیلد Text
+    - **Name:** description
+    - **API identifier:** `description`
+5. فیلد Rich text
+    - **Name:** content
+    - **API identifier:** `content`
+
+برای ذخیرهٔ تغییرات روی **Save** کلیک کنید.
+
+در بخش **Content** مربوط به space در Contentful، با کلیک روی دکمهٔ **Add Entry** یک ورودی جدید بسازید. سپس فیلدها را پر کنید:
+
+- **Title:** `Astro is amazing!`
+- **Slug:** `astro-is-amazing`
+- **Description:** `Astro is a new static site generator that is blazing fast and easy to use.`
+- **Date:** `2022-10-05`
+- **Content:** `This is my first blog post!`
+
+برای ذخیرهٔ ورودی روی **Publish** کلیک کنید. همین حالا اولین پست وبلاگ را ساختید.
+
+هر تعداد پست وبلاگ که می‌خواهید اضافه کنید، سپس به ویرایشگر کد دلخواهتان بروید و کار با Astro را شروع کنید.
+
+### نمایش فهرست پست‌های وبلاگ
+
+یک interface جدید به نام `BlogPost` بسازید و آن را به فایل `contentful.ts` در `src/lib/` اضافه کنید. این interface با فیلدهای نوع محتوای پست وبلاگ در Contentful مطابقت دارد. از آن برای تایپ کردن پاسخ ورودی‌های پست وبلاگ استفاده می‌کنید.
+
+```ts title="src/lib/contentful.ts" ins="type { EntryFieldTypes }" ins={4-13}
+import * as contentful from "contentful";
+import type { EntryFieldTypes } from "contentful";
+
+export interface BlogPost {
+  contentTypeId: "blogPost",
+  fields: {
+    title: EntryFieldTypes.Text
+    content: EntryFieldTypes.RichText,
+    date: EntryFieldTypes.Date,
+    description: EntryFieldTypes.Text,
+    slug: EntryFieldTypes.Text
+  }
+}
+
+export const contentfulClient = contentful.createClient({
+  space: import.meta.env.CONTENTFUL_SPACE_ID,
+  accessToken: import.meta.env.DEV
+    ? import.meta.env.CONTENTFUL_PREVIEW_TOKEN
+    : import.meta.env.CONTENTFUL_DELIVERY_TOKEN,
+  host: import.meta.env.DEV ? "preview.contentful.com" : "cdn.contentful.com",
+});
+```
+
+سپس به صفحهٔ Astro بروید که داده را از Contentful واکشی می‌کند. در این مثال از صفحهٔ اصلی `index.astro` در `src/pages/` استفاده می‌کنیم.
+
+interface مربوط به `BlogPost` و `contentfulClient` را از `src/lib/contentful.ts` درون‌برد کنید.
+
+همهٔ ورودی‌ها را از Contentful با نوع محتوای `blogPost` واکشی کنید و همزمان interface مربوط به `BlogPost` را برای تایپ پاسخ پاس دهید.
+
+```astro title="src/pages/index.astro"
+---
+import { contentfulClient } from "../lib/contentful";
+import type { BlogPost } from "../lib/contentful";
+
+const entries = await contentfulClient.getEntries<BlogPost>({
+  content_type: "blogPost",
+});
+---
+```
+
+این فراخوانی واکشی، آرایه‌ای از پست‌های وبلاگ را در `entries.items` برمی‌گرداند. می‌توانید با `map()` آرایهٔ جدیدی (`posts`) بسازید که دادهٔ برگشتی را قالب‌بندی می‌کند.
+
+مثال زیر ویژگی‌های `items.fields` را از مدل محتوا برمی‌گرداند تا پیش‌نمایش پست وبلاگ بسازد و همزمان تاریخ را به قالبی خواناتر تبدیل می‌کند.
+
+```astro title="src/pages/index.astro" ins={9-17}
+---
+import { contentfulClient } from "../lib/contentful";
+import type { BlogPost } from "../lib/contentful";
+
+const entries = await contentfulClient.getEntries<BlogPost>({
+  content_type: "blogPost",
+});
+
+const posts = entries.items.map((item) => {
+  const { title, date, description, slug } = item.fields;
+  return {
+    title,
+    slug,
+    description,
+    date: new Date(date).toLocaleDateString()
+  };
+});
+---
+```
+
+در نهایت می‌توانید `posts` را در قالب به‌کار ببرید تا پیش‌نمایش هر پست وبلاگ را نشان دهید.
+
+```astro title="src/pages/index.astro" ins={19-37}
+---
+import { contentfulClient } from "../lib/contentful";
+import type { BlogPost } from "../lib/contentful";
+
+const entries = await contentfulClient.getEntries<BlogPost>({
+  content_type: "blogPost",
+});
+
+const posts = entries.items.map((item) => {
+  const { title, date, description, slug } = item.fields;
+  return {
+    title,
+    slug,
+    description,
+    date: new Date(date).toLocaleDateString()
+  };
+});
+---
+<html lang="en">
+  <head>
+    <title>My Blog</title>
+  </head>
+  <body>
+    <h1>My Blog</h1>
+    <ul>
+      {posts.map((post) => (
+        <li>
+          <a href={`/posts/${post.slug}/`}>
+            <h2>{post.title}</h2>
+          </a>
+          <time>{post.date}</time>
+          <p>{post.description}</p>
+        </li>
+      ))}
+    </ul>
+  </body>
+</html>
+```
+
+### تولید پست‌های جداگانهٔ وبلاگ
+
+از همان روش بالا برای واکشی داده از Contentful استفاده کنید، اما این بار در صفحه‌ای که برای هر پست وبلاگ یک مسیر یکتا می‌سازد.
+
+
+#### تولید سایت ایستا
+
+اگر از حالت ایستای پیش‌فرض Astro استفاده می‌کنید، از [مسیرهای پویا](/fa/guides/routing/#dynamic-routes) و تابع `getStaticPaths()` استفاده می‌کنید. این تابع در زمان بیلد فراخوانی می‌شود تا فهرست مسیرهایی را بسازد که به صفحه تبدیل می‌شوند.
+
+فایل جدیدی به نام `[slug].astro` در `src/pages/posts/` بسازید.
+
+همان‌طور که در `index.astro` انجام دادید، interface مربوط به `BlogPost` و `contentfulClient` را از `src/lib/contentful.ts` درون‌برد کنید.
+
+این بار داده را داخل تابع `getStaticPaths()` واکشی کنید.
+
+```astro title="src/pages/posts/[slug].astro"
+---
+import { contentfulClient } from "../../lib/contentful";
+import type { BlogPost } from "../../lib/contentful";
+
+export async function getStaticPaths() {
+  const entries = await contentfulClient.getEntries<BlogPost>({
+    content_type: "blogPost",
+  });
+}
+---
+```
+
+سپس هر آیتم را به شیئی با ویژگی `params` و `props` نگاشت کنید. ویژگی `params` برای ساخت URL صفحه به‌کار می‌رود و ویژگی `props` به‌عنوان props به کامپوننت صفحه پاس داده می‌شود.
+
+```astro title="src/pages/posts/[slug].astro" ins={3,11-19}
+---
+import { contentfulClient } from "../../lib/contentful";
+import { documentToHtmlString } from "@contentful/rich-text-html-renderer";
+import type { BlogPost } from "../../lib/contentful";
+
+export async function getStaticPaths() {
+  const entries = await contentfulClient.getEntries<BlogPost>({
+    content_type: "blogPost",
+  });
+
+  const pages = entries.items.map((item) => ({
+    params: { slug: item.fields.slug },
+    props: {
+      title: item.fields.title,
+      content: documentToHtmlString(item.fields.content),
+      date: new Date(item.fields.date).toLocaleDateString(),
+    },
+  }));
+  return pages;
+}
+---
+```
+
+ویژگی داخل `params` باید با نام مسیر پویا مطابقت داشته باشد. چون نام فایل `[slug].astro` است، از `slug` استفاده می‌کنیم.
+
+در این مثال، شیء `props` سه ویژگی به صفحه پاس می‌دهد:
+- title (یک رشته)
+- content (یک Document متن غنی که با `documentToHtmlString` به HTML تبدیل شده است)
+- date (قالب‌بندی‌شده با constructor مربوط به `Date`)
+
+در نهایت می‌توانید از `props` صفحه برای نمایش پست وبلاگ استفاده کنید.
+
+```astro title="src/pages/posts/[slug].astro" ins={21,23-32}
+---
+import { contentfulClient } from "../../lib/contentful";
+import { documentToHtmlString } from "@contentful/rich-text-html-renderer";
+import type { BlogPost } from "../../lib/contentful";
+
+export async function getStaticPaths() {
+  const { items } = await contentfulClient.getEntries<BlogPost>({
+    content_type: "blogPost",
+  });
+  const pages = items.map((item) => ({
+    params: { slug: item.fields.slug },
+    props: {
+      title: item.fields.title,
+      content: documentToHtmlString(item.fields.content),
+      date: new Date(item.fields.date).toLocaleDateString(),
+    },
+  }));
+  return pages;
+}
+
+const { content, title, date } = Astro.props;
+---
+<html lang="en">
+  <head>
+    <title>{title}</title>
+  </head>
+  <body>
+    <h1>{title}</h1>
+    <time>{date}</time>
+    <article set:html={content} />
+  </body>
+</html>
+```
+
+به http://localhost:4321/ بروید و روی یکی از پست‌ها کلیک کنید تا مطمئن شوید مسیر پویا کار می‌کند.
+
+#### رندر به‌محض درخواست
+
+اگر [رندر به‌محض درخواست را با یک آداپتور فعال کرده‌اید](/fa/guides/on-demand-rendering/)، از مسیر پویایی استفاده می‌کنید که با پارامتر `slug` داده را از Contentful واکشی می‌کند.
+
+صفحهٔ `[slug].astro` را در `src/pages/posts` بسازید. با [`Astro.params`](/fa/reference/api-reference/#params) مقدار slug را از URL بگیرید و آن را به `getEntries` پاس دهید:
+
+```astro title="src/pages/posts/[slug].astro"
+---
+import { contentfulClient } from "../../lib/contentful";
+import type { BlogPost } from "../../lib/contentful";
+
+const { slug } = Astro.params;
+
+const data = await contentfulClient.getEntries<BlogPost>({
+  content_type: "blogPost",
+  "fields.slug": slug,
+});
+---
+```
+
+اگر ورودی پیدا نشد، می‌توانید کاربر را با [`Astro.redirect`](/fa/guides/routing/#dynamic-redirects) به صفحهٔ ۴۰۴ هدایت کنید.
+
+```astro title="src/pages/posts/[slug].astro" ins={7, 12-14}
+---
+import { contentfulClient } from "../../lib/contentful";
+import type { BlogPost } from "../../lib/contentful";
+
+const { slug } = Astro.params;
+
+try {
+  const data = await contentfulClient.getEntries<BlogPost>({
+    content_type: "blogPost",
+    "fields.slug": slug,
+  });
+} catch (error) {
+  return Astro.redirect("/404");
+}
+---
+```
+برای پاس دادن دادهٔ پست به بخش قالب، شیء `post` را بیرون از بلوک `try/catch` بسازید.
+
+با `documentToHtmlString` مقدار `content` را از Document به HTML تبدیل کنید و با constructor مربوط به Date تاریخ را قالب‌بندی کنید. `title` را می‌توانید همان‌طور که هست بگذارید. سپس این ویژگی‌ها را به شیء `post` اضافه کنید.
+
+```astro title="src/pages/posts/[slug].astro" ins={7,14-19}
+---
+import Layout from "../../layouts/Layout.astro";
+import { contentfulClient } from "../../lib/contentful";
+import { documentToHtmlString } from "@contentful/rich-text-html-renderer";
+import type { BlogPost } from "../../lib/contentful";
+
+let post;
+const { slug } = Astro.params;
+try {
+  const data = await contentfulClient.getEntries<BlogPost>({
+    content_type: "blogPost",
+    "fields.slug": slug,
+  });
+  const { title, date, content } = data.items[0].fields;
+  post = {
+    title,
+    date: new Date(date).toLocaleDateString(),
+    content: documentToHtmlString(content),
+  };
+} catch (error) {
+  return Astro.redirect("/404");
+}
+---
+```
+  
+در نهایت می‌توانید به `post` ارجاع دهید تا پست وبلاگ را در بخش قالب نمایش دهید.
+
+```astro title="src/pages/posts/[slug].astro" ins={24-33}
+---
+import Layout from "../../layouts/Layout.astro";
+import { contentfulClient } from "../../lib/contentful";
+import { documentToHtmlString } from "@contentful/rich-text-html-renderer";
+import type { BlogPost } from "../../lib/contentful";
+
+let post;
+const { slug } = Astro.params;
+try {
+  const data = await contentfulClient.getEntries<BlogPost>({
+    content_type: "blogPost",
+    "fields.slug": slug,
+  });
+  const { title, date, content } = data.items[0].fields;
+  post = {
+    title,
+    date: new Date(date).toLocaleDateString(),
+    content: documentToHtmlString(content),
+  };
+} catch (error) {
+  return Astro.redirect("/404");
+}
+---
+<html lang="en">
+  <head>
+    <title>{post?.title}</title>
+  </head>
+  <body>
+    <h1>{post?.title}</h1>
+    <time>{post?.date}</time>
+    <article set:html={post?.content} />
+  </body>
+</html>
+```
+
+### انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل ارائه‌دهندهٔ میزبانی دلخواهتان را دنبال کنید.
+
+#### بازسازی هنگام تغییر در Contentful
+
+اگر پروژه از حالت ایستای پیش‌فرض Astro استفاده می‌کند، باید یک webhook راه‌اندازی کنید تا هنگام تغییر محتوا بیلد جدیدی اجرا شود. اگر از Netlify یا Vercel به‌عنوان ارائه‌دهندهٔ میزبانی استفاده می‌کنید، می‌توانید از قابلیت webhook آن‌ها برای اجرای بیلد جدید از رویدادهای Contentful استفاده کنید.
+
+##### Netlify
+
+برای راه‌اندازی webhook در Netlify:
+
+<Steps>
+1. به داشبورد سایت بروید و روی **Build & deploy** کلیک کنید.
+
+2. زیر زبانهٔ **Continuous Deployment** بخش **Build hooks** را پیدا کنید و روی **Add build hook** کلیک کنید.
+
+3. نامی برای webhook بگذارید و شاخه‌ای را که می‌خواهید بیلد روی آن اجرا شود انتخاب کنید. روی **Save** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### Vercel
+
+برای راه‌اندازی webhook در Vercel:
+
+<Steps>
+1. به داشبورد پروژه بروید و روی **Settings** کلیک کنید.
+
+2. زیر زبانهٔ **Git** بخش **Deploy Hooks** را پیدا کنید.
+
+3. نامی برای webhook و شاخه‌ای که می‌خواهید بیلد روی آن اجرا شود وارد کنید. روی **Add** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### افزودن webhook به Contentful
+
+در **settings** مربوط به space در Contentful روی زبانهٔ **Webhooks** کلیک کنید و با دکمهٔ **Add Webhook** یک webhook جدید بسازید. نامی برای webhook بگذارید و URL کپی‌شده در بخش قبل را بچسبانید. در نهایت برای ساخت webhook روی **Save** بزنید.
+
+حالا هر بار که پست وبلاگ جدیدی در Contentful منتشر کنید، بیلد جدیدی اجرا می‌شود و وبلاگ به‌روز می‌شود.

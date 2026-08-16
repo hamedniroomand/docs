@@ -1,0 +1,255 @@
+---
+title: کش کردن مسیرها
+description: مقدمه‌ای بر کش کردن در Astro.
+i18nReady: true
+---
+import Since from '~/components/Since.astro'
+import ReadMore from '~/components/ReadMore.astro'
+
+<p><Since v="7.0.0" /></p>
+
+Astro یک API مستقل از پلتفرم برای کش کردن پاسخ‌های صفحات و نقطه‌های پایانی [رندرشده به‌صورت درخواستی](/fa/guides/on-demand-rendering/) فراهم می‌کند. دایرکتیوهای کش که در مسیرهای شما تنظیم می‌شوند، بسته به ارائه‌دهندهٔ کش پیکربندی‌شده، به هدرها یا رفتار زمان اجرای مناسب ترجمه می‌شوند.
+
+کش کردن مسیر بر [معناشناسی استاندارد کش HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching) بنا شده است، از جمله [`max-age`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Reference/Headers/Cache-Control#max-age) و [`stale-while-revalidate`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control#stale-while-revalidate)، و از ابطال مبتنی بر تگ و مسیر، قوانین مسیر در سطح پیکربندی، و ارائه‌دهندگان کش قابل تعویض که آداپتورها می‌توانند به‌صورت خودکار تنظیم کنند، پشتیبانی می‌کند.
+
+## پیکربندی کش (Configure caching)
+
+کش کردن مسیر به یک ارائه‌دهندهٔ کش نیاز دارد تا مشخص کند کش در زمان اجرا چگونه پیاده‌سازی می‌شود. یک [ارائه‌دهندهٔ درون‌حافظه‌ای داخلی](/fa/reference/cache-provider-reference/#built-in-memory-cache-provider) در دسترس است و ارائه‌دهندگان سفارشی را می‌توان برای موارد پیشرفته و زمان‌های اجرای خاص پیاده‌سازی کرد.
+
+برای فعال‌سازی این قابلیت، یک [ارائه‌دهندهٔ کش](/fa/reference/cache-provider-reference/) در پیکربندی Astro تنظیم کنید:
+
+```js title="astro.config.mjs" {6-8} "memoryCache"
+import { defineConfig, memoryCache } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({ mode: 'standalone' }),
+  cache: {
+    provider: memoryCache(),
+  },
+});
+```
+
+سپس می‌توانید از [`Astro.cache`](/fa/reference/api-reference/#cache) در صفحات `.astro` خود (یا `context.cache` برای مسیرهای API و میان‌افزار) برای کنترل کش در هر درخواست استفاده کنید. پیش‌فرض‌های کش برای گروه‌هایی از مسیرها را نیز می‌توان به‌صورت اعلانی در پیکربندی با [`routeRules`](#route-rules) تعریف کرد.
+
+اگر در Netlify، Vercel یا Cloudflare استقرار می‌کنید، می‌توانید به‌جای ارائه‌دهندهٔ درون‌حافظه‌ای از [ارائه‌دهندهٔ کش CDN](#adapter-cache-providers) آزمایشی آداپتور مربوطه استفاده کنید.
+
+## ارائه‌دهندگان کش آداپتور (Adapter cache providers)
+
+آداپتورهای رسمی Astro برای Netlify، Vercel و Cloudflare هر کدام یک ارائه‌دهندهٔ کش CDN آزمایشی فراهم می‌کنند که دایرکتیوهای کش را به هدرهای بومی کش پلتفرم و API ابطال نگاشت می‌کند. به‌جای ذخیرهٔ پاسخ‌ها در حافظه، این ارائه‌دهندگان دایرکتیوهای کش شما را به شبکهٔ لبهٔ میزبان می‌فرستند و پاسخ‌های کش‌شده مستقیماً از CDN سرو می‌شوند بدون اینکه تابع سرور شما فراخوانی شود.
+
+در فاز آزمایشی این ارائه‌دهندگان باید به‌صورت دستی فعال شوند، همان‌طور که در ادامه آمده است. در نسخه‌ای آینده، آداپتورها آن‌ها را به‌صورت خودکار فعال خواهند کرد.
+
+هر ارائه‌دهنده به‌صورت خودکار پاسخ‌های کش‌شده را با مسیر درخواست تگ می‌کند، بنابراین [`cache.invalidate({ path })`](/fa/reference/api-reference/#cacheinvalidate) روی پلتفرم‌هایی که فقط از پاک‌سازی مبتنی بر تگ پشتیبانی می‌کنند نیز کار می‌کند.
+
+### Netlify
+
+<p>
+
+<Since pkg="@astrojs/netlify" v="8.0.0" />
+</p>
+
+`cacheNetlify()` را از `@astrojs/netlify/cache` درون‌برد کنید و آن را به‌عنوان ارائه‌دهندهٔ کش تنظیم کنید:
+
+```js title="astro.config.mjs" ins={3, 7-9}
+import { defineConfig } from 'astro/config';
+import netlify from '@astrojs/netlify';
+import { cacheNetlify } from '@astrojs/netlify/cache';
+
+export default defineConfig({
+  adapter: netlify(),
+  cache: {
+    provider: cacheNetlify(),
+  },
+});
+```
+
+این ارائه‌دهنده هدرهای `Netlify-CDN-Cache-Control` و `Netlify-Cache-Tag` را تنظیم می‌کند. پاسخ‌های کش‌شده از [کش پایدار](https://docs.netlify.com/platform/caching/#durable-directive) Netlify استفاده می‌کنند تا در همهٔ گره‌های لبه به‌اشتراک گذاشته شوند و فراخوانی توابع کاهش یابد. هم ابطال مبتنی بر تگ و هم مبتنی بر مسیر پشتیبانی می‌شود.
+
+### Vercel
+
+<p>
+
+<Since pkg="@astrojs/vercel" v="11.0.0" />
+</p>
+
+`cacheVercel()` را از `@astrojs/vercel/cache` درون‌برد کنید و آن را به‌عنوان ارائه‌دهندهٔ کش تنظیم کنید:
+
+```js title="astro.config.mjs" ins={3, 7-9}
+import { defineConfig } from 'astro/config';
+import vercel from '@astrojs/vercel';
+import { cacheVercel } from '@astrojs/vercel/cache';
+
+export default defineConfig({
+  adapter: vercel(),
+  cache: {
+    provider: cacheVercel(),
+  },
+});
+```
+
+این ارائه‌دهنده هدرهای `Vercel-CDN-Cache-Control` و `Vercel-Cache-Tag` را تنظیم می‌کند. هم ابطال مبتنی بر تگ و هم مبتنی بر مسیر پشتیبانی می‌شود. ابطال تگ یک ابطال نرم است: پاسخ‌های کش‌شده به‌عنوان کهنه علامت‌گذاری می‌شوند و در پس‌زمینه با stale-while-revalidate بازاعتبارسنجی می‌شوند.
+
+### Cloudflare
+
+<p>
+
+<Since pkg="@astrojs/cloudflare" v="14.0.0" />
+</p>
+
+`cacheCloudflare()` را از `@astrojs/cloudflare/cache` درون‌برد کنید و آن را به‌عنوان ارائه‌دهندهٔ کش تنظیم کنید:
+
+```js title="astro.config.mjs" ins={3, 7-9}
+import { defineConfig } from 'astro/config';
+import cloudflare from '@astrojs/cloudflare';
+import { cacheCloudflare } from '@astrojs/cloudflare/cache';
+
+export default defineConfig({
+  adapter: cloudflare(),
+  cache: {
+    provider: cacheCloudflare(),
+  },
+});
+```
+
+این ارائه‌دهنده هدرهای `Cloudflare-CDN-Cache-Control` و `Cache-Tag` را تنظیم می‌کند. هم ابطال مبتنی بر تگ و هم مبتنی بر مسیر پشتیبانی می‌شود.
+
+وقتی از ارائه‌دهندهٔ کش Cloudflare استفاده شود، آداپتور [Workers Cache](https://developers.cloudflare.com/workers/cache/) را با تنظیمات پیش‌فرض فعال می‌کند. در صورت نیاز می‌توانید [پیکربندی را تغییر دهید](https://developers.cloudflare.com/workers/cache/configuration/)، مثلاً اگر می‌خواهید هنگام استقرار نسخهٔ جدید سایت، کش حفظ شود.
+
+## تعامل با کش (Interacting with the cache)
+
+[شیء `cache`](/fa/reference/api-reference/#cache) متدهایی برای تنظیم گزینه‌های کش، ابطال ورودی‌ها و بررسی وضعیت فعلی کش فراهم می‌کند. این شیء در صفحات `.astro` به‌صورت `Astro.cache` و در مسیرهای API و میان‌افزار به‌صورت `context.cache` در دسترس است.
+
+<ReadMore>برای جزئیات بیشتر [مرجع API کش](/fa/reference/api-reference/#cache) را ببینید.</ReadMore>
+
+### بررسی فعال بودن کش (Checking if caching is enabled)
+
+وقتی کش پیکربندی نشده باشد، `cache.set()`، `cache.tags` و `cache.options` یک هشدار ثبت می‌کنند و `cache.invalidate()` خطا پرتاب می‌کند. برای جلوگیری از این موضوع، منطق کش خود را در یک بررسی شرطی با [`cache.enabled`](/fa/reference/api-reference/#cacheenabled) بپیچید. مقدار آن وقتی هیچ ارائه‌دهنده‌ای پیکربندی نشده یا در حالت توسعه باشد، همیشه `false` است.
+
+```astro title="src/pages/products/[id].astro" "Astro.cache.enabled"
+---
+if (Astro.cache.enabled) {
+  const tags = await getProductTags(Astro.params.id);
+  Astro.cache.set({ maxAge: 3600, tags });
+}
+---
+```
+
+### تنظیم گزینه‌های کش (Setting cache options)
+
+[`cache.set()`](/fa/reference/api-reference/#cacheset) را با یک شیء گزینه‌ها فراخوانی کنید تا کش برای پاسخ فعلی فعال شود.
+
+مثال زیر یک صفحه را برای ۲ دقیقه کش می‌کند، محتوای کهنه را به‌مدت ۱ دقیقه هنگام بازاعتبارسنجی سرو می‌کند و پاسخ را برای ابطال هدفمند تگ می‌زند:
+
+```astro title="src/pages/index.astro" {4-8}
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+Astro.cache.set({
+  maxAge: 120,
+  swr: 60,
+  tags: ['home'],
+});
+---
+
+<html><body>Cached page</body></html>
+```
+
+در مسیرهای API و میان‌افزار از `context.cache` استفاده کنید:
+
+```ts title="src/pages/api/data.ts" {2-5}
+export function GET(context) {
+  context.cache.set({
+    maxAge: 300,
+    tags: ['api', 'data'],
+  });
+  return Response.json({ ok: true });
+}
+```
+
+### انصراف از کش (Opting out of caching)
+
+[`cache.set()`](/fa/reference/api-reference/#cacheset) را با `false` فراخوانی کنید تا یک درخواست صریحاً از کش خارج شود. این کار وقتی مفید است که یک [قانون مسیر](#route-rules) منطبق در غیر این صورت پاسخ را کش می‌کرد:
+
+```astro title="src/pages/dashboard.astro"
+---
+if (isPersonalized) {
+  Astro.cache.set(false);
+}
+---
+```
+
+### خواندن وضعیت کش (Reading cache state)
+
+می‌توانید گزینه‌های انباشتهٔ فعلی کش را از طریق [`cache.options`](/fa/reference/api-reference/#cacheoptions) بخوانید. این برای اشکال‌زدایی یا وقتی می‌خواهید کش را بر اساس وضعیت فعلی به‌صورت شرطی تغییر دهید مفید است:
+
+```ts title="src/pages/api/debug.ts"
+const { maxAge, swr, tags } = context.cache.options;
+```
+
+### ابطال ورودی‌های کش (Invalidating cache entries)
+
+می‌توانید ورودی‌های کش‌شده را با تگ یا مسیر با [`cache.invalidate()`](/fa/reference/api-reference/#cacheinvalidate) پاک کنید. این برای پاک‌سازی برنامه‌ای محتوا وقتی کهنه می‌شود مفید است، مثلاً پس از به‌روزرسانی محتوا یا اقدام کاربر.
+
+مثال زیر یک مسیر API می‌سازد که بر اساس تگ و مسیر ابطال می‌کند:
+
+```ts title="src/pages/api/revalidate.ts"
+export async function POST(context) {
+  // همهٔ ورودی‌های تگ‌شده با 'data' را باطل کن
+  await context.cache.invalidate({ tags: ['data'] });
+
+  // یک مسیر مشخص را باطل کن
+  await context.cache.invalidate({ path: '/api/data' });
+
+  return Response.json({ purged: true });
+}
+```
+
+ابطال مبتنی بر تگ همهٔ ورودی‌های کش‌شده‌ای را حذف می‌کند که تگ‌هایشان شامل هر یک از تگ‌های داده‌شده باشد. ابطال مبتنی بر مسیر فقط تطابق دقیق است (بدون الگوهای [glob](/fa/guides/imports/#glob-patterns) یا wildcard).
+
+## رفتار ادغام (Merge behavior)
+
+چندین فراخوانی [`cache.set()`](/fa/reference/api-reference/#cacheset) در یک درخواست واحد طبق قوانین زیر ادغام می‌شوند:
+
+- **مقادیر اسکالر** (`maxAge`، `swr`، `etag`): آخرین نوشتن برنده است
+- **`lastModified`**: جدیدترین تاریخ برنده است
+- **`tags`**: در همهٔ فراخوانی‌ها انباشته می‌شوند
+
+میان‌افزار، لایه‌ها، بارگذارهای محتوا و کد صفحه هر کدام می‌توانند مستقلاً دایرکتیوهای کش را اضافه کنند.
+
+## رفتار حالت توسعه (Dev mode behavior)
+
+در حالت توسعه، API کش در دسترس است تا کد مسیر نیاز به بررسی‌های شرطی نداشته باشد، اما کش واقعی رخ نمی‌دهد. [`cache.enabled`](/fa/reference/api-reference/#cacheenabled) برابر `false` است و [`cache.set()`](/fa/reference/api-reference/#cacheset) و [`cache.invalidate()`](/fa/reference/api-reference/#cacheinvalidate) هیچ عملی انجام نمی‌دهند. برای آزمون کش به‌صورت محلی، سایت را بسازید و سپس پیش‌نمایش کنید.
+
+## قوانین مسیر (Route rules)
+
+قوانین مسیر به شما امکان می‌دهند رفتار کش را برای گروه‌هایی از مسیرها به‌صورت اعلانی در پیکربندی تعریف کنید. این برای اعمال کش روی گروه‌های بزرگ مسیرها به‌صورت یکجا مفید است.
+
+مثال زیر همهٔ مسیرهای API را با stale-while-revalidate، صفحات محصول را با پنجرهٔ تازگی ۱ ساعته و پست‌های وبلاگ را به‌مدت ۵ دقیقه کش می‌کند:
+
+```js title="astro.config.mjs" {9-13}
+import { defineConfig, memoryCache } from 'astro/config';
+import node from '@astrojs/node';
+
+export default defineConfig({
+  adapter: node({ mode: 'standalone' }),
+  cache: {
+    provider: memoryCache(),
+  },
+  routeRules: {
+    '/api/[...path]': { swr: 600 },
+    '/products/[...slug]': { maxAge: 3600, tags: ['products'] },
+    '/blog/[...slug]': { maxAge: 300, swr: 60 },
+  },
+});
+```
+
+الگوهای مسیر زیر پشتیبانی می‌شوند:
+
+- **مسیرهای ایستا**: `/about`، `/api/health`
+- **پارامترهای پویا**: `/products/[id]`، `/blog/[slug]`
+- **پارامترهای rest**: `/docs/[...path]`
+
+الگوها از همان نحو، تطابق و قوانین اولویت [مسیریابی مبتنی بر فایل](/fa/guides/routing/#route-priority-order) Astro استفاده می‌کنند، بنابراین الگوهای خاص‌تر اولویت دارند. wildcardهای glob مانند `*` پشتیبانی نمی‌شوند؛ از یک پارامتر `[...rest]` برای تطابق گروهی از مسیرها استفاده کنید (مثلاً `/api/[...path]` برای تطابق همه چیز زیر `/api`).
+
+فراخوانی‌های [`cache.set()`](/fa/reference/api-reference/#cacheset) در هر مسیر با قوانین مسیر سطح پیکربندی ادغام می‌شوند. کد مسیر می‌تواند پیش‌فرض‌های تنظیم‌شده در پیکربندی را بازنویسی یا گسترش دهد. مثلاً یک قانون مسیر ممکن است `maxAge` پیش‌فرض برای همهٔ صفحات محصول تنظیم کند، اما صفحات منفرد می‌توانند `cache.set()` را برای سفارشی‌سازی یا غیرفعال کردن کش فراخوانی کنند.

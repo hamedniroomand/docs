@@ -1,0 +1,48 @@
+---
+title: استقرار سایت Astro با DeployHQ
+description: نحوه استقرار سایت Astro روی وب با DeployHQ.
+sidebar:
+  label: DeployHQ
+type: deploy
+logo: deployhq
+supports: ['static']
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را روی سرورهای خودتان با [DeployHQ](https://www.deployhq.com/) مستقر کنید؛ پلتفرم خودکارسازی استقرار که کد را بیلد می‌کند و آن را به سرورهای SSH/SFTP، سرورهای FTP، فضای ذخیره‌سازی ابری (مثلاً Amazon S3، Cloudflare R2) و پلتفرم‌های میزبانی مدرن (مثلاً Netlify، Heroku) می‌فرستد.
+
+:::note
+DeployHQ سایت را میزبانی نمی‌کند. بیلد پروژه Astro و استقرار فایل‌های بیلدشده را روی ارائه‌دهندهٔ میزبانی یا سرور انتخابی شما خودکار می‌کند.
+:::
+
+## نحوه استقرار
+
+<Steps>
+1. اگر هنوز حساب ندارید، برای [حساب DeployHQ](https://www.deployhq.com/) ثبت‌نام کنید.
+
+2. از رابط وب DeployHQ یک پروژه جدید بسازید و مخزن Git پروژه Astro را وصل کنید (GitHub، GitLab، Bitbucket یا هر مخزن خصوصی). همچنین باید به DeployHQ اجازهٔ دسترسی به مخزن را بدهید.
+
+3. یک سرور اضافه کنید و جزئیات سرور را وارد کنید:
+
+   - برای سرور نام بگذارید.
+   - پروتکل را انتخاب کنید (SSH/SFTP، FTP یا پلتفرم ابری).
+   - hostname سرور، نام کاربری و رمز عبور/کلید SSH را وارد کنید.
+   - **Deployment Path** را روی ریشهٔ وب بگذارید (مثلاً `public_html/`).
+
+4. در تنظیمات پروژه به **Build Pipeline** بروید و دستورهای بیلد را اضافه کنید:
+
+   ```bash
+   npm install
+   npm run build
+   ```
+
+5. روی **Deploy Project** کلیک کنید، سپس سرور را انتخاب کنید و برای شروع اولین استقرار روی **Deploy** کلیک کنید.
+</Steps>
+
+سایت Astro بیلد می‌شود و روی سرور مستقر می‌گردد. می‌توانید استقرار خودکار را فعال کنید تا با هر Git push مستقر شود، یا استقرار را برای زمان‌های مشخص زمان‌بندی کنید.
+
+<ReadMore>
+  برای اطلاعات بیشتر دربارهٔ قابلیت‌های پیشرفتهٔ استقرار، [مستندات DeployHQ](https://www.deployhq.com/support) را ببینید.
+</ReadMore>

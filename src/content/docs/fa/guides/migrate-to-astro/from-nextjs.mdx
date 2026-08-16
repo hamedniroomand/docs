@@ -1,0 +1,604 @@
+---
+title: مهاجرت از Next.js
+description: نکاتی برای مهاجرت یک پروژهٔ موجود Next.js به Astro
+sidebar:
+  label: Next.js
+type: migration
+stub: false
+framework: Next.js
+i18nReady: true
+---
+import { Steps, LinkCard, CardGrid } from '@astrojs/starlight/components';
+import AstroJSXTabs from '~/components/tabs/AstroJSXTabs.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+در اینجا چند مفهوم کلیدی و استراتژی مهاجرت برای شروع آمده است. از بقیهٔ مستندات ما و [جامعهٔ Discord](https://astro.build/chat) برای ادامه استفاده کنید!
+
+## شباهت‌های کلیدی بین Next.js و Astro
+
+Next.js و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- [نحو فایل‌های `.astro` شبیه JSX است](/fa/reference/astro-syntax/#differences-between-astro-and-jsx). نوشتن Astro باید آشنا به نظر برسد.
+- پروژه‌های Astro هم می‌توانند SSG یا [SSR با پیش‌رندر در سطح صفحه](/fa/guides/on-demand-rendering/) باشند.
+- Astro از مسیریابی مبتنی بر فایل استفاده می‌کند و [به صفحات با نام ویژه اجازه می‌دهد مسیرهای پویا بسازند](/fa/guides/routing/#dynamic-routes).
+- Astro [مبتنی بر کامپوننت](/fa/basics/astro-components/) است و ساختار نشانه‌گذاری شما قبل و بعد از مهاجرت مشابه خواهد بود.
+- Astro [یکپارچه‌سازی‌های رسمی برای React، Preact و Solid](/fa/guides/integrations-guide/react/) دارد تا بتوانید از کامپوننت‌های JSX موجود استفاده کنید. توجه کنید که در Astro، این فایل‌ها **باید** پسوند `.jsx` یا `.tsx` داشته باشند.
+- Astro از [نصب بسته‌های NPM](/fa/guides/imports/#npm-packages)، از جمله کتابخانه‌های React، پشتیبانی می‌کند. بسیاری از وابستگی‌های موجود شما در Astro کار می‌کنند.
+
+## تفاوت‌های کلیدی بین Next.js و Astro
+
+وقتی سایت Next.js خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- Next.js یک اپ تک‌صفحه‌ای React است و از `index.js` به‌عنوان ریشهٔ پروژه استفاده می‌کند. Astro یک سایت چندصفحه‌ای است و `index.astro` صفحهٔ اصلی شماست.
+
+- [کامپوننت‌های `.astro`](/fa/basics/astro-components/) به‌صورت توابع برون‌بردشده‌ای نوشته نمی‌شوند که قالب صفحه را برگردانند. در عوض، کد را به یک «حصار کد» برای JavaScript و بدنهٔ اختصاصی برای HTML تولیدی تقسیم می‌کنید.
+
+- [محتوا‌محور](/fa/concepts/why-astro/#content-driven): Astro برای نمایش محتوا و امکان انتخاب تعامل فقط در صورت نیاز طراحی شده است. یک اپ موجود Next.js ممکن است برای تعامل بالای سمت کلاینت ساخته شده باشد و برای گنجاندن مواردی که بازسازی‌شان با کامپوننت‌های `.astro` سخت‌تر است، مثل داشبوردها، به تکنیک‌های پیشرفتهٔ Astro نیاز داشته باشد.
+
+## تبدیل پروژهٔ Next.js
+
+هر مهاجرت پروژه متفاوت به نظر می‌رسد، اما چند اقدام مشترک هنگام تبدیل از Next.js به Astro انجام می‌دهید.
+
+### ایجاد یک پروژهٔ جدید Astro
+
+از دستور `create astro` برای مدیر بستهٔ خود استفاده کنید تا جادوگر CLI استرو را اجرا کنید یا یک تم جامعه را از [ویترین قالب‌های Astro](https://astro.build/themes) انتخاب کنید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما (مثلاً `docs`، `blog`، `portfolio`) آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    # جادوگر CLI استرو را اجرا کنید
+    npm create astro@latest
+
+    # یک پروژهٔ جدید با یک مثال رسمی بسازید
+    npm create astro@latest -- --template <example-name>
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    # جادوگر CLI استرو را اجرا کنید
+    pnpm create astro@latest
+
+    # یک پروژهٔ جدید با یک مثال رسمی بسازید
+    pnpm create astro@latest --template <example-name>
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    # جادوگر CLI استرو را اجرا کنید
+    yarn create astro@latest
+
+    # یک پروژهٔ جدید با یک مثال رسمی بسازید
+    yarn create astro@latest --template <example-name>
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+سپس فایل‌های پروژهٔ موجود Next را به پروژهٔ جدید Astro در یک پوشهٔ جداگانه بیرون از `src` کپی کنید.
+
+:::tip
+برای فهرست کامل قالب‌های شروع رسمی و لینک‌های باز کردن یک پروژهٔ جدید در StackBlitz یا CodeSandbox به https://astro.new سر بزنید.
+:::
+
+### نصب یکپارچه‌سازی‌ها (اختیاری)
+
+ممکن است نصب بعضی از [یکپارچه‌سازی‌های اختیاری Astro](/fa/guides/integrations/) هنگام تبدیل پروژهٔ Next به Astro مفید باشد:
+
+- **@astrojs/react**: برای استفادهٔ مجدد از بعضی کامپوننت‌های رابط کاربری React موجود در سایت جدید Astro، یا ادامهٔ نوشتن با کامپوننت‌های React.
+
+- **@astrojs/mdx**: برای آوردن فایل‌های MDX موجود از پروژهٔ Next، یا استفاده از MDX در سایت جدید Astro.
+
+### قرار دادن کد منبع در `src`
+
+با پیروی از [ساختار پروژهٔ Astro](/fa/basics/project-structure/):
+
+<Steps>
+1. پوشهٔ `public/` نکست را **دست‌نخورده نگه دارید**.
+
+    Astro از پوشهٔ `public/` برای دارایی‌های ایستا استفاده می‌کند، درست مثل Next. نیازی به تغییر این پوشه یا محتویات آن نیست.
+
+2. سایر فایل‌ها و پوشه‌های Next (مثلاً `pages`، `styles` و غیره) را هنگام بازسازی سایت به پوشهٔ `src/` استرو **کپی یا منتقل کنید** و از [ساختار پروژهٔ Astro](/fa/basics/project-structure/) پیروی کنید.
+
+    مثل Next، پوشهٔ `src/pages/` استرو یک پوشهٔ ویژه برای مسیریابی مبتنی بر فایل است. همهٔ پوشه‌های دیگر اختیاری هستند و می‌توانید محتوای پوشهٔ `src/` را هر طور که دوست دارید سازمان‌دهی کنید. پوشه‌های رایج دیگر در پروژه‌های Astro شامل `src/layouts/`، `src/components`، `src/styles`، `src/scripts` هستند.
+</Steps>
+
+### فایل پیکربندی Astro
+
+Astro یک فایل پیکربندی در ریشهٔ پروژه به نام [`astro.config.mjs`](/fa/guides/configuring-astro/) دارد. این فقط برای پیکربندی پروژهٔ Astro و هر یکپارچه‌سازی نصب‌شده، از جمله [آداپتورهای SSR](/fa/guides/deploy/)، استفاده می‌شود.
+
+### نکات: تبدیل فایل‌های JSX به فایل‌های `.astro`
+
+در اینجا چند نکته برای تبدیل یک کامپوننت `.js` در Next به یک کامپوننت `.astro` آمده است:
+
+1. JSX برگشتی تابع کامپوننت موجود Next.js را به‌عنوان پایهٔ قالب HTML خود استفاده کنید.
+
+2. هر [نحو Next یا JSX را به Astro](#مرجع-تبدیل-نحو-nextjs-به-astro) یا به استانداردهای وب HTML تغییر دهید. این شامل مواردی مثل `<Link>`، `<Script>`، `{children}` و `className` می‌شود.
+
+3. هر JavaScript لازم، از جمله عبارت‌های درون‌برد، را به یک [«حصار کد» (`---`)](/fa/basics/astro-components/#the-component-script) منتقل کنید. توجه: JavaScript برای [رندر شرطی محتوا](/fa/reference/astro-syntax/#dynamic-html) اغلب مستقیماً داخل قالب HTML در Astro نوشته می‌شود.
+
+4. از [`Astro.props`](/fa/reference/api-reference/#props) برای دسترسی به هر prop اضافی که قبلاً به تابع Next داده می‌شد استفاده کنید.
+
+5. تصمیم بگیرید آیا کامپوننت‌های درون‌بردشده هم باید به Astro تبدیل شوند. با نصب یکپارچه‌سازی رسمی، می‌توانید [از کامپوننت‌های React موجود در فایل Astro استفاده کنید](/fa/guides/framework-components/). اما ممکن است بخواهید آن‌ها را به کامپوننت‌های `.astro` تبدیل کنید، به‌خصوص اگر نیازی به تعاملی بودن ندارند!
+
+6. `getStaticProps()` را با عبارت‌های درون‌برد یا [`import.meta.glob()`](/fa/guides/imports/#importmetaglob) جایگزین کنید تا فایل‌های محلی را پرس‌وجو کنید. از `fetch()` برای واکشی دادهٔ خارجی استفاده کنید.
+
+[یک مثال از فایل `.js` نکست را که قدم‌به‌قدم تبدیل شده](#مثال-راهنما-واکشی-دادهٔ-next-به-astro) ببینید.
+
+#### مقایسه: JSX در برابر Astro
+
+کامپوننت Next زیر را با کامپوننت متناظر Astro مقایسه کنید:
+
+<AstroJSXTabs>
+  <Fragment slot="jsx">
+    ```jsx title="StarCount.jsx"
+    import Header from "./header";
+    import Footer from "./footer";
+    import "./layout.css";
+
+    export async function getStaticProps() {
+        const res = await fetch("https://api.github.com/repos/withastro/astro");
+        const json = await res.json();
+        return {
+            props: { message: json.message, stars: json.stargazers_count || 0 },
+        }
+    }
+
+    const Component = ({ stars, message }) => {
+        
+        return (
+            <>
+                <Header />
+                <p style={{
+                    backgroundColor: `#f4f4f4`,
+                    padding: `1em 1.5em`,
+                    textAlign: `center`,
+                    marginBottom: `1em`
+                }}>Astro has {stars} 🧑‍🚀</p>
+                <Footer />
+            </>
+        )
+    }
+
+    export default Component;
+    ```
+  </Fragment>
+  <Fragment slot="astro">
+    ```astro title="StarCount.astro"
+    ---
+    import Header from "./header";
+    import Footer from "./footer";
+    import "./layout.css";
+
+    const res = await fetch("https://api.github.com/repos/withastro/astro");
+    const json = await res.json();
+    const message = json.message;
+    const stars = json.stargazers_count || 0;
+    ---
+    <Header />
+    <p class="banner">Astro has {stars} 🧑‍🚀</p>
+    <Footer />
+
+    <style>
+      .banner {
+        background-color: #f4f4f4; 
+        padding: 1em 1.5em;
+        text-align: center;
+        margin-bottom: 1em;
+      }
+    </style>
+    ```
+  </Fragment>
+</AstroJSXTabs>
+
+### مهاجرت فایل‌های لایه
+
+ممکن است مفید باشد ابتدا لایه‌ها و قالب‌های Next.js را به [کامپوننت‌های لایهٔ Astro](/fa/basics/layouts/) تبدیل کنید.
+
+Next دو روش متفاوت برای ایجاد فایل‌های لایه دارد که هر کدام لایه‌ها را متفاوت از Astro مدیریت می‌کنند:
+
+- پوشهٔ `pages`
+
+- [پوشهٔ `/app`](https://nextjs.org/docs/app/building-your-application/routing/pages-and-layouts#layouts)
+
+هر صفحهٔ Astro صراحتاً نیازمند حضور تگ‌های `<html>`، `<head>` و `<body>` است، بنابراین استفادهٔ مجدد از یک فایل لایه در صفحات رایج است. Astro از یک [`<slot />`](/fa/basics/astro-components/#slots) برای محتوای صفحه استفاده می‌کند، بدون نیاز به عبارت درون‌برد. به قالب‌بندی استاندارد HTML و دسترسی مستقیم به `<head>` توجه کنید:
+
+```astro title="src/layouts/Layout.astro"
+---
+---
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>Astro</title>
+	</head>
+	<body>
+    <!-- عنصر slot را با قالب‌بندی لایهٔ موجود بپوشانید -->
+		<slot />
+	</body>
+</html>
+```
+
+#### مهاجرت از پوشهٔ `pages` در Next.js
+
+پروژهٔ Next شما ممکن است یک فایل `pages/_document.jsx` داشته باشد که کامپوننت‌های React را برای سفارشی‌سازی `<head>` اپ درون‌برد می‌کند:
+
+```jsx title="pages/_document.jsx"
+import Document, { Html, Head, Main, NextScript } from "next/document";
+
+export default class MyDocument extends Document {
+  render() {
+    return (
+      <Html lang="en">
+        <Head>
+          <link rel="icon" href="/favicon.ico" />
+        </Head>
+        <body>
+          <Main />
+          <NextScript />
+        </body>
+      </Html>
+    );
+  }
+}
+```
+<Steps>
+1. یک فایل لایهٔ جدید Astro فقط با JSX برگشتی بسازید.
+
+2. هر کامپوننت React را با `<html>`، `<head>`، `<slot>` و سایر تگ‌های استاندارد HTML جایگزین کنید.
+
+    ```astro title="src/layouts/Document.astro"
+    <html lang="en">
+      <head>
+          <link rel="icon" href="/favicon.ico" />
+      </head>
+      <body>
+        <slot/>
+      </body>
+    </html>
+    ```
+</Steps>
+
+#### مهاجرت از پوشهٔ `/app` در Next.js
+
+فایل‌های لایهٔ پوشهٔ `app/` در Next.js با دو فایل ساخته می‌شوند: یک فایل `layout.jsx` برای سفارشی‌سازی محتوای `<html>` و `<body>`، و یک فایل `head.jsx` برای سفارشی‌سازی محتوای عنصر `<head>`.
+
+```jsx title="app/layout.jsx"
+export default function Layout({ children }) {
+  return (
+    <html lang="en">
+      <body>{children}</body>
+    </html>
+  );
+}
+```
+
+```jsx title="app/head.jsx"
+export default function Head() {
+  return (
+    <>
+      <title>My Page</title>
+    </>
+  );
+}
+```
+
+<Steps>
+1. یک فایل لایهٔ جدید Astro فقط با JSX برگشتی بسازید.
+
+2. هر دو فایل را با یک فایل لایهٔ واحد Astro جایگزین کنید که یک پوستهٔ صفحه (تگ‌های `<html>`، `<head>` و `<body>`) و یک `<slot/>` به‌جای prop `{children}` در React دارد:
+
+    ```astro title="src/layouts/Layout.astro"
+    <html lang="en">
+      <head>
+          <title>My Page</title>
+      </head>
+      <body>
+        <slot/>
+      </body>
+    </html>
+    ```
+</Steps>
+
+### مهاجرت صفحات و پست‌ها
+
+در Next.js، پست‌های شما یا در `/pages` یا در `/app/routeName/page.jsx` هستند.
+
+در Astro، همهٔ محتوای صفحه باید داخل `src/` باشد مگر اینکه از [مجموعه‌های محتوا](/fa/guides/content-collections/) استفاده کنید.
+
+#### صفحات React
+
+صفحات JSX (`.js`) موجود Next باید [از فایل‌های JSX به صفحات `.astro` تبدیل شوند](#نکات-تبدیل-فایل‌های-jsx-به-فایل‌های-astro). نمی‌توانید از یک فایل صفحهٔ JSX موجود در Astro استفاده کنید.
+
+این [صفحات `.astro`](/fa/basics/astro-pages/) باید داخل `src/pages/` قرار بگیرند و مسیر صفحات بر اساس مسیر فایل به‌طور خودکار تولید می‌شود.
+
+#### صفحات Markdown و MDX
+
+Astro پشتیبانی داخلی از Markdown و یک یکپارچه‌سازی اختیاری برای فایل‌های MDX دارد. می‌توانید هر [فایل Markdown و MDX](/fa/guides/markdown-content/) موجود را دوباره استفاده کنید، اما ممکن است نیاز به تنظیماتی در frontmatter داشته باشند، مثل افزودن [ویژگی ویژهٔ `layout` در frontmatter استرو](/fa/basics/layouts/#markdown-layouts). دیگر لازم نیست برای هر مسیر تولیدشده از Markdown به‌صورت دستی صفحه بسازید. این فایل‌ها را می‌توان داخل `src/pages/` قرار داد تا از مسیریابی خودکار مبتنی بر فایل بهره ببرند.
+
+یا می‌توانید از [مجموعه‌های محتوا](/fa/guides/content-collections/) در Astro برای ذخیره و مدیریت محتوا استفاده کنید. محتوا را خودتان بازیابی می‌کنید و [آن صفحات را به‌صورت پویا تولید می‌کنید](/fa/guides/content-collections/#generating-routes-from-content).
+
+### مهاجرت آزمون‌ها
+
+از آنجا که Astro HTML خام خروجی می‌دهد، می‌توان آزمون‌های سرتاسری را با خروجی مرحلهٔ ساخت نوشت. هر آزمون سرتاسری که قبلاً نوشته شده ممکن است بدون تغییر کار کند اگر توانسته باشید نشانه‌گذاری سایت Next را مطابقت دهید. کتابخانه‌های آزمون مثل Jest و React Testing Library را می‌توان در Astro درون‌برد و برای آزمون کامپوننت‌های React استفاده کرد.
+
+برای اطلاعات بیشتر [راهنمای آزمون Astro](/fa/guides/testing/) را ببینید.
+
+## مرجع: تبدیل نحو Next.js به Astro
+
+### لینک‌های Next به Astro
+
+هر کامپوننت Next مثل `<Link to="">`، `<NavLink>` و غیره را به تگ‌های HTML `<a href="">` تبدیل کنید.
+
+```astro del={1} ins={2}
+<Link to="/blog">Blog</Link>
+<a href="/blog">Blog</a>
+```
+
+Astro از هیچ کامپوننت ویژه‌ای برای لینک‌ها استفاده نمی‌کند، اگرچه خوشحال می‌شویم خودتان یک کامپوننت `<Link>` بسازید. سپس می‌توانید این `<Link>` را مثل هر کامپوننت دیگری درون‌برد و استفاده کنید.
+
+```astro title="src/components/Link.astro"
+---
+const { to } = Astro.props;
+---
+<a href={to}><slot /></a>
+```
+
+### درون‌بردهای Next به Astro
+
+هر [درون‌برد فایل](/fa/guides/imports/) را به‌روز کنید تا دقیقاً به مسیرهای نسبی فایل ارجاع دهد. این کار را می‌توان با [نام‌های مستعار درون‌برد](/fa/guides/typescript/#import-aliases) یا نوشتن کامل مسیر نسبی انجام داد.
+
+توجه کنید که `.astro` و چند نوع فایل دیگر باید با پسوند کامل فایل درون‌برد شوند.
+
+```astro title="src/pages/authors/Fred.astro"
+---
+import Card from "../../components/Card.astro";
+---
+<Card />
+```
+
+### Propهای Children در Next به Astro
+
+هر نمونه از `{children}` را به یک `<slot />` در Astro تبدیل کنید. Astro نیاز ندارد `{children}` را به‌عنوان prop تابع دریافت کند و محتوای فرزند را به‌طور خودکار در یک `<slot />` رندر می‌کند.
+
+```astro title="src/components/MyComponent.astro" del={3-9} ins={11-13}
+---
+---
+export default function MyComponent(props) { 
+    return (
+      <div>
+        {props.children}
+      </div>
+    );  
+}
+
+<div>
+  <slot />
+</div>
+```
+
+کامپوننت‌های React که چند مجموعه فرزند پاس می‌دهند می‌توانند با [slotهای نام‌گذاری‌شده](/fa/basics/astro-components/#named-slots) به یک کامپوننت Astro مهاجرت داده شوند.
+
+بیشتر دربارهٔ [کاربرد خاص `<slot />` در Astro](/fa/basics/astro-components/#slots) بخوانید.
+
+### واکشی داده در Next به Astro
+
+هر نمونه از `getStaticProps()` را به `import.meta.glob()` یا `getCollection()`/`getEntry()` تبدیل کنید تا به داده از فایل‌های دیگر در منبع پروژه دسترسی پیدا کنید. برای [واکشی دادهٔ راه دور](/fa/guides/data-fetching/)، از `fetch()` استفاده کنید.
+
+این درخواست‌های داده در frontmatter کامپوننت Astro انجام می‌شوند و از await سطح بالا استفاده می‌کنند.
+
+```astro title="src/pages/index.astro"
+---
+import { getCollection } from 'astro:content';
+
+// همهٔ ورودی‌های `src/content/blog/` را بگیرید
+const allBlogPosts = await getCollection('blog');
+
+// همهٔ ورودی‌های `src/pages/posts/` را بگیرید
+const allPosts = Object.values(import.meta.glob('../pages/posts/*.md', { eager: true }));
+
+const response = await fetch('https://randomuser.me/api/');
+const data = await response.json();
+const randomUser = data.results[0];
+---
+```
+
+بیشتر دربارهٔ درون‌برد فایل‌های محلی با [`import.meta.glob()`](/fa/guides/imports/#importmetaglob)، [پرس‌وجو با مجموعه‌های محتوا](/fa/guides/content-collections/#querying-build-time-collections) یا [واکشی دادهٔ راه دور](/fa/guides/data-fetching/) بخوانید.
+
+### استایل‌دهی Next به Astro
+
+ممکن است لازم باشد هر [کتابخانهٔ CSS-in-JS](https://github.com/withastro/astro/issues/4432) (مثلاً styled-components) را با سایر گزینه‌های CSS موجود در Astro جایگزین کنید.
+
+در صورت نیاز، هر شیء استایل درون‌خطی (`style={{ fontWeight: "bold" }}`) را به ویژگی‌های استایل HTML درون‌خطی (`style="font-weight:bold;"`) تبدیل کنید. یا از یک [تگ `<style>` در Astro](/fa/guides/styling/#styling-in-astro) برای استایل‌های CSS با محدوده استفاده کنید.
+
+```astro title="src/components/Card.astro" del={1} ins={2}
+<div style={{backgroundColor: `#f4f4f4`, padding: `1em`}}>{message}</div>
+<div style="background-color: #f4f4f4; padding: 1em;">{message}</div>
+```
+
+Tailwind پس از نصب [پلاگین Vite مربوط به Tailwind](/fa/guides/styling/#tailwind) پشتیبانی می‌شود. هیچ تغییری در کد موجود Tailwind لازم نیست!
+
+بیشتر دربارهٔ [استایل‌دهی در Astro](/fa/guides/styling/) بخوانید.
+
+### پلاگین تصویر Next به Astro
+
+هر کامپوننت `<Image />` نکست را در فایل‌های `.astro` یا `.mdx` به [کامپوننت تصویر خود Astro](/fa/guides/images/) تبدیل کنید، یا در صورت مناسب بودن در کامپوننت‌های React به یک [تگ استاندارد HTML `<img>` / JSX `<img />`](/fa/guides/images/#images-in-ui-framework-components).
+
+کامپوننت `<Image />` استرو فقط در فایل‌های `.astro` و `.mdx` کار می‌کند. [فهرست کامل ویژگی‌های کامپوننت](/fa/reference/modules/astro-assets/#image-) را ببینید و توجه کنید که چند مورد با ویژگی‌های Next فرق دارند.
+
+```astro title="src/pages/index.astro"
+---
+import { Image } from 'astro:assets';
+import rocket from '../assets/rocket.png';
+---
+<Image src={rocket} alt="A rocketship in space." />
+<img src={rocket.src} alt="A rocketship in space.">
+```
+
+در کامپوننت‌های React (`.jsx`)، از نحو استاندارد تصویر JSX (`<img />`) استفاده کنید. Astro این تصاویر را بهینه‌سازی نمی‌کند، اما می‌توانید بسته‌های NPM را برای انعطاف بیشتر نصب و استفاده کنید.
+
+می‌توانید بیشتر دربارهٔ [استفاده از تصاویر در Astro](/fa/guides/images/) در راهنمای تصاویر یاد بگیرید.
+
+## مثال راهنما: واکشی دادهٔ Next به Astro
+
+در اینجا مثالی از واکشی دادهٔ Pokédex در Next.js آمده که به Astro تبدیل شده است.
+
+`pages/index.js` فهرستی از ۱۵۱ پوکمون اول را با [REST PokéAPI](https://pokeapi.co/) واکشی و نمایش می‌دهد.
+
+نحوهٔ بازسازی آن در `src/pages/index.astro` با جایگزینی `getStaticProps()` با `fetch()` این‌گونه است.
+
+<Steps>
+1. JSX مربوط به return() را شناسایی کنید.
+
+    ```jsx title="pages/index.js" {6-18}
+    import Link from 'next/link'
+    import styles from '../styles/poke-list.module.css';
+
+    export default function Home({ pokemons }) {
+        return (
+            <>
+                <ul className={`plain-list ${styles.pokeList}`}>
+                    {pokemons.map((pokemon) => (
+                        <li className={styles.pokemonListItem} key={pokemon.name}>
+                            <Link className={styles.pokemonContainer} as={`/pokemon/${pokemon.name}`} href="/pokemon/[name]">
+                                <p className={styles.pokemonId}>No. {pokemon.id}</p>
+                                <img className={styles.pokemonImage} src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`} alt={`${pokemon.name} picture`}></img>
+                                <h2 className={styles.pokemonName}>{pokemon.name}</h2>
+                            </Link>
+                        </li>
+                    ))}
+                </ul>
+            </>
+        )
+    }
+
+    export const getStaticProps = async () => {
+        const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=151")
+        const resJson = await res.json();
+        const pokemons = resJson.results.map(pokemon => {
+            const name = pokemon.name;
+            // https://pokeapi.co/api/v2/pokemon/1/
+            const url = pokemon.url;
+            const id = url.split("/")[url.split("/").length - 2];
+            return {
+                name,
+                url,
+                id
+            }
+        });
+        return {
+            props: {
+                pokemons,
+            },
+        }
+    }
+    ```
+
+2. `src/pages/index.astro` را بسازید
+
+    از مقدار برگشتی تابع Next استفاده کنید. هر نحو Next یا React را به Astro تبدیل کنید، از جمله تغییر حروف هر [ویژگی سراسری HTML](https://developer.mozilla.org/en-US/docs/Web/HTML/Global_attributes).
+
+    توجه کنید که:
+
+    - `.map` همان‌طور کار می‌کند!
+
+    - `className` به `class` تبدیل می‌شود.
+
+    - `<Link>` به `<a>` تبدیل می‌شود.
+
+    - قطعهٔ `<> </>` در قالب‌بندی Astro لازم نیست.
+
+    - `key` یک ویژگی React است و در Astro ویژگی `li` نیست.
+
+    ```astro title="src/pages/index.astro" "class" "</a>" "<a"
+    ---
+    ---
+
+    <ul class="plain-list pokeList">
+      {
+        pokemons.map((pokemon: any) => (
+          <li class="pokemonListItem">
+            <a class="pokemonContainer" href={`/pokemon/${pokemon.name}`}>
+              <p class="pokemonId">No. {pokemon.id}</p>
+              <img
+                class="pokemonImage"
+                src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`}
+                alt={`${pokemon.name} picture`}
+              />
+              <h2 class="pokemonName">{pokemon.name}</h2>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+    ```
+
+3. هر درون‌برد، prop و JavaScript لازم را اضافه کنید
+
+    توجه کنید که:
+
+    - تابع `getStaticProps` دیگر لازم نیست. داده از API مستقیماً در حصار کد واکشی می‌شود.
+    - یک کامپوننت `<Layout>` درون‌برد می‌شود و قالب صفحه را می‌پوشاند.
+
+    ```astro ins={2,4-16,19,37} title="src/pages/index.astro"
+    ---
+    import Layout from "../layouts/layout.astro";
+
+    const res = await fetch("https://pokeapi.co/api/v2/pokemon?limit=151");
+    const resJson = await res.json();
+    const pokemons = resJson.results.map((pokemon: any) => {
+      const name = pokemon.name;
+      // https://pokeapi.co/api/v2/pokemon/1/
+      const url = pokemon.url;
+      const id = url.split("/")[url.split("/").length - 2];
+      return {
+        name,
+        url,
+        id,
+      };
+    });
+    ---
+
+    <Layout>
+      <ul class="plain-list pokeList">
+        {
+          pokemons.map((pokemon: any) => (
+            <li class="pokemonListItem">
+              <a class="pokemonContainer" href={`/pokemon/${pokemon.name}`}>
+                <p class="pokemonId">No. {pokemon.id}</p>
+                <img
+                  class="pokemonImage"
+                  src={`https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/${pokemon.id}.png`}
+                  alt={`${pokemon.name} picture`}
+                />
+                <h2 class="pokemonName">{pokemon.name}</h2>
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </Layout>
+    ```
+</Steps>
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="Why we switched to Astro (and why it might interest you)" href="https://www.datocms.com/blog/why-we-switched-to-astro" />
+  <LinkCard title="Migrating from Next.js to Astro" href="https://johnzanussi.com/posts/nextjs-to-astro-migration" />
+  <LinkCard title="From NextJS to Astro" href="https://vanntile.com/blog/next-to-astro" />
+  <LinkCard title="Converting Next.js to Astro" href="https://ericclemmons.com/blog/converting-nextjs-to-astro" />
+  <LinkCard title="Migrating to Astro (from Next.js)" href="https://www.raygesualdo.com/posts/migrating-to-astro-the-beginning/" />
+  <LinkCard title="Astro.js as an alternative to Next.js" href="https://www.railyard.works/blog/astro-as-alternative-to-next" />
+  <LinkCard title="Why I Switched My Website from Next.js to Astro" href="https://praveenjuge.com/blog/why-i-switched-my-website-from-nextjs-to-astro/" />
+  <LinkCard title="NextJS to Astro: more control = faster sites" href="https://www.youtube.com/watch?v=PSzCtdM20Fc" />
+  <LinkCard title="How Astro made my site 100x faster" href="https://www.youtube.com/watch?v=cOxA3kMYtkM" />
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت Next.js به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-nextjs.mdx)!
+:::

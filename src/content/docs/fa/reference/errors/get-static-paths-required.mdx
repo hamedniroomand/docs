@@ -1,0 +1,15 @@
+---
+title: getStaticPaths() function required for dynamic routes.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **GetStaticPathsRequired**: `getStaticPaths()` function is required for dynamic routes. Make sure that you `export` a `getStaticPaths()` function from your dynamic route.
+
+## چه مشکلی رخ داده است؟
+در [حالت ایستا](/fa/guides/routing/#static-ssg-mode)، همهٔ مسیرها باید در زمان ساخت تعیین شوند. بنابراین مسیرهای پویا باید تابع `getStaticPaths()` را `export` کنند که مسیرهای مختلف برای تولید را برمی‌گرداند.
+
+**مطالعه بیشتر:**
+-  [مسیرهای پویا](/fa/guides/routing/#dynamic-routes)
+-  [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths)
+-  [رندر سمت سرور](/fa/guides/on-demand-rendering/)

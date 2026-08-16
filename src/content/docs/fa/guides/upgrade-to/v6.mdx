@@ -1,0 +1,1791 @@
+---
+title: ارتقا به Astro نسخهٔ ۶
+description: نحوهٔ ارتقای پروژه به Astro نسخهٔ ۶.۰.
+sidebar:
+  label: v6.0
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { Steps } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro'
+import SourcePR from '~/components/SourcePR.astro'
+
+این راهنما به شما کمک می‌کند از Astro نسخهٔ ۵ به Astro نسخهٔ ۶ مهاجرت کنید.
+
+نیاز دارید ابتدا یک پروژهٔ قدیمی‌تر را به نسخهٔ ۵ ارتقا دهید؟ [راهنمای مهاجرت قدیمی‌تر](/fa/guides/upgrade-to/v5/) ما را ببینید.
+
+نیاز دارید مستندات نسخهٔ ۵ را ببینید؟ از این [نسخهٔ قدیمی‌تر سایت مستندات (اسنپ‌شات نگهداری‌نشدهٔ v5.18.0)](https://v5.docs.astro.build/) دیدن کنید.
+
+## ارتقای Astro
+
+نسخهٔ Astro پروژه را با مدیر بستهٔ خود به آخرین نسخه به‌روزرسانی کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+  npx @astrojs/upgrade
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+  pnpm dlx @astrojs/upgrade
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+  yarn dlx @astrojs/upgrade
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+در صورت نیاز می‌توانید [یکپارچه‌سازی‌های Astro را به‌صورت دستی هم ارتقا دهید](/fa/guides/integrations/#manual-upgrading)، و ممکن است لازم باشد سایر وابستگی‌های پروژه را هم ارتقا دهید.
+
+:::note[نیاز به ادامه دارید؟]
+پس از ارتقای Astro، ممکن است اصلاً نیازی به هیچ تغییری در پروژه نداشته باشید!
+
+اما اگر خطا یا رفتار غیرمنتظره دیدید، در ادامه بررسی کنید چه چیزی تغییر کرده که ممکن است نیاز به به‌روزرسانی در پروژه داشته باشد.
+:::
+
+Astro نسخهٔ ۶.۰ شامل [تغییرات ناسازگار احتمالی](#تغییرات-ناسازگار) و همچنین حذف و منسوخ‌شدن بعضی قابلیت‌ها است.
+
+اگر پس از ارتقا به نسخهٔ ۶.۰ پروژه آن‌طور که انتظار دارید کار نمی‌کند، این راهنما را برای نمای کلی همهٔ تغییرات ناسازگار و دستورالعمل‌های به‌روزرسانی کدبیس ببینید.
+
+برای یادداشت‌های کامل انتشار، [changelog استرو](https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md) را ببینید.
+
+## ارتقای وابستگی‌ها
+
+هر ارتقای عمدهٔ وابستگی‌های Astro ممکن است تغییرات ناسازگار در پروژه ایجاد کند.
+
+### Node 22
+
+<SourcePR number="14427" title="feat!: drop node 18 and 20"/>
+
+Node 18 در مارس ۲۰۲۵ به پایان عمر رسید و قرار است Node 20 در آوریل ۲۰۲۶ به پایان عمر برسد.
+
+Astro نسخهٔ ۶.۰ پشتیبانی از Node 18 و Node 20 را کاملاً حذف می‌کند تا همهٔ کاربران Astro بتوانند از قابلیت‌های مدرن‌تر Node بهره ببرند.
+
+#### چه کاری باید انجام دهم؟
+
+بررسی کنید که هم محیط توسعه و هم محیط استقرار شما از **Node `22.12.0` یا بالاتر** استفاده می‌کنند.
+
+<Steps>
+1. نسخهٔ محلی Node را با این دستور بررسی کنید:
+
+    ```sh
+    node -v
+    ```
+
+2. مستندات خود [محیط استقرار](/fa/guides/deploy/) را بررسی کنید تا تأیید کنید از Node 22 پشتیبانی می‌کنند.
+
+    می‌توانید Node `22.12.0` را برای پروژهٔ Astro یا در یک تنظیم پیکربندی داشبورد یا یک فایل `.nvmrc` مشخص کنید.
+
+    ```bash title=".nvmrc"
+    22.12.0
+    ```
+</Steps>
+
+### Vite 7.0
+
+<SourcePR number="14445" title="feat: update vite"/>
+
+Astro نسخهٔ ۶.۰ به Vite نسخهٔ ۷.۰ به‌عنوان سرور توسعه و باندلر تولید ارتقا یافته است.
+
+#### چه کاری باید انجام دهم؟
+
+اگر از پلاگین‌ها، پیکربندی یا APIهای مخصوص Vite استفاده می‌کنید، [راهنمای مهاجرت Vite](https://vite.dev/guide/migration) را برای تغییرات ناسازگار آن‌ها ببینید و در صورت نیاز پروژه را ارتقا دهید.
+
+استفاده از [هلپر `getViteConfig()` استرو](/fa/guides/testing/#vitest) حداقل به Vitest v3.2 یا v4.1 beta 5 نیاز دارد.
+
+### Vite Environment API
+
+<SourcePR number="14306" title="feat: integrate vite environments"/>
+
+Astro نسخهٔ ۶.۰ پس از یک بازآرایی داخلی برای استفاده از [Environment API جدید Vite](https://vite.dev/guide/api-environment)، تغییرات قابل‌توجهی در نحوهٔ مدیریت محیط‌های زمان اجرای مختلف (کلاینت، سرور، و پیش‌رندر) توسط Astro معرفی می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+نگهدارندگان یکپارچه‌سازی و آداپتور باید توجه ویژه‌ای به تغییراتی داشته باشند که روی این بخش‌های API یکپارچه‌سازی و API آداپتور اثر می‌گذارند (جزئیات کامل در ادامه همراه با سایر تغییرات ناسازگار این APIها آمده است):
+
+- [مسیر پیکربندی نام فایل خروجی Rollup](#تغییر-مسیر-پیکربندی-نام-فایل-خروجی-rollup-پیکربندی-vite)
+- [هوک‌های یکپارچه‌سازی و الگوهای دسترسی HMR](#تغییر-هوک‌های-یکپارچه‌سازی-و-الگوهای-دسترسی-hmr-api-یکپارچه‌سازی)
+- [ساختار `SSRManifest`](#تغییر-ساختار-رابط-ssrmanifest-api-آداپتور)
+- [تولید مسیرها با `RouteData`](#حذف‌شده-routedatagenerate-api-آداپتور)
+- [مسیرها با نشانه‌های percent-encoded درصد (مثلاً `%25`)](#حذف‌شده-percent-encoding-در-مسیرها)
+- [ماژول مجازی `astro:ssr-manifest`](#حذف‌شده-ماژول-مجازی-astrossr-manifest-api-یکپارچه‌سازی)
+- [`NodeApp` از `astro/app/node`](#منسوخ‌شده-nodeapp-از-astroappnode-api-آداپتور)
+- [`loadManifest()` و `loadApp()` از `astro/app/node`](#منسوخ‌شده-loadmanifest-و-loadapp-از-astroappnode-api-آداپتور)
+- [`createExports()` و `start()`](#منسوخ‌شده-createexports-و-start-api-آداپتور)
+
+### Zod 4
+
+Astro نسخهٔ ۶.۰ به Zod 4 ارتقا یافته است، یک به‌روزرسانی عمدهٔ وابستگی که ممکن است نیاز به تغییر در schemaهای سفارشی Zod در پروژه داشته باشد.
+
+#### چه کاری باید انجام دهم؟
+
+اگر schemaهای سفارشی Zod در `content.config.ts` یا سایر فایل‌های پیکربندی دارید، باید آن‌ها را برای Zod 4 به‌روزرسانی کنید. برای تغییرات تفصیلی در API مربوط به Zod به [راهنمای مهاجرت Zod](https://zod.dev/v4/changelog) مراجعه کنید.
+
+به‌ویژه، [بسیاری از قالب‌های `string()` منسوخ شده‌اند](https://zod.dev/v4/changelog#deprecates-email-etc) (مثلاً `z.string().email()`، `z.string.url()`)، و APIهای آن‌ها به فضای نام سطح بالای `z` منتقل شده‌اند. ممکن است لازم باشد نحوهٔ اعتبارسنجی ورودی فرم برای Astro Actions را به‌روزرسانی کنید:
+
+```ts title="src/actions/index.ts" ins={2} del={1}
+email: z.string().email(),
+email: z.email(),
+```
+
+علاوه بر این، Zod بعضی [تغییرات در مدیریت پیام‌های خطا](https://zod.dev/v4/changelog#error-customization) ایجاد کرده و پشتیبانی از یک `errorsMap` سفارشی را که برای بازتعریف یا ترجمهٔ پیام‌های خطا مفید بود حذف کرده است. ممکن است لازم باشد هر پیام خطای سفارشی را به‌روزرسانی کنید:
+
+```ts title="src/actions/index.ts" ins={2} del={1}
+z.string().min(5, { message: "Too short." });
+z.string().min(5, { error: "Too short." });
+```
+
+همچنین، اگر از [`.default()` با transformها](https://zod.dev/v4/changelog#default-updates) استفاده می‌کنید، ممکن است لازم باشد schemaها را به‌روزرسانی کنید. در Zod 4، مقادیر پیش‌فرض باید با نوع خروجی (پس از transformها) مطابقت داشته باشند، نه نوع ورودی. مقدار پیش‌فرض هنگام `undefined` بودن ورودی، پارس را کوتاه می‌کند:
+
+```ts title="src/content.config.ts" del={5-6} ins={7-8}
+import { z } from 'astro/zod';
+
+const blog = defineCollection({
+  schema: z.object({
+    // Zod 3: پیش‌فرض با نوع ورودی (string) مطابقت داشت
+    views: z.string().transform(Number).default("0"),
+    // Zod 4: پیش‌فرض باید با نوع خروجی (number) مطابقت داشته باشد
+    views: z.string().transform(Number).default(0),
+  })
+});
+```
+
+برای رفتار قدیمی که پیش‌فرض‌ها پارس می‌شوند، از متد جدید `.prefault()` استفاده کنید.
+
+این‌ها فقط بعضی از تغییرات متعدد ارتقا از Zod 3 به Zod 4 هستند. اگر پس از ارتقا به Astro 6 با schemaهای Zod مشکلی دیدید، لطفاً برای راهنمایی کامل ارتقا به [changelog مربوط به Zod 4](https://zod.dev/v4/changelog) مراجعه کنید.
+
+علاوه بر این، یک [codemod جامعه](https://github.com/nicoespeon/zod-v3-to-v4) که می‌تواند بعضی از این تغییرات را هنگام مهاجرت از Zod 3 به Zod 4 به‌طور بالقوه خودکار کند نیز در دسترس است.
+
+می‌توانید با [درون‌برد Zod از `astro/zod`](#منسوخ‌شده-astroschema-و-z-از-astrocontent) مطمئن شوید همان نسخه‌ای از Zod را دارید که Astro به‌صورت داخلی استفاده می‌کند.
+
+```ts
+import { z } from 'astro/zod';
+```
+
+<ReadMore>بیشتر دربارهٔ [ماژول `astro/zod`](/fa/reference/modules/astro-zod/) ببینید.</ReadMore>
+
+### Shiki 4.0
+
+<SourcePR number="15726" title="chore(deps): update shiki to v4"/>
+
+Astro نسخهٔ ۶.۰ برای برجسته‌سازی نحو به Shiki نسخهٔ ۴.۰ ارتقا یافته است.
+
+#### چه کاری باید انجام دهم؟
+
+اگر از APIهای مخصوص Shiki استفاده می‌کنید، [راهنمای مهاجرت Shiki](https://shiki.style/blog/v4) را برای تغییرات ناسازگار آن‌ها ببینید و در صورت نیاز پروژه را ارتقا دهید.
+
+### یکپارچه‌سازی‌های رسمی Astro
+
+همهٔ [آداپتورهای سرور رسمی Astro](/fa/guides/on-demand-rendering/#server-adapters) نیز به یک نسخهٔ عمدهٔ جدید به‌روزرسانی شده‌اند تا همراه با ارتقا به Vite نسخهٔ ۷.۰ با Environment API مربوط به Vite به‌عنوان سرور توسعه و باندلر تولید باشند.
+
+به‌ویژه، آداپتور Cloudflare استرو تغییرات قابل‌توجهی داشته و تغییرات ناسازگار در راه‌اندازی موجود Cloudflare انتظار می‌رود.
+
+<ReadMore>برای راهنمایی تفصیلی مهاجرت، [دستورالعمل‌های ارتقای آداپتور Cloudflare](/fa/guides/integrations-guide/cloudflare/#upgrading-to-v13-and-astro-6) را ببینید.</ReadMore>
+
+#### چه کاری باید انجام دهم؟
+
+اگر از یک آداپتور Astro برای رندر در صورت تقاضا یا سایر قابلیت‌های مخصوص پلتفرم استفاده می‌کنید، لطفاً changelog آداپتور خاص خود را برای راهنمایی ارتقا بررسی کنید:
+
+- [`@astrojs/cloudflare` CHANGELOG](https://github.com/withastro/astro/blob/next/packages/integrations/cloudflare/CHANGELOG.md)
+- [`@astrojs/netlify` CHANGELOG](https://github.com/withastro/astro/blob/next/packages/integrations/netlify/CHANGELOG.md)
+- [`@astrojs/node` CHANGELOG](https://github.com/withastro/astro/blob/next/packages/integrations/node/CHANGELOG.md)
+- [`@astrojs/vercel` CHANGELOG](https://github.com/withastro/astro/blob/next/packages/integrations/vercel/CHANGELOG.md)
+
+## میراثی
+
+قابلیت‌های زیر اکنون میراثی (legacy) محسوب می‌شوند. باید به‌طور عادی کار کنند اما دیگر توصیه نمی‌شوند و در حالت نگهداری هستند. بهبود آینده‌ای نخواهند دید و مستندات به‌روزرسانی نخواهد شد. این قابلیت‌ها در نهایت منسوخ و سپس کاملاً حذف خواهند شد.
+
+### میراثی: سازگاری عقب‌رو مجموعه‌های محتوا
+
+در Astro 5.x، پروژه‌ها می‌توانستند ارتقا به Content Layer API جدید معرفی‌شده برای مجموعه‌های محتوا را به تأخیر بیندازند چون بعضی سازگاری عقب‌رو خودکار موجود قبلاً پشت یک پرچم نبود. یعنی امکان ارتقا از Astro 4 به Astro 5 بدون به‌روزرسانی مجموعه‌های محتوا وجود داشت، حتی اگر پرچم `legacy.collections` را فعال نکرده بودید. پروژه‌ها به بیلد ادامه می‌دادند و هیچ خطا یا هشداری نمایش داده نمی‌شد.
+
+Astro نسخهٔ ۶.۰ این پشتیبانی خودکار مجموعه‌های محتوای میراثی را، همراه با [پرچم `legacy.collections`](#حذف‌شده-مجموعه‌های-محتوای-میراثی)، حذف می‌کند. همهٔ مجموعه‌های محتوا اکنون باید از [Content Layer API معرفی‌شده در Astro نسخهٔ ۵.۰](https://astro.build/blog/content-layer-deep-dive/) استفاده کنند که همهٔ مجموعه‌های محتوا را نیرو می‌دهد.
+
+#### چه کاری باید انجام دهم؟
+
+اگر پس از به‌روزرسانی به نسخهٔ ۶ خطاهای مجموعه‌های محتوا دیدید، [پروژه را برای هر قابلیت میراثی حذف‌شده بررسی کنید](#اگر-شما) که ممکن است نیاز به به‌روزرسانی به Content Layer API داشته باشد.
+
+<ReadMore>برای دستورالعمل‌های تفصیلی ارتقای مجموعه‌های میراثی به Content Layer API جدید، [راهنمای ارتقای Astro نسخهٔ ۵](/fa/guides/upgrade-to/v5/#میراثی-api-مجموعه‌های-محتوا-نسخهٔ-۲۰) را ببینید.</ReadMore>
+
+اگر نمی‌توانید فوراً به‌روزرسانی کنید، می‌توانید [پرچم `legacy.collectionsBackwardsCompat`](/fa/reference/legacy-flags/#collectionsbackwardscompat) را به‌عنوان یک هلپر موقت مهاجرت فعال کنید:
+
+```js title="astro.config.mjs"
+export default defineConfig({
+  legacy: {
+    collectionsBackwardsCompat: true,
+  },
+});
+```
+
+این پرچم بعضی قابلیت‌های میراثی مجموعه‌های محتوای نسخهٔ ۴ را حفظ می‌کند:
+
+- از فایل پیکربندی میراثی `src/content/config.ts` پشتیبانی می‌کند
+- از `type: 'content'` و `type: 'data'` بدون loader پشتیبانی می‌کند
+- API میراثی ورودی را حفظ می‌کند: `entry.slug` و `entry.render()`
+- از IDهای ورودی مبتنی بر مسیر به‌جای IDهای مبتنی بر slug استفاده می‌کند
+
+**این یک هلپر موقت مهاجرت است.** مجموعه‌ها را در اسرع وقت به Content Layer API مهاجرت دهید، سپس این پرچم را غیرفعال کنید.
+
+## منسوخ‌شده
+
+قابلیت‌های منسوخ‌شدهٔ زیر دیگر پشتیبانی نمی‌شوند و دیگر مستندسازی نمی‌شوند. لطفاً پروژه را متناسب به‌روزرسانی کنید.
+
+بعضی قابلیت‌های منسوخ‌شده ممکن است موقتاً تا حذف کامل به کار ادامه دهند. بعضی دیگر ممکن است بی‌صدا هیچ اثری نداشته باشند، یا خطایی پرتاب کنند که شما را به به‌روزرسانی کد دعوت کند.
+
+### منسوخ‌شده: `Astro` در `getStaticPaths()`
+
+<SourcePR number="14432" title="feat: deprecate Astro in getStaticPaths"/>
+
+در Astro 5.x، دسترسی به یک شیء `Astro` داخل `getStaticPaths()` ممکن بود. با این حال، با وجود اینکه همان‌طور که شیء `Astro` در دسترس در frontmatter تایپ شده بود، این شیء فقط ویژگی‌های `site` و `generator` را داشت. این می‌توانست به سردرگمی دربارهٔ اینکه کدام ویژگی‌های شیء `Astro` داخل `getStaticPaths()` در دسترس بودند منجر شود.
+
+Astro 6.0 این شیء را برای `getStaticPaths()` منسوخ می‌کند تا از سردرگمی جلوگیری کند و مدیریت خطا را هنگام تلاش برای دسترسی به مقادیر `Astro` که در دسترس نیستند بهبود دهد. استفاده از `Astro.site` یا `Astro.generator` داخل `getStaticPaths()` اکنون یک هشدار منسوخ‌شدن ثبت می‌کند، و دسترسی به هر ویژگی دیگر خطای مشخصی با پیام مفید پرتاب می‌کند. در یک نسخهٔ عمدهٔ آینده، این شیء کاملاً حذف خواهد شد، و دسترسی به `Astro.site` یا `Astro.generator` هم خطا پرتاب خواهد کرد.
+
+#### چه کاری باید انجام دهم؟
+
+اگر تلاش می‌کردید داخل محدودهٔ `getStaticPaths()` به هر ویژگی `Astro` دسترسی پیدا کنید، این تابع را به‌روزرسانی کنید. `Astro.generator` را کاملاً حذف کنید، و همهٔ رخدادهای `Astro.site` را با `import.meta.env.SITE` جایگزین کنید:
+
+```astro title="src/pages/blog/[slug].astro" del={5,6} ins={7}
+---
+import { getPages } from "../../../utils/data";
+
+export async function getStaticPaths() {
+  console.log(Astro.generator);
+  return getPages(Astro.site);
+  return getPages(import.meta.env.SITE);
+}
+---
+```
+
+<ReadMore>بیشتر دربارهٔ [متغیرهای محیطی داخلی مانند `import.meta.env.SITE`](/fa/guides/environment-variables/#default-environment-variables) بخوانید که هنگام [استفاده از `getStaticPaths()` برای تولید پویای مسیرهای ایستا](/fa/guides/routing/#static-ssg-mode) در دسترس‌اند.</ReadMore>
+
+### منسوخ‌شده: `import.meta.env.ASSETS_PREFIX`
+
+<SourcePR number="14461" title="feat: deprecate import.meta.env.ASSETS_PREFIX"/>
+
+در Astro 5.x، دسترسی به `build.assetsPrefix` در پیکربندی Astro از طریق متغیر محیطی داخلی `import.meta.env.ASSETS_PREFIX` ممکن بود. با این حال، Astro نسخهٔ ۵.۷.۰ ماژول مجازی `astro:config` را معرفی کرد تا یک نسخهٔ غیرجامع، قابل سریال‌سازی و type-safe از پیکربندی Astro در معرض بگذارد که شامل دسترسی مستقیم به `build.assetsPrefix` بود. این روش ترجیحی برای دسترسی به پیشوند لینک‌های asset تولیدشده توسط Astro هنگام تنظیم شد، هرچند متغیر محیطی همچنان وجود داشت.
+
+Astro 6.0 این متغیر را به نفع `build.assetsPrefix` از ماژول `astro:config/server` منسوخ می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+هر رخداد `import.meta.env.ASSETS_PREFIX` را با درون‌برد `build.assetsPrefix` از `astro:config/server` جایگزین کنید. این یک جایگزینی drop-in برای ارائهٔ مقدار موجود است، و هیچ تغییر دیگری در کد نباید لازم باشد:
+
+```ts del={4} ins={2,5}
+import { someLogic } from "./utils"
+import { build } from "astro:config/server"
+
+someLogic(import.meta.env.ASSETS_PREFIX)
+someLogic(build.assetsPrefix)
+```
+
+<ReadMore>بیشتر دربارهٔ [ماژول مجازی `astro:config`](/fa/reference/modules/astro-config/) بخوانید.</ReadMore>
+
+### منسوخ‌شده: `astro:schema` و `z` از `astro:content`
+
+<SourcePR number="14923" title="feat!: consolidate zod export" />
+
+در Astro 5.x، `astro:schema` به‌عنوان نام مستعار `astro/zod` معرفی شد. `z` هم برای راحتی از `astro:content` برون‌برد می‌شد. با این حال این گاهی برای کاربرانی که مطمئن نبودند از کجا باید درون‌برد کنند سردرگمی ایجاد می‌کرد.
+
+Astro 6.0 مقدار `astro:schema` و `z` از `astro:content` را به نفع `astro/zod` منسوخ می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+هر رخداد `astro:schema` را با `astro/zod` جایگزین کنید:
+
+```ts del={1} ins={2}
+import { z } from "astro:schema"
+import { z } from "astro/zod"
+```
+
+`z` را از درون‌بردهای `astro:content` حذف کنید و به‌جای آن `z` را جداگانه از `astro/zod` درون‌برد کنید:
+
+```ts title="src/content.config.ts" del={1} ins={2-3}
+import { defineCollection, z } from "astro:content"
+import { defineCollection } from "astro:content"
+import { z } from "astro/zod"
+```
+
+<ReadMore>بیشتر دربارهٔ [تعریف schemaهای مجموعه با Zod](/fa/guides/content-collections/#defining-datatypes-with-zod) ببینید.</ReadMore>
+
+### منسوخ‌شده: جزئیات داخلی درمعرض‌گذاشته‌شدهٔ `astro:transitions`
+
+<SourcePR number="14989" title="feat!: deprecate transitions exports" />
+
+در Astro 5.x، بعضی جزئیات داخلی از `astro:transitions` و `astro:transitions/client` برون‌برد می‌شدند که برای استفادهٔ عمومی در نظر گرفته نشده بودند.
+
+Astro 6.0 توابع و typeهای زیر را به‌عنوان export از ماژول‌های مجازی `astro:transitions` و `astro:transitions/client` حذف می‌کند. این‌ها دیگر نمی‌توانند در فایل‌های پروژه درون‌برد شوند:
+
+- `createAnimationScope()`
+- `isTransitionBeforePreparationEvent()`
+- `isTransitionBeforeSwapEvent()`
+- `TRANSITION_BEFORE_PREPARATION`
+- `TRANSITION_AFTER_PREPARATION`
+- `TRANSITION_BEFORE_SWAP`
+- `TRANSITION_AFTER_SWAP`
+- `TRANSITION_PAGE_LOAD`
+
+#### چه کاری باید انجام دهم؟
+
+هر رخداد `createAnimationScope()` را حذف کنید:
+
+```ts del={1}
+import { createAnimationScope } from 'astro:transitions';
+```
+
+هر رخداد سایر exportهای منسوخ‌شده را به‌روزرسانی کنید:
+
+```ts del={1-4,6,9} ins={7,10}
+import {
+  isTransitionBeforePreparationEvent,
+  TRANSITION_AFTER_SWAP,
+} from 'astro:transitions/client';
+
+console.log(isTransitionBeforePreparationEvent(event));
+console.log(event.type === 'astro:before-preparation');
+
+console.log(TRANSITION_AFTER_SWAP);
+console.log('astro:after-swap');
+```
+
+<ReadMore>دربارهٔ همهٔ utilityهای موجود در [مرجع API روتر گذار نما](/fa/reference/modules/astro-transitions/) بیاموزید.</ReadMore>
+
+### منسوخ‌شده: امضای رشتهٔ درایور نشست
+
+<SourcePR number="15006" title="feat(sessions): drivers" />
+
+در Astro 5.x، هر نام [ارائه‌دهندهٔ unstorage](https://unstorage.unjs.io/drivers) یا یک entrypoint سفارشی می‌توانست برای تعریف یک درایور نشست ارائه شود، و گزینه‌ها هم مستقیماً به پیکربندی `session` ارائه می‌شدند. با این حال، احساس کردیم این API محدود و با سایر بخش‌های پیکربندی Astro ناسازگار است.
+
+Astro 6.0 امضای رشتهٔ درایور و گزینه‌ها را به نفع یک شکل شیء جدید منسوخ می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+پیکربندی نشست را به‌روزرسانی کنید تا از `sessionDrivers` تازه‌برون‌بردشده استفاده کند:
+
+```js title="astro.config.mjs" del={1,6-9} ins={2,10-12}
+import { defineConfig } from 'astro/config'
+import { defineConfig, sessionDrivers } from 'astro/config'
+
+export default defineConfig({
+  session: {
+    driver: 'redis',
+    options: {
+      url: process.env.REDIS_URL
+    },
+    driver: sessionDrivers.redis({
+      url: process.env.REDIS_URL
+    }),
+    cookie: {
+      secure: true
+    },
+    ttl: 3600
+  }
+})
+```
+
+<ReadMore>بیشتر دربارهٔ [درایورهای نشست موجود](/fa/reference/session-driver-reference/#building-a-session-driver) بیاموزید.</ReadMore>
+
+### منسوخ‌شده: `NodeApp` از `astro/app/node` (API آداپتور)
+
+<SourcePR number="15535" title="feat: deprecate NodeApp" />
+
+در Astro 5.x، آداپتورها می‌توانستند entrypoint سرور را با استفاده از `App` برای درخواست‌ها/پاسخ‌های وب استاندارد، یا `NodeApp` برای درخواست‌ها/پاسخ‌های node پیاده‌سازی کنند.
+
+Astro 6.0 مقدار `NodeApp` را به نفع `createApp()` و utilityهای جدید: `createRequest()` و `writeResponse()` منسوخ می‌کند. این یک API سازگارتر را در حالی که همان قابلیت‌های قبلی حفظ می‌شود ممکن می‌کند. همچنین type مربوط به `NodeAppHeadersJson` را منسوخ می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر یک آداپتور ساخته‌اید، هر استفاده از `NodeApp` را با `createApp()` به‌روزرسانی کنید:
+
+```js title="my-adapter/server.js" del={1-12} ins={13-22}
+import { NodeApp } from 'astro/app/node';
+
+export function createExports(manifest) {
+  const app = new NodeApp(manifest);
+
+  const handler = async (req, res) => {
+    const response = await app.render(req);
+    await NodeApp.writeResponse(response, res);
+  };
+
+  return { handler };
+}
+import { createApp } from 'astro/app/entrypoint';
+import { createRequest, writeResponse } from 'astro/app/node';
+
+const app = createApp();
+
+export const handler = async (req, res) => {
+  const request = createRequest(req);
+  const response = await app.render(request);
+  await writeResponse(response, res);
+}
+```
+
+<ReadMore>بیشتر دربارهٔ [ماژول `astro/app/node`](/fa/reference/modules/astro-app/#imports-from-astroappnode) بیاموزید.</ReadMore>
+
+### منسوخ‌شده: `loadManifest()` و `loadApp()` از `astro/app/node` (API آداپتور)
+
+<SourcePR number="15535" title="feat: deprecate NodeApp" />
+
+در Astro 5.x، `astro/app/node` utilityهای `loadManifest()` و `loadApp()` را در معرض می‌گذاشت تا بارگذاری manifest مربوط به SSR یا یک نمونهٔ `NodeApp` از یک نمونهٔ `URL` ممکن شود. با این حال، این‌ها مستند نشده بودند و دیگر با API آداپتور نسخهٔ ۶ استفادهٔ توصیه‌شده نیستند.
+
+Astro 6.0 هر دو تابع را منسوخ می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر یک آداپتور ساخته‌اید، `loadManifest()` را حذف کنید و `loadApp()` را با `createApp()` جایگزین کنید:
+
+```js title="my-adapter/server.js" del={1-5} ins={6-8}
+import { loadManifest, loadApp, NodeApp } from 'astro/app/node';
+
+const manifest = await loadManifest(new URL(import.meta.url));
+const app1 = new NodeApp(loadManifest);
+const app2 = await loadApp(new URL(import.meta.url));
+import { createApp } from 'astro/app/entrypoint';
+
+const app = createApp();
+```
+
+<ReadMore>بیشتر دربارهٔ [ماژول `astro/app/entrypoint`](/fa/reference/modules/astro-app/#imports-from-astroappentrypoint) بیاموزید.</ReadMore>
+
+### منسوخ‌شده: `createExports()` و `start()` (API آداپتور)
+
+<SourcePR number="15461" title="feat: improve naming of new adapter api" />
+
+در Astro 5.x، آداپتورها باید exportهای مورد نیاز میزبان را در entrypoint سرور با استفاده از یک تابع `createExports()` قبل از پاس دادن آن‌ها به `setAdapter()` به‌عنوان یک فهرست `exports` ارائه می‌دادند.
+
+Astro 6.0 راه ساده‌تر و در عین حال قدرتمندتری برای ساخت entrypointهای سرور معرفی می‌کند. این به پاس دادن یک گزینهٔ جدید `entrypointResolution: "auto"` به `setAdapter()` متکی است.
+
+با این حال، برای سازگاری عقب‌رو با آداپتورهای موجود، مقدار پیش‌فرض `entrypointResolution` (`"explicit"`) رفتار API مربوط به Astro 5.x را تقلید می‌کند. یعنی آداپتورهای شما می‌توانند تا زمانی که بتوانید آداپتور را کاملاً به مقدار `auto` مهاجرت دهید، همان‌طور که در زیر نشان داده شده، به کار ادامه دهند.
+
+توجه کنید که `entrypointResolution: "explicit"` (حفظ رفتار API نسخهٔ ۵) استفادهٔ منسوخ‌شده محسوب می‌شود، اما این گزینه ارائه شده تا هیچ تغییر فوری در آداپتور لازم نباشد و به نویسندگان آداپتور زمان به‌روزرسانی بدهد. این گزینه در یک نسخهٔ عمدهٔ آینده به نفع استفادهٔ همهٔ آداپتورها از `entrypointResolution: "auto"` حذف خواهد شد.
+
+#### چه کاری باید انجام دهم؟
+
+اگر نویسندهٔ آداپتور با یک مخزن عمومی هستید و [کلیدواژهٔ `astro-adapter` را در `package.json` شامل می‌کنید](/fa/guides/integrations/#categories)، تیم هستهٔ Astro تلاش خواهد کرد مستقیماً یک PR به مخزن شما بزند تا در مهاجرت کد کمک کند اگر هنوز مراحل زیر را دنبال نکرده‌اید.
+
+اگر به‌خاطر استفاده از یک آداپتور جامعه که هنوز به‌روزرسانی نشده هشدار می‌بینید، لطفاً مستقیماً با نویسندهٔ آداپتور تماس بگیرید تا به او اطلاع دهید. در نهایت مسئولیت به‌روزرسانی آداپتورها با آن‌هاست. همچنین می‌توانید در [`کانال #integrations` دیسکورد ما](https://astro.build/chat) به تیم هستهٔ Astro اطلاع دهید و ما تلاش خواهیم کرد به نویسندهٔ آداپتور در ارتقا کمک کنیم.
+
+اگر یک آداپتور ساخته‌اید، این مراحل را دنبال کنید تا رفتار میراثی نسخهٔ ۵ را حذف کنید:
+
+<Steps>
+
+1. `setAdapter()` را به‌روزرسانی کنید: `entrypointResolution: "auto"` را تنظیم کنید، `exports` و `args` را حذف کنید
+
+    ```js title="my-adapter.mjs" ins={3} del={4-5}
+    setAdapter({
+      // ...
+      entrypointResolution: 'auto',
+      exports: ['handler'],
+      args: { assets: config.build.assets }
+    })
+    ```
+
+2. entrypoint سرور را به‌روزرسانی کنید تا هر export مورد نیاز را بدون `createExports()` ارائه دهد:
+
+    ```js title="my-adapter/server.js" del={1-11} ins={12-18}
+    import { App } from 'astro/app';
+
+    export function createExports(manifest) {
+      const app = new App(manifest);
+
+      const handler = (event, context) => {
+        // ...
+      };
+
+      return { handler };
+    }
+    import { createApp } from 'astro/app/entrypoint';
+
+    const app = createApp();
+
+    export const handler = (event, context) => {
+      // ...
+    }
+    ```
+
+3. اگر آداپتور یک تابع `start()` ارائه می‌دهد، entrypoint سرور را به‌روزرسانی کنید تا کد را مستقیماً فراخوانی کند:
+
+    ```js title="my-adapter/server.js" del={1-9} ins={10-16}
+    import { App } from 'astro/app';
+
+    export function start(manifest) {
+      const app = new App(manifest);
+
+      addEventListener('fetch', event => {
+        // ...
+      });
+    }
+    import { createApp } from 'astro/app/entrypoint';
+
+    const app = createApp();
+
+    addEventListener('fetch', event => {
+      // ...
+    });
+    ```
+
+4. اگر به `args` تکیه می‌کردید، [یک ماژول مجازی برای پاس دادن پیکربندی زمان بیلد بسازید](/fa/reference/adapter-reference/#passing-build-time-configuration) و آن‌ها را به‌جای آن از ماژول مجازی درون‌برد کنید:
+
+    ```js title="my-adapter/server.js" del={1-3} ins={4}
+    export function createExports(manifest, { assets }) {
+      // ...
+    }
+    import { assets } from 'virtual:@example/my-adapter:config';
+    ```
+
+</Steps>
+
+<ReadMore>بیشتر دربارهٔ [API آداپتور](/fa/reference/adapter-reference/) بیاموزید.</ReadMore>
+
+## حذف‌شده
+
+قابلیت‌های زیر اکنون کاملاً از کدبیس حذف شده‌اند و دیگر نمی‌توانند استفاده شوند. بعضی از این قابلیت‌ها ممکن است حتی پس از منسوخ‌شدن در پروژه به کار ادامه داده باشند. بعضی دیگر ممکن است بی‌صدا هیچ اثری نداشته باشند.
+
+پروژه‌هایی که اکنون حاوی این قابلیت‌های حذف‌شده هستند قادر به بیلد نخواهند بود، و دیگر هیچ مستندات پشتیبانی‌کننده‌ای که شما را به حذف این قابلیت‌ها دعوت کند وجود نخواهد داشت.
+
+
+### حذف‌شده: مجموعه‌های محتوای میراثی
+
+<SourcePR number="14407" title="fix: remove legacy content collections"/>
+
+در Astro 5.x، هنوز استفاده از [API اصلی مجموعه‌های محتوا که ابتدا در Astro نسخهٔ ۲.۰ معرفی شد](https://astro.build/blog/introducing-content-collections/) ممکن بود، **یا از طریق یک پرچم پیکربندی `legacy` یا از طریق سازگاری عقب‌رو داخلی**. این روش‌ها به شما اجازه می‌دادند حتی اگر هنوز آماده یا قادر به به‌روزرسانی مجموعه‌های محتوای موجود به آن‌هایی که توسط Content Layer API جدید نیرو می‌گیرند نبودید، به Astro نسخهٔ ۵ ارتقا دهید.
+
+Astro نسخهٔ ۶.۰ این پشتیبانی قبلاً منسوخ‌شدهٔ API مجموعه‌های محتوا را کاملاً حذف می‌کند، شامل پرچم `legacy.collections` **و بعضی سازگاری عقب‌رو موجود که قبلاً پشت یک پرچم نبود**. همهٔ مجموعه‌های محتوا اکنون باید از [Content Layer API معرفی‌شده در Astro نسخهٔ ۵.۰](https://astro.build/blog/content-layer-deep-dive/) استفاده کنند که همهٔ مجموعه‌های محتوا را نیرو می‌دهد. **هیچ پشتیبانی سازگاری عقب‌رو در دسترس نیست.**
+
+#### چه کاری باید انجام دهم؟
+
+اگر قبلاً پرچم میراثی را فعال کرده بودید، باید آن را حذف کنید.
+
+```ts title="astro.config.mjs" del={5}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  legacy: {
+    collections: true,
+  }
+})
+```
+
+علاوه بر این، اگر مجموعه‌ها را برای Astro نسخهٔ ۵.۰ ارتقا ندادید، مطمئن شوید مجموعه‌های محتوا **کاملاً به‌روزرسانی شده‌اند** برای API جدید.
+
+Astro نسخهٔ ۵.x بعضی سازگاری عقب‌رو خودکار شامل می‌شد تا به مجموعه‌های محتوا اجازه دهد حتی اگر به استفاده از API جدید به‌روزرسانی نشده بودند به کار ادامه دهند. بنابراین، مجموعه‌های نسخهٔ ۵ شما ممکن است یک یا چند قابلیت میراثی داشته باشند که نیاز به به‌روزرسانی به API جدیدتر برای نسخهٔ ۶ دارند، حتی اگر پروژه قبلاً بدون خطا بود.
+
+اگر پس از ارتقا به نسخهٔ ۶ [خطاهای مجموعه‌های محتوا](/fa/reference/error-reference/#content-collection-errors) یا هشدار دارید، از فهرست زیر برای شناسایی و ارتقای هر قابلیت میراثی که ممکن است در کد وجود داشته باشد استفاده کنید.
+
+##### اگر شما...
+
+<details>
+<summary>فایل پیکربندی مجموعه‌های محتوا ندارید</summary>
+فایل `src/content.config.ts` را بسازید و [مجموعه‌ها را در آن تعریف کنید](/fa/guides/content-collections/#defining-build-time-content-collections).
+</details>
+
+<details>
+<summary>یک فایل پیکربندی واقع در `src/content/config.ts` دارید / ([`LegacyContentConfigError`](/fa/reference/errors/legacy-content-config-error/))</summary>
+این فایل را تغییرنام دهید و به `src/content.config.ts` منتقل کنید
+</details>
+
+<details>
+<summary>یک مجموعه که `loader` تعریف نمی‌کند / ([`ContentCollectionMissingALoaderError`](/fa/reference/errors/content-collection-missing-loader/))</summary>
+
+[loader داخلی `glob()` استرو](/fa/guides/content-collections/#the-glob-loader) را درون‌برد کنید و `pattern` و `base` را برای ورودی‌های مجموعه تعریف کنید:
+
+```ts ins={4,7}
+// src/content.config.ts
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
+import { glob } from 'astro/loaders';
+
+const blog = defineCollection({
+  loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: "./src/data/blog" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
+  }),
+});
+```
+</details>
+
+<details>
+<summary>یک مجموعه که یک نوع مجموعه تعریف می‌کند (`type: 'content'` یا `type: 'data'`) / ([`ContentCollectionInvalidTypeError`](/fa/reference/errors/content-collection-invalid-type/))</summary>
+دیگر انواع مختلف مجموعه وجود ندارد. این باید از تعریف مجموعه حذف شود.
+
+```ts del={8}
+// src/content.config.ts
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
+import { glob } from 'astro/loaders';
+
+const blog = defineCollection({
+  // برای content layer دیگر `type` تعریف نمی‌کنید
+  type: 'content',
+  loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: "./src/data/blog" }),
+  schema: z.object({
+    title: z.string(),
+    description: z.string(),
+    pubDate: z.coerce.date(),
+    updatedDate: z.coerce.date().optional(),
+  }),
+});
+```
+</details>
+
+<details>
+<summary>متدهای کوئری میراثی مجموعه `getDataEntryById()` و `getEntryBySlug()` / ([`GetEntryDeprecationError`](/fa/reference/errors/get-entry-deprecation-error/))</summary>
+هر دو متد را با [`getEntry()`](/fa/reference/modules/astro-content/#getentry) جایگزین کنید.
+
+</details>
+
+<details>
+<summary>متدهای کوئری و رندر میراثی مجموعه که به یک ویژگی `slug` وابسته‌اند / ([`ContentSchemaContainsSlugError`](/fa/reference/errors/content-schema-contains-slug-error/))</summary>
+قبلاً، `id` بر اساس نام فایل بود، و یک ویژگی `slug` وجود داشت که می‌توانست در یک URL استفاده شود. اکنون [`CollectionEntry`](/fa/reference/modules/astro-content/#collectionentry) مربوط به `id` یک slug است. اگر نیاز به دسترسی به نام فایل دارید (قبلاً به‌عنوان `id` در دسترس بود)، از ویژگی `filePath` استفاده کنید. نمونه‌های `slug` را با `id` جایگزین کنید:
+
+```astro ins={6} del={5} title="src/pages/[slug].astro"
+---
+export async function getStaticPaths() {
+  const posts = await getCollection('blog');
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    params: { slug: post.id },
+    props: post,
+  }));
+}
+---
+```
+</details>
+
+<details>
+<summary>محتوای رندرشده با استفاده از `entry.render()`</summary>
+ورودی‌های مجموعه دیگر متد `render()` ندارند. در عوض، تابع `render()` را از `astro:content` درون‌برد کنید و از `render(entry)` استفاده کنید:
+
+```astro title="src/pages/index.astro" ins=", render" del={6} ins={7}
+---
+import { getEntry, render } from 'astro:content';
+
+const post = await getEntry('pages', 'homepage');
+
+const { Content, headings } = await post.render();
+const { Content, headings } = await render(post);
+---
+<Content />
+```
+
+</details>
+
+<ReadMore>برای راهنمایی قبلی دربارهٔ سازگاری عقب‌رو مجموعه‌های میراثی در Astro نسخهٔ ۵ و دستورالعمل‌های کامل قدم‌به‌قدم برای ارتقای مجموعه‌های میراثی به Content Layer API جدید، [راهنمای ارتقای Astro نسخهٔ ۵](/fa/guides/upgrade-to/v5/#میراثی-api-مجموعه‌های-محتوا-نسخهٔ-۲۰) را ببینید.</ReadMore>
+
+### حذف‌شده: کامپوننت `<ViewTransitions />`
+
+<SourcePR number="14400" title="Remove deprecated ViewTransitions component"/>
+
+در Astro 5.0، کامپوننت `<ViewTransitions />` برای روشن‌کردن نقش کامپوننت به `<ClientRouter />` تغییرنام یافت. نام جدید واضح‌تر می‌کند که قابلیت‌هایی که از کامپوننت مسیریابی `<ClientRouter />` استرو می‌گیرید کمی با روتر MPA بومی مبتنی بر CSS متفاوت است. با این حال، یک نسخهٔ منسوخ‌شده از کامپوننت `<ViewTransitions />` همچنان وجود داشت و ممکن بود در Astro 5.x کار کند.
+
+Astro 6.0 کامپوننت `<ViewTransitions />` را کاملاً حذف می‌کند و دیگر نمی‌تواند در پروژه استفاده شود. برای ادامهٔ استفاده از این قابلیت‌ها به کامپوننت `<ClientRouter />` به‌روزرسانی کنید.
+
+#### چه کاری باید انجام دهم؟
+
+همهٔ رخدادهای درون‌برد و کامپوننت `ViewTransitions` را با `ClientRouter` جایگزین کنید:
+
+```astro title="src/layouts/MyLayout.astro" del={1,7} ins={2,8}
+import { ViewTransitions } from 'astro:transitions';
+import { ClientRouter } from 'astro:transitions';
+
+<html>
+  <head>
+    ...
+    <ViewTransitions />
+    <ClientRouter />
+  </head>
+</html>
+```
+
+<ReadMore>بیشتر دربارهٔ [گذار نما و مسیریابی سمت کلاینت در Astro](/fa/guides/view-transitions/) بخوانید.</ReadMore>
+
+### حذف‌شده: `emitESMImage()`
+
+<SourcePR number="14426" title="feat!: remove emitESMImage()"/>
+
+در Astro 5.6.2، تابع `emitESMImage()` به نفع `emitImageMetadata()` منسوخ شد، که دو آرگومان منسوخ‌شده را که برای استفادهٔ عمومی در نظر گرفته نشده بودند حذف می‌کند: `_watchMode` و `experimentalSvgEnabled`.
+
+Astro 6.0 مقدار `emitESMImage()` را کاملاً حذف می‌کند. برای حفظ رفتار فعلی به `emitImageMetadata()` به‌روزرسانی کنید.
+
+#### چه کاری باید انجام دهم؟
+
+همهٔ رخدادهای `emitESMImage()` را با `emitImageMetadata()` جایگزین کنید و آرگومان‌های استفاده‌نشده را حذف کنید:
+
+```ts del={1,5} ins={2,6}
+import { emitESMImage } from 'astro/assets/utils';
+import { emitImageMetadata } from 'astro/assets/utils';
+
+const imageId = '/images/photo.jpg';
+const result = await emitESMImage(imageId, false, false);
+const result = await emitImageMetadata(imageId);
+```
+
+<ReadMore>بیشتر دربارهٔ [`emitImageMetadata()`](/fa/reference/modules/astro-assets/#emitimagemetadata) بخوانید.</ReadMore>
+
+### حذف‌شده: `Astro.glob()`
+
+<SourcePR number="14421" title="feat!: remove Astro.glob"/>
+
+در Astro 5.0، تابع `Astro.glob()` به نفع استفاده از `getCollection()` برای کوئری مجموعه‌ها، و `import.meta.glob()` برای کوئری سایر فایل‌های منبع در پروژه، منسوخ شد.
+
+Astro 6.0 مقدار `Astro.glob()` را کاملاً حذف می‌کند. برای حفظ رفتار فعلی به `import.meta.glob()` به‌روزرسانی کنید.
+
+#### چه کاری باید انجام دهم؟
+
+همهٔ استفاده‌های `Astro.glob()` را با `import.meta.glob()` جایگزین کنید. توجه کنید که `import.meta.glob()` دیگر یک `Promise` برنمی‌گرداند، بنابراین ممکن است لازم باشد کد را متناسب به‌روزرسانی کنید. نباید نیازی به هیچ به‌روزرسانی در [الگوهای glob](/fa/guides/imports/#glob-patterns) داشته باشید.
+
+```astro title="src/pages/blog.astro" del={2} ins={3}
+---
+const posts = await Astro.glob('./posts/*.md');
+const posts = Object.values(import.meta.glob('./posts/*.md', { eager: true }));
+---
+
+{posts.map((post) => <li><a href={post.url}>{post.frontmatter.title}</a></li>)}
+```
+
+در جای مناسب، استفاده از [مجموعه‌های محتوا](/fa/guides/content-collections/) را برای سازمان‌دهی محتوا در نظر بگیرید، که توابع کوئری جدیدتر و پربازده‌تر خودش را دارد.
+
+همچنین ممکن است بخواهید استفاده از بسته‌های glob از NPM، مانند [`fast-glob`](https://www.npmjs.com/package/fast-glob) را در نظر بگیرید.
+
+<ReadMore>بیشتر دربارهٔ [درون‌برد فایل‌ها با `import.meta.glob`](/fa/guides/imports/#importmetaglob) بیاموزید.</ReadMore>
+
+### حذف‌شده: جزئیات داخلی درمعرض‌گذاشته‌شدهٔ `astro:actions`
+
+<SourcePR number="14844" title="refactor: cleanup public actions API"/>
+
+در Astro 5.x، بعضی جزئیات داخلی از `astro:actions` برون‌برد می‌شدند که برای استفادهٔ عمومی در نظر گرفته نشده بودند.
+
+Astro 6.0 توابع، کلاس‌ها و typeهای زیر را به‌عنوان export از ماژول مجازی `astro:actions` حذف می‌کند. این‌ها دیگر نمی‌توانند در فایل‌های پروژه درون‌برد شوند:
+
+- `ACTION_ERROR_CODES`
+- `ActionInputError`
+- `appendForwardSlash`
+- `astroCalledServerError`
+- `callSafely`
+- `deserializeActionResult`
+- `formDataToObject`
+- `getActionQueryString`
+- `serializeActionResult`
+- `type Actions`
+- `type ActionAccept`
+- `type AstroActionContext`
+- `type SerializedActionResult`
+
+#### چه کاری باید انجام دهم؟
+
+همهٔ درون‌بردهای `serializeActionResult()` و `deserializeActionResult()` را با `getActionContext()` جایگزین کنید. این دو متد اکنون از طریق `getActionContext()` در دسترس‌اند:
+
+```ts title="src/middleware.ts" del={2} ins={3,6}
+import { defineMiddleware } from 'astro:middleware';
+import { serializeActionResult, deserializeActionResult } from 'astro:actions';
+import { getActionContext } from 'astro:actions';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  const { serializeActionResult, deserializeActionResult } = getActionContext(context);
+  // ...
+});
+```
+
+هر رخداد سایر exportهای حذف‌شده را حذف کنید:
+
+```ts del={1-13}
+import {
+  ACTION_ERROR_CODES,
+  ActionInputError,
+  appendForwardSlash,
+  astroCalledServerError,
+  callSafely,
+  formDataToObject,
+  getActionQueryString,
+  type Actions,
+  type ActionAccept,
+  type AstroActionContext,
+  type SerializedActionResult,
+} from 'astro:actions';
+```
+
+<ReadMore>دربارهٔ همهٔ utilityهای موجود در [مرجع API مربوط به Actions](/fa/reference/modules/astro-actions/) بیاموزید.</ReadMore>
+
+### حذف‌شده: Percent-Encoding در مسیرها
+
+<SourcePR number="14306" title="feat: integrate vite environments"/>
+
+در Astro 5.x، شامل کردن یک نشانهٔ درصد percent-encoded (`%25`) در نام فایل‌ها ممکن بود.
+
+Astro 6.0 پشتیبانی از نویسه‌های `%25` در نام فایل‌ها را به دلایل امنیتی حذف می‌کند. این محدودیت از دور زدن‌های امنیتی مبتنی بر encoding جلوگیری می‌کند که در آن `%25` به `%` decode می‌شود و به‌طور بالقوه به توالی‌های encoding مبهم یا نامعتبر منجر می‌شود.
+
+#### چه کاری باید انجام دهم؟
+
+اگر فایل‌های مسیر با `%25` در نام فایل دارید، آن‌ها را تغییرنام دهید تا از نویسهٔ متفاوتی استفاده کنند:
+
+```bash del={1} ins={2}
+src/pages/test%25file.astro
+src/pages/test-file.astro
+```
+
+
+### حذف‌شده: ماژول مجازی `astro:ssr-manifest` (API یکپارچه‌سازی)
+
+<SourcePR number="14306" title="feat: integrate vite environments"/>
+
+در Astro 5.x، ماژول مجازی منسوخ‌شدهٔ `astro:ssr-manifest` همچنان می‌توانست برای دسترسی به مقادیر پیکربندی استفاده شود.
+
+Astro 6.0 ماژول مجازی `astro:ssr-manifest` را کاملاً حذف می‌کند. دیگر توسط یکپارچه‌سازی‌ها یا به‌صورت داخلی توسط Astro استفاده نمی‌شود. manifest اکنون مستقیماً از طریق هوک‌های یکپارچه‌سازی و APIهای آداپتور پاس داده می‌شود نه از طریق یک ماژول مجازی. برای داده‌های manifest مخصوص بیلد، از هوک یکپارچه‌سازی `astro:build:ssr` استفاده کنید، که manifest را به‌عنوان یک پارامتر دریافت می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر یکپارچه‌سازی یا کد شما از `astro:ssr-manifest` درون‌برد می‌کند، به‌جای آن از `astro:config/server` برای دسترسی به مقادیر پیکربندی استفاده کنید:
+
+```ts del={1} ins={2,3}
+import { manifest } from 'astro:ssr-manifest';
+import { srcDir, outDir, root } from 'astro:config/server';
+// از srcDir، outDir، root و غیره برای مقادیر پیکربندی استفاده کنید
+```
+
+<ReadMore>بیشتر دربارهٔ [ماژول مجازی `astro:config`](/fa/reference/modules/astro-config/) بیاموزید.</ReadMore>
+
+### حذف‌شده: `RouteData.generate()` (API آداپتور)
+
+<SourcePR number="14306" title="feat: integrate vite environments"/>
+
+در Astro 5.x، مسیرها می‌توانستند با استفاده از متد `generate()` روی `RouteData` تولید شوند.
+
+Astro 6.0 مقدار `RouteData.generate()` را حذف می‌کند چون تولید مسیر اکنون به‌صورت داخلی توسط Astro مدیریت می‌شود.
+
+#### چه کاری باید انجام دهم؟
+
+هر فراخوانی `route.generate()` را از کد حذف کنید. این متد دیگر لازم نیست:
+
+```ts del={1}
+const generated = route.generate(params);
+```
+
+<ReadMore>بیشتر دربارهٔ [API آداپتور](/fa/reference/adapter-reference/) بیاموزید.</ReadMore>
+
+### حذف‌شده: `routes` در هوک `astro:build:done` (API یکپارچه‌سازی)
+
+<SourcePR number="14446" title="feat: cleanup integration api"/>
+
+در Astro 5.0، دسترسی به `routes` در هوک `astro:build:done` منسوخ شد.
+
+Astro 6.0 آرایهٔ `routes` پاس‌داده‌شده به این هوک را کاملاً حذف می‌کند. در عوض، باید از هوک `astro:routes:resolved` استفاده شود.
+
+#### چه کاری باید انجام دهم؟
+
+هر نمونه از `routes` پاس‌داده‌شده به `astro:build:done` را حذف کنید و با هوک جدید `astro:routes:resolved` جایگزین کنید. به `distURL` روی map تازه‌درمعرض‌گذاشته‌شدهٔ `assets` دسترسی پیدا کنید:
+
+```js title="my-integration.mjs" ins={2,6-8,11,13-18} del={10}
+const integration = () => {
+    let routes
+    return {
+        name: 'my-integration',
+        hooks: {
+            'astro:routes:resolved': (params) => {
+                routes = params.routes
+            },
+            'astro:build:done': ({
+                routes
+                assets
+            }) => {
+                for (const route of routes) {
+                    const distURL = assets.get(route.pattern)
+                    if (distURL) {
+                        Object.assign(route, { distURL })
+                    }
+                }
+                console.log(routes)
+            }
+        }
+    }
+}
+```
+
+<ReadMore>بیشتر دربارهٔ [هوک `astro:routes:resolved` در API یکپارچه‌سازی](/fa/reference/integrations-reference/#astroroutesresolved) برای ساخت یکپارچه‌سازی‌ها بیاموزید.</ReadMore>
+
+### حذف‌شده: `entryPoints` در هوک `astro:build:ssr` (API یکپارچه‌سازی)
+
+<SourcePR number="14446" title="feat: cleanup integration api"/>
+
+در Astro 5.0، [`functionPerRoute` منسوخ شد](/fa/guides/upgrade-to/v5/#منسوخ‌شده-functionperroute-api-آداپتور). یعنی `entryPoints` در هوک `astro:build:ssr` همیشه خالی بود.
+
+Astro 6.0 map مربوط به `entryPoints` پاس‌داده‌شده به این هوک را کاملاً حذف می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+هر نمونه از `entryPoints` پاس‌داده‌شده به `astro:build:ssr` را حذف کنید:
+
+```js title="my-integration.mjs" del={6}
+const integration = () => {
+    return {
+        name: 'my-integration',
+        hooks: {
+            'astro:build:ssr': (params) => {
+                someLogic(params.entryPoints)
+            },
+        }
+    }
+}
+```
+
+### حذف‌شده: امضای قدیمی `app.render()` (API آداپتور)
+
+<SourcePR number="14462" title="feat: clean deprecated APIs"/>
+
+در Astro 4.0، امضای `app.render()` که اجازه می‌داد `routeData` و `locals` به‌عنوان آرگومان‌های اختیاری پاس داده شوند به نفع یک آرگومان اختیاری واحد `renderOptions` منسوخ شد.
+
+Astro 6.0 این امضا را کاملاً حذف می‌کند. تلاش برای پاس دادن این آرگومان‌های جداگانه اکنون در پروژه خطا ایجاد می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+فراخوانی‌های `app.render()` را بررسی کنید و `routeData` و `locals` را به‌عنوان ویژگی‌های یک شیء به‌جای آرگومان‌های مستقل متعدد پاس دهید:
+
+```ts title="my-adapter/entrypoint.ts" del={1} ins={2}
+app.render(request, routeData, locals)
+app.render(request, { routeData, locals })
+```
+
+<ReadMore>بیشتر دربارهٔ [API آداپتور](/fa/reference/adapter-reference/) بیاموزید.</ReadMore>
+
+### حذف‌شده: `app.setManifestData()` (API آداپتور)
+
+<SourcePR number="14758" title="chore(astro)!: remove app.setManifestData()"/>
+
+در Astro 5.0، متد `app.setManifestData()` روی `App` و `NodeApp` در دسترس بود، اما دیگر استفاده نمی‌شود و لازم نیست.
+
+Astro 6.0 این متد را کاملاً حذف می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+هر فراخوانی `app.setManifestData()` را حذف کنید. اگر نیاز به به‌روزرسانی manifest دارید، یک نمونهٔ جدید `App` بسازید.
+
+<ReadMore>بیشتر دربارهٔ [API آداپتور](/fa/reference/adapter-reference/) بیاموزید.</ReadMore>
+
+### حذف‌شده: prop مربوط به `handleForms` برای کامپوننت `<ClientRouter />`
+
+<SourcePR number="14462" title="feat: clean deprecated APIs"/>
+
+در Astro 4.0، prop مربوط به `handleForms` کامپوننت `<ClientRouter />` منسوخ شد، چون دیگر لازم نبود برای مدیریت رویدادهای `submit` برای عناصر `form` انتخاب کنید. این کارکرد به‌طور پیش‌فرض تعبیه شده و این ویژگی، اگر همچنان در پروژه شامل باشد، بی‌صدا هیچ اثری روی ارسال فرم نداشت.
+
+Astro 6.0 این prop را کاملاً حذف می‌کند و اکنون باید حذف شود تا از خطا در پروژه جلوگیری شود.
+
+#### چه کاری باید انجام دهم؟
+
+اگر ویژگی `handleForms` روی کامپوننت `<ClientRouter />` وجود دارد آن را حذف کنید. هیچ کارکرد اضافی ارائه نداده، بنابراین حذف آن نباید هیچ رفتاری در پروژه تغییر دهد:
+
+```astro title="src/pages/index.astro" del="handleForms"
+---
+import { ClientRouter } from "astro:transitions";
+---
+<html>
+  <head>
+    <ClientRouter handleForms />
+  </head>
+  <body>
+    <!-- محتوا اینجا -->
+  </body>
+</html>
+```
+
+<ReadMore>بیشتر دربارهٔ [گذارها با فرم‌ها](/fa/guides/view-transitions/#transitions-with-forms) بیاموزید.</ReadMore>
+
+### حذف‌شده: گزینهٔ `with` مربوط به `prefetch()`
+
+<SourcePR number="14462" title="feat: clean deprecated APIs"/>
+
+در Astro 4.8.4، گزینهٔ `with` تابع برنامه‌ای `prefetch()` به نفع یک رفتار پیش‌فرض معقول‌تر که دیگر نیاز به مشخص‌کردن اولویت prefetch برای هر صفحه نداشت منسوخ شد.
+
+Astro 6.0 این گزینه را کاملاً حذف می‌کند و دیگر امکان پیکربندی اولویت prefetch با پاس دادن گزینهٔ `with` وجود ندارد. تلاش برای انجام این کار اکنون خطا ایجاد می‌کند.
+
+به‌طور پیش‌فرض، prefetch استرو اکنون از یک رویکرد خودکار استفاده می‌کند که همیشه تلاش می‌کند در صورت پشتیبانی از `<link rel="prefetch>` استفاده کند، یا به `fetch()` برگردد.
+
+#### چه کاری باید انجام دهم؟
+
+فراخوانی‌های `prefetch()` را بررسی کنید و اگر گزینهٔ `with` همچنان وجود دارد آن را حذف کنید:
+
+```ts del={1} ins={2}
+prefetch('/about', { with: 'fetch' });
+prefetch('/about');
+```
+
+<ReadMore>بیشتر دربارهٔ [prefetch](/fa/guides/prefetch/) بیاموزید.</ReadMore>
+
+### حذف‌شده: `rewrite()` از context مربوط به Actions
+
+<SourcePR number="14477" title="feat!: remove rewrite from action context"/>
+
+در Astro 5.5.6، متد `ActionAPIContext.rewrite()` منسوخ شد چون باید به‌جای rewrite از نقاط پایانی سفارشی استفاده شود.
+
+Astro 6.0 متد `rewrite()` را از `ActionAPIContext` کاملاً حذف می‌کند و دیگر نمی‌تواند استفاده شود.
+
+#### چه کاری باید انجام دهم؟
+
+هندلرهای Actions را بررسی کنید و هر فراخوانی `rewrite()` را حذف کنید:
+
+
+```ts title="src/actions/index.ts" del={10}
+import { defineAction } from 'astro:actions';
+import { z } from 'astro/zod';
+
+export const server = {
+  getGreeting: defineAction({
+    input: z.object({
+      // ...
+    }),
+    handler: async (input, context) => {
+      context.rewrite('/')
+      // ...
+    }
+  })
+}
+```
+
+<ReadMore>بیشتر دربارهٔ [rewriteها](/fa/guides/routing/#rewrites) بیاموزید.</ReadMore>
+
+### حذف‌شده: امضای تابع schema (API مربوط به Content Loader)
+
+<SourcePR number="14759" title="feat: loader.createSchema()" />
+
+در Astro 5.x، یک content loader می‌توانست انتخاب کند یک schema را به‌عنوان یک تابع تعریف کند به‌جای تعریف یک شیء schema مربوط به Zod برای اعتبارسنجی. این برای تولید پویای schema بر اساس گزینه‌های پیکربندی یا با درون‌نگری یک API مفید است.
+
+Astro 6.0 این امضا را حذف می‌کند و یک ویژگی جدید `createSchema()` به‌عنوان جایگزین برای کسانی که همچنان می‌خواهند یک schema را به‌صورت پویا در content loader تعریف کنند معرفی می‌کند.
+
+ارائهٔ یک تابع schema به روش قدیمی یک پیام هشدار ثبت می‌کند که schema مربوط به loader نادیده گرفته می‌شود، اما در غیر این صورت loader طوری به کار ادامه می‌دهد که انگار هیچ schema ارائه نشده باشد. در یک نسخهٔ عمدهٔ آینده، loaderهایی که یک تابع schema ارائه می‌دهند خطا پرتاب خواهند کرد و نمی‌توانند استفاده شوند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر در حال ساخت یک content loader هستید و از یک تابع برای برگرداندن پویای یک ویژگی `schema` مجموعه استفاده می‌کنید، باید تابع موجود را حذف کنید و به‌جای آن از ویژگی جدید `createSchema()` برای تعریف schema استفاده کنید.
+
+برای مثال، می‌توانید رفتار قبلی Astro را با استفاده از `zod-to-ts` مستقیماً با `createSchema()` و هر منطق تابع قبلی بازتولید کنید:
+
+```ts del={11} ins={2,12-22}
+import type { Loader } from 'astro/loaders'
+import { createTypeAlias, zodToTs } from 'zod-to-ts'
+import { getSchemaFromApi } from './utils'
+
+function myLoader() {
+  return {
+    name: 'my-loader',
+    load: async (context) => {
+      // ...
+    },
+    schema: async () => await getSchemaFromApi(),
+    createSchema: async () => {
+      const schema = await getSchemaFromApi()
+      const identifier = 'Entry'
+      const { node } = zodToTs(schema, identifier)
+      const typeAlias = createTypeAlias(node, identifier)
+
+      return {
+        schema,
+        types: `export ${typeAlias}`
+      }
+    }
+  } satisfies Loader
+}
+```
+
+<ReadMore>بیشتر دربارهٔ [`createSchema()`](/fa/reference/content-loader-reference/#loadercreateschema) در مرجع API مربوط به Content Loader بیاموزید.</ReadMore>
+
+### حذف‌شده: درایور `test` نشست
+
+<SourcePR number="15006" title="feat(sessions): drivers" />
+
+در Astro 5.x، درایور داخلی نشست `test` در typeهای پیکربندی Astro برون‌برد می‌شد، اما برای استفادهٔ عمومی در نظر گرفته نشده بود.
+
+Astro 6.0 درایور نشست `test` را حذف می‌کند چون دیگر به‌صورت داخلی برای آزمون `context.session` استفاده نمی‌شود.
+
+#### چه کاری باید انجام دهم؟
+
+بعید است از این API داخلی استفاده کنید. اگر استفاده می‌کنید، باید هر استفاده از درایور نشست `test` را حذف کنید:
+
+```js title="astro.config.mjs" del={2,6-9}
+import { defineConfig } from 'astro/config'
+import { createMockStorage } from './utils'
+
+export default defineConfig({
+  session: {
+    driver: 'test',
+    options: {
+      mockStorage: createMockStorage()
+    }
+  }
+})
+```
+
+<ReadMore>بیشتر دربارهٔ [API درایور نشست](/fa/reference/session-driver-reference/) بیاموزید.</ReadMore>
+
+### حذف‌شده: پشتیبانی از فایل‌های پیکربندی CommonJS
+
+<SourcePR number="15192" title="Drop cjs config support" />
+
+در Astro 5.x، فایل پیکربندی Astro می‌توانست از هر یک از پسوندهای زیر استفاده کند: `.mjs`، `.js`، `.ts`، `.mts`، `.cjs` و `.cts`.
+
+Astro 6.0 پسوندهای `.cjs` و `.cts` را حذف می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر فایل `astro.config.cjs` یا `astro.config.cts` دارید، آن را به‌روزرسانی کنید تا از یکی از پسوندهای پشتیبانی‌شده استفاده کند: `.mjs`، `.js`، `.ts` یا `.mts`.
+
+<ReadMore>بیشتر دربارهٔ [فایل پیکربندی Astro](/fa/guides/configuring-astro/#the-astro-config-file) بیاموزید.</ReadMore>
+
+### پرچم‌های آزمایشی
+
+پرچم‌های آزمایشی به شما اجازه می‌دهند هنگام توسعهٔ اولیه به قابلیت‌ها بپیوندید. Astro ممکن است از پرچم‌های آزمایشی برای آزمون تغییرات ناسازگار در رفتار پیش‌فرض هم استفاده کند. پرچم‌های آزمایشی زیر در Astro 6.0 حذف شده‌اند و اکنون پایدار هستند، یا رفتار پیش‌فرض جدید.
+
+اگر قبلاً از این پرچم‌های آزمایشی استفاده می‌کردید آن‌ها را از پیکربندی Astro حذف کنید:
+
+```js del={5-11} title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    csp: true,
+    fonts: true,
+    liveContentCollections: true,
+    preserveScriptOrder: true,
+    staticImportMetaEnv: true,
+    headingIdCompat: true,
+    failOnPrerenderConflict: true
+  },
+})
+```
+
+#### قابلیت‌های آزمایشی که اکنون پایدارند:
+
+- `csp` (برای یادگیری بیشتر دربارهٔ Content Security Policy، [مرجع پیکربندی `security.csp`](/fa/reference/configuration-reference/#securitycsp) را ببینید.)
+- `fonts` (برای یادگیری بیشتر دربارهٔ افزودن فونت‌های سفارشی به پروژه، [راهنمای فونت‌های](/fa/guides/fonts/) به‌روزرسانی‌شده را ببینید.)
+- `liveContentCollections` (برای یادگیری بیشتر دربارهٔ مجموعه‌های زنده، [مستندات مجموعه‌های محتوا](/fa/guides/content-collections/) به‌روزرسانی‌شده را ببینید.)
+- `failOnPrerenderConflict` (گزینهٔ پیکربندی جدید [`prerenderConflictBehavior`](/fa/reference/configuration-reference/#prerenderconflictbehavior) را ببینید.)
+
+#### رفتار پیش‌فرض یا توصیه‌شدهٔ جدید:
+
+- `preserveScriptOrder` (تغییرات ناسازگار در [رفتار پیش‌فرض `<script>` و `<style>`](#تغییر-تگ‌های-script-و-style-به-ترتیبی-که-تعریف-شده‌اند-رندر-می‌شوند) را در ادامه ببینید.)
+- `staticImportMetaEnv` (تغییرات ناسازگار در [`import.meta.env`](#تغییر-مقادیر-importmetaenv-همیشه-درون‌خطی-می‌شوند) را در ادامه ببینید.)
+- `headingIdCompat` (تغییرات ناسازگار در [تولید ID سرتیتر Markdown](#تغییر-تولید-id-سرتیتر-markdown) را در ادامه ببینید.)
+
+<ReadMore>دربارهٔ قابلیت‌های هیجان‌انگیز جدید و موارد دیگر در [پست وبلاگ نسخهٔ ۶.۰](https://astro.build/blog/astro-6/) بخوانید.</ReadMore>
+
+## پیش‌فرض‌های تغییر یافته
+
+بعضی رفتارهای پیش‌فرض در Astro نسخهٔ ۶.۰ تغییر کرده و ممکن است کد پروژه نیاز به به‌روزرسانی برای در نظر گرفتن این تغییرات داشته باشد.
+
+در بیشتر موارد، تنها اقدام لازم بررسی استقرار پروژهٔ موجود و اطمینان از این است که مثل انتظار شما به کار ادامه می‌دهد، و در صورت لزوم کد را به‌روزرسانی کنید. در بعضی موارد، ممکن است یک تنظیم پیکربندی وجود داشته باشد که به شما اجازه دهد به استفاده از رفتار پیش‌فرض قبلی ادامه دهید.
+
+### تغییر: مقدار پیش‌فرض `i18n.routing.redirectToDefaultLocale`
+
+<SourcePR number="14406" title="feat(astro)!: update i18n.redirectToDefaultLocale default"/>
+
+در Astro نسخهٔ ۵.۰، مقدار پیش‌فرض `i18n.routing.redirectToDefaultLocale` برابر `true` بود. وقتی با مقدار پیش‌فرض `false` مربوط به `i18n.routing.prefixDefaultLocale` ترکیب می‌شد، ریدایرکت‌های حاصل می‌توانستند حلقه‌های نامحدود ایجاد کنند.
+
+در Astro نسخهٔ ۶.۰، مقدار `i18n.routing.redirectToDefaultLocale` اکنون به‌طور پیش‌فرض `false` است. علاوه بر این، اکنون فقط در صورتی می‌تواند استفاده شود که `i18n.routing.prefixDefaultLocale` روی `true` تنظیم شده باشد.
+
+#### چه کاری باید انجام دهم؟
+
+پیکربندی `i18n` استرو را بررسی کنید چون ممکن است اکنون لازم باشد مقادیر `redirectToDefaultLocale` و `prefixDefaultLocale` را صریحاً تنظیم کنید تا رفتار قبلی پروژه بازسازی شود.
+
+```js ins={7} title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  i18n: {
+    routing: {
+      prefixDefaultLocale: true,
+      redirectToDefaultLocale: true
+    }
+  }
+})
+```
+
+اگر از مسیریابی دستی استفاده می‌کنید، ممکن است لازم باشد پیکربندی میان‌افزار را هم به‌روزرسانی کنید:
+
+```js title="src/middleware.js" del={4} ins={5}
+import { middleware } from "astro:i18n"; // پیکربندی مسیریابی i18n خود Astro
+
+export const onRequest = middleware({
+  prefixDefaultLocale: false,
+  prefixDefaultLocale: true,
+  redirectToDefaultLocale: true,
+})
+```
+
+<ReadMore>بیشتر دربارهٔ [مسیریابی بین‌المللی‌سازی](/fa/guides/internationalization/#routing) بیاموزید.</ReadMore>
+
+### تغییر: تگ‌های `<script>` و `<style>` به ترتیبی که تعریف شده‌اند رندر می‌شوند
+
+<SourcePR number="14480" title="feat: stabilize experimental preserveScriptOrder option"/>
+
+در Astro نسخهٔ ۵.۵، پرچم `experimental.preserveScriptOrder` معرفی شد تا چندین تگ `<style>` و `<script>` را به همان ترتیبی که در کد منبع اعلام شده بودند رندر کند. Astro 5.x ترتیب آن‌ها را در خروجی HTML تولیدشده معکوس می‌کرد. این می‌توانست نتایج غیرمنتظره بدهد، برای مثال، استایل‌های CSS که هنگام بیلد سایت توسط تگ‌های استایل تعریف‌شدهٔ قبلی بازنویسی می‌شدند.
+
+Astro 6.0 این پرچم آزمایشی را حذف می‌کند و این را رفتار پیش‌فرض جدید در Astro می‌کند: اسکریپت‌ها و استایل‌ها اکنون به ترتیب تعریف‌شده در کد رندر می‌شوند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر قبلاً از این قابلیت آزمایشی استفاده می‌کردید، باید [این پرچم آزمایشی را از پیکربندی حذف کنید](#پرچم‌های-آزمایشی) چون دیگر وجود ندارد.
+
+تگ‌های `<script>` و `<style>` را بررسی کنید تا مطمئن شوید همان‌طور که می‌خواهید رفتار می‌کنند. ممکن است لازم باشد ترتیب آن‌ها را معکوس کنید:
+
+```astro title="src/components/MyComponent.astro" del={4,10,15,19} ins={5,11,16,20}
+<p>I am a component</p>
+<style>
+  body {
+    background: red;
+    background: yellow;
+  }
+</style>
+<style>
+  body {
+    background: yellow;
+    background: red;
+  }
+</style>
+<script>
+    console.log("hello")
+    console.log("world")
+</script>
+<script>
+    console.log("world!")
+    console.log("hello!")
+</script>
+```
+
+<ReadMore>بیشتر دربارهٔ [استفاده از تگ‌های `script`](/fa/guides/client-side-scripts/) و [`style`](/fa/guides/styling/) بخوانید.</ReadMore>
+
+### تغییر: نحوهٔ انتشار استایل‌های تصویر واکنش‌گرا
+
+<SourcePR number="15407" title="support responsive images"/>
+
+در Astro 5.x، تصاویر در زمان اجرا محاسبه می‌شدند و استایل‌های تصویر واکنش‌گرای `fit` و `pos` در یک ویژگی `style` تزریق می‌شدند. این به دلایل متعدد با Content Security Policy (CSP) استرو سازگار نبود.
+
+Astro 6 استایل‌های تصویر را داخل یک ماژول مجازی در زمان بیلد بر اساس پیکربندی پروژه تولید می‌کند، که منجر به یک کلاس هش و ویژگی‌های `data-*` برای اعمال استایل واکنش‌گرا به تصاویر می‌شود.
+
+#### چه کاری باید انجام دهم؟
+
+تصاویر را به‌صورت بصری بررسی کنید تا مطمئن شوید همان‌طور که انتظار می‌رود رندر می‌شوند. این یک جزئیات پیاده‌سازی است که نباید روی استفادهٔ مورد انتظار از تصاویر واکنش‌گرا اثر بگذارد.
+
+با این حال، اگر به استایل‌های درون‌خطی که قبلاً برای تصاویر تولید می‌شد تکیه می‌کردید:
+
+```html
+<img style="--fit: <value>; --pos: <value>" >
+```
+
+آنگاه باید کد پروژه را به‌روزرسانی کنید تا به‌جای آن ویژگی‌های جدید `data-*` را در نظر بگیرد:
+
+```html
+<img class="__a_HaSh350" data-astro-fit="value" data-astro-pos="value" >
+```
+
+## تغییرات ناسازگار
+
+تغییرات زیر در Astro نسخهٔ ۶.۰ تغییرات ناسازگار محسوب می‌شوند. تغییرات ناسازگار ممکن است سازگاری عقب‌رو موقت ارائه بدهند یا ندهند. اگر از این قابلیت‌ها استفاده می‌کردید، ممکن است لازم باشد کد را همان‌طور که در هر ورودی توصیه شده به‌روزرسانی کنید.
+
+### تغییر: نقاط پایانی با پسوند فایل نمی‌توانند با اسلش انتهایی دسترسی شوند
+
+<SourcePR number="14457" title="feat!: trailing slash never for endpoints with file extension"/>
+
+در Astro نسخهٔ ۵.۰، نقاط پایانی سفارشی که URLشان به یک پسوند فایل ختم می‌شد (مثلاً `/src/pages/sitemap.xml.ts`) می‌توانستند با اسلش انتهایی (`/sitemap.xml/`) یا بدون آن (`/sitemap.xml`) دسترسی شوند، صرف‌نظر از مقدار پیکربندی‌شده برای `build.trailingSlash`.
+
+در Astro نسخهٔ ۶.۰، این نقاط پایانی فقط بدون اسلش انتهایی می‌توانند دسترسی شوند. این صرف‌نظر از پیکربندی `build.trailingSlash` شما صادق است.
+
+#### چه کاری باید انجام دهم؟
+
+لینک‌ها به نقاط پایانی سفارشی که پسوند فایل در URL دارند را بررسی کنید و هر اسلش انتهایی را حذف کنید:
+
+```html del={1} ins={2} title="src/pages/index.astro"
+<a href="/sitemap.xml/">Sitemap</a>
+<a href="/sitemap.xml">Sitemap</a>
+```
+
+<ReadMore>بیشتر دربارهٔ [نقاط پایانی سفارشی](/fa/guides/endpoints/) بیاموزید.</ReadMore>
+
+### تغییر: مقادیر `import.meta.env` همیشه درون‌خطی می‌شوند
+
+<SourcePR number="14485" title="feat: stabilize static import meta env"/>
+
+در Astro 5.13، پرچم `experimental.staticImportMetaEnv` معرفی شد تا رفتار هنگام دسترسی مستقیم به `import.meta.env` به‌روزرسانی شود تا با [مدیریت متغیرهای محیطی Vite](https://vite.dev/guide/env-and-mode.html#env-variables) هم‌تراز شود و تضمین کند مقادیر `import.meta.env` همیشه درون‌خطی می‌شوند.
+
+در Astro 5.x، متغیرهای محیطی غیرعمومی با یک ارجاع به `process.env` جایگزین می‌شدند. علاوه بر این، Astro می‌توانست نوع مقدار متغیرهای محیطی استفاده‌شده از طریق `import.meta.env` را هم تبدیل کند، که می‌توانست از دسترسی به بعضی مقادیر مانند رشته‌های `"true"` (که به یک مقدار بولی تبدیل می‌شد) و `"1"` (که به یک عدد تبدیل می‌شد) جلوگیری کند.
+
+Astro 6 این پرچم آزمایشی را حذف می‌کند و این را رفتار پیش‌فرض جدید در Astro می‌کند: مقادیر `import.meta.env` همیشه درون‌خطی می‌شوند و هرگز coerce نمی‌شوند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر قبلاً از این قابلیت آزمایشی استفاده می‌کردید، باید [این پرچم آزمایشی را از پیکربندی حذف کنید](#پرچم‌های-آزمایشی) چون دیگر وجود ندارد.
+
+اگر به coercion تکیه می‌کردید، ممکن است لازم باشد کد پروژه را به‌روزرسانی کنید تا آن را به‌صورت دستی اعمال کند:
+
+```ts title="src/components/MyComponent.astro" del={1} ins={2}
+const enabled: boolean = import.meta.env.ENABLED;
+const enabled: boolean = import.meta.env.ENABLED === "true";
+```
+
+اگر به تبدیل به `process.env` تکیه می‌کردید، ممکن است لازم باشد کد پروژه را به‌روزرسانی کنید تا آن را به‌صورت دستی اعمال کند:
+
+```ts title="src/components/MyComponent.astro" del={1} ins={2}
+const enabled: boolean = import.meta.env.DB_PASSWORD;
+const enabled: boolean = process.env.DB_PASSWORD;
+```
+
+همچنین ممکن است لازم باشد typeها را به‌روزرسانی کنید:
+
+```ts title="src/env.d.ts" del={3-4} ins={5,12-16}
+interface ImportMetaEnv {
+  readonly PUBLIC_POKEAPI: string;
+  readonly DB_PASSWORD: string;
+  readonly ENABLED: boolean;
+  readonly ENABLED: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+
+namespace NodeJS {
+  interface ProcessEnv {
+    DB_PASSWORD: string;
+  }
+}
+```
+
+اگر به کنترل بیشتری روی متغیرهای محیطی در Astro نیاز دارید، توصیه می‌کنیم از `astro:env` استفاده کنید.
+
+<ReadMore>بیشتر دربارهٔ [متغیرهای محیطی](/fa/guides/environment-variables/) در Astro، شامل `astro:env`، بیاموزید.</ReadMore>
+
+### تغییر: برش به‌طور پیش‌فرض در سرویس تصویر پیش‌فرض
+
+<SourcePR number="14629" title="feat(assets): Always allow cropping and never upscale" />
+
+در Astro 5.0، سرویس تصویر پیش‌فرض فقط وقتی گزینهٔ `fit` ارائه می‌شد برش اعمال می‌کرد.
+
+Astro 6.0 برش را به‌طور پیش‌فرض بدون نیاز به تنظیم گزینهٔ `fit` اعمال می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+هیچ تغییری برای تصاویر برش‌خوردهٔ موجود لازم نیست چون ویژگی `fit` همچنان معتبر است. با این حال، اگر قبلاً برای برش تصاویر `fit` را روی `contain` (مقدار پیش‌فرضش) تنظیم می‌کردید، اکنون می‌توانید این گزینه را حذف کنید و همچنان با مشخص‌کردن فقط `width` و `height` همان رفتار برش را به دست آورید:
+
+```ts title="src/components/MyImage.astro" del={5} ins={6}
+---
+import { Image } from 'astro:assets';
+import myImage from '../assets/photo.jpg';
+---
+<Image src={myImage} width={400} height={300} fit="contain" />
+<Image src={myImage} width={400} height={300} />
+```
+
+### تغییر: هرگز تصاویر را در سرویس تصویر پیش‌فرض بزرگ‌نمایی نکنید
+
+<SourcePR number="14629" title="feat(assets): Always allow cropping and never upscale" />
+
+در Astro 5.x، سرویس تصویر پیش‌فرض وقتی ابعاد درخواستی بزرگ‌تر از تصویر منبع بودند تصاویر را بزرگ‌نمایی می‌کرد.
+
+Astro 6.0 این رفتار را حذف می‌کند: سرویس تصویر پیش‌فرض هرگز تصاویر را بزرگ‌نمایی نمی‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+تصاویر را بررسی کنید و در صورت نیاز ابعاد را به‌روزرسانی کنید. اگر نیاز به بزرگ‌نمایی تصاویر دارید، ممکن است بزرگ‌نمایی دستی تصاویر یا استفاده از یک سرویس تصویر سفارشی که از بزرگ‌نمایی پشتیبانی می‌کند را در نظر بگیرید.
+
+### تغییر: رسترسازی SVG
+
+<SourcePR number="15180" title="add support for SVG rasterization" />
+
+در Astro نسخهٔ ۵.x، سرویس تصویر پیش‌فرض Sharp استرو قادر به تبدیل فایل‌های SVG به فایل‌های رستر (مثلاً PNG، WebP) نبود. یعنی کامپوننت `<Image />` هنگام بهینه‌سازی و تبدیل فایل‌های SVG هر مقدار تنظیم‌شده برای `format` را نادیده می‌گرفت.
+
+Astro 6.0 اکنون از رسترسازی SVG پشتیبانی می‌کند. این مشمول [محدودیت‌های متعدد](https://github.com/lovell/sharp/issues?q=is%3Aissue%20state%3Aopen%20svg) است، برای مثال، SVGهایی با فونت‌های تعبیه‌شده ممکن است به‌درستی تبدیل نشوند. با این حال، وقتی ویژگی `format` تنظیم شده باشد، سرویس تصویر اکنون تلاش می‌کند تصاویر SVG را تبدیل کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر قبلاً به این واقعیت تکیه می‌کردید که سرویس تصویر به‌طور خودکار از تبدیل SVGها رد می‌شود، اکنون باید قبل از آن قالب تصاویر را بررسی کنید تا از تبدیل SVGها به تصاویر رستر جلوگیری کنید:
+
+```astro del={1} ins={3-7}
+<Image src={imageThatMightBeAnSvg} format="avif" alt="example" />
+
+<Image
+	src={imageThatMightBeAnSvg}
+	format={imageThatMightBeAnSvg.format === "svg" ? "svg" : "avif"}
+	alt="example"
+/>
+```
+
+<ReadMore>بیشتر دربارهٔ [ویژگی تصویر `format`](/fa/reference/modules/astro-assets/#format) بیاموزید.</ReadMore>
+
+### تغییر: `getImage()` هنگام فراخوانی در کلاینت خطا پرتاب می‌کند
+
+<SourcePR number="15800" title="feat: disallow getImage on the client" />
+
+در Astro 5.x، فراخوانی `getImage()` از `astro:assets` در کلاینت بی‌صدا شکست می‌خورد یا نتایج نادرست تولید می‌کرد.
+
+Astro 6.0 هنگام فراخوانی `getImage()` در کلاینت یک خطای زمان اجرا پرتاب می‌کند.
+
+#### چه کاری باید انجام دهم؟
+
+`getImage()` را در سرور فراخوانی کنید و `src` حاصل را به‌جای آن به کلاینت پاس دهید:
+
+```astro title="src/components/ClientImage.astro" {5, 8, 11}
+---
+import { getImage } from "astro:assets";
+import myBackground from "../background.png";
+
+const optimizedBackground = await getImage({ src: myBackground, format: "avif" });
+---
+
+<div id="background" data-src={optimizedBackground.src}></div>
+
+<script>
+  const src = document.getElementById("background").dataset.src;
+  // در صورت نیاز از src در سمت کلاینت استفاده کنید
+</script>
+```
+
+<ReadMore>برای یک مثال کامل، [تولید تصاویر با `getImage()`](/fa/guides/images/#generating-images-with-getimage) را ببینید.</ReadMore>
+
+### تغییر: تولید ID سرتیتر Markdown
+
+<SourcePR number="14494" title="feat!: stabilize experimental.headingIdCompat"/>
+
+در Astro 5.x، یک گام پردازش پیش‌فرض اضافی برای Markdown، خط تیره‌های انتهایی را از انتهای IDها برای سرتیترهای بخش که به نویسه‌های ویژه ختم می‌شدند حذف می‌کرد. این یک مقدار `id` تمیزتر فراهم می‌کرد، اما می‌توانست به ناسازگاری‌هایی در رندر Markdown در پلتفرم‌ها منجر شود.
+
+در Astro 5.5، پرچم `experimental.headingIdCompat` معرفی شد تا به شما اجازه دهد IDهای تولیدشده توسط Astro برای سرتیترهای Markdown با پلتفرم‌های رایج مانند GitHub و npm، با استفاده از بستهٔ محبوب [`github-slugger`](https://github.com/Flet/github-slugger)، سازگار باشد.
+
+Astro 6.0 این پرچم آزمایشی را حذف می‌کند و این را رفتار پیش‌فرض جدید در Astro می‌کند: خط تیره‌های انتهایی از انتهای IDها برای سرتیترهایی که به نویسه‌های ویژه ختم می‌شوند دیگر حذف نمی‌شوند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر لینک‌های دستی به سرتیترها دارید، ممکن است لازم باشد مقدار لینک لنگر را با یک خط تیرهٔ انتهایی جدید به‌روزرسانی کنید. برای مثال، سرتیتر Markdown زیر:
+
+```md
+## `<Picture />`
+```
+
+اکنون HTML زیر را با یک خط تیرهٔ انتهایی در `id` سرتیتر تولید می‌کند:
+
+```html ins="-"
+<h2 id="picture-"><code>&lt;Picture /&gt;</code></h2>
+```
+
+و اکنون باید به‌صورت زیر لینک شود:
+
+```markdown ins="-"
+See [the Picture component](/fa/guides/images/#picture-) for more details.
+```
+
+اگر قبلاً از قابلیت آزمایشی برای اجباری‌کردن خط تیره‌های انتهایی استفاده می‌کردید، باید [این پرچم آزمایشی را از پیکربندی حذف کنید](#پرچم‌های-آزمایشی) چون دیگر وجود ندارد.
+
+اگر قبلاً مستقیماً از پلاگین `rehypeHeadingIds` برای اجباری‌کردن سازگاری استفاده می‌کردید، گزینهٔ `headingIdCompat` را حذف کنید چون دیگر وجود ندارد:
+
+```js title="astro.config.mjs" del={8} ins={9}
+import { defineConfig } from 'astro/config';
+import { rehypeHeadingIds } from '@astrojs/markdown-remark';
+import { otherPluginThatReliesOnHeadingIDs } from 'some/plugin/source';
+
+export default defineConfig({
+  markdown: {
+    rehypePlugins: [
+      [rehypeHeadingIds, { headingIdCompat: true }],
+      [rehypeHeadingIds],
+      otherPluginThatReliesOnHeadingIDs,
+    ],
+  },
+});
+```
+
+اگر به دلایل سازگاری عقب‌رو می‌خواهید تولید ID قدیمی را نگه دارید، می‌توانید یک پلاگین rehype سفارشی بسازید که IDهای سرتیتر را مانند Astro 5.x تولید کند. این به شما اجازه می‌دهد بدون افزودن خط تیره‌های انتهایی به استفاده از لینک‌های لنگر موجود ادامه دهید.
+
+<details>
+
+<summary>ساخت یک پلاگین rehype سفارشی برای حذف خط تیره‌های انتهایی</summary>
+
+<Steps>
+
+1. وابستگی‌های لازم را نصب کنید:
+
+   <PackageManagerTabs>
+   <Fragment slot="npm">
+   ```sh
+   npm i github-slugger hast-util-heading-rank unist-util-visit hast-util-to-string
+   ```
+   </Fragment>
+   <Fragment slot="pnpm">
+   ```sh
+   pnpm add github-slugger hast-util-heading-rank unist-util-visit hast-util-to-string
+   ```
+   </Fragment>
+   <Fragment slot="yarn">
+   ```sh
+   yarn add github-slugger hast-util-heading-rank unist-util-visit hast-util-to-string
+   ```
+   </Fragment>
+   </PackageManagerTabs>
+
+2. یک پلاگین rehype سفارشی بسازید که IDهای سرتیتر را مانند Astro نسخهٔ ۵ تولید کند:
+
+   ```js title="plugins/rehype-slug.mjs"
+   import GithubSlugger from 'github-slugger';
+   import { headingRank } from 'hast-util-heading-rank';
+   import { visit } from 'unist-util-visit';
+   import { toString } from 'hast-util-to-string';
+
+   const slugs = new GithubSlugger();
+
+   export function rehypeSlug() {
+     /**
+      * @param {import('hast').Root} tree
+      */
+     return (tree) => {
+       slugs.reset();
+       visit(tree, 'element', (node) => {
+         if (headingRank(node) && !node.properties.id) {
+           let slug = slugs.slug(toString(node));
+           // خط تیره‌های انتهایی را مانند Astro نسخهٔ ۵ و پایین‌تر حذف کنید:
+           if (slug.endsWith('-')) slug = slug.slice(0, -1);
+           node.properties.id = slug;
+         }
+       });
+     };
+   }
+   ```
+
+3. پلاگین سفارشی را به پیکربندی Markdown در `astro.config.mjs` اضافه کنید:
+
+   ```js title="astro.config.mjs" ins={2} ins="rehypeSlug"
+   import { defineConfig } from 'astro/config';
+   import { rehypeSlug } from './plugins/rehype-slug';
+
+   export default defineConfig({
+     markdown: {
+       rehypePlugins: [rehypeSlug],
+     },
+   });
+   ```
+
+</Steps>
+
+</details>
+
+<ReadMore>بیشتر دربارهٔ [IDهای سرتیتر](/fa/guides/markdown-content/#heading-ids) بیاموزید.</ReadMore>
+
+### تغییر: نرمال‌سازی pathname مسیر
+
+<SourcePR number="14306" title="feat: integrate vite environments"/>
+
+از Astro نسخهٔ ۶، pathnameهای مسیر ممکن است هنگام نرمال‌سازی مسیر تا حدی decode شوند. یعنی `Astro.url.pathname` ممکن است برای بخش‌های مسیر percent-encoded با `new URL(Astro.request.url).pathname` متفاوت باشد.
+
+این همچنین روی params مسیر مشتق‌شده از pathnameهای نرمال‌شده اثر می‌گذارد.
+
+#### چه کاری باید انجام دهم؟
+
+اگر نیاز به دسترسی به pathname اصلی encodeشده دارید، به‌جای `Astro.url.pathname` از `new URL(Astro.request.url).pathname` استفاده کنید.
+
+اگر قبلاً به decode خودکار تکیه می‌کردید، از [`decodeURI()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/decodeURI) استفاده کنید:
+
+```astro title="src/pages/[slug].astro"
+---
+const decodedPathname = decodeURI(Astro.url.pathname);
+---
+
+<p>You are currently browsing: {decodedPathname}</p>
+```
+
+### تغییر: `getStaticPaths()` نمی‌تواند `params` از نوع number برگرداند
+
+<SourcePR number="14586" title="fix!: disallow number in getStaticPaths params"/>
+
+در Astro 5.x، تابع `getStaticPaths()` می‌توانست `params` از نوع number برگرداند، که همیشه توسط Astro به رشته تبدیل می‌شد. با این حال، این می‌توانست گیج‌کننده باشد چون با typeهای `Astro.params` تعارض داشت.
+
+Astro 6.0 این رفتار را حذف می‌کند: `getStaticPaths()` اکنون باید مقادیر `params` رشته یا undefined برگرداند.
+
+#### چه کاری باید انجام دهم؟
+
+مسیرهای پویای استفاده‌کننده از `getStaticPaths()` را بررسی کنید و هر param عددی را به رشته تبدیل کنید:
+
+```astro title="src/pages/post/[id]/[label].astro" del={6,13} ins={7,14}
+---
+export function getStaticPaths() {
+  return [
+    {
+      params: {
+        id: 1,
+        id: "1",
+        label: "foo",
+      }
+    },
+    {
+      params: {
+        id: 2,
+        id: "2",
+        label: "bar",
+      }
+    },
+  ]
+}
+---
+```
+
+<ReadMore>بیشتر دربارهٔ [مسیرهای SSG پویا با `getStaticPaths()`](/fa/guides/routing/#static-ssg-mode) بیاموزید.</ReadMore>
+
+### تغییر: کامپوننت‌های Astro نمی‌توانند در محیط‌های کلاینت Vitest رندر شوند (API مربوط به Container)
+
+<SourcePR number="14895" title="feat: remove Vitest workaround for client environment"/>
+
+در Astro 5.x، رندر یک کامپوننت Astro در کلاینت ممنوع بود. با این حال موقتاً این رفتار را در محیط‌های کلاینت Vitest مانند `jsdom` یا `happy-dom` با استفاده از [API آزمایشی Container](/fa/reference/container-reference/) اجازه می‌دادیم.
+
+Astro 6.0 توانایی رندر کامپوننت‌های Astro در محیط‌های کلاینت Vitest را حذف می‌کند: آزمون‌هایی که کامپوننت‌های Astro را رندر می‌کنند اکنون باید در یک محیط سرور مانند `node` اجرا شوند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر از Vitest برای اجرای آزمون‌هایی استفاده می‌کنید که کامپوننت‌های Astro را در محیط‌های کلاینت مانند `jsdom` یا `happy-dom` رندر می‌کنند، پیکربندی Vitest را به‌روزرسانی کنید تا برای این‌ها از محیط `node` استفاده کند:
+```ts title="vitest.config.ts" del={5} ins={6}
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    environment: 'jsdom',
+    environment: 'node',
+  },
+});
+```
+
+<ReadMore>بیشتر دربارهٔ [آزمون کامپوننت‌های Astro](/fa/guides/testing/) بیاموزید.</ReadMore>
+
+### تغییر: مسیر پیکربندی نام فایل خروجی Rollup (پیکربندی Vite)
+
+<SourcePR number="14306" title="feat: integrate vite environments"/>
+
+در Astro 5.x، گزینه‌های سفارشی نام فایل خروجی Rollup برای assetهای کلاینت می‌توانستند در `vite.build.rollupOptions.output` پیکربندی شوند.
+
+Astro 6.0 پیکربندی خروجی بیلد کلاینت را به محیط کلاینت Vite محدود می‌کند. اگر `entryFileNames`، `chunkFileNames` یا `assetFileNames` را برای assetهای کلاینت سفارشی می‌کنید، از `vite.environments.client.build.rollupOptions.output` استفاده کنید.
+
+#### چه کاری باید انجام دهم؟
+
+پیکربندی را از `vite.build.rollupOptions.output` به `vite.environments.client.build.rollupOptions.output` منتقل کنید:
+
+```js title="astro.config.mjs"
+export default defineConfig({
+  vite: {
+    environments: {
+      client: {
+        build: {
+          rollupOptions: {
+            output: {
+              entryFileNames: 'js/[name]-[hash].js',
+            },
+          },
+        },
+      },
+    },
+  },
+});
+```
+
+### تغییر: هوک‌های یکپارچه‌سازی و الگوهای دسترسی HMR (API یکپارچه‌سازی)
+
+<SourcePR number="14306" title="feat: integrate vite environments"/>
+
+در Astro 5.x، Astro به بعضی الگوها برای هوک‌های یکپارچه‌سازی و دسترسی HMR تکیه داشت که با Environment API مربوط به Vite ناسازگار بودند یا می‌توانستند با یکپارچه‌سازی آن بهبود یابند.
+
+Astro 6.0 از Environment API جدید Vite برای پیکربندی بیلد و تعاملات سرور توسعه استفاده می‌کند. این عمدتاً حالت توسعه را در زمان‌های اجرا مانند workerd ممکن می‌کند، اما یعنی بعضی هوک‌های یکپارچه‌سازی و الگوهای دسترسی HMR تغییر کرده‌اند.
+
+#### چه کاری باید انجام دهم؟
+
+**برای یکپارچه‌سازی‌های استفاده‌کننده از `astro:build:setup`:**
+
+هوک اکنون یک‌بار با همهٔ محیط‌های پیکربندی‌شده (`ssr`، `client`، `prerender`) فراخوانی می‌شود، به‌جای اینکه جداگانه برای هر هدف بیلد فراخوانی شود. پارامتر `target` را حذف کنید و از `vite.environments` برای پیکربندی محیط‌های خاص استفاده کنید:
+
+```ts title="my-integration.mjs" del={3-7} ins={8-10}
+{
+  hooks: {
+    'astro:build:setup': ({ target, vite }) => {
+      if (target === 'client') {
+        vite.build.minify = false;
+      }
+    }
+    'astro:build:setup': ({ vite }) => {
+      vite.environments.client.build.minify = false;
+    }
+  }
+}
+```
+
+**برای نوار ابزار توسعه و کد یکپارچه‌سازی که به HMR دسترسی دارد:**
+
+`server.hot.send()` را با `server.environments.client.hot.send()` جایگزین کنید:
+
+```ts del={1} ins={2}
+server.hot.send(event)
+server.environments.client.hot.send(event)
+```
+
+<ReadMore>بیشتر دربارهٔ [Vite Environment API](https://vite.dev/guide/api-environment) و [هوک‌های یکپارچه‌سازی](/fa/reference/integrations-reference/#astrobuildsetup) استرو بیاموزید.</ReadMore>
+
+### تغییر: ساختار رابط `SSRManifest` (API آداپتور)
+
+<SourcePR number="14306" title="feat: integrate vite environments"/>
+
+در Astro 5.x، ویژگی‌های مسیر رابط `SSRManifest` مانند `srcDir`، `outDir`، `cacheDir`، `publicDir`، `buildClientDir` و `buildServerDir` رشته‌های URL بودند.
+
+Astro 6.0 شکل این ویژگی‌های مسیر را به اشیای `URL` به‌جای رشته‌های URL تغییر می‌دهد. با این تغییر، چندین ویژگی جدید اکنون روی manifest در دسترس‌اند، و بعضی دیگر به‌روزرسانی یا حذف شده‌اند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر این ویژگی‌های مسیر را به‌عنوان رشته در نظر می‌گرفتید، اکنون باید شیء `URL` را مدیریت کنید. برای مثال، اکنون باید به ویژگی `href` شیء `URL` دسترسی پیدا کنید:
+
+```ts del={2} ins={3}
+// برای بازیابی همان قالب (مثلاً "file:///path/to/src")، تغییر زیر را اعمال کنید:
+const srcPath = manifest.srcDir;
+const srcPath = manifest.srcDir.href;
+```
+
+اگر به ویژگی `hrefRoot` دسترسی داشتید، باید آن را حذف کنید، چون دیگر روی manifest در دسترس نیست.
+
+هر استفاده از `serverIslandMappings` و `sessionDriver` را به‌روزرسانی کنید. این‌ها اکنون متدهای async هستند:
+
+```ts del={1,2} ins={3,4}
+const mappings = manifest.serverIslandMappings;
+const driver = manifest.sessionDriver;
+const mappings = await manifest.serverIslandMappings?.();
+const driver = await manifest.sessionDriver?.();
+```
+
+<ReadMore>بیشتر دربارهٔ [API آداپتور](/fa/reference/adapter-reference/) بیاموزید.</ReadMore>
+
+### تغییر: typeهای schema استنتاج می‌شوند به‌جای تولید (API مربوط به Content Loader)
+
+<SourcePR number="14759" title="feat: loader.createSchema()" />
+
+در Astro 5.x، typeهای مجموعه‌های محتوا هنگام ارائه توسط یک content loader و عدم تعریف توسط یک schema ارائه‌شده توسط کاربر با استفاده از `zod-to-ts` تولید می‌شدند.
+
+Astro 6.0 این رفتار را حذف می‌کند: typeها دیگر با استفاده از `zod-to-ts` تولید نمی‌شوند. در عوض، typeها استنتاج می‌شوند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر یک `schema` در یک content loader ارائه می‌دهید، باید از [عملگر `satisfies` مربوط به TypeScript](https://www.typescriptlang.org/docs/handbook/release-notes/typescript-4.9.html#the-satisfies-operator) استفاده کنید:
+
+```ts del={3,11} ins={4,12}
+import type { Loader } from 'astro/loaders'
+
+function myLoader(): Loader {
+function myLoader() {
+  return {
+    name: 'my-loader',
+    load: async (context) => {
+      // ...
+    },
+    schema: z.object({/* ... */})
+  }
+  } satisfies Loader
+}
+```
+
+<ReadMore>بیشتر دربارهٔ [تعریف typeهای schema مربوط به loader](/fa/reference/content-loader-reference/#the-loader-object) بیاموزید.</ReadMore>
+
+## مشکلات شناخته‌شده
+
+لطفاً [issueهای Astro در GitHub](https://github.com/withastro/astro/issues/) را برای هر issue گزارش‌شده بررسی کنید، یا خودتان یک issue ثبت کنید.

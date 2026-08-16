@@ -1,0 +1,41 @@
+---
+title: Invalid route parameter returned by getStaticPaths().
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **GetStaticPathsInvalidRouteParam**: Invalid `getStaticPaths()` route parameter for `KEY`. Expected a string or undefined, received `VALUE_TYPE` (`VALUE`).
+
+## چه مشکلی رخ داده است؟
+از آنجا که `params` در URL کدگذاری می‌شوند، فقط انواع خاصی به‌عنوان مقدار پشتیبانی می‌شوند.
+
+```astro title="/route/[id].astro"
+---
+export async function getStaticPaths() {
+	return [
+		{ params: { id: '1' } } // کار می‌کند
+		{ params: { id: 2 } } // کار نمی‌کند
+		{ params: { id: false } } // کار نمی‌کند
+		{ params: { id: [1, 2] } } // کار نمی‌کند
+	];
+}
+---
+```
+
+در مسیرهایی که از [پارامترهای rest](/fa/guides/routing/#rest-parameters) استفاده می‌کنند، می‌توان از `undefined` برای نمایش مسیری بدون پارامتر پاس‌شده در URL استفاده کرد:
+
+```astro title="/route/[...id].astro"
+---
+export async function getStaticPaths() {
+	return [
+		{ params: { id: '1' } } // /route/1
+		{ params: { id: '2' } } // /route/2
+		{ params: { id: undefined } } // /route/
+	];
+}
+---
+```
+
+**مطالعه بیشتر:**
+-  [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths)
+-  [`params`](/fa/reference/api-reference/#params)

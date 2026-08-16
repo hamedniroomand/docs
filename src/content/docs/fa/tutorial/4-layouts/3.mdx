@@ -1,0 +1,156 @@
+---
+type: tutorial
+title: ترکیب لایه‌ها برای دستیابی به بهترین نتیجه از هر دو
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  لایه اصلی صفحه خود را به لایه‌ای که پست‌های وبلاگ شما را قالب‌بندی می‌کند اضافه نمایید
+i18nReady: true
+---
+import Blanks from '~/components/tutorial/Blanks.astro';
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+اکنون که به هر پست وبلاگ یک لایه اضافه کرده‌اید، وقت آن است که پست‌های خود را شبیه به سایر صفحات وب‌سایت خود کنید!
+
+<PreCheck>
+  - لایه پست وبلاگ خود را درون لایه اصلی صفحه قرار دهید (تودرتو)
+</PreCheck>
+
+## تودرتو کردن دو لایه
+
+شما از قبل یک فایل `BaseLayout.astro` برای تعریف لایه کلی صفحات خود دارید.
+
+فایل `MarkdownPostLayout.astro` قالب‌بندی اضافه‌ای برای مشخصه‌های مشترک پست‌های وبلاگ مانند `title` و `date` در اختیار شما قرار می‌دهد، اما پست‌های وبلاگ شما شبیه به سایر صفحات سایت به نظر نمی‌رسند. می‌توانید با **تودرتو کردن لایه‌ها (nesting layouts)** ظاهر پست‌های وبلاگ خود را با بقیه سایت هماهنگ کنید.
+
+<Steps>
+1. در `src/layouts/MarkdownPostLayout.astro`، فایل `BaseLayout.astro` را وارد کرده و از آن برای احاطه کردن کل محتوای قالب استفاده کنید. فراموش نکنید که مشخصه `pageTitle` را ارسال نمایید:
+
+    ```astro title="src/layouts/MarkdownPostLayout.astro" ins={2,5,13}
+    ---
+    import BaseLayout from './BaseLayout.astro';
+    const { frontmatter } = Astro.props;
+    ---
+    <BaseLayout pageTitle={frontmatter.title}>
+      <meta charset="utf-8" />
+      <h1>{frontmatter.title}</h1>
+      <p>{frontmatter.pubDate.toString().slice(0,10)}</p>
+      <p><em>{frontmatter.description}</em></p>
+      <p>نوشته‌شده توسط: {frontmatter.author}</p>
+      <img src={frontmatter.image.url} width="300" alt={frontmatter.image.alt} />
+      <slot />
+    </BaseLayout>
+    ```
+
+2. در `src/layouts/MarkdownPostLayout.astro`، اکنون می‌توانید تگ `meta` را حذف کنید زیرا قبلاً در `BaseLayout` شما گنجانده شده است:
+
+    ```astro title="src/layouts/MarkdownPostLayout.astro" del={6}
+    ---
+    import BaseLayout from './BaseLayout.astro';
+    const { frontmatter } = Astro.props;
+    ---
+    <BaseLayout pageTitle={frontmatter.title}>
+      <meta charset="utf-8" />
+      <h1>{frontmatter.title}</h1>
+      <p>{frontmatter.pubDate.toString().slice(0,10)}</p>
+      <p><em>{frontmatter.description}</em></p>
+      <p>نوشته‌شده توسط: {frontmatter.author}</p>
+      <img src={frontmatter.image.url} width="300" alt={frontmatter.image.alt} />
+      <slot />
+    </BaseLayout>
+    ```
+
+3. پیش‌نمایش مرورگر خود را در `http://localhost:4321/posts/post-1` بررسی کنید. اکنون باید محتوای رندرشده توسط موارد زیر را مشاهده کنید:
+
+    - **لایه اصلی صفحه شما**، شامل استایل‌ها، پیوندهای ناوبری و پاورقی شبکه‌های اجتماعی.
+    - **لایه پست وبلاگ شما**، شامل مشخصه‌های frontmatter مانند توضیحات، تاریخ، عنوان و تصویر.
+    - **محتوای Markdown هر پست وبلاگ**، شامل متن نوشته‌شده در آن پست.
+
+4. توجه داشته باشید که عنوان صفحه شما اکنون دو بار نمایش داده می‌شود، یک‌بار توسط هر لایه.
+
+    خطی که عنوان صفحه شما را نمایش می‌دهد از `MarkdownPostLayout.astro` حذف کنید:
+
+    ```astro title="src/layouts/MarkdownPostLayout.astro" del={2}
+    <BaseLayout pageTitle={frontmatter.title}>
+      <h1>{frontmatter.title}</h1>
+      <p>{frontmatter.pubDate.toString().slice(0,10)}</p>
+      <p><em>{frontmatter.description}</em></p>
+      <p>نوشته‌شده توسط: {frontmatter.author}</p>
+      <img src={frontmatter.image.url} width="300" alt={frontmatter.image.alt} />
+      <slot />
+    </BaseLayout>
+    ```
+
+5. دوباره پیش‌نمایش مرورگر خود را در `http://localhost:4321/posts/post-1` بررسی کنید و تأیید نمایید که این خط دیگر نمایش داده نمی‌شود و عنوان شما فقط یک‌بار نمایش می‌یابد. هرگونه تنظیمات لازم دیگر را انجام دهید تا مطمئن شوید محتوای تکراری ندارید.
+</Steps>
+
+  مطمئن شوید که:
+
+    - هر پست وبلاگ قالب صفحه یکسانی را نشان می‌دهد و هیچ محتوایی گم نشده است (اگر در یکی از پست‌های وبلاگ محتوایی وجود ندارد، مشخصه‌های frontmatter آن را بررسی کنید).
+    - هیچ محتوایی در صفحه تکرار نشده است (اگر چیزی دو بار رندر می‌شود، حتماً آن را از `MarkdownPostLayout.astro` حذف کنید).
+
+    در صورت تمایل می‌توانید قالب صفحه خود را سفارشی‌سازی کنید.
+
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+1. چه چیزی به شما امکان می‌دهد یک لایه را درون لایه دیگر قرار دهید و از کار با قطعات ماژولار بهره ببرید؟
+
+    <MultipleChoice>
+      <Option>
+        استقرار مداوم (continuous deployment)
+      </Option>
+      <Option>
+        طراحی واکنش‌گرا (responsive design)
+      </Option>
+      <Option isCorrect>
+        طراحی مبتنی بر کامپوننت (component-based design)
+      </Option>
+    </MultipleChoice>
+
+2. چندین لایه به‌ویژه برای پروژه‌هایی که حاوی صفحات Markdown هستند مفید هستند، مانند یک...
+
+    <MultipleChoice>
+      <Option isCorrect>
+        وبلاگ
+      </Option>
+      <Option>
+        داشبورد
+      </Option>
+      <Option>
+        برنامه چت
+      </Option>
+    </MultipleChoice>
+
+3. کدام‌یک از این موارد قالب‌بندی را برای تمام صفحات شما فراهم می‌کند؟
+
+    <MultipleChoice>
+      <Option>
+        `index.astro`
+      </Option>
+      <Option isCorrect>
+        `BaseLayout.astro`
+      </Option>
+      <Option>
+        `post-1.md`
+      </Option>
+    </MultipleChoice>
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم لایه‌ها را تودرتو کنم و عناصر تکراری را بررسی نمایم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [تودرتو کردن لایه‌ها در Astro](/fa/basics/layouts/#تودرتو-کردن-لایه‌ها)

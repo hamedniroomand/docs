@@ -1,0 +1,83 @@
+---
+title: مهاجرت از Hugo
+description: نکاتی برای مهاجرت یک پروژهٔ موجود Hugo به Astro
+sidebar:
+  label: Hugo
+type: migration
+stub: true
+framework: Hugo
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+[Hugo](https://gohugo.io) یک مولد سایت ایستای متن‌باز است که روی Go ساخته شده.
+
+## شباهت‌های کلیدی بین Hugo و Astro
+
+Hugo و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- Hugo و Astro هر دو مولدهای سایت ایستای مدرن هستند که برای [وب‌سایت‌های محتوا‌محور](/fa/concepts/why-astro/#content-driven) مثل وبلاگ‌ها ایده‌آل‌اند.
+
+- Hugo و Astro هر دو به شما امکان می‌دهند [محتوای خود را در Markdown بنویسید](/fa/guides/markdown-content/). با این حال، Hugo چندین ویژگی ویژهٔ frontmatter دارد و به شما امکان می‌دهد frontmatter را در YAML، TOML یا JSON بنویسید. حتی اگر بسیاری از ویژگی‌های موجود frontmatter در Hugo در Astro «ویژه» نباشند، می‌توانید به استفاده از فایل‌های Markdown موجود و مقادیر frontmatter در YAML (یا TOML) ادامه دهید.
+
+- Hugo و Astro هر دو به شما امکان می‌دهند سایت خود را با انواع [یکپارچه‌سازی‌ها و بسته‌های خارجی](https://astro.build/integrations/) تقویت کنید.
+
+
+
+## تفاوت‌های کلیدی بین Hugo و Astro
+
+وقتی سایت Hugo خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- Hugo از قالب‌بندی Go برای قالب صفحه استفاده می‌کند. [نحو Astro](/fa/basics/astro-components/) یک ابرمجموعهٔ شبیه JSX از HTML است.
+
+- Astro از shortcode برای محتوای پویا در فایل‌های Markdown استاندارد استفاده نمی‌کند، اما [یکپارچه‌سازی MDX استرو](/fa/guides/integrations-guide/mdx/) به شما امکان می‌دهد از JSX استفاده کنید و کامپوننت‌ها را در فایل‌های MDX درون‌برد کنید.
+
+- در حالی که Hugo می‌تواند از «partial»ها برای عناصر لایهٔ قابل استفادهٔ مجدد استفاده کند، [Astro کاملاً مبتنی بر کامپوننت است](/fa/basics/astro-components/). هر فایل `.astro` می‌تواند یک کامپوننت، یک لایه یا یک صفحهٔ کامل باشد و می‌تواند هر کامپوننت Astro دیگری را درون‌برد و رندر کند. کامپوننت‌های Astro همچنین می‌توانند [کامپوننت‌های فریم‌ورک رابط کاربری دیگر (مثلاً React، Svelte، Vue، Solid)](/fa/guides/framework-components/) و همچنین محتوا یا فراداده از [فایل‌های دیگر پروژه](/fa/guides/imports/) مثل Markdown یا MDX را شامل شوند.
+
+## مهاجرت از Hugo به Astro
+
+برای تبدیل یک وبلاگ Hugo به Astro، با قالب شروع تم وبلاگ ما شروع کنید، یا تم‌های وبلاگ جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes/) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template blog
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template blog
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template blog
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+فایل‌های Markdown موجود (یا MDX، با یکپارچه‌سازی اختیاری ما) را به‌عنوان محتوا بیاورید تا [صفحات Markdown یا MDX بسازید](/fa/guides/markdown-content/). Astro در این فایل‌ها frontmatter از نوع YAML یا TOML را می‌پذیرد، بنابراین اگر از frontmatter از نوع JSON استفاده می‌کنید، باید آن را تبدیل کنید.
+
+برای ادامهٔ استفاده از محتوای پویا مثل متغیرها، عبارت‌ها یا کامپوننت‌های رابط کاربری داخل محتوای Markdown، یکپارچه‌سازی اختیاری MDX استرو را اضافه کنید و فایل‌های Markdown موجود را به [صفحات MDX](/fa/guides/markdown-content/) تبدیل کنید. MDX از frontmatter از نوع YAML و TOML پشتیبانی می‌کند، بنابراین می‌توانید ویژگی‌های موجود frontmatter را نگه دارید. اما باید هر نحو shortcode را با [نحو خود MDX](https://mdxjs.com/docs/what-is-mdx/#mdx-syntax) جایگزین کنید که عبارت‌های JSX و/یا درون‌برد کامپوننت را امکان‌پذیر می‌کند.
+
+برای تبدیل انواع دیگر سایت‌ها، مثل نمونه‌کار یا سایت مستندات، قالب‌های شروع رسمی بیشتری را در [astro.new](https://astro.new) ببینید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="Elio Struyf's migration story from Hugo to Astro" href="https://www.eliostruyf.com/migration-story-hugo-astro/"/>
+
+  <LinkCard title="Hugo Vs Astro - Which Static Site Generator To Choose In 2023" href="https://onebite.dev/hugo-vs-astro-which-static-site-generator-to-choose-in-2023/"/>
+
+  <LinkCard title="Lessons from an AI-assisted migration to Astro" href="https://tomscarnivores.com/tech/lessons-from-ai-assisted-migration-to-astro/" />
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت Hugo به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-hugo.mdx)!
+:::

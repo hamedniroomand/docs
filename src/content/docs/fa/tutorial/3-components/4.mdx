@@ -1,0 +1,264 @@
+---
+type: tutorial
+title: اولین اسکریپت خود را به مرورگر ارسال کنید
+description: >-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+
+  تعاملی بودن سمت کلاینت را با یک تگ script در Astro به ناوبری موبایل خود اضافه کنید
+i18nReady: true
+---
+import Blanks from '~/components/tutorial/Blanks.astro';
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+بیایید دکمه‌ای برای باز و بسته کردن منوی ناوبری در اندازه‌های صفحه موبایل اضافه کنیم، که به مقداری تعاملی بودن در سمت کلاینت نیاز دارد!
+
+<PreCheck>
+  - یک کامپوننت منو ایجاد کنید
+  - یک تگ `<script>` بنویسید تا به بازدیدکنندگان سایت اجازه دهد منوی ناوبری را باز و بسته کنند
+  - کدهای JavaScript خود را به فایل `js.` اختصاصی آن منتقل کنید
+</PreCheck>
+
+## ساخت یک کامپوننت Menu
+
+یک کامپوننت `<Menu />` برای باز و بسته کردن منوی موبایل خود بسازید.
+
+<Steps>
+1. یک فایل به نام `Menu.astro` در `src/components/` ایجاد کنید.
+
+2. کد زیر را در کامپوننت خود کپی کنید. این کد دکمه‌ای می‌سازد که برای تغییر وضعیت نمایش پیوندهای ناوبری در دستگاه‌های تلفن همراه استفاده خواهد شد (استایل‌های جدید CSS را بعداً به `global.css` اضافه خواهید کرد):
+
+    ```astro title="src/components/Menu.astro"
+    --- 
+    ---
+    <button aria-expanded="false" aria-controls="main-menu" class="menu">
+      منو
+    </button>
+    ```
+
+3. این کامپوننت جدید `<Menu />` را درست قبل از کامپوننت `<Navigation />` در `Header.astro` قرار دهید:
+
+    <details>
+    <summary>کد را به من نشان بده!</summary>
+
+    ```astro title="src/components/Header.astro" ins={2,7}
+    ---
+    import Menu from './Menu.astro';
+    import Navigation from './Navigation.astro';
+    ---
+    <header>
+      <nav>
+        <Menu />
+        <Navigation />
+      </nav>
+    </header>
+    ```
+    </details>
+
+4. استایل‌های زیر را برای کامپوننت Menu خود اضافه کنید، از جمله چند استایل واکنش‌گرا:
+
+    ```css title="src/styles/global.css" ins={2-9, 33-35, 51-53}
+    /* استایل‌های ناوبری */
+    .menu {
+      background-color: #0d0950;
+      border: none;
+      color: #fff;
+      font-size: 1.2rem;
+      font-weight: bold;
+      padding: 5px 10px;
+    }
+
+    .nav-links {
+      width: 100%;
+      display: none;
+      margin: 0;
+    }
+
+    .nav-links a {
+      display: block;
+      text-align: center;
+      padding: 10px 0;
+      text-decoration: none;
+      font-size: 1.2rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #0d0950;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus{
+      background-color: #ff9776;
+    }
+
+    :has(.menu[aria-expanded="true"]) .nav-links {
+      display: unset;
+    }
+
+    @media screen and (min-width: 636px) {
+      .nav-links {
+        margin-left: 5em;
+        display: block;
+        position: static;
+        width: auto;
+        background: none;
+      }
+
+      .nav-links a {
+        display: inline-block;
+        padding: 15px 20px;
+      }
+
+      .menu {
+        display: none;
+      }
+    }
+    ```
+</Steps>
+
+## نوشتن اولین تگ اسکریپت
+
+هدر شما هنوز **تعاملی** نیست زیرا نمی‌تواند به ورودی کاربر واکنش نشان دهد؛ مانند کلیک روی منو برای نمایش یا پنهان کردن پیوندهای ناوبری.
+
+افزودن یک تگ `<script>` کدهای JavaScript سمت کلاینت را فراهم می‌کند تا رویدادهای کاربر را «گوش کند» و بر اساس آن پاسخ دهد.
+
+<Steps>
+1. تگ `<script>` زیر را با استفاده از پشتیبانی داخلی TypeScript در Astro، به `index.astro`، درست قبل از تگ پایانی `</body>` اضافه کنید:
+
+    ```astro title="src/pages/index.astro" ins={2-9}
+      <Footer />
+      <script>
+        const menu = document.querySelector('.menu');
+
+        menu?.addEventListener('click', () => {
+          const isExpanded = menu.getAttribute('aria-expanded') === 'true';
+          menu.setAttribute('aria-expanded', `${!isExpanded}`);
+        });
+      </script>
+    </body>
+    ```
+
+2. پیش‌نمایش مرورگر خود را دوباره در اندازه‌های مختلف بررسی کنید و مطمئن شوید که یک منوی ناوبری دارید که هم به اندازه صفحه واکنش نشان می‌دهد و هم به ورودی کاربر در این صفحه پاسخ می‌دهد.
+</Steps>
+
+### درون‌برد یک فایل `js.`
+
+به جای نوشتن مستقیم JavaScript در هر صفحه، می‌توانید محتوای تگ `<script>` را به فایل `js.` اختصاصی خود در پروژه منتقل کنید.
+
+<Steps>
+1. فایل `src/scripts/menu.js` را ایجاد کنید (ابتدا باید یک پوشه جدید `scripts/` بسازید) و کدهای JavaScript خود را به آن منتقل نمایید:
+
+    ```js title="src/scripts/menu.js"
+    const menu = document.querySelector('.menu');
+
+    menu?.addEventListener('click', () => {
+      const isExpanded = menu.getAttribute('aria-expanded') === 'true';
+      menu.setAttribute('aria-expanded', `${!isExpanded}`);
+    });
+    ```
+
+2. محتوای تگ `<script>` در `index.astro` را با درون‌برد فایل زیر جایگزین کنید:
+
+    ```astro title="src/pages/index.astro" ins={10} del={3-8}
+      <Footer />
+      <script>
+        const menu = document.querySelector('.menu');
+
+        menu?.addEventListener('click', () => {
+          const isExpanded = menu.getAttribute('aria-expanded') === 'true';
+          menu.setAttribute('aria-expanded', `${!isExpanded}`);
+        });
+
+        import "../scripts/menu.js";
+      </script>
+    </body>
+    ```
+
+3. پیش‌نمایش مرورگر خود را دوباره در اندازه کوچک‌تر بررسی کنید و مطمئن شوید که منو همچنان پیوندهای ناوبری شما را باز و بسته می‌کند.
+
+4. همین تگ `<script>` را همراه با import به دو صفحه دیگر خود (`about.astro` و `blog.astro`) اضافه کنید و مطمئن شوید که یک هدر تعاملی و واکنش‌گرا در هر صفحه دارید:
+
+    ```astro title="src/pages/about.astro & src/pages/blog.astro" ins={2-4}
+      <Footer />
+      <script>
+        import "../scripts/menu.js";
+      </script>
+    </body>
+    ```
+</Steps>
+
+:::note[نکته کلیدی]
+شما قبلاً از مقداری JavaScript برای ساخت بخش‌هایی از سایت خود استفاده کرده بودید:
+
+- تعریف عنوان و سربرگ صفحه به‌صورت پویا
+- نگاشت از طریق فهرستی از مهارت‌ها در صفحه درباره من
+- نمایش شرطی عناصر HTML
+
+تمام آن دستورات در زمان ساخت برای ایجاد HTML استاتیک برای سایت شما اجرا می‌شوند و سپس کد دور ریخته می‌شود.
+
+**کد JavaScript در یک تگ `<script>` به مرورگر ارسال می‌شود**، و بر اساس تعاملات کاربر مانند بازخوانی یک صفحه یا تغییر یک ورودی، آماده اجرا است.
+:::
+
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+1. Astro چه زمانی کدهای JavaScript نوشته‌شده در frontmatter یک کامپوننت را اجرا می‌کند؟
+    <MultipleChoice>
+      <Option>
+       Astro هرگز JavaScript را اجرا نمی‌کند
+      </Option>
+      <Option isCorrect>
+        در زمان ساخت (build-time)
+      </Option>
+      <Option>
+         زمانی که بازدیدکننده روی یک دکمه کلیک می‌کند
+      </Option>
+    </MultipleChoice>
+
+2. به‌صورت اختیاری، Astro می‌تواند JavaScript را به مرورگر ارسال کند تا امکان موارد زیر فراهم شود:
+    <MultipleChoice>
+      <Option>
+        کلیک روی پیوندهای صفحه توسط کاربران
+      </Option>
+      <Option>
+        زمان بارگذاری سریع‌تر
+      </Option>
+      <Option isCorrect>
+        تعاملی بودن در سمت کلاینت (client-side interactivity)
+      </Option>
+    </MultipleChoice>
+
+3. کدهای JavaScript سمت کلاینت زمانی به مرورگر کاربر ارسال می‌شوند که نوشته یا وارد شوند در:
+    <MultipleChoice>
+      <Option isCorrect>
+        تگ‌های `<script>`
+      </Option>
+      <Option>
+        بین خط‌چین‌های کد در فایل `astro.`
+      </Option>
+      <Option>
+        در `global.css`
+      </Option>
+    </MultipleChoice>
+
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم قابلیت تعاملی سمت کلاینت را با JavaScript در یک تگ `<script>` اضافه کنم.
+- [ ] می‌توانم یک فایل `js.` را درون یک تگ `<script>` وارد کنم.
+</Checklist>
+
+</Box>
+
+### منابع
+
+[اسکریپت‌های سمت کلاینت در Astro](/fa/guides/client-side-scripts/)

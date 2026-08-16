@@ -1,0 +1,10 @@
+---
+title: Astro.response.headers must not be reassigned.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **AstroResponseHeadersReassigned**: Individual headers can be added to and removed from `Astro.response.headers`, but it must not be replaced with another instance of `Headers` altogether.
+
+## چه مشکلی رخ داده است؟
+وقتی مقداری به‌عنوان فیلد `headers` روی شیء `ResponseInit` که به‌صورت `Astro.response` در دسترس است تنظیم شود پرتاب می‌شود.

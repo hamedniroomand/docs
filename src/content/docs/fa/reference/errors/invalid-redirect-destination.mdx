@@ -1,0 +1,15 @@
+---
+title: Invalid redirect destination.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **نمونه پیام خطا:**<br/>
+InvalidRedirectDestination: The redirect from "/posts" to "/blog" is invalid. The destination "/blog" does not match any existing route in your project.
+
+## چه مشکلی رخ داده است؟
+مقصد تغییرمسیر پویا باید با الگوی مسیر موجود مطابقت داشته باشد و همهٔ پارامترهای پویا را از مسیر مبدأ شامل شود.
+این خطا وقتی رخ می‌دهد که تغییرمسیری با پارامترهای پویا به مقصدی اشاره کند که با هیچ صفحه‌ای در پروژهٔ شما مطابقت ندارد، یا وقتی مسیر مقصد پارامترهای پویای کمتری نسبت به مسیر مبدأ داشته باشد.
+
+**مطالعه بیشتر:**
+-  [تغییرمسیرهای پیکربندی‌شده](/fa/guides/routing/#configured-redirects)

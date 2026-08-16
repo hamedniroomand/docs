@@ -1,0 +1,108 @@
+---
+title: سفارشی‌سازی نام فایل‌ها در خروجی بیلد
+description: یاد بگیرید چگونه الگوی نام‌گذاری پیش‌فرض دارایی‌های بیلدشده مانند JavaScript، CSS و تصاویر را در Astro با گزینه‌های Rollup در Vite تغییر دهید.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+به‌طور پیش‌فرض، دستور `astro build` دارایی‌های بیلدشده از [منبع پروژه شما](/fa/basics/project-structure/#src) مانند فایل‌های JavaScript و CSS واقع در پوشهٔ `src/` را در پوشهٔ `_astro` با نام‌های هش‌شده (مثلاً `_astro/index.DRf8L97S.js`) خروجی می‌دهد که برای کش بلندمدت عالی هستند.
+
+هرچند معمولاً لازم نیست، در صورت نیاز می‌توانید نام فایل‌های خروجی را سفارشی کنید. برای مثال، اگر اسکریپت‌هایی با نام‌هایی دارید که ممکن است مسدودکننده‌های تبلیغات را فعال کنند (مثلاً `ads.js`)، یا اگر می‌خواهید دارایی‌ها را با قرارداد نام‌گذاری خاصی سازمان‌دهی کنید، این کار مفید است. با سفارشی‌سازی گزینه‌های خروجی Rollup، کنترل بیشتری روی ساختار بیلد پروژه دارید و می‌توانید الزامات سازمانی یا استقرار خاصی را برآورده کنید.
+
+## دستورالعمل
+
+این دستورالعمل `vite.environments.client.build.rollupOptions` را طوری پیکربندی می‌کند که دارایی‌های بیلدشده با ساختار و الگوی نام‌گذاری زیر خروجی داده شوند:
+-   فایل‌های ورودی JavaScript (مثلاً اسکریپت‌هایی که مستقیماً به صفحات یا لایه‌های شما مرتبط‌اند): `dist/js/[name]-[hash].js`
+-   قطعه‌های code-split جاوااسکریپت (مثلاً کامپوننت‌های درون‌برد پویا یا ماژول‌های مشترک): `dist/js/chunks/[name]-[hash].js`
+-   سایر دارایی‌ها (مثلاً CSS، تصاویر، فونت‌ها): `dist/static/[name]-[hash][extname]` (مثلاً `dist/static/styles-a1b2c3d4.css`، `dist/static/logo-e5f6g7h8.svg`)
+
+<Steps>
+
+1.  گزینه‌های خروجی Rollup در Vite را اضافه کنید.
+
+    فایل `astro.config.mjs` را طوری تغییر دهید که پیکربندی `vite.environments.client.build.rollupOptions.output` زیر را شامل شود. اینجا می‌توانید الگوهای نام‌گذاری سفارشی دارایی‌ها را با [`entryFileNames`](https://rollupjs.org/configuration-options/#output-entryfilenames)، [`chunkFileNames`](https://rollupjs.org/configuration-options/#output-chunkfilenames) و [`assetFileNames`](https://rollupjs.org/configuration-options/#output-assetfilenames) در Rollup تعریف کنید:
+
+    ```javascript title="astro.config.mjs" ins
+    import { defineConfig } from 'astro/config';
+
+    export default defineConfig({
+      // ...
+      vite: {
+        environments: {
+          client: {
+            build: {
+              rollupOptions: {
+                output: {
+                  // نام مسیرها نسبت به `outDir`
+                  entryFileNames: 'js/[name]-[hash].js',
+                  chunkFileNames: 'js/chunks/[name]-[hash].js',
+                  assetFileNames: 'static/[name]-[hash][extname]',
+                },
+              },
+            },
+          },
+        },
+      },
+    });
+    ```
+
+    این مثال از جایگزین‌های نام فایل زیر استفاده می‌کند:
+    *   `[name]`: نام اصلی فایل (بدون پسوند و مسیر).
+    *   `[hash]`: یک هش مبتنی بر محتوا که برای فایل تولید می‌شود و برای cache busting حیاتی است. همچنین می‌توانید طول را مشخص کنید، مثلاً `[hash:8]`. این تضمین می‌کند که وقتی دارایی را به‌روزرسانی می‌کنید، نام فایل تغییر کند و مرورگرها نسخهٔ جدید را دانلود کنند به‌جای اینکه نسخهٔ کهنهٔ کش‌شده را سرو کنند.
+    *   `[extname]`: پسوند اصلی فایل، شامل نقطهٔ ابتدایی (مثلاً `.js`، `.css`، `.svg`).
+
+    <ReadMore>
+    برای فهرست کامل جایگزین‌های موجود و الگوهای پیشرفتهٔ این گزینه‌ها، به [مستندات پیکربندی Rollup](https://rollupjs.org/configuration-options/) مراجعه کنید.
+    </ReadMore>
+
+2.  پروژه را بیلد کنید.
+
+    از آنجا که این سفارشی‌سازی‌های نام فایل فقط روی خروجی بیلد تولید اعمال می‌شوند، باید دستور بیلد پروژه را اجرا کنید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm run build
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm build
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn build
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+3. پس از اتمام بیلد، [پوشهٔ خروجی](/fa/reference/configuration-reference/#outdir) خود را بررسی کنید (به‌طور پیش‌فرض `dist/`).
+
+    مطمئن شوید دارایی‌های بیلد از `src` پروژه طبق الگوهای جدید نام‌گذاری و سازمان‌دهی شده‌اند. (فایل‌های [پوشهٔ `public/`](/fa/basics/project-structure/#public) مستقیماً به پوشهٔ خروجی کپی می‌شوند و تحت تأثیر این گزینه‌های نام‌گذاری Rollup نیستند.)
+
+    بسته به محتوای خاص پروژه، پوشهٔ بیلد اکنون شبیه این خواهد بود:
+
+    <FileTree>
+    - dist/
+      - js/
+        - index-a1b2c3d4.js
+        - chunks/
+          - common-e5f6g7h8.js
+      - img/
+        - logo-i9j0k1l2.png
+      - fonts/
+        - myfont-q2w3e4r5.woff2
+      - static_assets/
+        - styles-m3n4o5p6.css
+      - index.html
+      - about/
+        - index.html
+      - ... (other HTML files and public assets)
+    </FileTree>
+
+</Steps>

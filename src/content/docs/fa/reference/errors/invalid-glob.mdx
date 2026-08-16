@@ -1,0 +1,17 @@
+---
+title: Invalid glob pattern.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+:::caution[منسوخ‌شده]
+این خطا همراه با حذف `Astro.glob()` در Astro نسخهٔ ۶.۰.۰ برداشته شد.
+:::
+
+> **InvalidGlob**: Invalid glob pattern: `GLOB_PATTERN`. Glob patterns must start with './', '../' or '/'.
+
+## چه مشکلی رخ داده است؟
+Astro با الگوی glob نامعتبر روبه‌رو شد. این اغلب به‌خاطر این است که الگوی glob مسیر فایل معتبری نیست.
+
+**مطالعه بیشتر:**
+-  [الگوهای Glob](/fa/guides/imports/#glob-patterns)

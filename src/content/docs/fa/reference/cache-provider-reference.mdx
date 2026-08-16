@@ -1,0 +1,426 @@
+---
+title: مرجع API ارائه‌دهندهٔ کش Astro
+sidebar:
+  label: Cache Provider API
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p>
+
+<Since v="7.0.0" />
+</p>
+
+API ارائه‌دهندهٔ کش Astro به شما اجازه می‌دهد رفتار [کش مسیر](/fa/guides/caching/) را پیکربندی و مدیریت کنید. این API شامل پشتیبانی داخلی از یک ارائه‌دهندهٔ کش درون‌حافظه‌ای و امکان ساخت ارائه‌دهنده‌های سفارشی برای استراتژی‌ها و زمان‌اجراهای گوناگون کش است.
+
+## ارائه‌دهندهٔ کش چیست؟
+
+رفتار کش توسط **ارائه‌دهندهٔ کش** پیکربندی‌شده تعیین می‌شود. ارائه‌دهنده‌ها در دو دسته قرار می‌گیرند:
+
+### ارائه‌دهنده‌های CDN
+
+ارائه‌دهنده‌های CDN دایرکتیوهای کش را به هدرهای پاسخ ترجمه می‌کنند (مثلاً `CDN-Cache-Control`، `Cache-Tag`) و به یک CDN یا پروکسی معکوس تکیه می‌کنند تا کش را مدیریت کند. این هدرهای داخلی قبل از رسیدن پاسخ به کلاینت حذف می‌شوند.
+
+یک ارائه‌دهندهٔ CDN متد `setHeaders()` را پیاده‌سازی می‌کند تا هدرهای مناسب را تولید کند.
+
+### ارائه‌دهنده‌های زمان اجرا
+
+ارائه‌دهنده‌های زمان اجرا متد `onRequest()` را پیاده‌سازی می‌کنند تا درخواست‌ها را رهگیری کنند و پاسخ‌ها را درون‌فرایند کش کنند. آن‌ها یک هدر پاسخ `X-Astro-Cache` برای مشاهده‌پذیری اضافه می‌کنند:
+
+- **`HIT`**: پاسخ از کش سرو شده است
+- **`MISS`**: پاسخ تازه رندر شده و در کش ذخیره شده است
+- **`STALE`**: پاسخ کهنه سرو شده در حالی که در پس‌زمینه بازاعتبارسنجی می‌شود
+
+## ارائه‌دهندهٔ کش حافظهٔ داخلی
+
+Astro یک ارائه‌دهندهٔ کش زمان اجرای LRU درون‌حافظه‌ای داخلی مناسب برای استقرارهای تک‌نمونه شامل می‌شود. `memoryCache()` را از `astro/config` درون‌برد کنید:
+
+```js title="astro.config.mjs" ins="memoryCache"
+import { defineConfig, memoryCache } from 'astro/config';
+
+export default defineConfig({
+  cache: {
+    provider: memoryCache({ max: 500 }),
+  },
+});
+```
+
+### گزینه‌های `memoryCache()`
+
+<p>
+
+**نوع:** `{ max?: number; query?: object }`<br />
+**پیش‌فرض:** `{ max: 1000 }`
+</p>
+
+ارائه‌دهندهٔ کش درون‌حافظه‌ای را پیکربندی می‌کند.
+
+#### `max`
+
+<p>
+
+**نوع:** `number`<br />
+**پیش‌فرض:** `1000`
+</p>
+
+حداکثر تعداد ورودی‌هایی را که در کش نگه داشته می‌شوند تعریف می‌کند. وقتی کش از این حد فراتر رود، ورودی‌ای که اخیراً کمتر استفاده شده حذف می‌شود.
+
+#### `query`
+
+<p>
+
+**نوع:** `{ sort?: boolean; include?: string[]; exclude?: string[]; }`<br />
+</p>
+
+نحوهٔ مدیریت پارامترهای کوئری در کلیدهای کش را کنترل می‌کند.
+
+##### `query.sort`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`
+</p>
+
+تعیین می‌کند آیا پارامترهای کوئری باید به‌صورت الفبایی مرتب شوند. این وقتی ترتیب پارامترها مهم است و برای اطمینان از اینکه ترتیب آن‌ها روی کلید کش اثر نگذارد مفید است.
+
+روی `false` تنظیم کنید تا مرتب‌سازی غیرفعال شود و URLهایی با ترتیب متفاوت پارامترهای کوئری جداگانه کش شوند.
+
+##### `query.exclude`
+
+<p>
+
+**نوع:** `string[]`<br />
+**پیش‌فرض:** `['utm_*', 'fbclid', 'gclid', 'gbraid', 'wbraid', 'dclid', 'msclkid', 'twclid', 'li_fat_id', 'mc_cid', 'mc_eid', '_ga', '_gl', '_hsenc', '_hsmi', '_ke', 'oly_anon_id', 'oly_enc_id', 'rb_clickid', 's_cid', 'vero_id', 'wickedid', 'yclid', '__s', 'ref']`
+</p>
+
+پارامترهای کوئری را که باید از کلید کش حذف شوند فهرست می‌کند. این از وایلدکاردهای glob پشتیبانی می‌کند (مثلاً `"utm_*"`) و به‌طور پیش‌فرض پارامترهای رایج ردیابی و analytics را حذف می‌کند.
+
+روی `[]` تنظیم کنید تا همهٔ پارامترهای کوئری در کلید کش گنجانده شوند:
+
+```js title="astro.config.mjs"
+memoryCache({
+  query: { exclude: [] },
+});
+```
+
+اگر همراه با [`include`](#queryinclude) استفاده شود یک خطا پرتاب می‌شود.
+
+##### `query.include`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+نام پارامترهای کوئری را که باید در کلید کش گنجانده شوند فهرست می‌کند. وقتی تنظیم شود، همهٔ پارامترهای دیگر نادیده گرفته می‌شوند؛ از جمله حذف‌های پیش‌فرض پارامترهای ردیابی.
+
+مثال زیر فقط از پارامترهای `page` و `sort` در کلید کش استفاده می‌کند و بقیه را نادیده می‌گیرد:
+
+```js title="astro.config.mjs"
+memoryCache({
+  query: { include: ['page', 'sort'] },
+});
+```
+
+اگر همراه با [`exclude`](#queryexclude) استفاده شود یک خطا پرتاب می‌شود.
+
+### رفتار کلید کش
+
+ارائه‌دهندهٔ حافظه کلیدهای کش را برای نرخ برخورد بهتر به‌صورت خودکار نرمال می‌کند:
+
+- **مرتب‌سازی پارامترهای کوئری**: پارامترها به‌صورت الفبایی مرتب می‌شوند، بنابراین `/page?b=2&a=1` و `/page?a=1&b=2` به همان ورودی کش حل می‌شوند.
+- **حذف پارامترهای ردیابی**: پارامترهای رایج analytics و ردیابی (مثلاً `utm_source`، `fbclid`، `gclid`) به‌طور پیش‌فرض از کلید کش حذف می‌شوند. این از تکه‌تکه شدن کش به‌خاطر لینک‌های بازاریابی بدون اثر روی محتوای صفحهٔ شما جلوگیری می‌کند.
+- **پشتیبانی از هدر Vary**: وقتی یک پاسخ شامل هدر [`Vary`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Vary) باشد، ارائه‌دهندهٔ حافظه از مقادیر هدر درخواست مشخص‌شده استفاده می‌کند تا برای هر گونه ورودی کش جداگانه بسازد. برای مثال، پاسخی با `Vary: Accept-Language` نسخه‌های متفاوتی را برای زبان‌های متفاوت کش می‌کند.
+
+:::note
+هدر `Cookie` همیشه برای کلیدگذاری کش مبتنی بر Vary نادیده گرفته می‌شود چون کاردینالیتی بسیار بالایی دارد (هر کاربر معمولاً کوکی‌های متفاوتی دارد) و عملاً غیرقابل کش است.
+:::
+
+## نوشتن یک ارائه‌دهندهٔ کش سفارشی
+
+یک ارائه‌دهندهٔ کش دو بخش دارد:
+
+1. **ماژول زمان اجرا** — فایلی که یک تابع `CacheProviderFactory` را **به‌صورت پیش‌فرض برون‌برد** می‌کند. این ماژول در خروجی SSR شما باندل می‌شود، بنابراین باید نسبت به زمان اجرا مستقل باشد: از ماژول‌های داخلی Node.js (مثلاً `node:fs`، `node:path`) اجتناب کنید مگر اینکه زمان اجرای هدف شما آن‌ها را پشتیبانی کند.
+
+2. **کمک‌کنندهٔ پیکربندی** — تابعی که برای فراخوانی کاربران در `astro.config.mjs` برون‌برد می‌شود. یک [آبجکت `CacheProviderConfig`](#cacheproviderconfig) برمی‌گرداند که به Astro می‌گوید ماژول زمان اجرا را کجا پیدا کند و چه گزینه‌هایی به آن بدهد. این همان الگویی است که [ارائه‌دهندهٔ داخلی `memoryCache()`](#ارائه‌دهندهٔ-کش-حافظهٔ-داخلی) استفاده می‌کند.
+
+مثال زیر یک کمک‌کنندهٔ پیکربندی را نشان می‌دهد که گزینه‌های نوع‌گذاری‌شده را می‌پذیرد و به یک ماژول زمان اجرا اشاره می‌کند:
+
+```ts title="my-provider/config.ts"
+import type { CacheProviderConfig } from 'astro';
+
+interface MyProviderOptions {
+  apiKey: string;
+  region?: string;
+}
+
+export function myCache(options: MyProviderOptions): CacheProviderConfig {
+  return {
+    entrypoint: 'my-provider/runtime', // resolved from the project root
+    config: options, // passed to the factory at runtime
+  };
+}
+```
+
+سپس کمک‌کنندهٔ پیکربندی در پیکربندی Astro فراخوانی می‌شود:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import { myCache } from 'my-provider/config';
+
+export default defineConfig({
+  cache: {
+    provider: myCache({ apiKey: '...' }),
+  },
+});
+```
+
+ماژول زمان اجرا یک factory را به‌صورت پیش‌فرض برون‌برد می‌کند که `config` سریال‌شده را دریافت می‌کند و یک [`CacheProvider`](#cacheprovider) برمی‌گرداند:
+
+```ts title="my-provider/runtime.ts"
+import type { CacheProviderFactory } from 'astro';
+
+const factory: CacheProviderFactory = (config) => {
+  return {
+    name: 'my-cache-provider',
+
+    // CDN-style: translate cache options into response headers
+    setHeaders(options) {
+      const headers = new Headers();
+      if (options.maxAge !== undefined) {
+        let value = `max-age=${options.maxAge}`;
+        if (options.swr !== undefined) {
+          value += `, stale-while-revalidate=${options.swr}`;
+        }
+        headers.set('CDN-Cache-Control', value);
+      }
+      if (options.tags?.length) {
+        headers.set('Cache-Tag', options.tags.join(','));
+      }
+      return headers;
+    },
+
+    // Runtime-style: intercept requests (optional)
+    async onRequest(context, next) {
+      // Check cache, call next(), store response...
+      return next();
+    },
+
+    // Handle invalidation requests
+    async invalidate(options) {
+      // Purge by tags or path...
+    },
+  };
+};
+
+export default factory;
+```
+
+هنگام نوشتن یک ارائه‌دهندهٔ CDN، Astro [ابزارهای مشترک](#ابزارهای-ارائه‌دهندهٔ-کش) برای ساخت هدرهای cache-control و تگ‌های ابطال مبتنی بر مسیر فراهم می‌کند.
+
+## ابزارهای ارائه‌دهندهٔ کش
+
+Astro کمک‌کننده‌های مشترک برای نویسندگان ارائه‌دهندهٔ CDN را از `astro/cache/provider-utils` برون‌برد می‌کند. این‌ها همان کمک‌کننده‌هایی هستند که ارائه‌دهنده‌های درجهٔ یک Netlify، Vercel و Cloudflare استفاده می‌کنند.
+
+```ts
+import {
+  buildCacheControlDirectives,
+  pathTag,
+  setConditionalHeaders,
+  collectInvalidationTags,
+  normalizeTags,
+} from 'astro/cache/provider-utils';
+```
+
+### `buildCacheControlDirectives()`
+
+<p>
+
+**نوع:** <code>(options: <a href="#cacheoptions">CacheOptions</a>, extraDirectives?: string[]) => string | undefined</code>
+</p>
+
+یک رشتهٔ دایرکتیو cache-control (مثلاً `"public, max-age=300, stale-while-revalidate=60"`) را از `CacheOptions` می‌سازد، بدون نام هدر تا هر ارائه‌دهنده بتواند هدر خود را اعمال کند (مانند `Netlify-CDN-Cache-Control` یا `Cloudflare-CDN-Cache-Control`). `extraDirectives` را پاس دهید تا دایرکتیوهای پلتفرم مانند `public` یا `durable` پیشوند شوند. وقتی هیچ دایرکتیو کشی وجود نداشته باشد `undefined` برمی‌گرداند.
+
+### `pathTag()`
+
+<p>
+
+**نوع:** `(path: string) => string`
+</p>
+
+یک تگ کش برای مسیر داده‌شده تولید می‌کند (`astro-path:{path}`). برای پشتیبانی از [`invalidate({ path })`](/fa/reference/api-reference/#cacheinvalidate) روی پلتفرم‌هایی که فقط پاک‌سازی مبتنی بر تگ ارائه می‌دهند استفاده می‌شود.
+
+### `setConditionalHeaders()`
+
+<p>
+
+**نوع:** <code>(headers: Headers, options: <a href="#cacheoptions">CacheOptions</a>) => void</code>
+</p>
+
+هدرهای `Last-Modified` و `ETag` را روی یک آبجکت `Headers` از مقادیر متناظر `CacheOptions` تنظیم می‌کند.
+
+### `collectInvalidationTags()`
+
+<p>
+
+**نوع:** <code>(options: <a href="#invalidateoptions">InvalidateOptions</a>) => string[]</code>
+</p>
+
+همهٔ تگ‌های لازم برای ابطال گزینه‌های داده‌شده را جمع می‌کند، از جمله تگ مسیر وقتی `options.path` تنظیم شده باشد. توسط ارائه‌دهنده‌هایی استفاده می‌شود که ابطال مسیر را از طریق تگ پیاده‌سازی می‌کنند نه پاک‌سازی بومی مسیر.
+
+### `normalizeTags()`
+
+<p>
+
+**نوع:** `(tags: string | string[] | undefined) => string[]`
+</p>
+
+یک مقدار تگ را به یک آرایهٔ تخت از رشته‌ها نرمال می‌کند.
+
+## مرجع نوع‌های ارائه‌دهندهٔ کش
+
+نوع‌های زیر را می‌توان از ماژول `astro` درون‌برد کرد:
+
+```ts
+import type {
+  CacheOptions,
+  CacheProvider,
+  CacheProviderConfig,
+  CacheProviderFactory,
+  InvalidateOptions,
+} from "astro";
+```
+
+### `CacheOptions`
+
+گزینه‌های پاس‌داده‌شده به یک ارائه‌دهندهٔ کش را توصیف می‌کند.
+
+<ReadMore>بیاموزید چگونه [از گزینه‌های کش استفاده کنید](/fa/guides/caching/#setting-cache-options) تا رفتار کش را کنترل کنید.</ReadMore>
+
+#### `CacheOptions.maxAge`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+زمانی را بر حسب ثانیه تعریف می‌کند که پاسخ تازه در نظر گرفته می‌شود.
+
+#### `CacheOptions.swr`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+پنجرهٔ stale-while-revalidate را بر حسب ثانیه مشخص می‌کند. محتوای کهنه سرو می‌شود در حالی که یک پاسخ تازه در پس‌زمینه تولید می‌شود.
+
+#### `CacheOptions.tags`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+فهرستی از تگ‌های کش برای ابطال هدفمند. تگ‌ها در چندین فراخوانی [`cache.set()`](/fa/reference/api-reference/#cacheset) انباشته می‌شوند.
+
+#### `CacheOptions.lastModified`
+
+<p>
+
+**نوع:** `Date`
+</p>
+
+جدیدترین تاریخ تغییر را نشان می‌دهد. وقتی چندین فراخوانی [`cache.set()`](/fa/reference/api-reference/#cacheset) مقدار `lastModified` فراهم کنند، فراخوانی‌ای که جدیدترین تاریخ را فراهم کند اولویت دارد.
+
+#### `CacheOptions.etag`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+تگ موجودیت را برای درخواست‌های شرطی مشخص می‌کند.
+
+### `CacheProvider`
+
+یک ارائه‌دهندهٔ استفاده‌شده برای کش را توصیف می‌کند. این به ویژگی‌های `name` و `invalidate()` نیاز دارد و ویژگی‌های اختیاری را می‌پذیرد.
+
+#### `CacheProvider.name`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+یک نام یکتا برای ارائه‌دهنده، که در لاگ‌ها و برای شناسایی استفاده می‌شود.
+
+#### `CacheProvider.setHeaders()`
+<p>
+
+**نوع:** <code>(options: <a href="#cacheoptions">CacheOptions</a>, request: Request) => Headers</code>
+</p>
+
+گزینه‌های کش را به هدرهای پاسخ ترجمه می‌کند. این پس از رندر پاسخ اما قبل از ارسال آن به کلاینت فراخوانی می‌شود. این هدرها از پاسخ نهایی حذف می‌شوند.
+
+`request` ورودی به‌عنوان آرگومان دوم پاس داده می‌شود تا ارائه‌دهنده بتواند URL یا هدرهای درخواست را بخواند. این می‌تواند برای تگ‌گذاری خودکار پاسخ‌ها با pathname آن‌ها برای ابطال مبتنی بر مسیر مفید باشد.
+
+#### `CacheProvider.onRequest()`
+
+<p>
+
+**نوع:** <code>(context: \{ request: Request; url: URL; waitUntil?: (promise: Promise\<unknown\>) => void \}, next: <a href="/fa/reference/modules/astro-middleware/#middlewarenext">MiddlewareNext</a>) => Promise\<Response\></code>
+</p>
+
+درخواست‌ها را برای پیاده‌سازی کش زمان اجرا رهگیری می‌کند. `context` شامل یک تابع `waitUntil()` است (وقتی در زمان اجرا در دسترس باشد) برای کار پس‌زمینه مانند stale-while-revalidate.
+
+#### `CacheProvider.invalidate()`
+
+<p>
+
+**نوع:** <code>(options: <a href="#invalidateoptions">InvalidateOptions</a>) => Promise\<void\></code>
+</p>
+
+درخواست‌های پاک‌سازی را بر اساس تگ یا مسیر مدیریت می‌کند.
+
+### `CacheProviderConfig`
+
+<p>
+
+**نوع:** `{ entrypoint: string | URL; config?: Record<string, any> }`
+</p>
+
+آبجکت پیکربندی پاس‌داده‌شده به `cache.provider`. از یک تابع کمک‌کننده (مثلاً `memoryCache()`) برای پیکربندی ایمن از نظر نوع استفاده کنید.
+
+### `CacheProviderFactory`
+
+<p>
+
+**نوع:** <code>(config: Record\<string, any\> | undefined) => <a href="#cacheprovider">CacheProvider</a></code>
+</p>
+
+نوع تابع factory. آبجکت پیکربندی قابل‌سریال‌سازی ارائه‌دهنده را از پیکربندی Astro دریافت می‌کند.
+
+### `InvalidateOptions`
+
+گزینه‌های پاس‌داده‌شده به متد `invalidate()` ارائه‌دهنده را توصیف می‌کند.
+
+#### `InvalidateOptions.path`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+مسیر دقیق برای ابطال. پشتیبانی از glob یا وایلدکارد وجود ندارد.
+
+#### `InvalidateOptions.tags`
+
+<p>
+
+**نوع:** `string | string[]`
+</p>
+
+تگ یا تگ‌هایی برای ابطال. همهٔ ورودی‌هایی با تگ‌های منطبق پاک می‌شوند.

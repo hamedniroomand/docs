@@ -1,0 +1,150 @@
+---
+type: tutorial
+title: افزودن استایل به سراسر سایت
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  یک استایل‌شیت سراسری (global stylesheet) برای استایل‌دهی به سراسر سایت بسازید
+i18nReady: true
+---
+import Checklist from '~/components/Checklist.astro';
+import Spoiler from '~/components/Spoiler.astro';
+import Box from '~/components/tutorial/Box.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+اکنون که یک صفحه درباره من استایل‌دهی‌شده دارید، زمان آن رسیده است که چند استایل سراسری برای بقیه سایت خود اضافه کنید!
+
+<PreCheck>
+  - استایل‌ها را به‌صورت سراسری اعمال کنید
+</PreCheck>
+
+## افزودن یک استایل‌شیت سراسری
+
+مشاهده کردید که تگ `<style>` در Astro **به‌طور پیش‌فرض دارای دامنه محدود (scoped)** است، به این معنی که فقط روی عناصر موجود در همان فایل تأثیر می‌گذارد.
+
+راه‌های مختلفی برای تعریف استایل‌ها **به‌صورت سراسری** در Astro وجود دارد، اما در این آموزش شما یک فایل `global.css` ایجاد کرده و آن را در هر یک از صفحات خود وارد (import) خواهید کرد. این ترکیب استایل‌شیت و تگ `<style>` به شما امکان می‌دهد برخی استایل‌ها را در سطح کل سایت کنترل کنید و برخی استایل‌های خاص را دقیقاً در جایی که می‌خواهید اعمال نمایید.
+
+<Steps>
+1. یک فایل جدید در مسیر `src/styles/global.css` ایجاد کنید (ابتدا باید یک پوشه `styles` بسازید).
+
+2. کد زیر را در فایل جدید `global.css` کپی کنید:
+
+    ```css title="src/styles/global.css"
+    html {
+      background-color: #f1f5f9;
+      font-family: sans-serif;
+    }
+
+    body {
+      margin: 0 auto;
+      width: 100%;
+      max-width: 80ch;
+      padding: 1rem;
+      line-height: 1.5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    h1 {
+      margin: 1rem 0;
+      font-size: 2.5rem;
+    }
+    ```
+
+3. در `about.astro`، عبارت import زیر را به frontmatter خود اضافه کنید:
+
+    ```astro title="src/pages/about.astro" ins={2}
+    ---
+    import '../styles/global.css';
+
+    const pageTitle = "درباره من";
+
+    const identity = {
+      firstName: "سارا",
+      country: "کانادا",
+      occupation: "نویسنده فنی",
+      hobbies: ["عکاسی", "پرنده‌نگری", "بیسبال"],
+    };
+
+    const skills = ["HTML", "CSS", "JavaScript", "React", "Astro", "نوشتن مستندات"];
+
+    const happy = true;
+    const finished = false;
+    const goal = 3;
+
+    const skillColor = "crimson";
+    const fontWeight = "bold";
+    const textCase = "uppercase";
+    ---
+    ```
+
+4. پیش‌نمایش مرورگر صفحه درباره من را بررسی کنید؛ اکنون باید استایل‌های جدید اعمال‌شده را ببینید!
+</Steps>
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - استایل‌شیت سراسری خود را وارد کنید
+
+خط کد لازم را به هر فایل `astro.` در پروژه خود اضافه کنید تا استایل‌های سراسری به تمام صفحات سایت شما اعمال شوند.
+
+<details>
+<summary>✅ کد را به من نشان بده! ✅</summary>
+
+دستور import زیر را به دو فایل صفحه دیگر اضافه کنید: `src/pages/index.astro` و `src/pages/blog.astro`
+
+```astro title="src/pages/index.astro" ins={2}
+---
+import '../styles/global.css';
+---
+```
+</details>
+</Box>
+
+هرگونه تغییر یا محتوای اضافه‌ای را که می‌خواهید به صفحه درباره من اضافه کنید، با افزودن عناصر HTML به قالب صفحه (به‌صورت استاتیک یا پویا) اعمال نمایید. هر کد اضافی JavaScript را در اسکریپت frontmatter بنویسید تا مقادیر لازم را برای استفاده در HTML در اختیار شما بگذارد. وقتی از این صفحه راضی بودید، قبل از رفتن به درس بعد تغییرات خود را در GitHub کامیت کنید.
+
+<Box icon="question-mark">
+### الگو را تحلیل کنید
+
+صفحه درباره من شما اکنون با استفاده از *هر دو* روش فایل واردشده `global.css` *و* تگ `<style>` استایل‌دهی شده است.
+
+- آیا استایل‌های هر دو روش استایل‌دهی اعمال می‌شوند؟
+
+    <p>
+      <Spoiler>بله</Spoiler>
+    </p>
+
+- آیا استایل‌های متضادی وجود دارند، و اگر بله، کدام‌یک اعمال می‌شوند؟
+
+    <p>
+      <Spoiler>بله، تگ `<h1>` در سطح سراسری دارای اندازه `2.5rem` است، اما به‌صورت محلی در تگ `<style>` برابر با `4rem` تعیین شده است. قانون محلی `4rem` در صفحه درباره من اعمال می‌شود.</Spoiler>
+    </p>
+
+- توضیح دهید که `global.css` و `<style>` چگونه با هم کار می‌کنند.
+
+    <p>
+      <Spoiler>هنگامی که استایل‌های متضادی هم به‌صورت سراسری و هم در تگ محلی `<style>` یک صفحه تعریف می‌شوند، استایل‌های محلی باید استایل‌های سراسری را بازنویسی (overwrite) کنند. (اما ممکن است عوامل دیگری نیز دخیل باشند، بنابراین همیشه سایت خود را به‌صورت بصری بررسی کنید تا مطمئن شوید استایل‌های شما به‌درستی اعمال شده‌اند!)</Spoiler>
+    </p>
+
+- چگونه انتخاب می‌کنید که یک استایل را در فایل `global.css` یا در تگ `<style>` اعلام کنید؟
+
+    <p>
+      <Spoiler>اگر می‌خواهید یک استایل در سراسر سایت اعمال شود، استفاده از فایل `global.css` را انتخاب می‌کنید. اما اگر می‌خواهید استایل‌ها فقط به محتوای HTML در یک فایل واحد `astro.` اعمال شوند و بر سایر عناصر سایت شما تأثیر نگذارند، تگ `<style>` را انتخاب می‌کنید.</Spoiler>
+    </p>
+
+</Box>
+
+
+<Box icon="check-list">
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم با درون‌برد یک فایل `css.`، استایل‌های سراسری CSS اضافه کنم.
+</Checklist>
+</Box>
+
+### منابع
+- [مقایسه نحو Astro با JSX](/fa/reference/astro-syntax/#تفاوت‌های-بین-astro-و-jsx)
+- [تگ `<style>` در Astro](/fa/guides/styling/#استایل‌دهی-در-astro)
+- [متغیرهای CSS در Astro](/fa/guides/styling/#متغیرهای-css)

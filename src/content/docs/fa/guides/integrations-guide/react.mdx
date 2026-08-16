@@ -1,0 +1,287 @@
+---
+type: integration
+title: '@astrojs/react'
+description: بیاموزید چگونه از یکپارچه‌سازی فریم‌ورک @astrojs/react برای گسترش پشتیبانی از کامپوننت‌ها در پروژه Astro خود استفاده کنید.
+sidebar:
+  label: React
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/react/'
+category: renderer
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import Since from '~/components/Since.astro';
+
+این **[یکپارچه‌سازی Astro][astro-integration]** امکان رندر و هیدراسیون سمت کلاینت را برای کامپوننت‌های [React](https://react.dev/) شما فراهم می‌کند.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+برای نصب `@astrojs/react` دستور زیر را از پوشهٔ پروژهٔ خود اجرا کنید و پیام‌ها را دنبال کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add react
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add react
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add react
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر با مشکلی مواجه شدید، [می‌توانید آن را در GitHub به ما گزارش دهید](https://github.com/withastro/astro/issues) و مراحل نصب دستی زیر را امتحان کنید.
+
+### نصب دستی
+
+ابتدا بستهٔ `@astrojs/react` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/react
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/react
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/react
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+بیشتر مدیران بسته، وابستگی‌های همتا (peer dependencies) مرتبط را نیز نصب می‌کنند. اگر هنگام راه‌اندازی Astro هشداری مانند `Cannot find package 'react'` (یا مشابه) دیدید، باید `react` و `react-dom` را به‌همراه تعریف‌های نوع آن‌ها نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install react react-dom @types/react @types/react-dom
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add react react-dom @types/react @types/react-dom
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add react react-dom @types/react @types/react-dom
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را با ویژگی `integrations` در فایل `astro.config.*` اعمال کنید:
+
+```js ins="react()" ins={2} title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import react from '@astrojs/react';
+
+export default defineConfig({
+  // ...
+  integrations: [react()],
+});
+```
+
+و کد زیر را به فایل `tsconfig.json` اضافه کنید.
+
+```json title="tsconfig.json" ins={5-8}
+{
+  "extends": "astro/tsconfigs/strict",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"],
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "jsxImportSource": "react"
+  }
+}
+```
+
+## شروع کار
+
+برای استفاده از اولین کامپوننت React خود در Astro، به [مستندات فریم‌ورک رابط کاربری][astro-ui-frameworks] مراجعه کنید. در آنجا با این موارد آشنا می‌شوید:
+
+* 📦 نحوهٔ بارگذاری کامپوننت‌های فریم‌ورک،
+* 💧 گزینه‌های هیدراسیون سمت کلاینت، و
+* 🤝 فرصت‌های ترکیب و تودرتو کردن فریم‌ورک‌ها با یکدیگر
+
+## یکپارچه‌سازی Actions با `useActionState()`
+
+یکپارچه‌سازی `@astrojs/react` دو تابع برای استفاده با [Astro Actions][astro-actions] فراهم می‌کند: `withState()` و `getActionState()`.
+
+این توابع همراه با [هوک `useActionState()` در React](https://react.dev/reference/react/useActionState) استفاده می‌شوند تا هنگام فراخوانی actionها در ارسال فرم، وضعیت سمت کلاینت را بخوانند و به‌روز کنند.
+
+### `withState()`
+
+<p>
+
+**Type:** `(action: FormFn<T>) => (state: T, formData: FormData) => FormFn<T>`<br />
+<Since v="4.4.0" pkg="@astrojs/react" />
+</p>
+
+می‌توانید `withState()` و action مورد نظر را به‌عنوان تابع action فرم به هوک `useActionState()` در React پاس دهید. مثال زیر یک action به نام `like` را برای افزایش شمارنده به‌همراه وضعیت اولیهٔ `0` لایک پاس می‌دهد.
+
+```jsx title="Like.tsx" ins={2,7} "useActionState"
+import { actions } from 'astro:actions';
+import { withState } from '@astrojs/react/actions';
+import { useActionState } from "react";
+
+export function Like({ postId }: { postId: string }) {
+  const [state, action, pending] = useActionState(
+    withState(actions.like),
+    { data: 0, error: undefined }, // لایک‌ها و خطاهای اولیه
+  );
+
+  return (
+    <form action={action}>
+      <input type="hidden" name="postId" value={postId} />
+      <button disabled={pending}>{state.data} ❤️</button>
+    </form>
+  );
+}
+```
+
+تابع `withState()` نوع‌های action را با انتظارات React تطبیق می‌دهد و فرادادهٔ مورد استفاده برای progressive enhancement را حفظ می‌کند تا حتی وقتی JavaScript روی دستگاه کاربر غیرفعال است نیز کار کند.
+
+### `getActionState()`
+
+<p>
+
+**Type:** `(context: ActionAPIContext) => Promise<T>`<br />
+<Since v="4.4.0" pkg="@astrojs/react" />
+</p>
+
+می‌توانید وضعیت ذخیره‌شده توسط `useActionState()` را در سرور، در `handler` مربوط به action خود، با `getActionState()` بخوانید. این تابع [شیء context در API آسترو](/fa/reference/api-reference/#the-context-object) را می‌پذیرد و به‌صورت اختیاری می‌توانید نوعی به نتیجه اعمال کنید.
+
+مثال زیر مقدار فعلی لایک‌ها را از یک شمارنده، با نوع number، می‌گیرد تا یک action افزایشی `like` بسازد:
+
+```ts title="actions.ts" ins={3,11}
+import { defineAction, type SafeResult } from 'astro:actions';
+import { z } from 'astro/zod';
+import { getActionState } from '@astrojs/react/actions';
+
+export const server = {
+  like: defineAction({
+    input: z.object({
+      postId: z.string(),
+    }),
+    handler: async ({ postId }, ctx) => {
+      const { data: currentLikes = 0, error } = await getActionState<SafeResult<any, number>>(ctx);
+      
+      // مدیریت خطاها
+      if (error) throw error;
+
+      // نوشتن در پایگاه داده
+      return currentLikes + 1;
+    },
+  })
+};
+```
+
+## گزینه‌ها
+
+### ترکیب چند فریم‌ورک JSX
+
+وقتی چند فریم‌ورک JSX (React، Preact، Solid) را در یک پروژه استفاده می‌کنید، Astro باید تعیین کند که تبدیل‌های مخصوص کدام فریم‌ورک JSX باید برای هر یک از کامپوننت‌های شما اعمال شود. اگر فقط یک یکپارچه‌سازی فریم‌ورک JSX به پروژهٔ خود اضافه کرده‌اید، نیازی به پیکربندی اضافی نیست.
+
+از گزینه‌های پیکربندی `include` (الزامی) و `exclude` (اختیاری) استفاده کنید تا مشخص کنید کدام فایل‌ها به کدام فریم‌ورک تعلق دارند. برای هر فریم‌ورکی که استفاده می‌کنید، آرایه‌ای از فایل‌ها و/یا پوشه‌ها را به `include` بدهید. می‌توانید از wildcard برای شامل کردن چند مسیر فایل استفاده کنید.
+
+توصیه می‌کنیم کامپوننت‌های مشترک هر فریم‌ورک را در یک پوشه قرار دهید (مثلاً `/components/react/` و `/components/solid/`) تا مشخص کردن includeها آسان‌تر شود، اما این کار الزامی نیست:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import preact from '@astrojs/preact';
+import react from '@astrojs/react';
+import svelte from '@astrojs/svelte';
+import vue from '@astrojs/vue';
+import solid from '@astrojs/solid-js';
+
+export default defineConfig({
+  // فعال‌سازی چند فریم‌ورک برای پشتیبانی از انواع مختلف کامپوننت‌ها.
+  // اگر فقط از یک فریم‌ورک JSX استفاده می‌کنید، نیازی به `include` نیست!
+  integrations: [
+    preact({
+      include: ['**/preact/*'],
+    }),
+    react({
+      include: ['**/react/*'],
+    }),
+    solid({
+      include: ['**/solid/*'],
+    }),
+  ],
+});
+```
+
+### تجزیهٔ children
+
+فرزندانی که از یک کامپوننت Astro به یک کامپوننت React پاس داده می‌شوند به‌صورت رشته‌های ساده تجزیه می‌شوند، نه به‌صورت nodeهای React.
+
+برای مثال، `<ReactComponent />` زیر فقط یک عنصر فرزند دریافت می‌کند:
+
+```astro
+---
+import ReactComponent from './ReactComponent';
+---
+
+<ReactComponent>
+  <div>one</div>
+  <div>two</div>
+</ReactComponent>
+```
+
+اگر از کتابخانه‌ای استفاده می‌کنید که *انتظار دارد* بیش از یک عنصر فرزند پاس داده شود، مثلاً تا بتواند عناصر خاصی را در جاهای مختلف قرار دهد، ممکن است این موضوع مانع کار شما شود.
+
+می‌توانید فلگ آزمایشی `experimentalReactChildren` را تنظیم کنید تا به Astro بگویید همیشه children را به‌صورت nodeهای DOM مجازی React به React پاس دهد. این کار هزینهٔ زمان اجرا دارد، اما می‌تواند به سازگاری کمک کند.
+
+می‌توانید این گزینه را در پیکربندی یکپارچه‌سازی React فعال کنید:
+
+```js title="astro.config.mjs" ins={8}
+import { defineConfig } from 'astro/config';
+import react from '@astrojs/react';
+
+export default defineConfig({
+  // ...
+  integrations: [
+    react({
+      experimentalReactChildren: true,
+    }),
+  ],
+});
+```
+
+### غیرفعال کردن streaming (آزمایشی)
+
+Astro به‌طور پیش‌فرض خروجی کامپوننت‌های React را به‌صورت stream ارسال می‌کند. با این حال، می‌توانید با فعال کردن گزینهٔ `experimentalDisableStreaming` این رفتار را غیرفعال کنید. این کار به‌ویژه برای پشتیبانی از کتابخانه‌هایی که با streaming خوب کار نمی‌کنند، مانند برخی راه‌حل‌های CSS-in-JS، مفید است.
+
+برای غیرفعال کردن streaming برای همهٔ کامپوننت‌های React در پروژهٔ خود، `@astrojs/react` را با `experimentalDisableStreaming: true` پیکربندی کنید:
+
+```js title="astro.config.mjs" ins={8}
+import { defineConfig } from 'astro/config';
+import react from '@astrojs/react';
+
+export default defineConfig({
+  // ...
+  integrations: [
+    react({
+      experimentalDisableStreaming: true,
+    })
+  ]
+});
+```
+
+[astro-integration]: /fa/guides/integrations/
+
+[astro-ui-frameworks]: /fa/guides/framework-components/#using-framework-components
+
+[astro-actions]: /fa/guides/actions/

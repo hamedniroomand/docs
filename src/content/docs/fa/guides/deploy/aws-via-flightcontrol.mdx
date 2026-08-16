@@ -1,0 +1,37 @@
+---
+title: استقرار سایت Astro در AWS با Flightcontrol
+description: نحوه استقرار سایت Astro در AWS با Flightcontrol
+sidebar:
+  label: AWS via Flightcontrol
+type: deploy
+logo: flightcontrol
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید سایت Astro را با [Flightcontrol](https://www.flightcontrol.dev?ref=astro) مستقر کنید؛ سرویسی که استقرار کاملاً خودکار را در حساب AWS شما فراهم می‌کند.
+
+از سایت‌های ایستا و SSR در Astro پشتیبانی می‌کند.
+
+## نحوه استقرار
+
+<Steps>
+1. در [app.flightcontrol.dev/signup](https://app.flightcontrol.dev/signup?ref=astro) یک حساب Flightcontrol بسازید
+
+2. به [app.flightcontrol.dev/projects/new/1](https://app.flightcontrol.dev/projects/new/1) بروید
+
+3. حساب GitHub را وصل کنید و مخزن را انتخاب کنید
+
+4. «Config Type» مورد نظر را انتخاب کنید:
+    - `GUI` (همهٔ پیکربندی از داشبورد Flightcontrol مدیریت می‌شود) که در آن preset مربوط به `Astro Static` یا `Astro SSR` را انتخاب می‌کنید
+    - `flightcontrol.json` (گزینهٔ «infrastructure as code» که همهٔ پیکربندی در مخزن است) که در آن یک نمونهٔ پیکربندی Astro را انتخاب می‌کنید و سپس آن را به‌صورت `flightcontrol.json` به کدبیس اضافه می‌کنید
+
+5. در صورت نیاز هر پیکربندی را تنظیم کنید
+
+6. روی "Create Project" کلیک کنید و مراحل لازم (مانند اتصال حساب AWS) را کامل کنید.
+</Steps>
+
+### راه‌اندازی SSR
+
+برای استقرار با پشتیبانی SSR، ابتدا مطمئن شوید آداپتور [`@astrojs/node`](/fa/guides/integrations-guide/node/) را راه‌اندازی کرده‌اید. سپس مراحل بالا را دنبال کنید و پیکربندی مناسب برای Astro SSR را انتخاب کنید.

@@ -1,0 +1,108 @@
+---
+title: استقرار سایت Astro در Vercel
+description: نحوه استقرار سایت Astro روی وب در Vercel.
+sidebar:
+  label: Vercel
+type: deploy
+logo: vercel
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید از [Vercel](http://vercel.com/) برای استقرار سایت Astro روی شبکهٔ لبهٔ جهانی آن‌ها بدون پیکربندی استفاده کنید.
+
+این راهنما شامل دستورالعمل‌هایی برای استقرار در Vercel از طریق رابط کاربری وب‌سایت یا CLI مربوط به Vercel است.
+
+## پیکربندی پروژه
+
+پروژه Astro را می‌توان در Vercel به‌صورت سایت ایستا یا سایت رندرشده در سرور مستقر کرد.
+
+### سایت ایستا
+
+پروژه Astro به‌طور پیش‌فرض یک سایت ایستا است. برای استقرار سایت ایستای Astro در Vercel به پیکربندی اضافی نیاز ندارید. 
+
+### آداپتور برای رندر درخواستی
+
+با دستور `astro add` زیر [آداپتور Vercel](/fa/guides/integrations-guide/vercel/) را اضافه کنید تا [رندر درخواستی](/fa/guides/on-demand-rendering/) در پروژه Astro فعال شود. این کار آداپتور را نصب می‌کند و تغییرات مناسب را در فایل `astro.config.mjs` در یک مرحله اعمال می‌کند.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add vercel
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add vercel
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add vercel
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+<ReadMore>برای نصب دستی یا گزینه‌های پیکربندی بیشتر، مانند استقرار میان‌افزار Astro پروژه با Vercel Edge Functions، [راهنمای آداپتور Vercel](/fa/guides/integrations-guide/vercel/) را ببینید.</ReadMore>
+
+## نحوه استقرار
+
+می‌توانید از طریق رابط کاربری وب‌سایت یا با رابط خط فرمان Vercel (CLI) در Vercel مستقر کنید. فرآیند برای سایت‌های ایستا و رندرشدهٔ درخواستی Astro یکسان است.
+
+### استقرار با رابط کاربری وب‌سایت
+
+<Steps>
+1. کد را به مخزن Git آنلاین (GitHub، GitLab، BitBucket) پوش کنید.
+
+2. [پروژه را در Vercel درون‌برد کنید](https://vercel.com/new).
+
+3. Vercel به‌صورت خودکار Astro را تشخیص می‌دهد و تنظیمات درست را پیکربندی می‌کند.
+
+4. اپلیکیشن مستقر شد! (مثلاً [astro.vercel.app](https://astro.vercel.app/))
+</Steps>
+
+پس از درون‌برد و استقرار پروژه، همهٔ pushهای بعدی به شاخه‌ها [Preview Deployment](https://vercel.com/docs/concepts/deployments/preview-deployments) می‌سازند و همهٔ تغییرات شاخهٔ Production (معمولاً «main») به [Production Deployment](https://vercel.com/docs/concepts/deployments/environments#production) منجر می‌شود.
+
+<ReadMore>دربارهٔ [یکپارچه‌سازی Git](https://vercel.com/docs/concepts/git) در Vercel بیشتر بیاموزید.</ReadMore>
+
+### استقرار با CLI
+
+<Steps>
+1. [Vercel CLI](https://vercel.com/cli) را نصب کنید و برای استقرار `vercel` را اجرا کنید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install -g vercel
+      vercel
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add -g vercel
+      vercel
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn global add vercel
+      vercel
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. Vercel به‌صورت خودکار Astro را تشخیص می‌دهد و تنظیمات درست را پیکربندی می‌کند.
+
+3. وقتی پرسیده شد `Want to override the settings? [y/N]`، گزینهٔ `N` را انتخاب کنید.
+
+4. اپلیکیشن مستقر شد! (مثلاً [astro.vercel.app](https://astro.vercel.app/))
+</Steps>
+
+### پیکربندی پروژه با `vercel.json`
+
+می‌توانید از `vercel.json` برای بازنویسی رفتار پیش‌فرض Vercel و پیکربندی تنظیمات اضافی استفاده کنید. مثلاً ممکن است بخواهید headerهایی به پاسخ‌های HTTP استقرارها وصل کنید. 
+
+<ReadMore>دربارهٔ [پیکربندی پروژه در Vercel](https://vercel.com/docs/project-configuration) بیشتر بیاموزید.</ReadMore>

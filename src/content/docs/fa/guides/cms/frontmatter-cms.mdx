@@ -1,0 +1,194 @@
+---
+title: Front Matter CMS و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Front Matter CMS
+sidebar:
+  label: Front Matter CMS
+type: cms
+logo: frontmatter-cms
+i18nReady: true
+---
+import { FileTree } from '@astrojs/starlight/components';
+
+[Front Matter CMS](https://frontmatter.codes/) سیستم مدیریت محتوا را به ویرایشگر شما می‌آورد و به شما امکان می‌دهد محتوا را به‌صورت زنده در Visual Studio Code بسازید و پیش‌نمایش کنید.
+
+## یکپارچه‌سازی با Astro
+
+در این بخش، نحوهٔ افزودن Front Matter CMS به پروژه Astro را قدم‌به‌قدم بررسی می‌کنیم.
+
+### پیش‌نیازها 
+
+- Visual Studio Code
+- از [قالب وبلاگ Astro](https://github.com/withastro/astro/tree/main/examples/blog) استفاده کنید تا پیکربندی پایه و محتوای نمونه برای شروع با Front Matter CMS فراهم شود.
+
+### نصب افزونهٔ Front Matter CMS
+
+می‌توانید افزونه را از [Visual Studio Code Marketplace - Front Matter](https://marketplace.visualstudio.com/items?itemName=eliostruyf.vscode-front-matter) بگیرید یا روی این لینک کلیک کنید: [باز کردن افزونهٔ Front Matter CMS در VS Code](vscode:extension/eliostruyf.vscode-front-matter)
+
+### راه‌اندازی پروژه
+
+پس از نصب Front Matter CMS، یک آیکون جدید در Activity Bar ظاهر می‌شود. با کلیک روی آن، پنل **Front Matter CMS** در نوار کناری اصلی باز می‌شود. مراحل زیر را برای راه‌اندازی پروژه دنبال کنید:
+
+- روی دکمهٔ **Initialize project** در پنل Front Matter کلیک کنید
+- صفحهٔ خوش‌آمدگویی باز می‌شود و می‌توانید راه‌اندازی پروژه را شروع کنید
+- روی اولین گام **Initialize project** کلیک کنید
+- چون Astro یکی از فریم‌ورک‌های پشتیبانی‌شده است، می‌توانید آن را از فهرست انتخاب کنید
+- پوشه‌های محتوا را ثبت کنید؛ در این مورد پوشهٔ `src/content/blog`.
+
+  :::note
+  ثبت پوشه لازم است تا Front Matter CMS بداند محتوا را کجا پیدا کند و بسازد. می‌توانید چندین نوع پوشه مانند pages، blog، docs و موارد دیگر داشته باشید.
+  :::
+
+- از شما خواسته می‌شود نام پوشه را وارد کنید. به‌طور پیش‌فرض نام پوشه را می‌گیرد.
+
+  :::note
+  این نام در فرایند ساخت محتوای جدید استفاده می‌شود. برای مثال، داشتن چند ثبت پوشه به شما امکان می‌دهد نوع محتوایی را که می‌خواهید بسازید انتخاب کنید.
+  :::
+
+- روی **Show the dashboard** کلیک کنید تا داشبورد محتوا باز شود
+
+  :::tip
+  پس از راه‌اندازی Front Matter CMS، می‌توانید داشبورد را این‌طور باز کنید:
+
+  - با میانبر صفحه‌کلید: <kbd>alt</kbd> + <kbd>d</kbd> (ویندوز و لینوکس) یا <kbd>options</kbd> + <kbd>d</kbd> (macOS)
+  - پالت فرمان را باز کنید و `Front Matter: Open dashboard` را جستجو کنید
+  - روی آیکون **Front Matter** در نوار عنوان پنل یا فایل‌ها کلیک کنید.
+  :::
+
+### پیکربندی پروژه
+
+پس از راه‌اندازی پروژه، یک فایل پیکربندی `frontmatter.json` و یک پوشهٔ `.frontmatter` در ریشهٔ پروژه خواهید داشت.
+
+<FileTree title="ساختار پروژه">
+- .frontmatter/
+  - database/
+    - mediaDb.json
+- src/
+- astro.config.mjs
+- **frontmatter.json**
+- package.json
+</FileTree>
+
+#### پیکربندی نوع محتوا
+
+نوع‌های محتوا روشی هستند که Front Matter CMS محتوا را مدیریت می‌کند. هر نوع محتوا مجموعه‌ای از فیلدها دارد که می‌توان آن‌ها را برای هر نوع محتوایی که می‌خواهید در وب‌سایت به‌کار ببرید تعریف کرد.
+
+این فیلدها با front matter محتوای صفحه مطابقت دارند.
+
+می‌توانید نوع‌های محتوا را در فایل `frontmatter.json` پیکربندی کنید. 
+
+- فایل `frontmatter.json` را باز کنید
+- آرایهٔ `frontMatter.taxonomy.contentTypes` را با پیکربندی نوع محتوای زیر جایگزین کنید:
+
+```json title="frontmatter.json"
+"frontMatter.taxonomy.contentTypes": [
+  {
+    "name": "default",
+    "pageBundle": false,
+    "previewPath": "'blog'",
+    "filePrefix": null,
+    "fields": [
+      {
+        "title": "Title",
+        "name": "title",
+        "type": "string",
+        "single": true
+      },
+      {
+        "title": "Description",
+        "name": "description",
+        "type": "string"
+      },
+      {
+        "title": "Publishing date",
+        "name": "pubDate",
+        "type": "datetime",
+        "default": "{{now}}",
+        "isPublishDate": true
+      },
+      {
+        "title": "Content preview",
+        "name": "heroImage",
+        "type": "image",
+        "isPreviewImage": true
+      }
+    ]
+  }
+]
+```
+
+:::note
+این پیکربندی تضمین می‌کند که نوع محتوای Front Matter با اسکیمای کالکشن محتوا از قالب وبلاگ Astro مطابقت دارد.
+:::
+
+:::tip
+اطلاعات بیشتر دربارهٔ نوع‌های محتوا و فیلدهای پشتیبانی‌شده را در [بخش مستندات ساخت محتوا](https://frontmatter.codes/docs/content-creation) از Front Matter CMS پیدا می‌کنید.
+:::
+
+### پیش‌نمایش مقاله‌ها در ویرایشگر
+
+از پنل **Front Matter CMS** روی دکمهٔ **Start server** کلیک کنید. این کار سرور توسعهٔ محلی Astro را شروع می‌کند. پس از اجرا، می‌توانید داشبورد محتوا را باز کنید، یکی از مقاله‌ها را انتخاب کنید و روی دکمهٔ **Open preview** کلیک کنید تا مقاله در ویرایشگر باز شود.
+
+### ساخت مقاله‌های جدید
+
+داشبورد **Front Matter CMS** را باز کنید؛ می‌توانید این کار را این‌طور انجام دهید: 
+
+- داشبورد محتوای Front Matter CMS را باز کنید
+- روی دکمهٔ **Create content** کلیک کنید
+- Front Matter عنوان مقاله را از شما می‌پرسد. آن را وارد کنید و Enter را بزنید
+- مقالهٔ جدید ساخته می‌شود و در ویرایشگر باز می‌شود. می‌توانید نوشتن مقاله را شروع کنید.
+
+### استفاده از Markdoc با Front Matter CMS
+
+برای استفاده از Markdoc با Front Matter CMS، باید آن را در `frontMatter.content.supportedFileTypes` پیکربندی کنید. این تنظیم به CMS می‌گوید چه نوع فایل‌هایی را می‌تواند پردازش کند.
+
+می‌توانید تنظیم را این‌طور پیکربندی کنید:
+
+```json title="frontmatter.json"
+"frontMatter.content.supportedFileTypes": [ "md", "markdown", "mdx", "mdoc" ]
+```
+
+برای اینکه محتوا به‌صورت Markdoc ساخته شود، ویژگی `fileType` را روی نوع محتوا مشخص کنید.
+
+```json title="frontmatter.json" ins={7}
+"frontMatter.taxonomy.contentTypes": [
+  {
+    "name": "default",
+    "pageBundle": false,
+    "previewPath": "'blog'",
+    "filePrefix": null,
+    "fileType": "mdoc",
+    "fields": [
+      {
+        "title": "Title",
+        "name": "title",
+        "type": "string",
+        "single": true
+      },
+      {
+        "title": "Description",
+        "name": "description",
+        "type": "string"
+      },
+      {
+        "title": "Publishing date",
+        "name": "pubDate",
+        "type": "datetime",
+        "default": "{{now}}",
+        "isPublishDate": true
+      },
+      {
+        "title": "Content preview",
+        "name": "heroImage",
+        "type": "image",
+        "isPreviewImage": true
+      }
+    ]
+  }
+]
+```
+
+## منابع رسمی
+
+- [Front Matter CMS](https://frontmatter.codes/)
+- [Front Matter CMS - مستندات](https://frontmatter.codes/docs/)
+- [شروع کار با Astro و Front Matter CMS](https://youtu.be/xb6pZiier_E)

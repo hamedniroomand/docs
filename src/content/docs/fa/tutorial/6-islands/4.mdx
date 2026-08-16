@@ -1,0 +1,334 @@
+---
+type: tutorial
+title: 'اختیاری: ایجاد یک مجموعه محتوا (Content Collection)'
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  وبلاگ خود را از مسیریابی مبتنی بر فایل به مجموعه‌های محتوا تبدیل کنید
+i18nReady: true
+head:
+  - tag: title
+    content: 'آموزش ساخت وبلاگ: ایجاد یک مجموعه محتوا | مستندات'
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import Option from '~/components/tutorial/Option.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+اکنون که وبلاگی با استفاده از [مسیریابی داخلی مبتنی بر فایل در Astro](/fa/guides/routing/#مسیرهای-استاتیک) دارید، آن را به‌روزرسانی می‌کنید تا از یک [مجموعه محتوا](/fa/guides/content-collections/) استفاده کند. مجموعه‌های محتوا روشی قدرتمند برای مدیریت گروه‌هایی از محتوای مشابه مانند پست‌های وبلاگ هستند.
+
+<PreCheck>
+  - پوشه پست‌های وبلاگ خود را به `src/blog/` منتقل کنید
+  - یک اسکیمای داده (schema) برای تعریف frontmatter پست‌های وبلاگ بسازید
+  - از `()getCollection` برای دریافت محتوا و متادیتای پست‌های وبلاگ استفاده نمایید
+</PreCheck>
+
+## یادگیری: صفحات در برابر مجموعه‌ها
+
+حتی هنگام استفاده از مجموعه‌های محتوا، همچنان از پوشه `src/pages/` برای صفحات منفرد مانند صفحه درباره من استفاده خواهید کرد. اما انتقال پست‌های وبلاگ به خارج از این پوشه ویژه به شما امکان می‌دهد از APIهای قدرتمندتر و با کارایی بالاتر برای تولید شاخص پست‌ها و نمایش هر پست وبلاگ استفاده کنید.
+
+هم‌زمان، راهنمایی بهتر و تکمیل خودکار (autocompletion) در ویرایشگر کد خود دریافت خواهید کرد زیرا یک **[اسکیما](/fa/guides/content-collections/#تعریف-اسکیمای-مجموعه)** برای تعریف ساختار مشترک هر پست خواهید داشت که Astro از طریق [Zod](https://zod.dev/) آن را اعمال می‌کند. در اسکیمای خود می‌توانید مشخص کنید کدام ویژگی‌های frontmatter اجباری هستند (مانند توضیحات یا نویسنده) و هر ویژگی باید از چه نوع داده‌ای باشد (مانند رشته یا آرایه).
+
+درباره [مجموعه‌های محتوای Astro](/fa/guides/content-collections/) در راهنمای ما بیشتر بخوانید، یا دستورالعمل‌های زیر را دنبال کنید تا یک وبلاگ ساده را از `src/pages/posts/` به `src/blog/` تبدیل نمایید.
+
+<Box icon="question-mark">
+### دانش خود را بسنجید
+
+1. کدام نوع صفحه را احتمالاً در `src/pages/` نگه می‌دارید؟
+
+    <MultipleChoice>
+      <Option>
+        پست‌های وبلاگ که همگی ساختار و متادیتای پایه‌ای یکسانی دارند
+      </Option>
+      <Option>
+        صفحات محصول در یک سایت فروشگاهی
+      </Option>
+      <Option isCorrect>
+        یک صفحه تماس، زیرا چندین صفحه مشابه از این نوع ندارید
+      </Option>
+    </MultipleChoice>
+
+2. کدام مورد از مزایای انتقال پست‌های وبلاگ به یک مجموعه محتوا **نیست**؟
+
+    <MultipleChoice>
+      <Option isCorrect>
+         صفحات به‌طور خودکار برای هر فایل ایجاد می‌شوند
+      </Option>
+      <Option>
+        پیام‌های خطای بهتر، زیرا Astro درباره هر فایل اطلاعات بیشتری دارد
+      </Option>
+      <Option>
+        واکشی داده‌های بهتر با یک تابع بهینه‌تر
+      </Option>
+    </MultipleChoice>
+
+3. مجموعه‌های محتوا از TypeScript استفاده می‌کنند تا . . .
+    <MultipleChoice>
+      <Option>
+        کار را سخت‌تر کنند
+      </Option>
+      <Option isCorrect>
+        مجموعه‌ها را درک و اعتبارسنجی کنند و ابزارهای ویرایشگر را فراهم آورند
+      </Option>
+      <Option>
+        فقط در صورتی که پیکربندی `strictest` در `tsconfig.json` تنظیم شده باشد
+      </Option>
+    </MultipleChoice>
+
+</Box>
+
+مراحل زیر به شما نشان می‌دهند چگونه محصول نهایی آموزش ساخت وبلاگ را با ایجاد یک مجموعه محتوا برای پست‌ها گسترش دهید.
+
+## ارتقای وابستگی‌ها
+
+با اجرای دستورات زیر در ترمینال خود، Astro و تمام یکپارچه‌سازی‌ها را به آخرین نسخه ارتقا دهید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+      npx @astrojs/upgrade
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+      pnpm dlx @astrojs/upgrade
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+      yarn dlx @astrojs/upgrade
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+## ایجاد یک مجموعه برای پست‌های خود
+
+<Steps>
+1. یک **مجموعه** (پوشه) جدید به نام `src/blog/` بسازید.
+
+2. تمام پست‌های وبلاگ موجود خود (فایل‌های `md.`) را از `src/pages/posts/` به این مجموعه جدید منتقل کنید.
+
+3. یک فایل `src/content.config.ts` برای [تعریف اسکیما](/fa/guides/content-collections/#تعریف-اسکیمای-مجموعه) ایجاد کنید:
+
+    ```ts title="src/content.config.ts"
+    // درون‌برد لودر glob
+    import { glob } from "astro/loaders";
+    // درون‌برد ابزارهای `astro:content`
+    import { defineCollection } from "astro:content";
+    // درون‌برد Zod
+    import { z } from "astro/zod";
+    // تعریف `loader` و `schema` برای هر مجموعه
+    const blog = defineCollection({
+        loader: glob({ pattern: '**/[^_]*.md', base: "./src/blog" }),
+        schema: z.object({
+          title: z.string(),
+          pubDate: z.date(),
+          description: z.string(),
+          author: z.string(),
+          image: z.object({
+            url: z.string(),
+            alt: z.string()
+          }),
+          tags: z.array(z.string())
+        })
+    });
+    // صادر کردن یک شیء واحد `collections` برای ثبت مجموعه(ها)
+    export const collections = { blog };
+    ```
+
+4. برای اینکه Astro اسکیمای شما را تشخیص دهد، سرور توسعه را متوقف کرده (`CTRL + C`) و مجدداً راه‌اندازی کنید.
+</Steps>
+
+## تولید صفحات از یک مجموعه
+
+<Steps>
+1. یک فایل صفحه به نام `src/pages/posts/[...slug].astro` بسازید. هنگامی که فایل‌های Markdown و MDX درون یک مجموعه قرار دارند دیگر به‌طور خودکار به صفحه تبدیل نمی‌شوند، بنابراین باید صفحه‌ای بسازید که مسئول تولید هر پست وبلاگ باشد.
+
+2. کد زیر را برای [پرس‌وجوی مجموعه](/fa/guides/content-collections/#پرس‌وجوی-مجموعه‌ها-در-زمان-ساخت) اضافه کنید:
+
+    ```astro title="src/pages/posts/[...slug].astro"
+    ---
+    import { getCollection, render } from 'astro:content';
+
+    export async function getStaticPaths() {
+      const posts = await getCollection('blog');
+      return posts.map(post => ({
+        params: { slug: post.id }, props: { post },
+      }));
+    }
+
+    const { post } = Astro.props;
+    const { Content } = await render(post);
+    ---
+    ```
+
+3. پست `<Content />` را درون لایه صفحات Markdown رندر کنید:
+
+    ```astro title="src/pages/posts/[...slug].astro" ins={3,15-17}
+    ---
+    import { getCollection, render } from 'astro:content';
+    import MarkdownPostLayout from '../../layouts/MarkdownPostLayout.astro';
+
+    export async function getStaticPaths() {
+      const posts = await getCollection('blog');
+      return posts.map(post => ({
+        params: { slug: post.id }, props: { post },
+      }));
+    }
+
+    const { post } = Astro.props;
+    const { Content } = await render(post);
+    ---
+    <MarkdownPostLayout frontmatter={post.data}>
+      <Content />
+    </MarkdownPostLayout>
+    ```
+
+4. تعریف `layout` را در frontmatter هر پست منفرد حذف کنید. محتوای شما اکنون هنگام رندر در یک لایه احاطه می‌شود و این ویژگی دیگر لازم نیست.
+
+    ```md title="src/content/posts/post-1.md" del={2}
+    ---
+    layout: ../../layouts/MarkdownPostLayout.astro
+    title: 'اولین پست وبلاگ من'
+    pubDate: 2022-07-01
+    ...
+    ---
+    ```
+</Steps>
+
+## جایگزینی `()import.meta.glob` با `()getCollection`
+
+<Steps>
+5. در هر جایی که فهرستی از پست‌های وبلاگ دارید (مانند صفحه وبلاگ `src/pages/blog.astro`)، باید `()import.meta.glob` را با [`()getCollection`](/fa/reference/modules/astro-content/#getcollection) جایگزین کنید.
+
+    ```astro title="src/pages/blog.astro" "post.data" "getCollection(\"blog\")" "/posts/${post.id}/" del={7} ins={2,8}
+    ---
+    import { getCollection } from "astro:content";
+    import BaseLayout from "../layouts/BaseLayout.astro";
+    import BlogPost from "../components/BlogPost.astro";
+
+    const pageTitle = "وبلاگ یادگیری Astro من";
+    const allPosts = Object.values(import.meta.glob("../pages/posts/*.md", { eager: true }));
+    const allPosts = await getCollection("blog");
+    ---
+    ```
+
+6. همچنین باید ارجاعات به داده‌های بازگردانده‌شده برای هر `post` را به‌روزرسانی کنید. اکنون مقادیر frontmatter را روی ویژگی `data` هر شیء پیدا خواهید کرد:
+
+    ```astro title="src/pages/blog.astro" "data" "/posts/$\{post.id\}/" del={14} ins={15}
+    ---
+    import { getCollection } from "astro:content";
+    import BaseLayout from "../layouts/BaseLayout.astro";
+    import BlogPost from "../components/BlogPost.astro";
+
+    const pageTitle = "وبلاگ یادگیری Astro من";
+    const allPosts = await getCollection("blog");
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <p>اینجا جایی است که درباره سفر یادگیری‌ام در Astro پست خواهم گذاشت.</p>
+      <ul>
+        {
+          allPosts.map((post) => (
+            <BlogPost url={post.url} title={post.frontmatter.title} />
+            <BlogPost url={`/posts/${post.id}/`} title={post.data.title} />
+          ))
+        }
+      </ul>
+    </BaseLayout> 
+    ```
+
+7. همین تغییرات را در `src/pages/tags/[tag].astro` و `src/pages/tags/index.astro` نیز اعمال نمایید:
+
+        ```astro title="src/pages/tags/[tag].astro" "post.data.tags" "getCollection(\"blog\")" "post.data.title" ins={2} "/posts/${post.id}/"
+        ---
+        import { getCollection } from "astro:content";
+        import BaseLayout from "../../layouts/BaseLayout.astro";
+        import BlogPost from "../../components/BlogPost.astro";
+
+        export async function getStaticPaths() {
+          const allPosts = await getCollection("blog");
+          const uniqueTags = [...new Set(allPosts.map((post) => post.data.tags).flat())];
+
+          return uniqueTags.map((tag) => {
+            const filteredPosts = allPosts.filter((post) =>
+              post.data.tags.includes(tag)
+            );
+            return {
+              params: { tag },
+              props: { posts: filteredPosts },
+            };
+          });
+        }
+        
+        const { tag } = Astro.params;
+        const { posts } = Astro.props;
+        ---
+
+        <BaseLayout pageTitle={tag}>
+          <p>پست‌های دارای برچسب {tag}</p>
+          <ul>
+            { posts.map((post) => <BlogPost url={`/posts/${post.id}/`} title={post.data.title} />) }
+          </ul>
+        </BaseLayout>
+        ```
+
+        <Box icon="puzzle-piece">
+          ### خودتان امتحان کنید - پرس‌وجو را در صفحه شاخص برچسب‌ها به‌روز کنید
+
+          دستور `getCollection` را در `src/pages/tags/index.astro` وارد کرده و استفاده کنید:
+
+          <details>
+          <summary>کد را نشان بده.</summary>
+          ```astro title="src/pages/tags/index.astro" "post.data" "getCollection(\"blog\")" ins={2}
+          ---
+          import { getCollection } from "astro:content";
+          import BaseLayout from "../../layouts/BaseLayout.astro";     
+          const allPosts = await getCollection("blog");
+          const tags = [...new Set(allPosts.map((post) => post.data.tags).flat())];
+          const pageTitle = "شاخص برچسب‌ها";
+          ---
+          <!-- ... -->
+          ```
+          </details>
+      </Box>
+</Steps>
+
+## به‌روزرسانی تابع RSS
+
+تابع RSS را نیز برای استفاده از `()getCollection` به‌روزرسانی کنید:
+
+    ```js title="src/pages/rss.xml.js" del={2,11} ins={3,6,12-17}
+    import rss from '@astrojs/rss';
+    import { pagesGlobToRssItems } from '@astrojs/rss';
+    import { getCollection } from 'astro:content';
+
+    export async function GET(context) {
+      const posts = await getCollection("blog");
+      return rss({
+        title: 'یادگیرنده Astro | وبلاگ',
+        description: 'سفر من در یادگیری Astro',
+        site: context.site,
+        items: await pagesGlobToRssItems(import.meta.glob('./**/*.md')),
+        items: posts.map((post) => ({
+          title: post.data.title,
+          pubDate: post.data.pubDate,
+          description: post.data.description,
+          link: `/posts/${post.id}/`,
+        })),
+        customData: `<language>fa</language>`,
+      })
+    }
+    ```
+
+<Box icon="check-list">
+
+## چک‌لیست
+<Checklist>
+- [ ] می‌توانم از مجموعه‌های محتوا برای مدیریت گروه‌هایی از محتوای مشابه جهت کارایی و سازماندهی بهتر استفاده کنم.
+</Checklist>
+</Box>

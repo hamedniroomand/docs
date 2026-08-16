@@ -1,0 +1,318 @@
+---
+title: مرجع API مسیریابی واکشی
+sidebar:
+  label: 'astro/fetch'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+---
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+
+<p><Since v="7.0.0" /></p>
+
+ماژول `astro/fetch` هندلرهای [مسیریابی پیشرفته](/fa/guides/routing/#advanced-routing) را بر پایهٔ Fetch API استاندارد فراهم می‌کند.
+
+## درون‌بردها از `astro/fetch`
+
+```ts
+import {
+  FetchState,
+  astro,
+  actions,
+  cache,
+  i18n,
+  middleware,
+  pages,
+  redirects,
+  sessions,
+  trailingSlash,
+} from "astro/fetch";
+```
+
+### `FetchState`
+
+آبجکت حالت به‌ازای هر درخواست. یکی را در ابتدای متد `fetch` خود بسازید:
+
+```ts {5} title="src/fetch.ts"
+import { FetchState } from "astro/fetch";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+    // منطق مسیریابی پیشرفتهٔ شما...
+  },
+};
+```
+
+`FetchState` مسیر تطبیق‌داده‌شده، کوکی‌ها، ارائه‌دهندگان نشست و سایر داده‌های به‌ازای هر درخواست را پیگیری می‌کند. همهٔ توابع هندلر آن را به‌عنوان اولین آرگومان خود نیاز دارند.
+
+<ReadMore>در راهنمای مسیریابی پیشرفته بیاموزید چگونه [هندلرها را با `FetchState` ترکیب کنید](/fa/guides/routing/#composing-individual-handlers).</ReadMore>
+
+#### ویژگی‌ها
+
+##### `state.request`
+
+<p>
+
+**نوع:** `Request`
+</p>
+
+آبجکت [Request](https://developer.mozilla.org/en-US/docs/Web/API/Request) ورودی.
+
+##### `state.url`
+
+<p>
+
+**نوع:** `URL`
+</p>
+
+یک [URL](https://developer.mozilla.org/en-US/docs/Web/API/URL) نرمال‌شده که از درخواست مشتق شده است.
+
+##### `state.pathname`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+pathname رمزگشایی‌شده و بدون base درخواست (مثلاً `/about` یا `/blog/my-post`).
+
+##### `state.routeData`
+
+<p>
+
+**نوع:** <code><a href="/fa/reference/integrations-reference/#routedata">RouteData</a> | undefined</code>
+</p>
+
+مسیر تطبیق‌داده‌شده برای این درخواست، در صورت وجود. این هنگام ساخت `FetchState` به‌صورت خودکار حل می‌شود.
+
+##### `state.cookies`
+
+<p>
+
+**نوع:** `AstroCookies`
+</p>
+
+یک نمونهٔ [`AstroCookies`](/fa/reference/api-reference/#cookies) برای خواندن و تنظیم کوکی‌ها روی این درخواست.
+
+##### `state.locals`
+
+<p>
+
+**نوع:** `App.Locals`
+</p>
+
+یک آبجکت محدود به درخواست برای ذخیرهٔ دادهٔ سفارشی. این همان آبجکت [`locals`](/fa/reference/api-reference/#locals) است که در [میان‌افزار](/fa/guides/middleware/) و [مسیرهای API](/fa/guides/endpoints/#server-endpoints-api-routes) در دسترس است.
+
+##### `state.params`
+
+<p>
+
+**نوع:** `Params | undefined`
+</p>
+
+پارامترهای مسیر مشتق‌شده از مسیر تطبیق‌داده‌شده و pathname (مثلاً `{ slug: 'my-post' }` برای یک مسیر `[slug].astro`).
+
+##### `state.status`
+
+<p>
+
+**نوع:** `number`<br />
+**پیش‌فرض:** `200`
+</p>
+
+کد وضعیت HTTP برای پاسخ. می‌توانید این را قبل از رندر تنظیم کنید تا وضعیت پاسخ را کنترل کنید (مثلاً `state.status = 404`).
+
+##### `state.response`
+
+<p>
+
+**نوع:** `Response | undefined`<br />
+**پیش‌فرض:** `undefined`
+</p>
+
+`Response` تولیدشده توسط هندلرها پس از تکمیل رندر. این به‌صورت خودکار توسط [`pages()`](#pages) و [`middleware()`](#middleware) تنظیم می‌شود و به شما اجازه می‌دهد بعداً در خط لوله پاسخ را بررسی یا استفاده کنید:
+
+```ts {6} title="src/fetch.ts"
+import { FetchState, middleware, pages } from "astro/fetch";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+    const response = await middleware(state, (s) => pages(s));
+    // state.response اکنون همان آبجکت response است
+    return response;
+  },
+};
+```
+
+#### متدها
+
+##### `state.rewrite()`
+
+<p>
+
+**نوع:** <code>(payload: <a href="/fa/reference/modules/astro-middleware/#rewritepayload">RewritePayload</a>) => Promise\<Response\></code>
+</p>
+
+یک [بازنویسی](/fa/guides/routing/#rewrites) به یک مسیر متفاوت را راه‌اندازی می‌کند. `payload` می‌تواند یک رشتهٔ pathname (`'/other-page'`)، یک URL یا یک `Request` باشد:
+
+```ts {6} title="src/fetch.ts"
+import { FetchState, middleware, pages } from "astro/fetch";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+    const response = await state.rewrite("/other-page");
+    return response;
+  },
+};
+```
+
+### `astro()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>) => Promise\<Response\></code>
+</p>
+
+هندلر همه‌کاره‌ای که کل خط لولهٔ Astro (نشست‌ها، کش، تغییرمسیرها، اسلش انتهایی، اکشن‌ها، میان‌افزار، صفحات و i18n) را به ترتیب پیش‌فرض اجرا می‌کند. وقتی می‌خواهید منطق را قبل یا بعد از Astro اضافه کنید بدون اینکه ترتیب داخلی خط لوله را تغییر دهید، از این استفاده کنید:
+
+```ts title="src/fetch.ts"
+import { FetchState, astro } from 'astro/fetch';
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+    // پیش‌پردازش سفارشی اینجا...
+    const response = await astro(state);
+    // پس‌پردازش سفارشی اینجا...
+    return response;
+  },
+};
+```
+
+### `actions()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>) => Promise\<Response | undefined\> | undefined</code>
+</p>
+
+[اکشن‌های Astro](/fa/guides/actions/) (RPC و ارسال فرم) را مدیریت می‌کند. برای اکشن‌های RPC یک `Response` برمی‌گرداند، یا برای اکشن‌های فرم و درخواست‌های غیر اکشن `undefined`. مقدار بازگشتی را بررسی کنید تا تصمیم بگیرید آیا رندر را ادامه دهید:
+
+```ts {6,7} title="src/fetch.ts"
+import { actions, FetchState } from "astro/fetch";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+    const actionResponse = await actions(state);
+    if (actionResponse) return actionResponse;
+    // در غیر این صورت به رندر صفحه ادامه دهید...
+  },
+};
+```
+
+### `cache()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>, next: () => Promise\<Response\>) => Promise\<Response\></code>
+</p>
+
+یک callback رندر را با منطق ارائه‌دهندهٔ [کش](/fa/guides/caching/) می‌پیچد. کش زمان اجرا، ارائه‌دهندگان مبتنی بر CDN و حالت بدون کش را مدیریت می‌کند.
+
+### `i18n()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>, response: Response) => Promise\<Response\></code>
+</p>
+
+یک پاسخ را در برابر [پیکربندی i18n](/fa/guides/internationalization/) شما پس‌پردازش می‌کند. تغییرمسیرهای locale، ۴۰۴ برای localeهای نامعتبر و مسیریابی جایگزین را مدیریت می‌کند. این را بعد از رندر فراخوانی کنید:
+
+```ts {7} title="src/fetch.ts"
+import { FetchState, i18n, middleware, pages } from "astro/fetch";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+    const response = await middleware(state, (s) => pages(s));
+    return i18n(state, response);
+  },
+};
+```
+
+### `middleware()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>, next: (state: FetchState) => Promise\<Response\>) => Promise\<Response\></code>
+</p>
+
+زنجیرهٔ میان‌افزار Astro (از `src/middleware.ts`) را اجرا می‌کند. callback مربوط به `next` در انتهای زنجیره فراخوانی می‌شود تا پاسخ را تولید کند؛ معمولاً با فراخوانی `pages()`:
+
+```ts {6} title="src/fetch.ts"
+import { FetchState, middleware, pages } from "astro/fetch";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+    const response = await middleware(state, (s) => pages(s));
+    return response;
+  },
+};
+```
+
+### `pages()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>) => Promise\<Response\></code>
+</p>
+
+درخواست را به مسیر Astro تطبیق‌داده‌شده (صفحه، نقطهٔ پایانی یا جایگزین) ارسال می‌کند. این هندلر اصلی رندر است و بیشتر خط لوله‌های سفارشی آن را شامل می‌شوند.
+
+### `redirects()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>) => Promise\<Response\> | undefined</code>
+</p>
+
+مسیرهای تغییرمسیر تعریف‌شده در [پیکربندی Astro](/fa/reference/configuration-reference/#redirects) شما را مدیریت می‌کند. اگر مسیر تطبیق‌داده‌شده یک تغییرمسیر باشد یک `Response` تغییرمسیر برمی‌گرداند، یا اگر فراخواننده باید پردازش را ادامه دهد `undefined`.
+
+### `sessions()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>) => Promise\<void\> | void</code>
+</p>
+
+ارائه‌دهندهٔ [نشست](/fa/guides/sessions/) را ثبت می‌کند. نشست‌ها وقتی کد شما به `ctx.session` دسترسی پیدا می‌کند به‌صورت تنبل ساخته می‌شوند و در پایان درخواست به‌صورت خودکار پایدار می‌شوند. این را زود در خط لوله فراخوانی کنید (قبل از اجرای میان‌افزار):
+
+```ts {6} title="src/fetch.ts"
+import { FetchState, sessions } from "astro/fetch";
+
+export default {
+  async fetch(request: Request): Promise<Response> {
+    const state = new FetchState(request);
+    await sessions(state);
+    // ...خط لولهٔ رندر...
+  },
+};
+```
+
+این هندلر وقتی هیچ درایور نشستی پیکربندی نشده باشد، یا وقتی [نشست‌ها غیرفعال باشند](/fa/guides/sessions/#disabling-sessions)، هیچ ارائه‌دهنده‌ای ثبت نمی‌کند. در هر دو حالت، `ctx.session` برابر `undefined` خواهد بود.
+
+### `trailingSlash()`
+
+<p>
+
+**نوع:** <code>(state: <a href="#fetchstate">FetchState</a>) => Response | undefined</code>
+</p>
+
+بررسی می‌کند آیا pathname درخواست به نرمال‌سازی [اسلش انتهایی](/fa/reference/configuration-reference/#trailingslash) نیاز دارد و در صورت نیاز یک `Response` تغییرمسیر برمی‌گرداند. وقتی نیازی به تغییرمسیر نباشد `undefined` برمی‌گرداند.

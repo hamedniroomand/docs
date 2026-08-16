@@ -1,0 +1,25 @@
+---
+title: Expected src to be an image.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **ExpectedImage**: Expected `src` property for `getImage` or `<Image />` to be either an ESM imported image or a string with the path of a remote image. Received `SRC` (type: `TYPEOF_OPTIONS`).<br/><br/>Full serialized options received: `FULL_OPTIONS`.
+
+## چه مشکلی رخ داده است؟
+ویژگی `src` تصویر معتبر نیست. کامپوننت Image نیازمند این است که ویژگی `src` یا تصویری باشد که با ESM درون‌برد شده، یا یک رشته باشد. همین موضوع برای اولین پارامتر `getImage()` نیز صدق می‌کند.
+
+```astro
+---
+import { Image } from "astro:assets";
+import myImage from "../assets/my_image.png";
+---
+
+<Image src={myImage} alt="..." />
+<Image src="https://example.com/logo.png" width={300} height={300} alt="..." />
+```
+
+در بیشتر موارد این خطا وقتی رخ می‌دهد که مقدار پاس‌داده‌شده به `src` برابر `undefined` باشد.
+
+**مطالعه بیشتر:**
+-  [تصاویر](/fa/guides/images/)

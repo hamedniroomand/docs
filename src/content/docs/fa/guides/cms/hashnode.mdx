@@ -1,0 +1,361 @@
+---
+title: Hashnode و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Hashnode به‌عنوان CMS
+sidebar:
+  label: Hashnode
+type: cms
+stub: false
+logo: hashnode
+i18nReady: true
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { Steps } from '@astrojs/starlight/components';
+
+[Hashnode](https://hashnode.com/) یک CMS میزبانی‌شده است که به شما امکان می‌دهد یک وبلاگ یا نشریه بسازید.
+
+## یکپارچه‌سازی با Astro
+[Hashnode Public API](https://apidocs.hashnode.com/) یک GraphQL API است که به شما امکان می‌دهد با Hashnode تعامل کنید. این راهنما از [`graphql-request`](https://github.com/jasonkuhrt/graphql-request)، یک کلاینت حداقلی GraphQL که خوب با Astro کار می‌کند، استفاده می‌کند تا داده‌های Hashnode را به پروژه Astro بیاورد.
+
+### پیش‌نیازها
+برای شروع به موارد زیر نیاز دارید: 
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) ما خیلی سریع شما را راه می‌اندازد.
+
+2. **یک سایت Hashnode** - می‌توانید با مراجعه به [Hashnode](https://hashnode.com/) یک سایت شخصی رایگان بسازید.
+
+### نصب وابستگی‌ها
+
+بستهٔ `graphql-request` را با مدیر بستهٔ مورد نظرتان نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install graphql-request
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add graphql-request
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add graphql-request
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+## ساخت وبلاگ با Astro و Hashnode
+
+این راهنما از [`graphql-request`](https://github.com/jasonkuhrt/graphql-request)، یک کلاینت حداقلی GraphQL که خوب با Astro کار می‌کند، استفاده می‌کند تا داده‌های Hashnode را به پروژه Astro بیاورد.
+
+### پیش‌نیازها
+
+1. یک وبلاگ Hashnode 
+2. یک پروژه Astro یکپارچه‌شده با بستهٔ [graphql-request](https://github.com/jasonkuhrt/graphql-request) نصب‌شده.
+
+این مثال یک صفحهٔ فهرست می‌سازد که پست‌ها را با لینک به صفحات منفرد پویای هر پست فهرست می‌کند.
+
+### واکشی داده
+
+<Steps>
+1. برای واکشی دادهٔ سایت با بستهٔ `graphql-request`، یک پوشهٔ `src/lib` بسازید و دو فایل جدید `client.ts` و `schema.ts` ایجاد کنید:
+
+    <FileTree title="ساختار پروژه">
+    - src/
+      - lib/
+        - **client.ts**
+        - **schema.ts**
+      - pages/
+        - index.astro
+    - astro.config.mjs
+    - package.json
+    </FileTree>
+
+2. یک نمونه API را با GraphQLClient و با استفاده از URL وب‌سایت Hashnode راه‌اندازی کنید.
+
+    ```ts title="src/lib/client.ts" "astroplayground.hashnode.dev"
+
+    import { gql, GraphQLClient } from "graphql-request";
+    import type { AllPostsData, PostData } from "./schema";
+
+    export const getClient = () => { 
+      return new GraphQLClient("https://gql.hashnode.com") 
+    }
+
+    const myHashnodeURL = "astroplayground.hashnode.dev";
+
+    export const getAllPosts = async () => {
+      const client = getClient();
+
+      const allPosts = await client.request<AllPostsData>(
+        gql`
+          query allPosts {
+            publication(host: "${myHashnodeURL}") {
+              id
+              title
+              posts(first: 20) {
+                pageInfo{
+                  hasNextPage
+                  endCursor
+                }
+                edges {
+                  node {
+                    id
+                    author{
+                      name
+                      profilePicture
+                    }
+                    title
+                    subtitle
+                    brief
+                    slug
+                    coverImage {
+                      url
+                    }
+                    tags {
+                      name
+                      slug
+                    }
+                    publishedAt
+                    readTimeInMinutes
+                  }
+                }
+              }
+            }
+          }
+        `
+      );
+
+      return allPosts;
+    };
+
+
+    export const getPost = async (slug: string) => {
+      const client = getClient();
+
+      const data = await client.request<PostData>(
+        gql`
+          query postDetails($slug: String!) {
+            publication(host: "${myHashnodeURL}") {
+              id
+              post(slug: $slug) {
+                id
+                author{
+                  name
+                  profilePicture
+                }
+                publishedAt
+                title
+                subtitle
+                readTimeInMinutes
+                content{
+                  html
+                }
+                tags {
+                  name
+                  slug
+                }
+                coverImage {
+                  url
+                }
+              }
+            }
+          }
+        `,
+        { slug: slug }
+      );
+          
+      return data.publication.post;
+    };
+
+    ```
+
+3. فایل `schema.ts` را پیکربندی کنید تا شکل دادهٔ برگشتی از Hashnode API تعریف شود.
+
+    ```ts title="src/lib/schema.ts"
+
+    import { z } from "astro/zod";
+
+    export const PostSchema = z.object({
+        id: z.string(),
+        author: z.object({
+            name: z.string(),
+            profilePicture: z.string(),
+            }),
+        publishedAt: z.string(),
+        title: z.string(),
+        subtitle: z.string(),
+        brief: z.string(),
+        slug: z.string(),
+        readTimeInMinutes: z.number(),
+        content: z.object({
+            html: z.string(),
+        }),
+        tags: z.array(z.object({
+            name: z.string(),
+            slug: z.string(),
+        })),
+        coverImage: z.object({
+            url: z.string(),
+        }),
+    })
+
+    export const AllPostsDataSchema = z.object({
+        id: z.string(),
+        publication: z.object({
+            title: z.string(),
+            posts: z.object({
+                pageInfo: z.object({
+                    hasNextPage: z.boolean(),
+                    endCursor: z.string(),
+                }),
+                edges: z.array(z.object({
+                    node: PostSchema,
+                })),
+            }),
+        }),
+    })
+
+    export const PostDataSchema = z.object({
+        id: z.string(),
+        publication: z.object({
+            title: z.string(),
+            post: PostSchema,
+        }),
+    })
+
+    export type Post = z.infer<typeof PostSchema>
+    export type AllPostsData = z.infer<typeof AllPostsDataSchema>
+    export type PostData = z.infer<typeof PostDataSchema>
+
+    ```
+</Steps>
+
+### نمایش فهرستی از پست‌ها
+
+واکشی از طریق `getAllPosts()` آرایه‌ای از اشیاء برمی‌گرداند که ویژگی‌های هر پست را دارد مانند:
+- `title` - عنوان پست
+- `brief` - رندر HTML محتوای پست
+- `coverImage.url` - URL منبع تصویر شاخص پست
+- `slug` - اسلاگ پست
+
+از آرایهٔ `posts` برگشتی از واکشی برای نمایش فهرستی از پست‌های وبلاگ در صفحه استفاده کنید.
+
+```astro title="src/pages/index.astro"
+---
+import { getAllPosts } from '../lib/client';
+
+const data = await getAllPosts();
+const allPosts = data.publication.posts.edges;
+
+---
+
+<html lang="en">
+    <head>
+        <title>Astro + Hashnode</title>
+    </head>
+    <body>
+
+        {
+            allPosts.map((post) => (
+                <div>
+                    <h2>{post.node.title}</h2>
+                    <p>{post.node.brief}</p>
+                    <img src={post.node.coverImage.url} alt={post.node.title} />
+                    <a href={`/post/${post.node.slug}`}>Read more</a>
+                </div>
+            ))
+        }
+    </body>
+</html>
+```
+
+### تولید صفحات
+
+<Steps>
+1. صفحهٔ `src/pages/post/[slug].astro` را بسازید تا [به‌صورت پویا یک صفحه تولید کند](/fa/guides/routing/#dynamic-routes) برای هر پست.
+
+    <FileTree title="ساختار پروژه">
+    - src/
+      - lib/
+        - client.ts
+        - schema.ts
+      - pages/
+        - index.astro
+        - post/
+          - **[slug].astro**
+    - astro.config.mjs
+    - package.json
+    </FileTree>
+
+2. توابع `getAllPosts()` و `getPost()` را درون‌برد کنید و به‌کار ببرید تا داده را از Hashnode واکشی کنید و مسیرهای صفحهٔ منفرد برای هر پست بسازید.
+
+    ```astro title="src/pages/post/[slug].astro"
+    ---
+    import { getAllPosts, getPost } from '../../lib/client';
+
+
+    export async function getStaticPaths() {
+      const data = await getAllPosts();
+      const allPosts = data.publication.posts.edges;
+      return allPosts.map((post) => {
+        return {
+          params: { slug: post.node.slug },
+        }
+      })
+    }
+    const { slug } = Astro.params;
+    const post = await getPost(slug);
+
+    ---
+    ```
+
+3. قالب هر صفحه را با استفاده از ویژگی‌های هر شیء `post` بسازید. مثال زیر عنوان پست و زمان مطالعه را نشان می‌دهد، سپس محتوای کامل پست:
+
+    ```astro title="src/pages/post/[slug].astro"
+    ---
+    import { getAllPosts, getPost } from '../../lib/client';
+
+
+    export async function getStaticPaths() {
+      const data = await getAllPosts();
+      const allPosts = data.publication.posts.edges;
+      return allPosts.map((post) => {
+        return {
+          params: { slug: post.node.slug },
+        }
+      })
+    }
+    const { slug } = Astro.params;
+    const post = await getPost(slug);
+
+    ---
+    <!DOCTYPE html>
+    <html lang="en">
+        <head>
+            <title>{post.title}</title>
+        </head>
+        <body>
+            <img src={post.coverImage.url} alt={post.title} />
+
+            <h1>{post.title}</h1>
+            <p>{post.readTimeInMinutes} min read</p>
+
+            <Fragment set:html={post.content.html} />
+        </body>
+    </html>
+    ```
+    :::note
+    `<Fragment />` یک کامپوننت داخلی Astro است که به شما امکان می‌دهد از یک عنصر پوششی غیرضروری اجتناب کنید. این به‌ویژه هنگام واکشی HTML از یک CMS (مثلاً Hashnode یا [WordPress](/fa/guides/cms/wordpress/)) مفید است.
+    :::
+</Steps>
+
+### انتشار سایت
+برای استقرار سایت، [راهنمای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+## منابع جامعه 
+
+- [`astro-hashnode`](https://github.com/matthiesenxyz/astro-hashnode) در GitHub

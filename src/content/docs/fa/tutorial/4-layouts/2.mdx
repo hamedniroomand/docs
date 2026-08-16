@@ -1,0 +1,182 @@
+---
+type: tutorial
+title: ساخت و ارسال داده به یک لایه وبلاگ سفارشی
+description: >-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+
+  یک لایه پست وبلاگ برای فایل‌های Markdown خود بسازید و مقادیر frontmatter را به عنوان
+  props به آن ارسال نمایید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+import Badge from "~/components/Badge.astro"
+
+اکنون که لایه‌ای برای صفحات خود دارید، وقت آن است که یک لایه برای پست‌های وبلاگ اضافه کنید!
+
+<PreCheck>
+  - یک لایه پست وبلاگ جدید برای فایل‌های Markdown خود بسازید
+  - مقادیر YAML frontmatter را به عنوان props به کامپوننت لایه ارسال کنید
+</PreCheck>
+
+## افزودن یک لایه به پست‌های وبلاگ شما
+
+هنگامی که مشخصه `layout` را در frontmatter یک فایل `md.` قرار می‌دهید، تمام مقادیر YAML در frontmatter در اختیار فایل لایه قرار می‌گیرند.
+
+<Steps>
+1. یک فایل جدید در مسیر `src/layouts/MarkdownPostLayout.astro` ایجاد کنید.
+
+2. کد زیر را در `MarkdownPostLayout.astro` کپی کنید:
+
+    ```astro title="src/layouts/MarkdownPostLayout.astro"
+    ---
+    const { frontmatter } = Astro.props;
+    ---
+    <meta charset="utf-8" />
+    <h1>{frontmatter.title}</h1>
+    <p>نوشته‌شده توسط {frontmatter.author}</p>
+    <slot />
+    ```
+
+3. مشخصه frontmatter زیر را در `post-1.md` اضافه کنید:
+
+    ```markdown title="src/pages/posts/post-1.md" ins={2}
+    ---
+    layout: ../../layouts/MarkdownPostLayout.astro
+    title: 'اولین پست وبلاگ من'
+    pubDate: 2022-07-01
+    description: 'این اولین پست وبلاگ جدید Astro من است.'
+    author: 'یادگیرنده Astro'
+    image:
+        url: 'https://docs.astro.build/assets/rose.webp' 
+        alt: 'لوگوی Astro روی پس‌زمینه تیره با درخشش صورتی.'
+    tags: ["astro", "blogging", "learning in public"]
+    ---
+    ```
+
+4. دوباره پیش‌نمایش مرورگر خود را در `http://localhost:4321/posts/post-1` بررسی کنید و ببینید لایه چه چیزهایی را به صفحه شما اضافه کرده است.
+
+5. همین ویژگی layout را به دو پست دیگر وبلاگ `post-2.md` و `post-3.md` اضافه کنید. در مرورگر خود تأیید نمایید که لایه به این پست‌ها نیز اعمال شده است.
+</Steps>
+
+:::tip[راهنمایی]
+هنگام استفاده از لایه‌ها، اکنون این امکان را دارید که عناصری مانند عنوان صفحه را در محتوای Markdown یا در لایه قرار دهید. به یاد داشته باشید که پیش‌نمایش صفحه خود را به‌صورت بصری بررسی کنید و تغییرات لازم را برای جلوگیری از عناصر تکراری اعمال نمایید.
+:::
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - لایه پست وبلاگ خود را سفارشی‌سازی کنید
+
+**چالش**: آیتم‌های مشترک در هر پست وبلاگ را شناسایی کنید و از `MarkdownPostLayout.astro` برای رندر آن‌ها استفاده کنید، به جای اینکه آن‌ها را در Markdown در `post-1.md` و در هر پست وبلاگ آینده بنویسید.
+
+در اینجا مثالی از ریفکتور کردن کد برای قرار دادن `pubDate` در کامپوننت لایه به جای نوشتن در بدنه Markdown آورده شده است:
+
+```markdown title="src/pages/posts/post-1.md" del={1}
+تاریخ انتشار: 2022-07-01
+
+به _وبلاگ جدید_ من درباره یادگیری Astro خوش آمدید! در اینجا، سفر یادگیری خود را هنگام ساخت یک وب‌سایت جدید به اشتراک خواهم گذاشت.
+```
+
+```astro title="src/layouts/MarkdownPostLayout.astro" ins={6}
+---
+const { frontmatter } = Astro.props;
+---
+<meta charset="utf-8" />
+<h1>{frontmatter.title}</h1>
+<p>تاریخ انتشار: {frontmatter.pubDate.toString().slice(0,10)}</p>
+<p>نوشته‌شده توسط {frontmatter.author}</p>
+<slot />
+```
+
+تا جایی که فکر می‌کنید برایتان مفید است ریفکتور کنید و هر مقدار که می‌خواهید به لایه خود بیفزایید؛ به یاد داشته باشید هر چیزی که به لایه خود اضافه می‌کنید یک چیز کمتر است که در تک‌تک پست‌های وبلاگ خواهید نوشت!
+
+در اینجا مثالی از یک لایه ریفکتورشده آورده شده است که تنها محتوای اختصاصی هر پست وبلاگ توسط اسلات رندر می‌شود:
+
+```astro title="src/layouts/MarkdownPostLayout.astro"
+---
+const { frontmatter } = Astro.props;
+---
+<meta charset="utf-8" />
+<h1>{frontmatter.title}</h1>
+<p>{frontmatter.pubDate.toString().slice(0,10)}</p>
+<p><em>{frontmatter.description}</em></p>
+<p>نوشته‌شده توسط: {frontmatter.author}</p>
+<img src={frontmatter.image.url} width="300" alt={frontmatter.image.alt} />
+<slot />
+```
+</Box>
+
+:::note[جلوگیری از تکرار]
+ هر چیزی که توسط لایه شما رندر می‌شود **نیازی نیست** در پست وبلاگ شما تایپ شود! اگر هنگام بررسی پیش‌نمایش در مرورگر متوجه هرگونه تکراری شدید، حتماً محتوای تکراری را از فایل Markdown خود حذف کنید.
+ :::
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+آیا می‌توانید بفهمید چه چیزی باید در جاهای خالی قرار گیرد تا دو کامپوننت زیر با هم کد معتبر و کارآمد Astro را تولید کنند؟
+
+1.  ```markdown title="src/pages/posts/learning-astro.md"
+    ---
+    layout: ../../__________/MyMarkdownLayout.astro
+    title: "Learning About Markdown in Astro"
+    author: Astro Learner
+    ____: 2022-08-08
+    ---
+    I learned so much today! Astro allows me to write in Markdown, but also use variables from the frontmatter. I can even access those values in an Astro layout component.
+    ```
+
+2.  ```astro title="src/layouts/MyMarkdownLayout.astro"
+    ---
+    import ____________ from '../components/Footer.astro'
+    const { ___________ } = Astro.props
+    ---
+    <h1>{frontmatter.title}</h1>
+    <p>Written by: {frontmatter.______} on {frontmatter.pubDate}</p>
+    < _______ />
+    <Footer />
+    ```
+    <details>
+        <summary>جاهای خالی پرشده را نشان بده!</summary>
+
+        1.  ```markdown title="src/pages/posts/learning-astro.md" "layouts" "pubDate"
+            ---
+            layout: ../../layouts/MyMarkdownLayout.astro
+            title: "Learning About Markdown in Astro"
+            author: Astro Learner
+            pubDate: 2022-08-08
+            ---
+            I learned so much today! Astro allows me to write in Markdown, but also use variables from the frontmatter. I can even access those values in an Astro layout component.
+            ```
+
+        2.  ```astro title="src/layouts/MyMarkdownLayout.astro" " Footer " " frontmatter " "author" "slot"
+            ---
+            import Footer from '../components/Footer.astro'
+            const { frontmatter } = Astro.props
+            ---
+            <h1>{frontmatter.title}</h1>
+            <p>Written by: {frontmatter.author} on {frontmatter.pubDate}</p>
+            <slot />
+            <Footer />
+            ```
+    </details>
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم مشخصه layout را در YAML frontmatter یک پست وبلاگ Markdown اضافه کنم.
+- [ ] می‌توانم یک لایه جداگانه برای پست‌های Markdown ایجاد کنم.
+- [ ] می‌توانم از مقادیر frontmatter یک پست وبلاگ در یک کامپوننت لایه استفاده کنم.
+</Checklist>
+
+</Box>
+
+### منابع
+
+- [لایه‌های Markdown در Astro](/fa/guides/markdown-content/#ویژگی-layout-در-frontmatter)
+- [مشخصه‌های لایه Markdown](/fa/basics/layouts/#مشخصه‌های-لایه-markdown)
+- [مقدمه‌ای بر YAML](https://dev.to/paulasantamaria/introduction-to-yaml-125f) <Badge class="neutral-badge" text="external" />

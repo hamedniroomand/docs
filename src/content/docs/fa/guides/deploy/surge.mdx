@@ -1,0 +1,37 @@
+---
+title: استقرار سایت Astro در Surge
+description: نحوه استقرار سایت Astro روی وب با Surge
+sidebar:
+  label: Surge
+type: deploy
+logo: surge
+supports: ['static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را در [Surge](https://surge.sh/) مستقر کنید؛ پلتفرم انتشار وب با یک دستور که برای توسعه‌دهندگان فرانت‌اند طراحی شده است.
+
+## نحوه استقرار
+
+<Steps>
+1. اگر هنوز نصب نکرده‌اید، [رابط خط فرمان Surge (CLI)](https://www.npmjs.com/package/surge) را از ترمینال به‌صورت سراسری نصب کنید.
+
+    ```shell
+    npm install -g surge
+    ```
+
+2. سایت Astro را از ریشهٔ پروژه بیلد کنید.
+
+    ```shell
+    npm run build
+    ```
+
+3. با CLI در Surge مستقر کنید.
+
+    ```shell
+    surge dist
+    ```
+
+    هنگام استقرار می‌توانید با اجرای `surge dist yourdomain.com` [از دامنهٔ سفارشی با Surge](http://surge.sh/help/adding-a-custom-domain) استفاده کنید.
+</Steps>

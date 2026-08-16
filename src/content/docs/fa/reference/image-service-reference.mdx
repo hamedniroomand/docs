@@ -1,0 +1,331 @@
+---
+title: مرجع API سرویس تصویر
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+
+
+`astro:assets` طوری طراحی شده که ساخت یک سرویس روی آن برای هر سرویس بهینه‌سازی تصویر آسان باشد.
+
+## سرویس تصویر چیست؟
+
+Astro دو نوع سرویس تصویر فراهم می‌کند: محلی و خارجی.
+
+- **سرویس‌های محلی** تبدیل تصویر را مستقیماً هنگام بیلد برای سایت‌های ایستا، یا در زمان اجرا هم در حالت توسعه و هم برای رندر درخواستی مدیریت می‌کنند. این‌ها اغلب پوشش‌هایی دور کتابخانه‌هایی مانند Sharp، ImageMagick یا Squoosh هستند. در حالت توسعه و در مسیرهای production که به‌صورت درخواستی رندر می‌شوند، سرویس‌های محلی از یک نقطهٔ پایانی API برای انجام تبدیل استفاده می‌کنند.
+- **سرویس‌های خارجی** به URLها اشاره می‌کنند و می‌توانند پشتیبانی از سرویس‌هایی مانند Cloudinary، ImageKit، Vercel یا هر سرور سازگار با [RIAPI](https://github.com/riapi/riapi) را اضافه کنند.
+
+## ساخت با استفاده از API سرویس‌های تصویر
+
+تعریف‌های سرویس شکل یک آبجکت پیش‌فرض برون‌بردشده با متدهای اجباری گوناگون («هوک‌ها») را دارند.
+
+سرویس‌های خارجی یک `getURL()` فراهم می‌کنند که به `src` تگ `<img>` خروجی اشاره می‌کند.
+
+سرویس‌های محلی یک متد `transform()` برای انجام تبدیل روی تصویر شما، و متدهای `getURL()` و `parseURL()` برای استفاده از یک نقطهٔ پایانی در حالت توسعه و هنگام رندر درخواستی فراهم می‌کنند.
+
+هر دو نوع سرویس می‌توانند `getHTMLAttributes()` را برای تعیین سایر ویژگی‌های `<img>` خروجی و `validateOptions()` را برای اعتبارسنجی و تکمیل گزینه‌های پاس‌داده‌شده فراهم کنند.
+
+### سرویس‌های خارجی
+
+یک سرویس خارجی به یک URL راه دور اشاره می‌کند که به‌عنوان ویژگی `src` تگ نهایی `<img>` استفاده می‌شود. این URL راه دور مسئول دانلود، تبدیل و بازگرداندن تصویر است.
+
+```ts
+import type { ExternalImageService, ImageTransform, AstroConfig } from "astro";
+
+const service: ExternalImageService = {
+  validateOptions(options: ImageTransform, imageConfig: AstroConfig['image']) {
+    const serviceConfig = imageConfig.service.config;
+
+    // Enforce the user set max width.
+    if (options.width && options.width > serviceConfig.maxWidth) {
+      console.warn(`Image width ${options.width} exceeds max width ${serviceConfig.maxWidth}. Falling back to max width.`);
+      options.width = serviceConfig.maxWidth;
+    }
+
+    return options;
+  },
+  getURL(options, imageConfig) {
+    return `https://mysupercdn.com/${options.src}?q=${options.quality}&w=${options.width}&h=${options.height}`;
+  },
+  getHTMLAttributes(options, imageConfig) {
+    const { src, format, quality, ...attributes } = options;
+		return {
+			...attributes,
+			loading: options.loading ?? 'lazy',
+			decoding: options.decoding ?? 'async',
+		};
+	}
+};
+
+
+export default service;
+```
+
+### سرویس‌های محلی
+
+برای ساخت سرویس محلی خود، می‌توانید به [نقطهٔ پایانی داخلی](https://github.com/withastro/astro/blob/main/packages/astro/src/assets/endpoint/generic.ts) (`/_image`) اشاره کنید، یا می‌توانید علاوه بر آن نقطهٔ پایانی خود را بسازید که بتواند متدهای سرویس را فراخوانی کند.
+
+```ts
+import type { ImageTransform, LocalImageService, AstroConfig } from "astro";
+import { mySuperLibraryThatEncodesImages } from "@example/my-super-library";
+
+const service: LocalImageService<AstroConfig["image"]> = {
+  getURL(options: ImageTransform, imageConfig) {
+    const searchParams = new URLSearchParams();
+		searchParams.append('href', typeof options.src === "string" ? options.src : options.src.src);
+		options.width && searchParams.append('w', options.width.toString());
+		options.height && searchParams.append('h', options.height.toString());
+		options.quality && searchParams.append('q', options.quality.toString());
+		options.format && searchParams.append('f', options.format);
+    return `/my_custom_endpoint_that_transforms_images?${searchParams}`;
+    // Or use the built-in endpoint, which will call your parseURL and transform functions:
+    // return `/_image?${searchParams}`;
+  },
+  parseURL(url: URL, imageConfig) {
+    const params = url.searchParams;
+    return {
+      src: params.get('href')!,
+      width: params.has('w') ? parseInt(params.get('w')!) : undefined,
+      height: params.has('h') ? parseInt(params.get('h')!) : undefined,
+			format: params.get('f'),
+      quality: params.get('q'),
+    };
+  },
+  async transform(inputBuffer: Uint8Array, options: { src: string, [key: string]: any }, imageConfig) {
+    const { buffer } = await mySuperLibraryThatEncodesImages(options);
+    return {
+      data: buffer,
+      format: options.format,
+    };
+  },
+  getHTMLAttributes(options, imageConfig) {
+		let targetWidth = options.width;
+		let targetHeight = options.height;
+		if (typeof options.src === "object") {
+			const aspectRatio = options.src.width / options.src.height;
+
+			if (targetHeight && !targetWidth) {
+				targetWidth = Math.round(targetHeight * aspectRatio);
+			} else if (targetWidth && !targetHeight) {
+				targetHeight = Math.round(targetWidth / aspectRatio);
+			}
+		}
+
+		const { src, width, height, format, quality, ...attributes } = options;
+
+		return {
+			...attributes,
+			width: targetWidth,
+			height: targetHeight,
+			loading: attributes.loading ?? 'lazy',
+			decoding: attributes.decoding ?? 'async',
+		};
+	},
+  propertiesToHash: ['src', 'width', 'height', 'format', 'quality'], 
+};
+export default service;
+```
+
+در زمان بیلد برای سایت‌های ایستا و مسیرهای پیش‌رندرشده، هم `<Image />` و هم `getImage(options)` تابع `transform()` را فراخوانی می‌کنند. آن‌ها گزینه‌ها را به‌ترتیب از طریق ویژگی‌های کامپوننت یا یک آرگومان `options` پاس می‌دهند. تصاویر تبدیل‌شده در پوشهٔ `dist/_astro` ساخته می‌شوند. نام فایل آن‌ها شامل یک هش از ویژگی‌های پاس‌داده‌شده به `propertiesToHash` خواهد بود. این ویژگی اختیاری است و به‌طور پیش‌فرض `['src', 'width', 'height', 'format', 'quality']` است. اگر سرویس تصویر سفارشی شما گزینه‌های بیشتری دارد که تصاویر تولیدشده را تغییر می‌دهند، آن‌ها را به آرایه اضافه کنید.
+
+در حالت توسعه و هنگام استفاده از یک آداپتور برای رندر درخواستی، Astro از قبل نمی‌داند کدام تصاویر باید بهینه‌سازی شوند. Astro از یک نقطهٔ پایانی GET (به‌طور پیش‌فرض `/_image`) برای پردازش تصاویر در زمان اجرا استفاده می‌کند. `<Image />` و `getImage()` گزینه‌های خود را به `getURL()` پاس می‌دهند که URL نقطهٔ پایانی را برمی‌گرداند. سپس نقطهٔ پایانی `parseURL()` را فراخوانی می‌کند و ویژگی‌های حاصل را به `transform()` پاس می‌دهد.
+
+#### getConfiguredImageService و imageConfig
+
+اگر نقطهٔ پایانی خود را به‌عنوان یک نقطهٔ پایانی Astro پیاده‌سازی کنید، می‌توانید از [`getConfiguredImageService`](/fa/reference/modules/astro-assets/#getconfiguredimageservice) و [`imageConfig`](/fa/reference/modules/astro-assets/#imageconfig) برای فراخوانی متدهای `parseURL` و `transform` سرویس خود و فراهم کردن پیکربندی تصویر استفاده کنید.
+
+برای دسترسی به پیکربندی سرویس تصویر ([`image.service.config`](/fa/reference/configuration-reference/#imageservice))، می‌توانید از `imageConfig.service.config` استفاده کنید.
+
+```ts title="src/api/my_custom_endpoint_that_transforms_images.ts"
+import type { APIRoute } from "astro";
+import { isLocalService } from "astro/assets";
+import { getConfiguredImageService, imageConfig } from "astro:assets";
+import * as mime from "mrmime";
+import { getImageBuffer } from "./my-custom-image-fetcher.js";
+
+export const GET: APIRoute = async ({ request }) => {
+  const imageService = await getConfiguredImageService();
+
+  if (!isLocalService(imageService)) {
+    return new Response(
+      "This endpoint only works with a local image service.",
+      { status: 400 },
+    );
+  }
+
+  const imageTransform = await imageService.parseURL(
+    new URL(request.url),
+    imageConfig,
+  );
+
+  if (!imageTransform) {
+    return new Response("Invalid image URL.", { status: 400 });
+  }
+
+  // ... fetch the image from imageTransform.src and store it in inputBuffer
+  const inputBuffer = await getImageBuffer(imageTransform.src);
+  const { data, format } = await imageService.transform(
+    inputBuffer,
+    imageTransform,
+    imageConfig,
+  );
+  return new Response(new Uint8Array(data), {
+    status: 200,
+    headers: {
+      "Content-Type": mime.lookup(format) || "",
+    },
+  });
+};
+```
+
+[نقطهٔ پایانی داخلی را ببینید](https://github.com/withastro/astro/blob/main/packages/astro/src/assets/endpoint/generic.ts) برای یک مثال کامل.
+
+
+## هوک‌ها
+
+### `getURL()`
+
+<p>
+
+**نوع:** <code>(options: <a href="/fa/reference/modules/astro-assets/#imagetransform">ImageTransform</a>, imageConfig: <a href="/fa/reference/configuration-reference/#image-options">AstroConfig['image']</a>) => string | Promise\<string\></code><br />
+<Since v="2.1.0" />
+</p>
+
+**برای سرویس‌های محلی و خارجی اجباری است**
+
+برای سرویس‌های محلی، این هوک URL نقطهٔ پایانی را برمی‌گرداند که تصویر شما را تولید می‌کند (برای رندر درخواستی و در حالت توسعه). هنگام بیلد استفاده نمی‌شود. نقطهٔ پایانی محلی که `getURL()` به آن اشاره می‌کند ممکن است هم `parseURL()` و هم `transform()` را فراخوانی کند.
+
+برای سرویس‌های خارجی، این هوک URL نهایی تصویر را برمی‌گرداند.
+
+برای هر دو نوع سرویس، `options` ویژگی‌هایی هستند که کاربر به‌عنوان ویژگی‌های کامپوننت `<Image />` یا به‌عنوان گزینه‌های `getImage()` پاس داده است.
+
+### `parseURL()`
+
+<p>
+
+**نوع:** <code>(url: URL, imageConfig: <a href="/fa/reference/configuration-reference/#image-options">AstroConfig['image']</a>) => \{ src: string, [key: string]: any \} | undefined | Promise\<\{ src: string, [key: string]: any \}\> | Promise\<undefined\></code><br />
+<Since v="2.1.0" />
+</p>
+
+**فقط برای سرویس‌های محلی اجباری است؛ برای سرویس‌های خارجی در دسترس نیست**
+
+این هوک URLهای تولیدشده توسط `getURL()` را دوباره به یک آبجکت با ویژگی‌های متفاوت پارس می‌کند تا توسط `transform` استفاده شوند (برای رندر درخواستی و در حالت توسعه). هنگام بیلد استفاده نمی‌شود.
+
+### `transform()`
+
+<p>
+
+**نوع:** <code>(inputBuffer: Uint8Array, options: \{ src: string, [key: string]: any \}, imageConfig: <a href="/fa/reference/configuration-reference/#image-options">AstroConfig['image']</a>) => Promise\<\{ data: Uint8Array; format: <a href="/fa/reference/modules/astro-assets/#imageoutputformat">ImageOutputFormat</a> \}\></code><br />
+<Since v="2.1.0" />
+</p>
+
+**فقط برای سرویس‌های محلی اجباری است؛ برای سرویس‌های خارجی در دسترس نیست**
+
+این هوک تصویر را تبدیل می‌کند و برمی‌گرداند و هنگام بیلد برای ساخت فایل‌های نهایی دارایی فراخوانی می‌شود.
+
+باید یک `format` برگردانید تا اطمینان حاصل شود که نوع MIME مناسب برای رندر درخواستی و حالت توسعه به کاربران سرو می‌شود.
+
+### `getHTMLAttributes()`
+
+<p>
+
+**نوع:** <code>(options: <a href="/fa/reference/modules/astro-assets/#imagetransform">ImageTransform</a>, imageConfig: <a href="/fa/reference/configuration-reference/#image-options">AstroConfig['image']</a> ) => Record\<string, any\> | Promise\<Record\<string, any\>\></code><br />
+<Since v="2.1.0" />
+</p>
+
+**برای هر دو سرویس محلی و خارجی اختیاری است**
+
+این هوک همهٔ ویژگی‌های اضافی استفاده‌شده برای رندر تصویر به‌صورت HTML را، بر اساس پارامترهای پاس‌داده‌شده توسط کاربر (`options`)، برمی‌گرداند.
+
+### `getSrcSet()`
+
+<p>
+
+**نوع:** <code>(options: <a href="/fa/reference/modules/astro-assets/#imagetransform">ImageTransform</a>, imageConfig: <a href="/fa/reference/configuration-reference/#image-options">AstroConfig['image']</a> ) => UnresolvedSrcSetValue[] | Promise\<UnresolvedSrcSetValue[]\></code><br />
+<Since v="3.3.0" />
+</p>
+
+**برای هر دو سرویس محلی و خارجی اختیاری است.**
+
+این هوک چندین گونه از تصویر مشخص‌شده را تولید می‌کند؛ برای مثال، برای تولید یک ویژگی `srcset` روی `<img>` یا `source` مربوط به `<picture>`.
+
+این هوک آرایه‌ای از آبجکت‌ها با ویژگی‌های زیر برمی‌گرداند:
+
+```ts
+export type UnresolvedSrcSetValue = {
+	transform: ImageTransform;
+	descriptor?: string;
+	attributes?: Record<string, any>;
+};
+```
+
+### `validateOptions()`
+
+<p>
+
+**نوع:** <code>(options: <a href="/fa/reference/modules/astro-assets/#imagetransform">ImageTransform</a>, imageConfig: <a href="/fa/reference/configuration-reference/#image-options">AstroConfig['image']</a> ) => ImageTransform | Promise\<ImageTransform\></code>
+<Since v="2.1.4" />
+</p>
+
+**برای هر دو سرویس محلی و خارجی اختیاری است**
+
+این هوک به شما اجازه می‌دهد گزینه‌های پاس‌داده‌شده توسط کاربر را اعتبارسنجی و تکمیل کنید. این برای تنظیم گزینه‌های پیش‌فرض، یا گفتن به کاربر که یک پارامتر اجباری است مفید است.
+
+[ببینید چگونه `validateOptions()` در سرویس‌های داخلی Astro استفاده می‌شود](https://github.com/withastro/astro/blob/0ab6bad7dffd413c975ab00e545f8bc150f6a92f/packages/astro/src/assets/services/service.ts#L124).
+
+### `getRemoteSize()`
+
+<p>
+
+**نوع:** <code>(url: string, imageConfig: <a href="/fa/reference/configuration-reference/#image-options">AstroConfig['image']</a> ) => Omit\<<a href="/fa/reference/modules/astro-assets/#imagemetadata-1">ImageMetadata</a>, 'src' | 'fsPath'\> | Promise\<Omit\<<a href="/fa/reference/modules/astro-assets/#imagemetadata-1">ImageMetadata</a>, 'src' | 'fsPath'\>\></code>
+<Since v="6.0.0" />
+</p>
+
+**برای هر دو سرویس محلی و خارجی اختیاری است**
+
+این هوک به شما اجازه می‌دهد رفتار [`inferRemoteSize()`](/fa/reference/modules/astro-assets/#inferremotesize) را گسترش دهید. این برای کاهش ترافیک شبکه با کش کردن تصاویر، یا وقتی می‌توانید اطلاعات تصویر را از URL تصویر پیش‌بینی کنید مفید است.
+
+## پیکربندی کاربر
+
+سرویس تصویر را برای استفاده در `astro.config.mjs` پیکربندی کنید. پیکربندی شکل زیر را دارد:
+
+```js title="astro.config.mjs"
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  image: {
+    service: {
+      entrypoint: "your-entrypoint", // 'astro/assets/services/sharp' | string,
+      config: {
+        // ... service-specific config. Optional.
+      }
+    }
+  },
+});
+```
+
+## نوع‌گذاری props سفارشی سرویس تصویر
+
+<p><Since v="5.16.6" /></p>
+
+اگر سرویس تصویر شما props اضافی در کامپوننت `<Image>`، کامپوننت `<Picture>` یا تابع `getImage()` مربوط به Astro پشتیبانی می‌کند، می‌توانید با گسترش اینترفیس `Astro.CustomImageProps` نوع‌هایی برای آن‌ها اضافه کنید.
+
+برای مثال، برای افزودن یک prop سفارشی `blur` که سرویس تصویر شما پشتیبانی می‌کند:
+
+```ts
+declare namespace Astro {
+  interface CustomImageProps {
+    /** Apply a Gaussian blur with this radius to the image. */
+    blur?: number;
+  }
+}
+```
+
+می‌توانید این نوع‌ها را با تبدیل سرویس تصویر خود به یک [یکپارچه‌سازی Astro](/fa/reference/integrations-reference/) و استفاده از کمک‌کنندهٔ [`injectTypes()`](/fa/reference/integrations-reference/#injecttypes-option) در معرض کاربران قرار دهید.
+
+سپس کاربران می‌توانند تکمیل خودکار و ایمنی نوع را برای props سفارشی شما دریافت کنند:
+
+```astro
+<Image blur="yes" src={myPhoto}  />
+//     ^^^^^^^^^^
+//     Type 'string' is not assignable to type 'number | undefined'.
+```

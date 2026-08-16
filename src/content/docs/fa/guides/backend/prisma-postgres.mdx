@@ -1,0 +1,191 @@
+---
+title: Prisma Postgres و Astro
+description: افزودن یک پایگاه داده serverless از نوع Postgres به پروژه Astro با Prisma Postgres
+sidebar:
+  label: Prisma Postgres
+type: backend
+logo: 'prisma-postgres'
+stub: false
+i18nReady: true
+---
+
+import ReadMore from '~/components/ReadMore.astro';
+
+[Prisma Postgres](https://www.prisma.io/) یک پایگاه داده کاملاً مدیریت‌شده و serverless از نوع Postgres است که برای برنامه‌های وب مدرن ساخته شده.
+
+## اتصال با Prisma ORM (توصیه‌شده)
+
+[Prisma ORM](https://www.prisma.io/orm) روش توصیه‌شده برای اتصال به پایگاه داده Prisma Postgres شماست. پرس‌وجوهای ایمن از نظر نوع، مهاجرت‌ها و عملکرد سراسری فراهم می‌کند.
+
+### پیش‌نیازها
+- یک پروژه Astro با یک آداپتور نصب‌شده برای فعال‌سازی [رندر درخواستی (SSR)](/fa/guides/on-demand-rendering/).
+
+### نصب وابستگی‌ها و مقداردهی Prisma
+
+دستورهای زیر را برای نصب وابستگی‌های لازم Prisma اجرا کنید:
+
+```bash
+npm install prisma tsx --save-dev 
+npm install @prisma/adapter-pg @prisma/client
+```
+
+پس از نصب، Prisma را در پروژه خود با دستور زیر مقداردهی کنید:
+
+```bash
+npx prisma init --db --output ./generated
+```
+
+هنگام راه‌اندازی پایگاه داده Prisma Postgres باید به چند پرسش پاسخ دهید. نزدیک‌ترین منطقه به موقعیت خود و یک نام به‌یادماندنی برای پایگاه داده، مانند «My Astro Project» را انتخاب کنید.
+
+این کار موارد زیر را ایجاد می‌کند:
+- یک پوشه `prisma/` با فایل `schema.prisma`
+- یک فایل `.env` با `DATABASE_URL` که از قبل تنظیم شده است
+
+### تعریف یک مدل
+
+حتی اگر هنوز به مدل داده خاصی نیاز ندارید، Prisma برای تولید کلاینت و اعمال مهاجرت‌ها حداقل به یک مدل در طرحواره نیاز دارد.
+
+مثال زیر یک مدل `Post` را به‌عنوان جای‌نگهدار تعریف می‌کند. مدل را به طرحواره خود اضافه کنید تا شروع کنید. بعداً می‌توانید آن را با خیال راحت حذف یا با مدل‌هایی که داده واقعی شما را بازتاب می‌دهند جایگزین کنید.
+
+```prisma title="prisma/schema.prisma" ins={11-16}
+generator client {
+  provider = "prisma-client"
+  output   = "./generated"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Post {
+  id        Int     @id @default(autoincrement())
+  title     String
+  content   String?
+  published Boolean @default(false)
+}
+```
+
+دربارهٔ پیکربندی راه‌اندازی Prisma ORM در [مرجع طرحواره Prisma](https://www.prisma.io/docs/concepts/components/prisma-schema) بیشتر بیاموزید.
+
+### تولید کلاینت
+
+دستور زیر را برای تولید Prisma Client از طرحواره خود اجرا کنید:
+
+```bash
+npx prisma generate
+```
+
+### تولید فایل‌های مهاجرت
+
+دستور زیر را برای ایجاد جداول پایگاه داده و تولید Prisma Client از طرحواره خود اجرا کنید. این کار همچنین یک پوشه `prisma/migrations/` با فایل‌های تاریخچه مهاجرت ایجاد می‌کند.
+
+```bash
+npx prisma migrate dev --name init
+```
+
+### ایجاد یک Prisma Client
+
+درون `/src/lib`، یک فایل `prisma.ts` بسازید. این فایل نمونه Prisma Client شما را مقداردهی و برون‌برد می‌کند تا بتوانید در سراسر پروژه Astro از پایگاه داده پرس‌وجو کنید.
+
+```typescript title="src/lib/prisma.ts"
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../../prisma/generated/client';
+
+const connectionString = import.meta.env.DATABASE_URL;
+const adapter = new PrismaPg({ connectionString });
+const prisma = new PrismaClient({ adapter });
+
+export default prisma;
+```
+
+### پرس‌وجو و نمایش داده
+
+مثال زیر واکشی فقط پست‌های منتشرشده با Prisma Client را نشان می‌دهد که بر اساس `id` مرتب شده‌اند، و سپس عنوان‌ها و محتوای پست را در قالب Astro نمایش می‌دهد:
+
+```astro title="src/pages/posts.astro" {2, 4-7}
+---
+import prisma from '../lib/prisma';
+
+const posts = await prisma.post.findMany({
+  where: { published: true },
+  orderBy: { id: 'desc' }
+});
+---
+
+<html>
+  <head>
+    <title>Published Posts</title>
+  </head>
+  <body>
+    <h1>Published Posts</h1>
+    <ul>
+      {posts.map((post) => (
+        <li>
+          <h2>{post.title}</h2>
+          {post.content && <p>{post.content}</p>}
+        </li>
+      ))}
+    </ul>
+  </body>
+</html>
+```
+
+بهترین رویه این است که پرس‌وجوها را در یک مسیر API مدیریت کنید. برای اطلاعات بیشتر دربارهٔ نحوه استفاده از Prisma ORM در پروژه Astro، [راهنمای Astro + Prisma ORM](https://www.prisma.io/docs/guides/astro) را ببینید.
+
+## اتصال با سایر ORMها و کتابخانه‌ها
+
+می‌توانید از طریق TCP مستقیم با هر ORM، کتابخانه پایگاه داده یا ابزار دلخواه خود به Prisma Postgres متصل شوید. برای شروع، یک رشته اتصال مستقیم در Prisma Console بسازید.
+
+### پیش‌نیازها
+- یک پروژه Astro با یک آداپتور نصب‌شده برای فعال‌سازی [رندر درخواستی (SSR)](/fa/guides/on-demand-rendering/).
+- یک پایگاه داده [Prisma Postgres](https://pris.ly/ppg) با رشته اتصال TCP فعال
+
+### نصب وابستگی‌ها
+
+این مثال از [`pg`، یک کلاینت PostgreSQL برای Node.js](https://github.com/brianc/node-postgres) برای ایجاد اتصال TCP مستقیم استفاده می‌کند.
+
+دستور زیر را برای نصب بستهٔ `pg` اجرا کنید:
+
+```bash
+npm install pg
+```
+
+### پرس‌وجو با کلاینت پایگاه داده
+
+رشته اتصال خود را به کلاینت `pg` بدهید تا با سرور SQL ارتباط برقرار کند و داده را از پایگاه داده واکشی کند.
+
+مثال زیر از ایجاد یک جدول و درج داده می‌تواند برای اعتبارسنجی URL پرس‌وجو و اتصال TCP شما استفاده شود:
+
+```astro title="src/pages/index.astro" {2-19}
+---
+import { Client } from 'pg';
+const client = new Client({ 
+  connectionString: import.meta.env.DATABASE_URL,
+  ssl: { rejectUnauthorized: false }
+});
+await client.connect();
+
+await client.query(`
+  CREATE TABLE IF NOT EXISTS posts (
+    id SERIAL PRIMARY KEY,
+    title TEXT UNIQUE,
+    content TEXT
+  );
+  
+  INSERT INTO posts (title, content)
+  VALUES ('Hello', 'World')
+  ON CONFLICT (title) DO NOTHING;
+`);
+
+const { rows } = await client.query('SELECT * FROM posts');
+await client.end();
+---
+
+<h1>Posts</h1>
+<p>{rows[0].title}: {rows[0].content}</p>
+```
+
+## منابع رسمی
+
+- [راهنمای Astro + Prisma ORM](https://www.prisma.io/docs/guides/astro)

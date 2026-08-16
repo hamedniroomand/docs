@@ -1,0 +1,55 @@
+---
+title: استقرار سایت Astro در AWS با SST
+description: نحوه استقرار سایت Astro در AWS با SST
+sidebar:
+  label: AWS via SST
+type: deploy
+logo: sst
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید سایت Astro را با [SST](https://sst.dev) در AWS مستقر کنید؛ یک فریم‌ورک متن‌باز برای استقرار اپلیکیشن‌های فول‌استک مدرن با پشتیبانی از SSG و SSR.
+
+همچنین می‌توانید از کامپوننت‌های اضافی SST مانند cron jobها، Bucketها، Queueها و غیره استفاده کنید و در عین حال type-safety را حفظ کنید.
+
+## شروع سریع
+
+<Steps>
+1. یک پروژه astro بسازید.
+
+2. دستور `npx sst@latest init` را اجرا کنید.
+
+3. باید تشخیص دهد که از Astro استفاده می‌کنید و از شما تأیید بخواهد.
+
+4. وقتی برای استقرار آماده شدید، می‌توانید `npx sst deploy --stage production` را اجرا کنید.
+</Steps>
+
+همچنین می‌توانید [آموزش کامل Astro روی AWS با SST](https://sst.dev/docs/start/aws/astro) را بخوانید که مراحل را راهنمایی می‌کند.
+
+### کامپوننت‌های SST
+
+برای استفاده از هر [کامپوننت اضافی SST](https://sst.dev/docs/)، آن‌ها را به `sst.config.ts` اضافه کنید. 
+
+```ts {1} {5} title="sst.config.ts"
+const bucket = new sst.aws.Bucket("MyBucket", {
+  access: "public",
+});
+new sst.aws.Astro("MyWeb", {
+  link: [bucket],
+});
+```
+
+سپس در فایل `.astro` به آن‌ها دسترسی پیدا کنید.
+
+```astro
+---
+import { Resource } from "sst"
+console.log(Resource.MyBucket.name)
+---
+```
+
+برای یادگیری بیشتر به [مستندات SST دربارهٔ پیوند دادن منابع](https://sst.dev/docs/linking) مراجعه کنید.
+
+اگر سؤالی دارید، می‌توانید [در Discord مربوط به SST بپرسید](https://discord.gg/sst).

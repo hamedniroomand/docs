@@ -1,0 +1,126 @@
+---
+title: استقرار سایت Astro در GitLab Pages
+description: نحوه استقرار سایت Astro روی وب با GitLab Pages.
+sidebar:
+  label: GitLab Pages
+type: deploy
+logo: gitlab
+supports: ['static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید از [GitLab Pages](https://docs.gitlab.com/ee/user/project/pages/) برای میزبانی سایت Astro برای پروژه‌ها، گروه‌ها یا حساب کاربری [GitLab](https://about.gitlab.com/) استفاده کنید.
+
+:::tip[دنبال نمونه هستید؟]
+[پروژهٔ نمونهٔ رسمی GitLab Pages مربوط به Astro](https://gitlab.com/pages/astro) را ببینید!
+:::
+
+## نحوه استقرار
+
+می‌توانید سایت Astro را با GitLab CI/CD در GitLab Pages مستقر کنید تا سایت به‌صورت خودکار بیلد و مستقر شود. برای این کار، کد منبع باید روی GitLab میزبانی شود و باید تغییرات زیر را در پروژه Astro اعمال کنید:
+
+<Steps>
+
+1. گزینه‌های [`site`](/fa/reference/configuration-reference/#site) و [`base`](/fa/reference/configuration-reference/#base) را در `astro.config.mjs` تنظیم کنید.
+
+    ```js title="astro.config.mjs" ins={4-5}
+    import { defineConfig } from 'astro/config';
+
+    export default defineConfig({
+      site: 'https://<username>.gitlab.io',
+      base: '/<my-repo>',
+      outDir: 'public',
+      publicDir: 'static',
+    });
+    ```
+
+    `site`
+
+    مقدار `site` باید یکی از موارد زیر باشد:
+
+    - URL زیر بر اساس نام کاربری: `https://<username>.gitlab.io`
+    - URL زیر بر اساس نام گروه: `https://<groupname>.gitlab.io`
+    - دامنهٔ سفارشی اگر در تنظیمات پروژه GitLab پیکربندی شده باشد: `https://example.com`
+
+    برای اینستنس‌های خودمیزبان GitLab، `gitlab.io` را با دامنهٔ Pages اینستنس جایگزین کنید.
+
+    `base`
+
+    ممکن است مقداری برای `base` لازم باشد تا Astro نام مخزن (مثلاً `/my-repo`) را به‌عنوان ریشهٔ وب‌سایت در نظر بگیرد.
+
+    :::note
+      اگر صفحه از پوشهٔ ریشه سرو می‌شود، پارامتر `base` را تنظیم نکنید.
+    :::
+
+    مقدار `base` باید نام مخزن باشد که با اسلش شروع می‌شود، مثلاً `/my-blog`. به این ترتیب Astro می‌فهمد ریشهٔ وب‌سایت `/my-repo` است، نه `/` پیش‌فرض.
+
+    :::caution
+        وقتی این مقدار پیکربندی شده باشد، همهٔ لینک‌های داخلی صفحات باید با مقدار `base` پیشوند شوند:
+
+      ```astro ins="/my-repo"
+      <a href="/my-repo/about">About</a>
+      ```
+
+    دربارهٔ [پیکربندی مقدار `base`](/fa/reference/configuration-reference/#base) بیشتر بخوانید
+    :::
+
+
+2. پوشهٔ `public/` را به `static/` تغییر نام دهید.
+
+3. در `astro.config.mjs` مقدار `outDir: 'public'` را تنظیم کنید. این تنظیم به Astro می‌گوید خروجی بیلد ایستا را در پوشه‌ای به نام `public` بگذارد؛ پوشه‌ای که GitLab Pages برای فایل‌های قابل‌نمایش لازم دارد.
+
+   اگر در پروژه Astro از [پوشهٔ `public/`](/fa/basics/project-structure/#public) به‌عنوان منبع فایل‌های ایستا استفاده می‌کردید، آن را تغییر نام دهید و نام پوشهٔ جدید را در `astro.config.mjs` برای مقدار `publicDir` استفاده کنید.
+
+   مثلاً وقتی پوشهٔ `public/` به `static/` تغییر نام داده شود، تنظیمات درست `astro.config.mjs` این‌گونه است:
+
+   ```js title="astro.config.mjs" ins={4-5}
+   import { defineConfig } from 'astro/config';
+   
+   export default defineConfig({
+     outDir: 'public',
+     publicDir: 'static',
+   });
+   ```
+
+4. خروجی بیلد را در `.gitignore` تغییر دهید. در این مثال باید `dist/` را به `public/` تغییر دهیم:
+
+    ```diff  title=".gitignore"
+    # خروجی بیلد
+    -dist/
+    +public/
+    ```
+
+5. فایلی به نام `.gitlab-ci.yml` در ریشهٔ پروژه با محتوای زیر بسازید. این فایل هر بار که در محتوا تغییر دهید سایت را بیلد و مستقر می‌کند:
+
+   ```yaml title=".gitlab-ci.yml"
+   pages:
+     # ایمیج Docker که برای بیلد اپلیکیشن استفاده می‌شود
+     image: node:lts
+
+     before_script:
+       - npm ci
+
+     script:
+       # مراحل بیلد اپلیکیشن را اینجا مشخص کنید
+       - npm run build
+
+     artifacts:
+       paths:
+         # پوشه‌ای که فایل‌های بیلدشده برای انتشار را دارد.
+         # باید "public" نام داشته باشد.
+         - public
+
+     only:
+       # بیلد و استقرار جدید را فقط وقتی اجرا کن که push به
+       # شاخه(های) زیر باشد
+       - main
+   ```
+
+6. تغییرات را commit کنید و به GitLab پوش کنید.
+
+7. در GitLab به منوی **Deploy** مخزن بروید و **Pages** را انتخاب کنید. اینجا URL کامل وب‌سایت GitLab Pages را می‌بینید. برای اطمینان از استفاده از قالب URL به‌صورت `https://username.gitlab.io/my-repo`، تنظیم **Use unique domain** را در این صفحه غیرفعال کنید.
+
+</Steps>
+
+اکنون سایت باید منتشر شده باشد! وقتی تغییرات را به مخزن پروژه Astro پوش کنید، pipeline مربوط به GitLab CI/CD آن‌ها را به‌صورت خودکار برایتان مستقر می‌کند.

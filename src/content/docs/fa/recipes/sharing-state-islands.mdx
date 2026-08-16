@@ -1,0 +1,702 @@
+---
+title: اشتراک وضعیت میان جزایر Astro
+description: یاد بگیرید چگونه وضعیت را میان کامپوننت‌های فریم‌ورک با Nano Stores به اشتراک بگذارید.
+i18nReady: true
+type: recipe
+---
+
+import UIFrameworkTabs from '~/components/tabs/UIFrameworkTabs.astro'
+import LoopingVideo from '~/components/LoopingVideo.astro'
+import JavascriptFlavorTabs from '~/components/tabs/JavascriptFlavorTabs.astro'
+import RecipeLinks from "~/components/RecipeLinks.astro"
+
+هنگام ساخت وب‌سایت Astro با [معماری جزایر Astro / هیدراتاسیون جزئی](/fa/concepts/islands/)، ممکن است با این مشکل روبه‌رو شده باشید: **می‌خواهم وضعیت را میان کامپوننت‌هایم به اشتراک بگذارم.**
+
+فریم‌ورک‌های UI مانند React یا Vue ممکن است [ارائه‌دهندگان «context»](https://react.dev/learn/passing-data-deeply-with-context) را برای مصرف توسط سایر کامپوننت‌ها تشویق کنند. اما وقتی [کامپوننت‌ها را به‌صورت جزئی هیدراته](/fa/guides/framework-components/#hydrating-interactive-components) می‌کنید داخل Astro یا Markdown، نمی‌توانید از این پوشش‌های context استفاده کنید.
+
+Astro راه‌حل دیگری برای ذخیره‌سازی مشترک سمت کلاینت توصیه می‌کند: [**Nano Stores**](https://github.com/nanostores/nanostores).
+
+<RecipeLinks slugs={["fa/recipes/sharing-state"]} />
+
+## چرا Nano Stores؟
+
+کتابخانهٔ [Nano Stores](https://github.com/nanostores/nanostores) به شما اجازه می‌دهد storeهایی بنویسید که هر کامپوننتی بتواند با آن‌ها تعامل کند. Nano Stores را توصیه می‌کنیم چون:
+- **سبک هستند.** Nano Stores حداقل JS لازم را ارسال می‌کند (کمتر از ۱ کیلوبایت) و هیچ وابستگی‌ای ندارد.
+- **مستقل از فریم‌ورک هستند.** یعنی اشتراک وضعیت میان فریم‌ورک‌ها بی‌نقص خواهد بود! Astro بر پایهٔ انعطاف ساخته شده، بنابراین راه‌حل‌هایی را دوست داریم که صرف‌نظر از ترجیح شما تجربهٔ توسعه‌دهندهٔ مشابهی ارائه دهند.
+
+با این حال، جایگزین‌های متعددی وجود دارد که می‌توانید بررسی کنید. از جمله:
+- [storeهای داخلی Svelte](https://svelte.dev/tutorial/writable-stores)
+- [سیگنال‌های Solid](https://docs.solidjs.com/reference/basic-reactivity/create-signal) خارج از context کامپوننت
+- [API واکنش‌پذیری Vue](https://vuejs.org/guide/scaling-up/state-management.html#simple-state-management-with-reactivity-api)
+- [ارسال رویدادهای سفارشی مرورگر](https://developer.mozilla.org/en-US/docs/Web/Events/Creating_and_triggering_events) میان کامپوننت‌ها
+
+:::note[سؤالات متداول]
+
+<details>
+<summary>**🙋 آیا می‌توانم از Nano Stores در فایل‌های `.astro` یا سایر کامپوننت‌های سمت سرور استفاده کنم؟**</summary>
+
+Nano Stores را می‌توان در تگ‌های `<script>` برای [اشتراک وضعیت میان کامپوننت‌های `.astro`](/fa/recipes/sharing-state/) به کار برد. با این حال، استفاده از Nano Stores در frontmatter کامپوننت‌های سمت سرور به‌دلیل محدودیت‌های زیر توصیه نمی‌شود:
+- نوشتن در یک store از فایل `.astro` یا [کامپوننت هیدراته‌نشده](/fa/guides/framework-components/#hydrating-interactive-components) روی مقداری که [کامپوننت‌های سمت کلاینت](/fa/reference/directives-reference/#client-directives) دریافت می‌کنند تأثیر _نخواهد_ گذاشت.
+- نمی‌توانید یک Nano Store را به‌عنوان «پراپ» به کامپوننت‌های سمت کلاینت پاس دهید.
+- نمی‌توانید از فایل `.astro` در تغییرات store مشترک شوید؛ چون کامپوننت‌های Astro دوباره رندر نمی‌شوند.
+
+اگر این محدودیت‌ها را درک می‌کنید و همچنان مورد استفاده‌ای پیدا می‌کنید، می‌توانید Nano Stores را امتحان کنید! فقط به یاد داشته باشید که Nano Stores به‌طور خاص برای واکنش به تغییرات در **کلاینت** ساخته شده‌اند.
+
+</details>
+
+<details>
+<summary>**🙋 storeهای Svelte در مقایسه با Nano Stores چگونه‌اند؟**</summary>
+
+**Nano Stores و [storeهای Svelte](https://svelte.dev/tutorial/writable-stores) بسیار مشابه‌اند!** در واقع، [nanostores به شما اجازه می‌دهد از همان میانبر `$`](https://github.com/nanostores/nanostores#svelte) برای اشتراک استفاده کنید که ممکن است با storeهای Svelte به کار ببرید.
+
+اگر می‌خواهید از کتابخانه‌های شخص ثالث اجتناب کنید، [storeهای Svelte](https://svelte.dev/tutorial/writable-stores) به‌تنهایی ابزار عالی برای ارتباط میان‌جزیره‌ای هستند. با این حال، ممکن است Nano Stores را ترجیح دهید اگر الف) افزونه‌های آن‌ها برای [«اشیاء»](https://github.com/nanostores/nanostores#maps) و [وضعیت ناهمگام](https://github.com/nanostores/nanostores#lazy-stores) را دوست دارید، یا ب) می‌خواهید میان Svelte و سایر فریم‌ورک‌های UI مانند Preact یا Vue ارتباط برقرار کنید.
+</details>
+
+<details>
+<summary>**🙋 سیگنال‌های Solid در مقایسه با Nano Stores چگونه‌اند؟**</summary>
+
+اگر مدتی از Solid استفاده کرده‌اید، ممکن است [سیگنال‌ها](https://www.solidjs.com/docs/latest#createsignal) یا [storeها](https://www.solidjs.com/docs/latest#createstore) را به خارج از کامپوننت‌ها منتقل کرده باشید. این راه عالی برای اشتراک وضعیت میان جزایر Astro در Solid است! سیگنال‌ها را از یک فایل مشترک برون‌برد کنید:
+
+```js
+// sharedStore.js
+import { createSignal } from 'solid-js';
+
+export const sharedCount = createSignal(0);
+```
+...و همهٔ کامپوننت‌هایی که `sharedCount` را درون‌برد می‌کنند وضعیت یکسانی را به اشتراک می‌گذارند. هرچند این خوب کار می‌کند، ممکن است Nano Stores را ترجیح دهید اگر الف) افزونه‌های آن‌ها برای [«اشیاء»](https://github.com/nanostores/nanostores#maps) و [وضعیت ناهمگام](https://github.com/nanostores/nanostores#lazy-stores) را دوست دارید، یا ب) می‌خواهید میان Solid و سایر فریم‌ورک‌های UI مانند Preact یا Vue ارتباط برقرار کنید.
+</details>
+:::
+
+## نصب Nano Stores
+
+برای شروع، Nano Stores را همراه با بستهٔ کمکی فریم‌ورک UI مورد علاقهٔ خود نصب کنید:
+
+<UIFrameworkTabs>
+  <Fragment slot="preact">
+  ```shell
+  npm install nanostores @nanostores/preact
+  ```
+  </Fragment>
+  <Fragment slot="react">
+  ```shell
+  npm install nanostores @nanostores/react
+  ```
+  </Fragment>
+  <Fragment slot="solid">
+  ```shell
+  npm install nanostores @nanostores/solid
+  ```
+  </Fragment>
+  <Fragment slot="svelte">
+  ```shell
+  npm install nanostores
+  ```
+  :::note
+  اینجا بستهٔ کمکی وجود ندارد! Nano Stores را می‌توان مانند storeهای استاندارد Svelte به کار برد.
+  :::
+  </Fragment>
+  <Fragment slot="vue">
+  ```shell
+  npm install nanostores @nanostores/vue
+  ```
+  </Fragment>
+ 
+</UIFrameworkTabs>
+
+از اینجا می‌توانید به [راهنمای استفاده از Nano Stores](https://github.com/nanostores/nanostores#guide) بروید، یا با مثال زیر همراه شوید!
+
+## مثال استفاده - پنل شناور سبد فروشگاه
+
+فرض کنید یک رابط سادهٔ فروشگاهی با سه عنصر تعاملی می‌سازیم:
+- یک فرم ارسال «افزودن به سبد»
+- یک پنل شناور سبد برای نمایش اقلام اضافه‌شده
+- یک کلید روشن/خاموش پنل شناور سبد
+
+<LoopingVideo sources={[{ src: '/videos/stores-example.mp4', type: 'video/mp4' }]} />
+
+_[**مثال کامل را امتحان کنید**](https://github.com/withastro/astro/tree/main/examples/with-nanostores) روی دستگاه خود یا آنلاین از طریق StackBlitz._
+
+فایل پایهٔ Astro ممکن است شبیه این باشد:
+
+```astro
+---
+// src/pages/index.astro
+import CartFlyoutToggle from '../components/CartFlyoutToggle';
+import CartFlyout from '../components/CartFlyout';
+import AddToCartForm from '../components/AddToCartForm';
+---
+
+<!DOCTYPE html>
+<html lang="en">
+<head>...</head>
+<body>
+  <header>
+    <nav>
+      <a href="/">Astro storefront</a>
+      <CartFlyoutToggle client:load />
+    </nav>
+  </header>
+  <main>
+    <AddToCartForm client:load>
+    <!-- ... -->
+    </AddToCartForm>
+  </main>
+  <CartFlyout client:load />
+</body>
+</html>
+```
+
+### استفاده از «atom»ها
+
+بیایید با باز کردن `CartFlyout` هر بار که روی `CartFlyoutToggle` کلیک می‌شود شروع کنیم.
+
+ابتدا یک فایل JS یا TS جدید بسازید که store را در بر داشته باشد. برای این کار از یک [«atom»](https://github.com/nanostores/nanostores#atoms) استفاده می‌کنیم:
+
+```js
+// src/cartStore.js
+import { atom } from 'nanostores';
+
+export const isCartOpen = atom(false);
+```
+
+اکنون می‌توانیم این store را در هر فایلی که نیاز به خواندن یا نوشتن دارد درون‌برد کنیم. با اتصال `CartFlyoutToggle` شروع می‌کنیم:
+
+<UIFrameworkTabs>
+<Fragment slot="preact">
+```jsx
+// src/components/CartFlyoutToggle.jsx
+import { useStore } from '@nanostores/preact';
+import { isCartOpen } from '../cartStore';
+
+export default function CartButton() {
+  // مقدار store را با هوک `useStore` بخوانید
+  const $isCartOpen = useStore(isCartOpen);
+  // با `.set` در store درون‌بردشده بنویسید
+  return (
+    <button onClick={() => isCartOpen.set(!$isCartOpen)}>Cart</button>
+  )
+}
+```
+</Fragment>
+<Fragment slot="react">
+```jsx
+// src/components/CartFlyoutToggle.jsx
+import { useStore } from '@nanostores/react';
+import { isCartOpen } from '../cartStore';
+
+export default function CartButton() {
+  // مقدار store را با هوک `useStore` بخوانید
+  const $isCartOpen = useStore(isCartOpen);
+  // با `.set` در store درون‌بردشده بنویسید
+  return (
+    <button onClick={() => isCartOpen.set(!$isCartOpen)}>Cart</button>
+  )
+}
+```
+</Fragment>
+<Fragment slot="solid">
+```jsx
+// src/components/CartFlyoutToggle.jsx
+import { useStore } from '@nanostores/solid';
+import { isCartOpen } from '../cartStore';
+
+export default function CartButton() {
+  // مقدار store را با هوک `useStore` بخوانید
+  const $isCartOpen = useStore(isCartOpen);
+  // با `.set` در store درون‌بردشده بنویسید
+  return (
+    <button onClick={() => isCartOpen.set(!$isCartOpen())}>Cart</button>
+  )
+}
+```
+</Fragment>
+<Fragment slot="svelte">
+```svelte
+<!--src/components/CartFlyoutToggle.svelte-->
+<script>
+  import { isCartOpen } from '../cartStore';
+</script>
+
+<!--از "$" برای خواندن مقدار store استفاده کنید-->
+<button on:click={() => isCartOpen.set(!$isCartOpen)}>Cart</button>
+```
+</Fragment>
+<Fragment slot="vue">
+```vue
+<!--src/components/CartFlyoutToggle.vue-->
+<template>
+  <!--با `.set` در store درون‌بردشده بنویسید-->
+  <button @click="isCartOpen.set(!$isCartOpen)">Cart</button>
+</template>
+
+<script setup>
+  import { isCartOpen } from '../cartStore';
+  import { useStore } from '@nanostores/vue';
+
+  // مقدار store را با هوک `useStore` بخوانید
+  const $isCartOpen = useStore(isCartOpen);
+</script>
+```
+</Fragment>
+
+</UIFrameworkTabs>
+
+سپس می‌توانیم `isCartOpen` را از کامپوننت `CartFlyout` بخوانیم:
+
+<UIFrameworkTabs>
+<Fragment slot="preact">
+```jsx
+// src/components/CartFlyout.jsx
+import { useStore } from '@nanostores/preact';
+import { isCartOpen } from '../cartStore';
+
+export default function CartFlyout() {
+  const $isCartOpen = useStore(isCartOpen);
+
+  return $isCartOpen ? <aside>...</aside> : null;
+}
+```
+</Fragment>
+<Fragment slot="react">
+```jsx
+// src/components/CartFlyout.jsx
+import { useStore } from '@nanostores/react';
+import { isCartOpen } from '../cartStore';
+
+export default function CartFlyout() {
+  const $isCartOpen = useStore(isCartOpen);
+
+  return $isCartOpen ? <aside>...</aside> : null;
+}
+```
+</Fragment>
+<Fragment slot="solid">
+```jsx
+// src/components/CartFlyout.jsx
+import { useStore } from '@nanostores/solid';
+import { isCartOpen } from '../cartStore';
+
+export default function CartFlyout() {
+  const $isCartOpen = useStore(isCartOpen);
+
+  return $isCartOpen() ? <aside>...</aside> : null;
+}
+```
+</Fragment>
+<Fragment slot="svelte">
+```svelte
+<!--src/components/CartFlyout.svelte-->
+<script>
+  import { isCartOpen } from '../cartStore';
+</script>
+
+{#if $isCartOpen}
+<aside>...</aside>
+{/if}
+```
+</Fragment>
+<Fragment slot="vue">
+```vue
+<!--src/components/CartFlyout.vue-->
+<template>
+  <aside v-if="$isCartOpen">...</aside>
+</template>
+
+<script setup>
+  import { isCartOpen } from '../cartStore';
+  import { useStore } from '@nanostores/vue';
+
+  const $isCartOpen = useStore(isCartOpen);
+</script>
+```
+</Fragment>
+
+</UIFrameworkTabs>
+
+### استفاده از «map»ها
+
+:::tip
+**[Mapها](https://github.com/nanostores/nanostores#maps) انتخاب عالی برای اشیائی هستند که مرتب در آن‌ها می‌نویسید!** علاوه بر توابع کمکی استاندارد `get()` و `set()` که یک `atom` فراهم می‌کند، تابع `.setKey()` را نیز دارید تا کلیدهای منفرد شیء را به‌صورت کارآمد به‌روزرسانی کنید.
+:::
+
+اکنون بیایید اقلام داخل سبد را پیگیری کنیم. برای اجتناب از تکرار و پیگیری «تعداد»، می‌توانیم سبد را به‌صورت شیئی با شناسهٔ قلم به‌عنوان کلید ذخیره کنیم. برای این کار از یک [Map](https://github.com/nanostores/nanostores#maps) استفاده می‌کنیم.
+
+بیایید یک store به نام `cartItem` به `cartStore.js` قبلی اضافه کنیم. اگر مایلید می‌توانید به فایل TypeScript بروید تا شکل را تعریف کنید.
+
+<JavascriptFlavorTabs>
+  <Fragment slot="js">
+  ```js
+  // src/cartStore.js
+  import { atom, map } from 'nanostores';
+
+  export const isCartOpen = atom(false);
+
+  /**
+   * @typedef {Object} CartItem
+   * @property {string} id
+   * @property {string} name
+   * @property {string} imageSrc
+   * @property {number} quantity
+   */
+
+  /** @type {import('nanostores').MapStore<Record<string, CartItem>>} */
+  export const cartItems = map({});
+
+  ```
+  </Fragment>
+  <Fragment slot="ts">
+  ```ts
+  // src/cartStore.ts
+  import { atom, map } from 'nanostores';
+
+  export const isCartOpen = atom(false);
+
+  export type CartItem = {
+    id: string;
+    name: string;
+    imageSrc: string;
+    quantity: number;
+  }
+
+  export const cartItems = map<Record<string, CartItem>>({});
+  ```
+  </Fragment>
+</JavascriptFlavorTabs>
+
+اکنون یک تابع کمکی `addCartItem` برون‌برد می‌کنیم تا کامپوننت‌ها از آن استفاده کنند.
+- **اگر آن قلم در سبد وجود ندارد**، قلم را با تعداد شروع ۱ اضافه کنید.
+- **اگر آن قلم _از قبل_ وجود دارد**، تعداد را ۱ واحد افزایش دهید.
+
+<JavascriptFlavorTabs>
+  <Fragment slot="js">
+  ```js
+  // src/cartStore.js
+  ...
+  export function addCartItem({ id, name, imageSrc }) {
+    const existingEntry = cartItems.get()[id];
+    if (existingEntry) {
+      cartItems.setKey(id, {
+        ...existingEntry,
+        quantity: existingEntry.quantity + 1,
+      })
+    } else {
+      cartItems.setKey(
+        id,
+        { id, name, imageSrc, quantity: 1 }
+      );
+    }
+  }
+  ```
+  </Fragment>
+  <Fragment slot="ts">
+  ```ts
+  // src/cartStore.ts
+  ...
+  type ItemDisplayInfo = Pick<CartItem, 'id' | 'name' | 'imageSrc'>;
+  export function addCartItem({ id, name, imageSrc }: ItemDisplayInfo) {
+    const existingEntry = cartItems.get()[id];
+    if (existingEntry) {
+      cartItems.setKey(id, {
+        ...existingEntry,
+        quantity: existingEntry.quantity + 1,
+      });
+    } else {
+      cartItems.setKey(
+        id,
+        { id, name, imageSrc, quantity: 1 }
+      );
+    }
+  }
+  ```
+  </Fragment>
+</JavascriptFlavorTabs>
+
+:::note
+<details>
+
+<summary>**🙋 چرا اینجا از `.get()` به‌جای تابع کمکی `useStore` استفاده می‌کنیم؟**</summary>
+
+ممکن است متوجه شده باشید که اینجا `cartItems.get()` را فراخوانی می‌کنیم، به‌جای گرفتن آن تابع کمکی `useStore` از مثال‌های React / Preact / Solid / Vue. این به این دلیل است که **useStore برای تحریک رندر مجدد کامپوننت است.** به عبارت دیگر، `useStore` باید هر جا که مقدار store در UI رندر می‌شود استفاده شود. از آنجا که مقدار را وقتی یک **رویداد** تحریک می‌شود می‌خوانیم (`addToCart` در این مورد)، و سعی نداریم آن مقدار را رندر کنیم، اینجا به `useStore` نیاز نداریم.
+</details>
+:::
+
+با store در جای خود، می‌توانیم این تابع را داخل `AddToCartForm` هر بار که فرم ارسال می‌شود فراخوانی کنیم. همچنین پنل شناور سبد را باز می‌کنیم تا خلاصهٔ کامل سبد را ببینید.
+
+<UIFrameworkTabs>
+<Fragment slot="preact">
+```jsx
+// src/components/AddToCartForm.jsx
+import { addCartItem, isCartOpen } from '../cartStore';
+
+export default function AddToCartForm({ children }) {
+  // برای سادگی اطلاعات قلم را سخت‌کد می‌کنیم!
+  const hardcodedItemInfo = {
+    id: 'astronaut-figurine',
+    name: 'Astronaut Figurine',
+    imageSrc: '/images/astronaut-figurine.png',
+  }
+
+  function addToCart(e) {
+    e.preventDefault();
+    isCartOpen.set(true);
+    addCartItem(hardcodedItemInfo);
+  }
+
+  return (
+    <form onSubmit={addToCart}>
+      {children}
+    </form>
+  )
+}
+```
+</Fragment>
+<Fragment slot="react">
+```jsx
+// src/components/AddToCartForm.jsx
+import { addCartItem, isCartOpen } from '../cartStore';
+
+export default function AddToCartForm({ children }) {
+  // برای سادگی اطلاعات قلم را سخت‌کد می‌کنیم!
+  const hardcodedItemInfo = {
+    id: 'astronaut-figurine',
+    name: 'Astronaut Figurine',
+    imageSrc: '/images/astronaut-figurine.png',
+  }
+
+  function addToCart(e) {
+    e.preventDefault();
+    isCartOpen.set(true);
+    addCartItem(hardcodedItemInfo);
+  }
+
+  return (
+    <form onSubmit={addToCart}>
+      {children}
+    </form>
+  )
+}
+```
+</Fragment>
+<Fragment slot="solid">
+```jsx
+// src/components/AddToCartForm.jsx
+import { addCartItem, isCartOpen } from '../cartStore';
+
+export default function AddToCartForm({ children }) {
+  // برای سادگی اطلاعات قلم را سخت‌کد می‌کنیم!
+  const hardcodedItemInfo = {
+    id: 'astronaut-figurine',
+    name: 'Astronaut Figurine',
+    imageSrc: '/images/astronaut-figurine.png',
+  }
+
+  function addToCart(e) {
+    e.preventDefault();
+    isCartOpen.set(true);
+    addCartItem(hardcodedItemInfo);
+  }
+
+  return (
+    <form onSubmit={addToCart}>
+      {children}
+    </form>
+  )
+}
+```
+</Fragment>
+<Fragment slot="svelte">
+```svelte
+<!--src/components/AddToCartForm.svelte-->
+<form on:submit|preventDefault={addToCart}>
+  <slot></slot>
+</form>
+
+<script>
+  import { addCartItem, isCartOpen } from '../cartStore';
+
+  // برای سادگی اطلاعات قلم را سخت‌کد می‌کنیم!
+  const hardcodedItemInfo = {
+    id: 'astronaut-figurine',
+    name: 'Astronaut Figurine',
+    imageSrc: '/images/astronaut-figurine.png',
+  }
+
+  function addToCart() {
+    isCartOpen.set(true);
+    addCartItem(hardcodedItemInfo);
+  }
+</script>
+```
+</Fragment>
+<Fragment slot="vue">
+```vue
+<!--src/components/AddToCartForm.vue-->
+<template>
+  <form @submit="addToCart">
+    <slot></slot>
+  </form>
+</template>
+
+<script setup>
+  import { addCartItem, isCartOpen } from '../cartStore';
+
+  // برای سادگی اطلاعات قلم را سخت‌کد می‌کنیم!
+  const hardcodedItemInfo = {
+    id: 'astronaut-figurine',
+    name: 'Astronaut Figurine',
+    imageSrc: '/images/astronaut-figurine.png',
+  }
+
+  function addToCart(e) {
+    e.preventDefault();
+    isCartOpen.set(true);
+    addCartItem(hardcodedItemInfo);
+  }
+</script>
+```
+</Fragment>
+
+</UIFrameworkTabs>
+
+در نهایت، آن اقلام سبد را داخل `CartFlyout` رندر می‌کنیم:
+
+<UIFrameworkTabs>
+<Fragment slot="preact">
+```jsx
+// src/components/CartFlyout.jsx
+import { useStore } from '@nanostores/preact';
+import { isCartOpen, cartItems } from '../cartStore';
+
+export default function CartFlyout() {
+  const $isCartOpen = useStore(isCartOpen);
+  const $cartItems = useStore(cartItems);
+
+  return $isCartOpen ? (
+    <aside>
+      {Object.values($cartItems).length ? (
+        <ul>
+          {Object.values($cartItems).map(cartItem => (
+            <li>
+              <img src={cartItem.imageSrc} alt={cartItem.name} />
+              <h3>{cartItem.name}</h3>
+              <p>Quantity: {cartItem.quantity}</p>
+            </li>
+          ))}
+        </ul>
+      ) : <p>Your cart is empty!</p>}
+    </aside>
+  ) : null;
+}
+```
+</Fragment>
+<Fragment slot="react">
+```jsx
+// src/components/CartFlyout.jsx
+import { useStore } from '@nanostores/react';
+import { isCartOpen, cartItems } from '../cartStore';
+
+export default function CartFlyout() {
+  const $isCartOpen = useStore(isCartOpen);
+  const $cartItems = useStore(cartItems);
+
+  return $isCartOpen ? (
+    <aside>
+      {Object.values($cartItems).length ? (
+        <ul>
+          {Object.values($cartItems).map(cartItem => (
+            <li>
+              <img src={cartItem.imageSrc} alt={cartItem.name} />
+              <h3>{cartItem.name}</h3>
+              <p>Quantity: {cartItem.quantity}</p>
+            </li>
+          ))}
+        </ul>
+      ) : <p>Your cart is empty!</p>}
+    </aside>
+  ) : null;
+}
+```
+</Fragment>
+<Fragment slot="solid">
+```jsx
+// src/components/CartFlyout.jsx
+import { useStore } from '@nanostores/solid';
+import { isCartOpen, cartItems } from '../cartStore';
+
+export default function CartFlyout() {
+  const $isCartOpen = useStore(isCartOpen);
+  const $cartItems = useStore(cartItems);
+
+  return $isCartOpen() ? (
+    <aside>
+      {Object.values($cartItems()).length ? (
+        <ul>
+          {Object.values($cartItems()).map(cartItem => (
+            <li>
+              <img src={cartItem.imageSrc} alt={cartItem.name} />
+              <h3>{cartItem.name}</h3>
+              <p>Quantity: {cartItem.quantity}</p>
+            </li>
+          ))}
+        </ul>
+      ) : <p>Your cart is empty!</p>}
+    </aside>
+  ) : null;
+}
+```
+</Fragment>
+<Fragment slot="svelte">
+```svelte
+<!--src/components/CartFlyout.svelte-->
+<script>
+  import { isCartOpen, cartItems } from '../cartStore';
+</script>
+
+{#if $isCartOpen}
+  {#if Object.values($cartItems).length}
+    <aside>
+      {#each Object.values($cartItems) as cartItem}
+      <li>
+        <img src={cartItem.imageSrc} alt={cartItem.name} />
+        <h3>{cartItem.name}</h3>
+        <p>Quantity: {cartItem.quantity}</p>
+      </li>
+      {/each}
+    </aside>
+  {:else}
+    <p>Your cart is empty!</p>
+  {/if}
+{/if}
+```
+</Fragment>
+<Fragment slot="vue">
+```vue
+<!--src/components/CartFlyout.vue-->
+<template>
+  <aside v-if="$isCartOpen">
+    <ul v-if="Object.values($cartItems).length">
+      <li v-for="cartItem in Object.values($cartItems)" v-bind:key="cartItem.name">
+        <img :src=cartItem.imageSrc :alt=cartItem.name />
+        <h3>{{cartItem.name}}</h3>
+        <p>Quantity: {{cartItem.quantity}}</p>
+      </li>
+    </ul>
+    <p v-else>Your cart is empty!</p>
+  </aside>
+</template>
+
+<script setup>
+  import { cartItems, isCartOpen } from '../cartStore';
+  import { useStore } from '@nanostores/vue';
+
+  const $isCartOpen = useStore(isCartOpen);
+  const $cartItems = useStore(cartItems);
+</script>
+```
+</Fragment>
+
+</UIFrameworkTabs>
+
+اکنون باید یک مثال کاملاً تعاملی فروشگاهی با کوچک‌ترین باندل JS کهکشان داشته باشید 🚀
+
+[**مثال کامل را امتحان کنید**](https://github.com/withastro/astro/tree/main/examples/with-nanostores) روی دستگاه خود یا آنلاین از طریق StackBlitz!

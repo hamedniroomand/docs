@@ -1,0 +1,375 @@
+---
+title: مرجع مسیریابی
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+---
+import Since from '~/components/Since.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+در Astro پیکربندی مسیریابی جداگانه‌ای وجود ندارد.
+
+هر [فایل صفحهٔ پشتیبانی‌شده](/fa/basics/astro-pages/#supported-page-files) واقع در پوشهٔ ویژهٔ `src/pages/` یک مسیر می‌سازد. وقتی نام فایل شامل یک [پارامتر](#params) باشد، یک مسیر می‌تواند چندین صفحه را به‌صورت پویا بسازد؛ در غیر این صورت یک صفحهٔ واحد می‌سازد.
+
+به‌طور پیش‌فرض، همهٔ مسیرهای صفحه و نقاط پایانی Astro در زمان بیلد تولید و پیش‌رندر می‌شوند. [رندر سرور درخواستی](/fa/guides/on-demand-rendering/) را می‌توان برای مسیرهای فردی، یا به‌عنوان پیش‌فرض تنظیم کرد.
+
+## `prerender`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true` در حالت ایستا (پیش‌فرض)؛ `false` با پیکربندی `output: 'server'`<br />
+<Since v="1.0.0" />
+</p>
+
+مقداری که از هر مسیر فردی برون‌برد می‌شود تا تعیین کند آیا پیش‌رندر می‌شود یا نه.
+
+به‌طور پیش‌فرض، همهٔ صفحات و نقاط پایانی پیش‌رندر می‌شوند و در زمان بیلد به‌صورت ایستا تولید خواهند شد. می‌توانید پیش‌رندر را روی یک یا چند مسیر غیرفعال کنید و می‌توانید هم مسیرهای ایستا و هم مسیرهای رندر درخواستی را در یک پروژه داشته باشید.
+
+### بازنویسی به‌ازای صفحه
+
+می‌توانید مقدار پیش‌فرض را بازنویسی کنید تا [رندر درخواستی](/fa/guides/on-demand-rendering/) را برای یک مسیر فردی با برون‌برد `prerender` با مقدار `false` از آن فایل فعال کنید:
+
+```astro title="src/pages/rendered-on-demand.astro" {2}
+---
+export const prerender = false
+---
+<!-- server-rendered content -->
+<!-- the rest of my site is static -->
+```
+
+### تغییر به حالت `server`
+
+می‌توانید مقدار پیش‌فرض را برای همهٔ مسیرها با پیکربندی [`output: 'server'`](/fa/reference/configuration-reference/#output) بازنویسی کنید. در این حالت خروجی، همهٔ صفحات و نقاط پایانی به‌طور پیش‌فرض به‌جای پیش‌رندر، هنگام درخواست روی سرور تولید می‌شوند.
+
+در حالت `server`، پیش‌رندر را برای یک مسیر فردی با برون‌برد `prerender` با مقدار `true` از آن فایل فعال کنید:
+
+```astro title="src/pages/static-about-page.astro" {3}
+---
+// with `output: 'server'` configured
+export const prerender = true
+---
+<!-- My static about page -->
+<!-- All other pages are rendered on demand -->
+```
+
+## `partial`
+
+<p>
+
+**نوع:** `boolean` <br />
+**پیش‌فرض:** `false` <br />
+<Since v="3.4.0" />
+</p>
+
+مقداری که از یک مسیر فردی برون‌برد می‌شود تا تعیین کند آیا باید به‌عنوان یک صفحهٔ HTML کامل رندر شود یا نه.
+
+به‌طور پیش‌فرض، همهٔ فایل‌های واقع در پوشهٔ رزروشدهٔ `src/pages/` به‌صورت خودکار اعلان `<!DOCTYPE html>` و محتوای اضافی `<head>` مانند استایل‌ها و اسکریپت‌های محدودشدهٔ Astro را شامل می‌شوند.
+
+می‌توانید مقدار پیش‌فرض را بازنویسی کنید تا محتوا را به‌عنوان یک [جزئی از صفحه](/fa/basics/astro-pages/#page-partials) برای یک مسیر فردی با برون‌برد یک مقدار برای `partial` از آن فایل مشخص کنید:
+
+```astro title="src/pages/my-page-partial.astro" {2}
+---
+export const partial = true
+---
+<!-- Generated HTML available at a URL -->
+<!-- Available to a rendering library -->
+```
+
+`export const partial` باید به‌صورت ایستا قابل شناسایی باشد. می‌تواند مقدار زیر را داشته باشد:
+
+- مقدار بولی __`true`__.
+- یک متغیر محیطی با استفاده از import.meta.env مانند `import.meta.env.USE_PARTIALS`.
+
+## `getStaticPaths()`
+
+<p>
+**نوع:** `(options: GetStaticPathsOptions) => Promise<GetStaticPathsResult> | GetStaticPathsResult` <br />
+<Since v="1.0.0" />
+</p>
+
+تابعی برای تولید چندین مسیر صفحهٔ پیش‌رندرشده از یک کامپوننت صفحهٔ `.astro` واحد با یک یا چند [پارامتر](#params) در مسیر فایل آن. از این برای مسیرهایی استفاده کنید که در زمان بیلد ساخته می‌شوند؛ که به آن ساخت سایت ایستا نیز گفته می‌شود.
+
+تابع `getStaticPaths()` باید آرایه‌ای از آبجکت‌ها برگرداند تا تعیین کند کدام مسیرهای URL توسط Astro پیش‌رندر خواهند شد. هر آبجکت باید شامل یک آبجکت `params` باشد تا مسیرهای مسیر را مشخص کند. آبجکت می‌تواند به‌صورت اختیاری یک آبجکت `props` با [داده‌ای برای پاس دادن](#ارسال-داده-با-props) به هر قالب صفحه داشته باشد.
+
+```astro title="src/pages/blog/[post].astro" "post"
+---
+// In 'server' mode, opt in to prerendering:
+// export const prerender = true
+
+export async function getStaticPaths() {
+  return [
+    // { params: { /* required */ }, props: { /* optional */ } },
+    { params: { post: '1' } }, // [post] is the parameter
+    { params: { post: '2' } }, // must match the file name
+    // ...
+  ];
+}
+---
+<!-- Your HTML template here. -->
+```
+
+`getStaticPaths()` را می‌توان در نقاط پایانی فایل ایستا نیز برای [مسیریابی پویا](/fa/guides/endpoints/#params-and-dynamic-routing) استفاده کرد.
+
+:::tip
+هنگام استفاده از TypeScript، از ابزار نوع [`GetStaticPaths`](/fa/guides/typescript/#infer-getstaticpaths-types) استفاده کنید تا دسترسی ایمن از نظر نوع به `params` و `props` خود را تضمین کنید.
+:::
+
+:::caution
+تابع `getStaticPaths()` یک بار در محدودهٔ ایزولهٔ خود، قبل از بارگذاری هر صفحه اجرا می‌شود. بنابراین نمی‌توانید به چیزی از محدودهٔ والد آن ارجاع دهید، جز درون‌بردهای فایل. اگر این الزام را نقض کنید کامپایلر به شما هشدار می‌دهد.
+:::
+
+### `params`
+
+کلید `params` هر آبجکت در آرایهٔ بازگشتی از `getStaticPaths()` به Astro می‌گوید کدام مسیرها را بسازد.
+
+کلیدهای `params` باید با پارامترهای تعریف‌شده در مسیر فایل کامپوننت شما مطابقت داشته باشند. مقدار هر آبجکت `params` باید با پارامترهای استفاده‌شده در نام صفحه مطابقت داشته باشد. `params` در URL رمزگذاری می‌شوند، بنابراین فقط رشته‌ها به‌عنوان مقدار پشتیبانی می‌شوند.
+
+برای مثال، `src/pages/posts/[id].astro` یک پارامتر `id` در نام فایل خود دارد. تابع `getStaticPaths()` زیر در این کامپوننت `.astro` به Astro می‌گوید در زمان بیلد به‌صورت ایستا `posts/1`، `posts/2` و `posts/3` را تولید کند.
+
+```astro title="src/pages/posts/[id].astro"
+---
+export async function getStaticPaths() {
+  return [
+    { params: { id: '1' } },
+    { params: { id: '2' } },
+    { params: { id: '3' } }
+  ];
+}
+
+const { id } = Astro.params;
+---
+<h1>{id}</h1>
+```
+
+### ارسال داده با `props`
+
+برای پاس دادن دادهٔ اضافی به هر صفحهٔ تولیدشده، می‌توانید یک مقدار `props` روی هر آبجکت در آرایهٔ بازگشتی از `getStaticPaths()` تنظیم کنید. برخلاف `params`، `props` در URL رمزگذاری نمی‌شوند و بنابراین محدود به فقط رشته‌ها نیستند.
+
+برای مثال، اگر صفحاتی را با دادهٔ واکشی‌شده از یک API راه دور تولید می‌کنید، می‌توانید آبجکت کامل داده را داخل `getStaticPaths()` به کامپوننت صفحه پاس دهید. قالب صفحه می‌تواند با استفاده از `Astro.props` به دادهٔ هر پست ارجاع دهد.
+
+```astro title="src/pages/posts/[id].astro" {9}
+---
+export async function getStaticPaths() {
+  const response = await fetch("...");
+  const data: any[] = await response.json();
+
+  return data.map((post) => {
+    return {
+      params: { id: post.id },
+      props: { post },
+    };
+  });
+}
+
+const { id } = Astro.params;
+const { post } = Astro.props;
+---
+
+<h1>{id}: {post.name}</h1>
+```
+
+### `routePattern`
+
+<p>
+
+**نوع:** `string` <br />
+<Since v="5.14.0" />
+</p>
+
+یک ویژگی موجود در گزینه‌های [`getStaticPaths()`](#getstaticpaths) برای دسترسی به [`routePattern`](/fa/reference/api-reference/#routepattern) فعلی به‌صورت رشته.
+
+این داده‌ای از [context رندر Astro](/fa/reference/api-reference/) فراهم می‌کند که در غیر این صورت در محدودهٔ `getStaticPaths()` در دسترس نمی‌بود و می‌تواند برای محاسبهٔ `params` و `props` برای هر مسیر صفحه مفید باشد.
+
+`routePattern` همیشه تعریف اصلی بخش پویا در مسیر فایل را منعکس می‌کند (مثلاً `/[...locale]/[files]/[slug]`)؛ برخلاف `params` که مقادیر صریح برای یک صفحه هستند (مثلاً `/fr/fichiers/article-1/`).
+
+مثال زیر نشان می‌دهد چگونه بخش‌های مسیر خود را محلی‌سازی کنید و با پاس دادن `routePattern` به یک تابع کمک‌کنندهٔ سفارشی `getLocalizedData()` آرایه‌ای از مسیرهای ایستا برگردانید. آبجکت [params](/fa/reference/routing-reference/#params) با مقادیر صریح برای هر بخش مسیر تنظیم خواهد شد: `locale`، `files` و `slug`. سپس این مقادیر برای تولید مسیرها استفاده می‌شوند و می‌توان از طریق `Astro.params` در قالب صفحهٔ شما استفاده کرد.
+
+
+```astro title="src/pages/[...locale]/[files]/[slug].astro" "routePattern" "getLocalizedData"
+---
+import type { GetStaticPathsOptions } from "astro";
+import { getLocalizedData } from "../../../utils/i18n";
+
+export async function getStaticPaths({ routePattern }: GetStaticPathsOptions) {
+  const response = await fetch("...");
+  const data: any[] = await response.json();
+
+  console.log(routePattern); // [...locale]/[files]/[slug]
+
+  // Call your custom helper with `routePattern` to generate the static paths
+  return data.flatMap((file) => getLocalizedData(file, routePattern));
+}
+
+const { locale, files, slug } = Astro.params;
+---
+```
+
+### `paginate()`
+
+<p>
+
+<Since v="1.0.0" />
+</p>
+
+تابعی که می‌تواند از [`getStaticPaths()`](#getstaticpaths) برگردانده شود تا مجموعه‌ای از آیتم‌های محتوا را به صفحات جداگانه تقسیم کند.
+
+`paginate()` به‌صورت خودکار آرایهٔ لازم برای بازگشت از `getStaticPaths()` را تولید می‌کند تا برای هر صفحه از مجموعهٔ صفحه‌بندی‌شدهٔ شما یک URL بسازد. شمارهٔ صفحه به‌عنوان یک `param` پاس داده می‌شود و دادهٔ صفحه به‌عنوان یک prop به نام `page` پاس داده می‌شود.
+
+مثال زیر ۱۵۰ آیتم را واکشی و به تابع `paginate` پاس می‌دهد و صفحات ایستا و پیش‌رندرشده‌ای در زمان بیلد می‌سازد که ۱۰ آیتم در هر صفحه نمایش می‌دهند:
+
+```astro title="src/pages/pokemon/[page].astro"
+---
+import type { GetStaticPathsOptions } from "astro";
+
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
+  // Load your data with fetch(), getCollection(), etc.
+  const response = await fetch(`https://pokeapi.co/api/v2/pokemon?limit=150`);
+  const result = await response.json();
+  const allPokemon = result.results;
+
+  // Return a paginated collection of paths for all items
+  return paginate(allPokemon, {
+    pageSize: 10,
+    format: (url) => `${url}.html`,
+  });
+}
+
+const { page } = Astro.props;
+---
+```
+
+`paginate()` آرگومان‌های زیر را دارد:
+- `data` - آرایه‌ای حاوی دادهٔ صفحه که به تابع `paginate()` پاس داده می‌شود
+- `options` - آبجکت اختیاری با ویژگی‌های زیر:
+  - `pageSize` - تعداد آیتم‌های نمایش‌داده‌شده در هر صفحه (به‌طور پیش‌فرض `10`)
+  - `params` - ارسال پارامترهای اضافی برای ساخت مسیرهای پویا
+  - `props` - ارسال props اضافی که در هر صفحه در دسترس باشند
+  - `format` - **از نسخهٔ ۷.۱.۰.** تابعی که اجازه می‌دهد URLهای محاسبه‌شده را قبل از رندر دستکاری کنید.
+
+`paginate()` فرض می‌کند نام فایل `[page].astro` یا `[...page].astro` است. پارامتر `page` به شمارهٔ صفحه در URL شما تبدیل می‌شود:
+
+- `/posts/[page].astro` URLهای `/posts/1`، `/posts/2`، `/posts/3` و غیره را تولید می‌کند.
+- `/posts/[...page].astro` URLهای `/posts`، `/posts/2`، `/posts/3` و غیره را تولید می‌کند.
+
+#### Prop صفحه‌بندی `page`
+
+<p>
+
+**نوع:** `Page<TData>`
+</p>
+
+صفحه‌بندی یک prop به نام `page` به هر صفحهٔ رندرشده پاس می‌دهد که یک صفحهٔ واحد از داده در مجموعهٔ صفحه‌بندی‌شده را نشان می‌دهد. این شامل داده‌ای است که صفحه‌بندی کرده‌اید (`page.data`) و همچنین فراداده برای صفحه (`page.url`، `page.start`، `page.end`، `page.total` و غیره). این فراداده برای چیزهایی مانند دکمهٔ «صفحهٔ بعد» یا پیام «نمایش ۱-۱۰ از ۱۰۰» مفید است.
+
+##### `page.data`
+
+<p>
+
+**نوع:** `Array<TData>`
+</p>
+
+آرایهٔ دادهٔ بازگشتی از تابع `paginate()` برای صفحهٔ فعلی.
+
+##### `page.start`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+ایندکس اولین آیتم در صفحهٔ فعلی، که از `0` شروع می‌شود. (مثلاً اگر `pageSize: 25` باشد، این در صفحهٔ ۱ برابر `0`، در صفحهٔ ۲ برابر `25` و غیره خواهد بود.)
+
+##### `page.end`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+ایندکس آخرین آیتم در صفحهٔ فعلی.
+
+##### `page.size`
+
+<p>
+
+**نوع:** `number`<br />
+**پیش‌فرض:** `10`
+</p>
+
+تعداد کل آیتم‌ها در هر صفحه.
+
+##### `page.total`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+تعداد کل آیتم‌ها در همهٔ صفحات.
+
+##### `page.currentPage`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+شمارهٔ صفحهٔ فعلی، که از `1` شروع می‌شود.
+
+##### `page.lastPage`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+تعداد کل صفحات.
+
+##### `page.url.current`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+URL صفحهٔ فعلی را بگیرید (برای URLهای canonical مفید است). اگر مقداری برای [`base`](/fa/reference/configuration-reference/#base) تنظیم شده باشد، URL با آن مقدار شروع می‌شود.
+
+##### `page.url.prev`
+
+<p>
+
+**نوع:** `string | undefined`
+</p>
+
+URL صفحهٔ قبلی را بگیرید (اگر در صفحهٔ ۱ باشید `undefined` خواهد بود). اگر مقداری برای [`base`](/fa/reference/configuration-reference/#base) تنظیم شده باشد، مسیر پایه را به URL پیشوند کنید.
+
+##### `page.url.next`
+
+<p>
+
+**نوع:** `string | undefined`
+</p>
+
+URL صفحهٔ بعدی را بگیرید (اگر صفحهٔ بیشتری نباشد `undefined` خواهد بود). اگر مقداری برای [`base`](/fa/reference/configuration-reference/#base) تنظیم شده باشد، مسیر پایه را به URL پیشوند کنید.
+
+##### `page.url.first`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="4.12.0" />
+</p>
+
+URL اولین صفحه را بگیرید (اگر در صفحهٔ ۱ باشید `undefined` خواهد بود). اگر مقداری برای [`base`](/fa/reference/configuration-reference/#base) تنظیم شده باشد، مسیر پایه را به URL پیشوند کنید.
+
+##### `page.url.last`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="4.12.0" />
+</p>
+
+URL آخرین صفحه را بگیرید (اگر صفحهٔ بیشتری نباشد `undefined` خواهد بود). اگر مقداری برای [`base`](/fa/reference/configuration-reference/#base) تنظیم شده باشد، مسیر پایه را به URL پیشوند کنید.

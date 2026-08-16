@@ -1,0 +1,479 @@
+---
+title: API کانتینر Astro (آزمایشی)
+sidebar:
+  label: Container API (experimental)
+i18nReady: true
+---
+import Since from '~/components/Since.astro'
+
+<p><Since v="4.9.0" /></p>
+
+API کانتینر به شما اجازه می‌دهد کامپوننت‌های Astro را به‌صورت ایزوله رندر کنید.
+
+این API آزمایشی سمت سرور کاربردهای بالقوهٔ آیندهٔ گوناگونی را باز می‌کند، اما در حال حاضر محدود به اجازهٔ [آزمون خروجی کامپوننت `.astro`](/fa/guides/testing/#vitest-and-container-api) در محیط‌های `vite` مانند `vitest` است.
+
+همچنین به شما اجازه می‌دهد [اسکریپت‌های رندر را به‌صورت دستی بارگذاری کنید](#افزودن-یک-رندرکننده-به‌صورت-دستی) برای ساخت کانتینرها در صفحاتی که به‌صورت درخواستی رندر می‌شوند یا سایر محیط‌های «پوسته» خارج از `vite` (مثلاً داخل یک برنامهٔ PHP یا Elixir).
+
+این API به شما اجازه می‌دهد [یک کانتینر جدید بسازید](#create) و یک کامپوننت Astro را رندر کنید که [یک رشته](#rendertostring) یا یک [`Response`](#rendertoresponse) برمی‌گرداند.
+
+این API آزمایشی است و حتی در [نسخه‌های جزئی یا وصله](/fa/upgrade-astro/#semantic-versioning) در معرض تغییرات شکستن است. لطفاً [CHANGELOG مربوط به Astro](https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md) را برای تغییرات هنگام وقوع آن‌ها مشورت کنید. این صفحه همیشه با به‌روزترین اطلاعات برای آخرین نسخهٔ Astro به‌روزرسانی خواهد شد.
+
+## `create()`
+
+<p>
+
+**نوع:** `(options?: AstroContainerOptions) => Promise<experimental_AstroContainer>`
+</p>
+
+یک نمونهٔ جدید از کانتینر می‌سازد.
+
+```js
+import { experimental_AstroContainer } from "astro/container";
+
+const container = await experimental_AstroContainer.create();
+```
+
+یک آبجکت با گزینه‌های زیر می‌پذیرد:
+
+
+```ts
+export type AstroContainerOptions = {
+  streaming?: boolean;
+  renderers?: AddServerRenderer[];
+};
+
+export type AddServerRenderer =
+	| {
+			renderer: NamedSSRLoadedRendererValue;
+			name: never;
+	  }
+	| {
+			renderer: SSRLoadedRendererValue;
+			name: string;
+	  };
+```
+
+### گزینهٔ `streaming`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`
+</p>
+
+رندر کامپوننت‌ها را با استفاده از [استریم HTML](/fa/guides/on-demand-rendering/#html-streaming) فعال می‌کند.
+
+### گزینهٔ `renderers`
+
+<p>
+
+**نوع:** `AddServerRenderer[]`<br />
+**پیش‌فرض:** `[]`
+</p>
+
+فهرستی از رندرکننده‌های کلاینت بارگذاری‌شده که کامپوننت به آن‌ها نیاز دارد. اگر کامپوننت `.astro` شما هر [کامپوننت فریم‌ورک UI](/fa/guides/framework-components/) یا MDX را با استفاده از یک یکپارچه‌سازی رسمی Astro (مثلاً React، Vue و غیره) رندر می‌کند از این استفاده کنید.
+
+رندرکننده‌ها را می‌توان از طریق API کانتینر به‌صورت خودکار برای برنامه‌های ایستا، یا مواردی که کانتینر در زمان اجرا فراخوانی نمی‌شود (مثلاً آزمون با `vitest`) اضافه کرد.
+
+برای [برنامه‌های رندر درخواستی](/fa/guides/on-demand-rendering/)، یا مواردی که کانتینر در زمان اجرا یا داخل سایر «پوسته‌ها» (مثلاً PHP، Ruby، Java و غیره) فراخوانی می‌شود، رندرکننده‌ها باید به‌صورت دستی درون‌برد شوند.
+
+#### افزودن یک رندرکننده از طریق API کانتینر
+
+برای هر یکپارچه‌سازی رسمی Astro، تابع کمک‌کنندهٔ `getContainerRenderer()` را از نقطهٔ ورود اختصاصی `container-renderer` آن درون‌برد و استفاده کنید تا اسکریپت‌های رندر کلاینت و سرور آن را در معرض بگذارید. این نقاط ورود برای `@astrojs/react`، `@astrojs/preact`، `@astrojs/solid-js`، `@astrojs/svelte`، `@astrojs/vue` و `@astrojs/mdx` در دسترس هستند.
+
+برای بسته‌های رندرکننده خارج از سازمان npm مربوط به `@astrojs`، در مستندات آن‌ها به‌دنبال `getContainerRenderer()` یا تابع مشابهی بگردید.
+
+هنگام استفاده از `vite` (`vitest`، یکپارچه‌سازی‌های Astro و غیره)، رندرکننده‌ها با تابع `loadRenderers()` از ماژول مجازی `astro:container` بارگذاری می‌شوند.
+ 
+:::caution
+خارج از `vite` یا برای استفادهٔ درخواستی، باید [رندرکننده‌ها را به‌صورت دستی بارگذاری کنید](#افزودن-یک-رندرکننده-به‌صورت-دستی).
+:::
+
+مثال زیر آبجکت لازم را برای رندر یک کامپوننت Astro که یک کامپوننت React و یک کامپوننت Svelte را رندر می‌کند فراهم می‌کند:
+
+```js
+import { experimental_AstroContainer } from "astro/container";
+import { getContainerRenderer as reactContainerRenderer } from "@astrojs/react/container-renderer";
+import { getContainerRenderer as svelteContainerRenderer } from "@astrojs/svelte/container-renderer";
+import { loadRenderers } from "astro:container";
+import ReactWrapper from "./ReactWrapper.astro";
+
+const renderers = await loadRenderers([
+  reactContainerRenderer(),
+  svelteContainerRenderer(),
+]);
+const container = await experimental_AstroContainer.create({
+  renderers,
+});
+const result = await container.renderToString(ReactWrapper);
+```
+
+#### افزودن یک رندرکننده به‌صورت دستی
+
+وقتی کانتینر در زمان اجرا، یا داخل سایر «پوسته‌ها» فراخوانی می‌شود، توابع کمک‌کنندهٔ ماژول مجازی `astro:container` در دسترس نیستند. باید رندرکننده‌های سرور و کلاینت لازم را به‌صورت دستی درون‌برد کنید و آن‌ها را با استفاده از `addServerRenderer` و `addClientRenderer` داخل کانتینر ذخیره کنید.
+
+رندرکننده‌های سرور برای ساخت پروژهٔ شما اجباری هستند و باید برای هر فریم‌ورک استفاده‌شده در کانتینر ذخیره شوند. رندرکننده‌های کلاینت علاوه بر آن برای هیدراته کردن هر کامپوننت سمت کلاینت با استفاده از [دایرکتیوهای `client:*`](/fa/reference/directives-reference/#client-directives) نیاز هستند.
+
+فقط یک عبارت درون‌برد به‌ازای هر فریم‌ورک نیاز است. درون‌برد یک رندرکننده هم رندرکننده‌های سرور و هم کلاینت را در دسترس کانتینر شما قرار می‌دهد. با این حال، **رندرکننده‌های سرور باید قبل از رندرکننده‌های کلاینت به کانتینر شما اضافه شوند**. این اجازه می‌دهد کل کانتینر شما ابتدا رندر شود و سپس هر کامپوننت تعاملی هیدراته شود.
+
+مثال زیر رندرکننده‌های سرور لازم را به‌صورت دستی درون‌برد می‌کند تا بتواند کامپوننت‌های ایستای Vue و صفحات `.mdx` را نمایش دهد. علاوه بر آن هم رندرکننده‌های سرور و هم کلاینت را برای کامپوننت‌های تعاملی React اضافه می‌کند.
+
+```js
+import { experimental_AstroContainer } from "astro/container";
+import reactRenderer from "@astrojs/react/server.js";
+import vueRenderer from "@astrojs/vue/server.js";
+import mdxRenderer from "@astrojs/mdx/server.js";
+
+const container = await experimental_AstroContainer.create();
+container.addServerRenderer({ renderer: vueRenderer });
+container.addServerRenderer({ renderer: mdxRenderer });
+
+container.addServerRenderer({ renderer: reactRenderer });
+container.addClientRenderer({
+  name: "@astrojs/react",
+  entrypoint: "@astrojs/react/client.js",
+});
+```
+
+## `renderToString()`
+
+<p>
+
+**نوع:** <code>(component: AstroComponentFactory; options?: <a href="#گزینههای-رندر">ContainerRenderOptions</a>) => Promise&lt;string&gt;</code>
+</p>
+
+این تابع یک کامپوننت مشخص را داخل یک کانتینر رندر می‌کند. یک کامپوننت Astro را به‌عنوان آرگومان می‌گیرد و رشته‌ای برمی‌گرداند که HTML/محتوای رندرشده توسط کامپوننت Astro را نشان می‌دهد.
+
+```js title="tests/Card.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import Card from "../src/components/Card.astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToString(Card);
+```
+
+در پشت صحنه، این تابع [`renderToResponse()`](#rendertoresponse) و `Response.text()` را فراخوانی می‌کند.
+
+همچنین یک آبجکت را به‌عنوان آرگومان دوم می‌پذیرد که می‌تواند شامل [تعدادی گزینه](#گزینههای-رندر) باشد.
+
+## `renderToResponse()`
+
+<p>
+
+**نوع:** <code>(component: AstroComponentFactory; options?: <a href="#گزینههای-رندر">ContainerRenderOptions</a>) => Promise&lt;Response&gt;</code>
+</p>
+
+یک کامپوننت را رندر می‌کند و یک آبجکت `Response` برمی‌گرداند.
+
+```js title="tests/Card.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import Card from "../src/components/Card.astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToResponse(Card);
+```
+
+همچنین یک آبجکت را به‌عنوان آرگومان دوم می‌پذیرد که می‌تواند شامل [تعدادی گزینه](#گزینههای-رندر) باشد.
+
+## گزینه‌های رندر
+
+هر دو [`renderToResponse()`](#rendertoresponse) و [`renderToString()`](#rendertostring) یک آبجکت را به‌عنوان آرگومان دوم خود می‌پذیرند:
+
+```ts
+export type ContainerRenderOptions = {
+	slots?: Record<string, any>;
+	props?: Record<string, unknown>;
+	request?: Request;
+	params?: Record<string, string | undefined>;
+	locals?: App.Locals;
+	routeType?: RouteType;
+	partial?: boolean;
+};
+```
+
+این مقادیر اختیاری را می‌توان به تابع رندر پاس داد تا اطلاعات اضافی لازم برای رندر صحیح یک کامپوننت Astro فراهم شود.
+
+### `slots`
+
+<p>
+
+**نوع**: `Record<string, any>`
+</p>
+
+گزینه‌ای برای پاس دادن محتوایی که با [`<slots>`](/fa/basics/astro-components/#slots) رندر شود.
+
+اگر کامپوننت Astro شما یک slot پیش‌فرض رندر می‌کند، یک آبجکت با `default` به‌عنوان کلید پاس دهید:
+
+```js title="tests/Card.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import Card from "../src/components/Card.astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToString(Card, {
+  slots: { default: "Some value" },
+});
+```
+
+اگر کامپوننت شما slotهای نام‌دار رندر می‌کند، از نام slotها به‌عنوان کلیدهای آبجکت استفاده کنید:
+
+```astro title="src/components/Card.astro"
+---
+---
+<div>
+  <slot name="header" />
+  <slot name="footer" />
+</div>
+```
+
+```js title="tests/Card.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import Card from "../src/components/Card.astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToString(Card, {
+  slots: {
+    header: "Header content",
+    footer: "Footer",
+  },
+});
+```
+
+همچنین می‌توانید کامپوننت‌ها را به‌صورت آبشاری رندر کنید:
+
+```astro title="src/components/Card.astro"
+---
+---
+<div>
+  <slot name="header" />
+  <slot name="footer" />
+</div>
+```
+
+```js title="tests/Card.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import Card from "../src/components/Card.astro";
+import CardHeader from "../src/components/CardHeader.astro";
+import CardFooter from "../src/components/CardFooter.astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToString(Card, {
+  slots: {
+    header: await container.renderToString(CardHeader),
+    footer: await container.renderToString(CardFooter),
+  },
+});
+```
+
+### گزینهٔ `props`
+
+<p>
+
+**نوع**: `Record<string, unknown>`
+</p>
+
+گزینه‌ای برای پاس دادن [ویژگی‌ها](/fa/basics/astro-components/#component-props) برای کامپوننت‌های Astro.
+
+```js title="tests/Card.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import Card from "../src/components/Card.astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToString(Card, {
+  props: { name: "Hello, world!" },
+});
+```
+
+```astro title="src/components/Card.astro"
+---
+// For TypeScript support
+interface Props {
+  name: string;
+};
+
+const { name } = Astro.props;
+---
+<div>
+  {name}
+</div>
+```
+
+### گزینهٔ `request`
+
+<p>
+
+**نوع**: `Request`
+</p>
+
+گزینه‌ای برای پاس دادن یک `Request` با اطلاعاتی دربارهٔ مسیر/URL که کامپوننت رندر خواهد کرد.
+
+وقتی کامپوننت شما نیاز دارد اطلاعاتی مانند `Astro.url` یا `Astro.request` را بخواند از این گزینه استفاده کنید.
+
+همچنین می‌توانید هدرها یا کوکی‌های احتمالی را تزریق کنید.
+
+```js title="tests/Card.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import Card from "../src/components/Card.astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToString(Card, {
+  request: new Request("https://example.com/blog", {
+    headers: {
+      "x-some-secret-header": "test-value",
+    },
+  }),
+});
+```
+
+### گزینهٔ `params`
+
+<p>
+
+**نوع**: `Record<string, string | undefined>`
+</p>
+
+یک آبجکت برای پاس دادن اطلاعات دربارهٔ پارامتر مسیر به یک کامپوننت Astro مسئول [تولید مسیرهای پویا](/fa/guides/routing/#dynamic-routes).
+
+وقتی کامپوننت شما برای تولید پویای یک مسیر واحد به مقداری برای `Astro.params` نیاز دارد از این گزینه استفاده کنید.
+
+```astro title="src/pages/[locale]/[slug].astro"
+---
+const { locale, slug } = Astro.params;
+---
+<div></div>
+```
+
+```js title="tests/LocaleSlug.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import LocaleSlug from "../src/pages/[locale]/[slug].astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToString(LocaleSlug, {
+  params: {
+    locale: "en",
+    slug: "getting-started",
+  },
+});
+```
+
+### گزینه‌های `locals`
+
+<p>
+
+**نوع**: `App.Locals`
+</p>
+
+گزینه‌ای برای پاس دادن اطلاعات از [`Astro.locals`](/fa/reference/api-reference/#locals) برای رندر کامپوننت شما.
+
+وقتی کامپوننت شما برای رندر به اطلاعات ذخیره‌شده در طول چرخهٔ حیات یک درخواست نیاز دارد، مانند وضعیت ورود، از این گزینه استفاده کنید.
+
+```astro title="src/components/Card.astro"
+---
+const { checkAuth } = Astro.locals;
+const isAuthenticated = checkAuth();
+---
+
+{isAuthenticated ? <span>You're in</span> : <span>You're out</span>}
+```
+
+```js title="tests/Card.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import Card from "../src/components/Card.astro";
+import test from "node:test";
+
+const container = await experimental_AstroContainer.create();
+
+test("User is in", async () => {
+  const result = await container.renderToString(Card, {
+    locals: {
+      checkAuth() {
+        return true;
+      },
+    },
+  });
+
+  // assert result contains "You're in"
+});
+
+test("User is out", async () => {
+  const result = await container.renderToString(Card, {
+    locals: {
+      checkAuth() {
+        return false;
+      },
+    },
+  });
+
+  // assert result contains "You're out"
+});
+```
+
+### گزینهٔ `routeType`
+
+<p>
+
+**نوع**: `RouteType`
+</p>
+
+گزینه‌ای که هنگام استفاده از `renderToResponse()` در دسترس است تا مشخص کنید در حال رندر یک [نقطهٔ پایانی](/fa/guides/endpoints/) هستید:
+
+```js
+container.renderToString(Endpoint, { routeType: "endpoint" });
+```
+
+```js title="tests/endpoint.test.js"
+import { experimental_AstroContainer } from "astro/container";
+import * as Endpoint from "../src/pages/api/endpoint.js";
+
+const container = await experimental_AstroContainer.create();
+const response = await container.renderToResponse(Endpoint, {
+  routeType: "endpoint",
+});
+const json = await response.json();
+```
+
+برای آزمون نقطهٔ پایانی خود روی متدهایی مانند `POST`، `PATCH` و غیره، از گزینهٔ `request` برای فراخوانی تابع صحیح استفاده کنید:
+
+```js title="src/pages/api/endpoint.js"
+export function GET() {}
+
+// need to test this
+export function POST() {}
+```
+
+```js title="tests/endpoint.test.js" ins={7-9}
+import { experimental_AstroContainer } from "astro/container";
+import * as Endpoint from "../src/pages/api/endpoint.js";
+
+const container = await experimental_AstroContainer.create();
+const response = await container.renderToResponse(Endpoint, {
+  routeType: "endpoint",
+  request: new Request("https://example.com", {
+    method: "POST", // Specify POST method for testing
+  }),
+});
+const json = await response.json();
+```
+
+### گزینهٔ `partial`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `true`<br/>
+<Since v="4.16.6" />
+</p>
+
+اینکه آیا API کانتینر کامپوننت‌ها را طوری رندر می‌کند که گویی [جزئی از صفحه](/fa/basics/astro-pages/#page-partials) هستند. تنظیم پیش‌فرض `true` کامپوننت را به‌صورت ایزوله بدون پوستهٔ کامل صفحه رندر می‌کند.
+
+برای رندر یک کامپوننت به‌عنوان یک صفحهٔ کامل Astro، از جمله `<!DOCTYPE html>`، می‌توانید با تنظیم `partial` روی `false` از این رفتار انصراف دهید:
+
+```js title="tests/Blog.test.js" ins={6}
+import { experimental_AstroContainer } from "astro/container";
+import Blog from "../src/pages/Blog.astro";
+
+const container = await experimental_AstroContainer.create();
+const result = await container.renderToString(Blog, {
+  partial: false,
+});
+console.log(result); // includes `<!DOCTYPE html>` at the beginning of the HTML
+```

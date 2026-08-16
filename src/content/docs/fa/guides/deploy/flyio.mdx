@@ -1,0 +1,52 @@
+---
+title: استقرار سایت Astro در Fly.io
+description: نحوه استقرار سایت Astro روی وب با Fly.io.
+sidebar:
+  label: Fly.io
+type: deploy
+logo: flyio
+supports: ['ssr', 'static']
+i18nReady: true
+stub: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را در [Fly.io](https://fly.io/) مستقر کنید؛ پلتفرمی برای اجرای اپلیکیشن‌های فول‌استک و دیتابیس‌ها نزدیک به کاربران.
+
+## پیکربندی پروژه
+
+پروژه Astro را می‌توان در Fly.io به‌صورت سایت ایستا یا سایت رندرشده در سمت سرور (SSR) مستقر کرد.
+
+### سایت ایستا
+
+پروژه Astro به‌طور پیش‌فرض یک سایت ایستا است. برای استقرار سایت ایستای Astro در Fly.io به پیکربندی اضافی نیاز ندارید.
+
+### آداپتور برای SSR
+
+برای فعال‌سازی رندر درخواستی در پروژه Astro و استقرار در Fly.io، [آداپتور Node.js](/fa/guides/integrations-guide/node/) را اضافه کنید.
+
+## نحوه استقرار
+
+<Steps>
+1. اگر هنوز حساب ندارید، [برای Fly.io ثبت‌نام کنید](https://fly.io/docs/getting-started/log-in-to-fly/#first-time-or-no-fly-account-sign-up-for-fly).
+
+2. [`flyctl`](https://fly.io/docs/hands-on/install-flyctl/) را نصب کنید؛ مرکز فرمان اپلیکیشن Fly.io.
+
+3. دستور زیر را در ترمینال اجرا کنید.
+
+    ```bash
+    fly launch
+    ```
+
+	`flyctl` به‌صورت خودکار Astro را تشخیص می‌دهد، تنظیمات درست را پیکربندی می‌کند، ایمیج را می‌سازد و آن را روی پلتفرم Fly.io مستقر می‌کند. 
+</Steps>
+
+## ساخت Dockerfile مربوط به Astro
+
+اگر هنوز Dockerfile ندارید، `fly launch` یکی برایتان می‌سازد و همچنین فایل `fly.toml` را آماده می‌کند. برای صفحاتی که به‌صورت درخواستی رندر می‌شوند، این Dockerfile دستور start مناسب و متغیرهای محیطی را شامل می‌شود.
+
+به‌جای آن می‌توانید Dockerfile خودتان را با [مولد Dockerfile](https://www.npmjs.com/package/@flydotio/dockerfile) بسازید و سپس برای اپلیکیشن‌های Node با دستور `npx dockerfile` یا برای اپلیکیشن‌های Bun با `bunx dockerfile` اجرا کنید.
+
+## منابع رسمی
+
+- [مستندات رسمی Fly.io](https://fly.io/docs/js/frameworks/astro/) را ببینید

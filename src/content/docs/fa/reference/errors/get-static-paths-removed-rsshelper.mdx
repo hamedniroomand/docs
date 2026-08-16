@@ -1,0 +1,17 @@
+---
+title: getStaticPaths RSS helper is not available anymore.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+:::caution[منسوخ‌شده]
+از Astro 4.0 منسوخ شده است. کمک‌کنندهٔ RSS دیگر با fallback خطا وجود ندارد.
+:::
+
+> **GetStaticPathsRemovedRSSHelper**: The RSS helper has been removed from `getStaticPaths`. Try the new @astrojs/rss package instead.
+
+## چه مشکلی رخ داده است؟
+`getStaticPaths` دیگر کمکی برای تولید فید RSS در دسترس نمی‌گذارد. پیشنهاد می‌کنیم به‌جای آن به یکپارچه‌سازی [@astrojs/rss](/fa/recipes/rss/#setting-up-astrojsrss) مهاجرت کنید.
+
+**مطالعه بیشتر:**
+-  [راهنمای RSS](/fa/recipes/rss/)

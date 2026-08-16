@@ -1,0 +1,385 @@
+---
+title: Builder.io و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از CMS بصری Builder.io
+sidebar:
+  label: Builder.io
+type: cms
+logo: builderio
+stub: false
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import ReadMore from '~/components/ReadMore.astro';
+import { FileTree } from '@astrojs/starlight/components';
+import { Steps } from '@astrojs/starlight/components';
+
+[Builder.io](https://www.builder.io/) یک سیستم مدیریت محتوای بصری است که از ویرایش کشیدن‌و‌رها کردن محتوا برای ساخت وب‌سایت پشتیبانی می‌کند.
+
+این دستورالعمل به شما نشان می‌دهد چطور space در Builder را بدون هیچ جاوااسکریپت سمت کلاینت به Astro متصل کنید.
+
+
+## پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+* **یک حساب و space در Builder** - اگر هنوز حساب ندارید، [رایگان ثبت‌نام کنید](https://www.builder.io/) و یک space جدید بسازید. اگر از قبل space در Builder دارید، می‌توانید از آن استفاده کنید، اما باید کد را با نام مدل (`blogpost`) و فیلدهای دادهٔ سفارشی هماهنگ کنید.
+* **یک API key در Builder** - این کلید عمومی برای واکشی محتوا از Builder به‌کار می‌رود. [راهنمای Builder دربارهٔ پیدا کردن کلید را بخوانید](https://www.builder.io/c/docs/using-your-api-key#finding-your-public-api-key).
+
+## تنظیم اعتبارنامه‌ها
+
+برای افزودن API key مربوط به Builder و نام مدل Builder به Astro، فایل `.env` را در ریشهٔ پروژه بسازید (اگر از قبل وجود ندارد) و متغیرهای زیر را اضافه کنید:
+
+```ini title=".env"
+BUILDER_API_PUBLIC_KEY=YOUR_API_KEY
+BUILDER_BLOGPOST_MODEL='blogpost'
+```
+
+حالا باید بتوانید این API key را در پروژه به‌کار ببرید.
+
+:::note
+در زمان نگارش، [این کلید عمومی است](https://www.builder.io/c/docs/using-your-api-key#prerequisites)، پس لازم نیست نگران پنهان یا رمزنگاری کردن آن باشید.
+:::
+
+اگر می‌خواهید برای متغیرهای محیطی IntelliSense داشته باشید، می‌توانید فایل `env.d.ts` را در پوشهٔ `src/` بسازید و `ImportMetaEnv` را این‌طور پیکربندی کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly BUILDER_API_PUBLIC_KEY: string;
+}
+```
+
+پروژهٔ شما حالا باید این فایل‌ها را شامل شود:
+
+<FileTree title="Project Structure">
+- src/
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+<ReadMore>دربارهٔ [متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بدانید.</ReadMore>
+
+## ساخت وبلاگ با Astro و Builder
+
+### ساخت مدل برای پست وبلاگ
+
+دستورالعمل‌های زیر یک وبلاگ Astro می‌سازند با استفاده از مدل Builder (Type: "Section") به نام `blogpost` که دو فیلد متنی اجباری دارد: `title` و `slug`.
+
+:::tip[برای انواع بصری]
+ویدئوهایی که این رویه را نشان می‌دهند در یکی از [آموزش‌های رسمی Builder](https://www.builder.io/blog/creating-blog#creating-a-blog-article-model) پیدا می‌کنید.
+:::
+
+در اپ Builder مدلی بسازید که پست وبلاگ را نشان دهد: به زبانهٔ **Models** بروید و روی دکمهٔ **+ Create Model** کلیک کنید تا مدل را با فیلدها و مقادیر زیر بسازید:
+
+- **Type:** Section
+- **Name:** "blogpost"
+- **Description:** "This model is for a blog post"
+
+در مدل جدید با دکمهٔ **+ New Custom Field** دو فیلد جدید بسازید:
+
+1. فیلد Text
+    - **Name:** "title"
+    - **Required:** Yes
+    - **Default value** "I forgot to give this a title"
+
+    (بقیهٔ پارامترها را روی مقدار پیش‌فرض بگذارید)
+
+2. فیلد Text
+    - **Name:** "slug"
+    - **Required:** Yes
+    - **Default value** "some-slugs-take-their-time"
+
+    (بقیهٔ پارامترها را روی مقدار پیش‌فرض بگذارید)
+
+سپس روی دکمهٔ **Save** در بالا سمت راست کلیک کنید.
+
+:::caution[Slugها]
+فیلد `slug` چند دام دارد:
+
+* مطمئن شوید slug فقط عدد نباشد. به‌نظر می‌رسد این کار درخواست واکشی به API مربوط به Builder را خراب می‌کند.
+
+* مطمئن شوید slugها یکتا باشند، چون مسیریابی سایت به آن وابسته است.
+:::
+
+### راه‌اندازی پیش‌نمایش
+
+برای استفاده از ویرایشگر بصری Builder، صفحهٔ `src/pages/builder-preview.astro` را بسازید که `<builder-component>` ویژه را رندر می‌کند:
+
+<FileTree title="Project Structure">
+- src/
+  - pages/
+    - **builder-preview.astro**
+  - env.d.ts
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+سپس محتوای زیر را اضافه کنید:
+
+```astro title="src/pages/builder-preview.astro"
+---
+const builderAPIpublicKey = import.meta.env.BUILDER_API_PUBLIC_KEY;
+const builderModel = import.meta.env.BUILDER_BLOGPOST_MODEL;
+---
+
+<html lang="en">
+  <head>
+    <title>Preview for builder.io</title>
+  </head>
+  <body>
+    <header>This is your header</header>
+
+    <builder-component model={builderModel} api-key={builderAPIpublicKey}
+    ></builder-component>
+    <script async src="https://cdn.builder.io/js/webcomponents"></script>
+
+    <footer>This is your footer</footer>
+  </body>
+</html>
+
+```
+
+در مثال بالا، `<builder-component>` به Builder می‌گوید محتوا را از CMS کجا درج کند.
+
+#### تنظیم مسیر جدید به‌عنوان URL پیش‌نمایش
+
+<Steps>
+1. URL کامل پیش‌نمایش را، از جمله پروتکل، در کلیپ‌بورد کپی کنید (مثلاً `https://{your host}/builder-preview`).
+
+2. در space مربوط به Builder به زبانهٔ **Models** بروید، مدلی را که ساختید انتخاب کنید و URL مرحلهٔ ۱ را در فیلد **Preview URL** بچسبانید. مطمئن شوید URL کامل است و پروتکل را شامل می‌شود، برای مثال `https://`.
+
+3. روی دکمهٔ **Save** در بالا سمت راست کلیک کنید.
+</Steps>
+
+:::tip
+وقتی سایت را مستقر کردید، URL پیش‌نمایش را با URL production هماهنگ کنید، برای مثال `https://myAwesomeAstroBlog.com/builder-preview`.
+:::
+
+#### آزمایش راه‌اندازی URL پیش‌نمایش
+
+<Steps>
+1. مطمئن شوید سایت زنده است (مثلاً سرور توسعه در حال اجراست) و مسیر `/builder-preview` کار می‌کند.
+
+2. در space مربوط به Builder زیر زبانهٔ **Content** روی **New** کلیک کنید تا ورودی محتوای جدیدی برای مدل `blogpost` بسازید.
+
+3. در ویرایشگر Builder که تازه باز شد، باید بتوانید صفحهٔ `builder-preview.astro` را با یک **Add Block** بزرگ در وسط ببینید.
+</Steps>
+
+:::tip[عیب‌یابی]
+
+گاهی هنگام راه‌اندازی پیش‌نمایش کارها اشتباه پیش می‌رود. اگر چیزی درست نیست، می‌توانید یکی از این کارها را امتحان کنید:
+
+* مطمئن شوید سایت زنده است - برای مثال سرور توسعه در حال اجراست.
+* مطمئن شوید URLها دقیقاً مطابقت دارند - یکی در پروژه Astro و یکی تنظیم‌شده در اپ Builder.
+* مطمئن شوید URL کامل است و پروتکل را شامل می‌شود، برای مثال `https://`.
+* اگر در محیط مجازی مثل [StackBlitz](https://stackblitz.com/) کار می‌کنید، ممکن است هنگام راه‌اندازی دوبارهٔ workspace مجبور شوید URL را دوباره کپی و بچسبانید، چون معمولاً URL جدیدی برای پروژه تولید می‌شود.
+
+برای ایده‌های بیشتر، [راهنمای عیب‌یابی Builder](https://www.builder.io/c/docs/guides/preview-url-working) را بخوانید.
+:::
+
+### ساخت پست وبلاگ
+
+<Steps>
+1. در ویرایشگر بصری Builder، ورودی محتوای جدیدی با مقادیر زیر بسازید:
+    - **title:** 'First post, woohoo!'
+    - **slug:** 'first-post-woohoo'
+
+2. پست را با دکمهٔ **Add Block** کامل کنید و یک فیلد متنی با مقداری محتوای پست اضافه کنید.
+
+3. در فیلد متن بالای ویرایشگر، به ورودی نام بدهید. این‌طور در اپ Builder فهرست می‌شود.
+
+4. وقتی آماده بودید روی دکمهٔ **Publish** در گوشهٔ بالا سمت راست کلیک کنید.
+
+5. هر تعداد پست که می‌خواهید بسازید و مطمئن شوید همهٔ ورودی‌های محتوا `title` و `slug` و مقداری محتوای پست دارند.
+</Steps>
+
+### نمایش فهرست پست‌های وبلاگ
+
+محتوای زیر را به `src/pages/index.astro` اضافه کنید تا فهرست همهٔ عنوان‌های پست را واکشی و نمایش دهد؛ هر کدام با پیوند به صفحهٔ خودش:
+
+```astro title="src/pages/index.astro" {9}
+---
+
+const builderAPIpublicKey = import.meta.env.BUILDER_API_PUBLIC_KEY;
+const builderModel = import.meta.env.BUILDER_BLOGPOST_MODEL;
+
+const { results: posts } = await fetch(
+  `https://cdn.builder.io/api/v3/content/${builderModel}?${new URLSearchParams({
+    apiKey: builderAPIpublicKey,
+    fields: ["data.slug", "data.title"].join(","),
+    cachebust: "true",
+  }).toString()}`
+)
+  .then((res) => res.json())
+  .catch();
+---
+
+<html lang="en">
+  <head>
+    <title>Blog Index</title>
+  </head>
+  <body>
+    <ul>
+      {
+        posts.flatMap(({ data: { slug, title } }) => (
+          <li>
+            <a href={`/posts/${slug}`}>{title}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </body>
+</html>
+
+```
+
+واکشی از طریق content API آرایه‌ای از اشیاء شامل داده برای هر پست برمی‌گرداند. پارامتر کوئری `fields` به Builder می‌گوید کدام داده گنجانده شود (کد هایلایت‌شده را ببینید). `slug` و `title` باید با نام فیلدهای دادهٔ سفارشی که به مدل Builder اضافه کرده‌اید مطابقت داشته باشند.
+
+آرایهٔ `posts` برگشتی از واکشی، فهرستی از عنوان‌های پست وبلاگ را در صفحهٔ اصلی نشان می‌دهد. مسیرهای صفحهٔ جداگانه در مرحلهٔ بعد ساخته می‌شوند.
+
+:::tip[یکپارچه‌سازی فریم‌ورک]
+اگر در پروژه Astro از فریم‌ورک JavaScript (مثلاً Svelte، Vue یا React) استفاده می‌کنید، می‌توانید [یکی از یکپارچه‌سازی‌های Builder](https://www.builder.io/m/integrations) را به‌عنوان جایگزین فراخوانی خام واکشی از REST API به‌کار ببرید.
+:::
+
+به مسیر index بروید و باید بتوانید فهرستی از پیوندها را ببینید که هر کدام عنوان یک پست وبلاگ را دارد.
+
+
+### نمایش یک پست وبلاگ تکی
+
+صفحهٔ `src/pages/posts/[slug].astro` را بسازید که [برای هر پست به‌صورت پویا یک صفحه تولید می‌کند](/fa/guides/routing/#dynamic-routes).
+
+<FileTree title="Project Structure">
+- src/
+  - pages/
+    - index.astro
+    - posts/
+      - **[slug].astro**
+  - env.d.ts
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+این فایل باید شامل موارد زیر باشد:
+- تابع [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths) برای واکشی اطلاعات `slug` از Builder و ساخت مسیر ایستا برای هر پست وبلاگ.
+- یک `fetch()` به Builder API با شناسهٔ `slug` برای برگرداندن محتوا و فرادادهٔ پست (مثلاً `title`).
+- یک `<Fragment />` در قالب برای رندر محتوای پست به‌صورت HTML.
+
+هر کدام از این‌ها در قطعه‌کد زیر هایلایت شده‌اند.
+
+```astro title="src/pages/posts/[slug].astro"  ins={2, 26, 33, 40, 51}
+---
+export async function getStaticPaths() {
+  const builderModel = import.meta.env.BUILDER_BLOGPOST_MODEL;
+  const builderAPIpublicKey = import.meta.env.BUILDER_API_PUBLIC_KEY;
+  const { results: posts } = await fetch(
+    `https://cdn.builder.io/api/v3/content/${builderModel}?${new URLSearchParams(
+      {
+        apiKey: builderAPIpublicKey,
+        fields: ["data.slug", "data.title"].join(","),
+        cachebust: "true",
+      }
+    ).toString()}`
+  )
+    .then((res) => res.json())
+    .catch
+    // ...catch some errors...);
+    ();
+  return posts.map(({ data: { slug, title } }) => ({
+    params: { slug },
+    props: { title },
+  }))
+}
+const { slug } = Astro.params;
+const { title } = Astro.props;
+const builderModel = import.meta.env.BUILDER_BLOGPOST_MODEL;
+const builderAPIpublicKey = import.meta.env.BUILDER_API_PUBLIC_KEY;
+// API مربوط به Builder این فیلد را الزامی می‌کند اما در این مورد استفاده، url اهمیتی ندارد — API همان HTML را برمی‌گرداند
+const encodedUrl = encodeURIComponent("moot");
+const { html: postHTML } = await fetch(
+  `https://cdn.builder.io/api/v1/qwik/${builderModel}?${new URLSearchParams({
+    apiKey: builderAPIpublicKey,
+    url: encodedUrl,
+    "query.data.slug": slug,
+    cachebust: "true",
+  }).toString()}`
+)
+  .then((res) => res.json())
+  .catch();
+---
+<html lang="en">
+  <head>
+    <title>{title}</title>
+  </head>
+  <body>
+    <header>This is your header</header>
+    <article>
+      <Fragment set:html={postHTML} />
+    </article>
+    <footer>This is your footer</footer>
+  </body>
+</html>
+```
+
+:::note
+متغیرهای `builderModel` و `builderAPIpublicKey` باید دو بار ساخته شوند، چون [`getStaticPaths()` در محدودهٔ جداگانهٔ خودش اجرا می‌شود](/fa/reference/routing-reference/#getstaticpaths).
+:::
+
+حالا وقتی روی پیوندی در مسیر index کلیک کنید، به صفحهٔ جداگانهٔ پست وبلاگ می‌روید.
+
+### انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل ارائه‌دهندهٔ میزبانی دلخواهتان را دنبال کنید.
+
+#### بازسازی هنگام تغییر در Builder
+
+اگر پروژه از حالت ایستای پیش‌فرض Astro استفاده می‌کند، باید یک webhook راه‌اندازی کنید تا هنگام تغییر محتوا بیلد جدیدی اجرا شود. اگر از Netlify یا Vercel به‌عنوان ارائه‌دهندهٔ میزبانی استفاده می‌کنید، می‌توانید از قابلیت webhook آن‌ها برای اجرای بیلد جدید هر بار که در ویرایشگر Builder روی **Publish** کلیک می‌کنید استفاده کنید.
+
+##### Netlify
+
+<Steps>
+1. به داشبورد سایت بروید، سپس **Site Settings** و روی **Build & deploy** کلیک کنید.
+
+2. زیر زبانهٔ **Continuous Deployment** بخش **Build hooks** را پیدا کنید و روی **Add build hook** کلیک کنید.
+
+3. نامی برای webhook بگذارید و شاخه‌ای را که می‌خواهید بیلد روی آن اجرا شود انتخاب کنید. روی **Save** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### Vercel
+
+<Steps>
+1. به داشبورد پروژه بروید و روی **Settings** کلیک کنید.
+
+2. زیر زبانهٔ **Git** بخش **Deploy Hooks** را پیدا کنید.
+
+3. نامی برای webhook و شاخه‌ای که می‌خواهید بیلد روی آن اجرا شود وارد کنید. روی **Add** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+##### افزودن webhook به Builder
+
+:::tip[منبع رسمی]
+برای اطلاعات بیشتر [راهنمای Builder دربارهٔ افزودن webhook](https://www.builder.io/c/docs/webhooks) را ببینید.
+:::
+
+<Steps>
+1. در داشبورد Builder وارد مدل **`blogpost`** شوید. زیر **Show More Options** در پایین **Edit Webhooks** را انتخاب کنید.
+
+2. با کلیک روی **Webhook** یک webhook جدید اضافه کنید. URL تولیدشده توسط ارائه‌دهندهٔ میزبانی را در فیلد **Url** بچسبانید.
+
+3. زیر فیلد URL روی **Show Advanced** کلیک کنید و گزینه را روشن کنید تا **Disable Payload** انتخاب شود. با غیرفعال بودن payload، Builder یک درخواست POST ساده‌تر به ارائه‌دهندهٔ میزبانی می‌فرستد که با رشد سایت می‌تواند مفید باشد. برای ذخیرهٔ این انتخاب روی **Done** کلیک کنید.
+</Steps>
+
+با این webhook، هر بار که در ویرایشگر Builder روی دکمهٔ **Publish** کلیک کنید، ارائه‌دهندهٔ میزبانی سایت را بازسازی می‌کند — و Astro دادهٔ تازه‌منتشرشده را برایتان واکشی می‌کند. کاری جز تکیه دادن به صندلی و تولید آن محتوای شیرین باقی نمی‌ماند.
+
+
+## منابع رسمی
+
+- [پروژهٔ شروع رسمی Builder.io](https://github.com/BuilderIO/builder/tree/main/examples/astro-solidjs) را ببینید که از Astro و SolidJS استفاده می‌کند.
+- [راهنمای شروع سریع رسمی Builder](https://www.builder.io/c/docs/quickstart#step-1-add-builder-as-a-dependency) هم استفاده از REST API و هم واکشی داده از طریق یکپارچه‌سازی با فریم‌ورک JavaScript مثل Qwik، React یا Vue را پوشش می‌دهد.
+- [کاوشگر API در Builder](https://builder.io/api-explorer) می‌تواند کمک کند اگر لازم باشد فراخوانی‌های API را عیب‌یابی کنید.
+
+## منابع جامعه
+
+- [Connecting Builder.io's Visual CMS to Astro](https://www.hamatoyogi.dev/blog/astro-log/connecting-builderio-to-astro) نوشتهٔ Yoav Ganbar را بخوانید.

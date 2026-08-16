@@ -1,0 +1,16 @@
+---
+title: Missing image dimensions.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> Missing width and height attributes for `IMAGE_URL`. When using remote images, both dimensions are required in order to avoid cumulative layout shift (CLS).
+
+## چه مشکلی رخ داده است؟
+برای تصاویر راه دور، `width` و `height` را نمی‌توان به‌صورت خودکار از فایل اصلی استنتاج کرد. برای جلوگیری از جابه‌جایی تجمعی چیدمان (CLS)، یا این دو ویژگی را مشخص کنید، یا [`inferSize`](/fa/reference/modules/astro-assets/#infersize) را `true` کنید تا ابعاد اصلی تصویر راه دور واکشی شود.
+
+اگر تصویر شما داخل پوشهٔ `src` است، احتمالاً منظورتان درون‌برد آن بوده است. برای اطلاعات بیشتر [راهنمای درون‌برد](/fa/guides/imports/#other-assets) را ببینید.
+
+**مطالعه بیشتر:**
+-  [تصاویر](/fa/guides/images/)
+-  [کامپوننت Image#width-and-height-required](/fa/reference/modules/astro-assets/#width-and-height-required-for-images-in-public)

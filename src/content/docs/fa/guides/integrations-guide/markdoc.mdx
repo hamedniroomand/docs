@@ -1,0 +1,709 @@
+---
+type: integration
+title: '@astrojs/markdoc'
+description: بیاموزید چگونه از یکپارچه‌سازی @astrojs/markdoc در پروژه Astro خود استفاده کنید.
+sidebar:
+  label: Markdoc
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/markdoc/'
+category: other
+i18nReady: true
+---
+import { FileTree, Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+
+این **[یکپارچه‌سازی Astro][astro-integration]** امکان استفاده از [Markdoc](https://markdoc.dev/) را برای ساخت کامپوننت‌ها، صفحات و ورودی‌های مجموعه‌های محتوا فراهم می‌کند.
+
+## چرا Markdoc؟
+
+Markdoc به شما امکان می‌دهد Markdown خود را با [کامپوننت‌های Astro][astro-components] تقویت کنید. اگر محتوای موجودی دارید که با Markdoc نوشته شده است، این یکپارچه‌سازی به شما امکان می‌دهد آن فایل‌ها را با استفاده از مجموعه‌های محتوا به پروژه Astro خود بیاورید.
+
+## نصب و راه‌اندازی
+
+Astro دارای دستور `astro add` برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی است. در صورت تمایل می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+یکی از دستورهای زیر را در یک پنجرهٔ ترمینال جدید اجرا کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add markdoc
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add markdoc
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add markdoc
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر با مشکلی مواجه شدید، [می‌توانید آن را در GitHub به ما گزارش دهید](https://github.com/withastro/astro/issues) و مراحل نصب دستی زیر را امتحان کنید.
+
+### نصب دستی
+
+ابتدا بستهٔ `@astrojs/markdoc` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/markdoc
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/markdoc
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/markdoc
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را با ویژگی `integrations` در فایل `astro.config.*` اعمال کنید:
+
+```js ins="markdoc()" title="astro.config.mjs" ins={2}
+import { defineConfig } from 'astro/config';
+import markdoc from '@astrojs/markdoc';
+export default defineConfig({
+  // ...
+  integrations: [markdoc()],
+});
+```
+
+### یکپارچه‌سازی ویرایشگر VS Code
+
+اگر از VS Code استفاده می‌کنید، یک [افزونهٔ رسمی زبان Markdoc](https://marketplace.visualstudio.com/items?itemName=Stripe.markdoc-language-support) وجود دارد که شامل برجسته‌سازی نحو و تکمیل خودکار برای تگ‌های پیکربندی‌شده است. برای اطلاعات بیشتر [سرور زبان را در GitHub ببینید](https://github.com/markdoc/language-server.git).
+
+برای راه‌اندازی افزونه، یک فایل `markdoc.config.json` در ریشهٔ پروژه با محتوای زیر بسازید:
+
+```json title="markdoc.config.json"
+[
+  {
+    "id": "my-site",
+    "path": "src/content",
+    "schema": {
+      "path": "markdoc.config.mjs",
+      "type": "esm",
+      "property": "default",
+      "watch": true
+    }
+  }
+]
+```
+
+با شیء `schema` فایل `markdoc.config.mjs` را به‌عنوان فایل پیکربندی خود تنظیم کنید و با ویژگی `path` محل ذخیرهٔ فایل‌های Markdoc را تعریف کنید. چون Markdoc مخصوص مجموعه‌های محتوا است، می‌توانید از `src/content` استفاده کنید.
+
+## استفاده
+
+فایل‌های Markdoc را فقط می‌توان داخل مجموعه‌های محتوا استفاده کرد. ورودی‌ها را با پسوند `.mdoc` به هر مجموعهٔ محتوا اضافه کنید:
+
+<FileTree>
+- src/
+  - content/
+    - docs/
+      - why-markdoc.mdoc
+      - quick-start.mdoc
+</FileTree>
+
+سپس [پست‌ها و مجموعه‌های خود را پرس‌وجو و نمایش دهید](/fa/guides/content-collections/#querying-build-time-collections):
+
+```astro title="src/pages/why-markdoc.astro"
+---
+import { getEntry, render } from 'astro:content';
+
+const entry = await getEntry('docs', 'why-markdoc');
+const { Content } = await render(entry);
+---
+
+<!--دسترسی به ویژگی‌های frontmatter با `data`-->
+<h1>{entry.data.title}</h1>
+<!--رندر محتوای Markdoc با کامپوننت Content-->
+<Content />
+```
+
+<ReadMore>برای اطلاعات بیشتر [مستندات مجموعه‌های محتوای Astro][astro-content-collections] را ببینید.</ReadMore>
+
+## پاس دادن متغیرهای Markdoc
+
+ممکن است نیاز داشته باشید [متغیرها][markdoc-variables] را به محتوای خود پاس دهید. این کار هنگام پاس دادن پارامترهای SSR مانند آزمون‌های A/B مفید است.
+
+متغیرها را می‌توان به‌عنوان props از طریق کامپوننت `Content` پاس داد:
+
+```astro title="src/pages/why-markdoc.astro"
+---
+import { getEntry, render } from 'astro:content';
+
+const entry = await getEntry('docs', 'why-markdoc');
+const { Content } = await render(entry);
+---
+
+<!--پارامتر `abTest` را به‌عنوان متغیر پاس دهید-->
+<Content abTestGroup={Astro.params.abTestGroup} />
+```
+
+اکنون `abTestGroup` به‌عنوان یک متغیر در `docs/why-markdoc.mdoc` در دسترس است:
+
+```md title="src/content/docs/why-markdoc.mdoc"
+{% if $abTestGroup === 'image-optimization-lover' %}
+
+Let me tell you about image optimization...
+
+{% /if %}
+```
+
+برای سراسری کردن یک متغیر برای همهٔ فایل‌های Markdoc، می‌توانید از ویژگی `variables` در `markdoc.config.mjs|ts` خود استفاده کنید:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig } from '@astrojs/markdoc/config';
+
+export default defineMarkdocConfig({
+  variables: {
+    environment: process.env.IS_PROD ? 'prod' : 'dev',
+  },
+});
+```
+
+### دسترسی به frontmatter از محتوای Markdoc
+
+برای دسترسی به frontmatter، می‌توانید ویژگی `data` ورودی را به‌عنوان متغیر جایی که محتوا را رندر می‌کنید پاس دهید:
+
+```astro title="src/pages/why-markdoc.astro"
+---
+import { getEntry, render } from 'astro:content';
+
+const entry = await getEntry('docs', 'why-markdoc');
+const { Content } = await render(entry);
+---
+
+<Content frontmatter={entry.data} />
+```
+
+اکنون می‌توان به این مقدار به‌عنوان `$frontmatter` در Markdoc دسترسی داشت.
+
+## رندر کامپوننت‌ها
+
+`@astrojs/markdoc` گزینه‌های پیکربندی برای استفاده از همهٔ ویژگی‌های Markdoc و اتصال کامپوننت‌های رابط کاربری به محتوای شما ارائه می‌دهد.
+
+### استفاده از کامپوننت‌های Astro به‌عنوان تگ‌های Markdoc
+
+می‌توانید [تگ‌های Markdoc][markdoc-tags] را پیکربندی کنید که به کامپوننت‌های `.astro` نگاشت شوند. می‌توانید با ساخت یک فایل `markdoc.config.mjs|ts` در ریشهٔ پروژه و پیکربندی ویژگی `tag` یک تگ جدید اضافه کنید.
+
+این مثال یک کامپوننت `Aside` را رندر می‌کند و اجازه می‌دهد یک prop به نام `type` به‌صورت رشته پاس داده شود:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig, component } from '@astrojs/markdoc/config';
+
+export default defineMarkdocConfig({
+  tags: {
+    aside: {
+      render: component('./src/components/Aside.astro'),
+      attributes: {
+        // Markdoc برای هر ویژگی به تعریف نوع نیاز دارد.
+        // این‌ها باید آینهٔ نوع `Props` کامپوننتی باشند
+        // که رندر می‌کنید.
+        // مستندات Markdoc دربارهٔ تعریف ویژگی‌ها را ببینید
+        // https://markdoc.dev/docs/attributes#defining-attributes
+        type: { type: String },
+      },
+    },
+  },
+});
+```
+
+اکنون می‌توان این کامپوننت را در فایل‌های Markdoc با تگ `{% aside %}` استفاده کرد. فرزندان به Slot پیش‌فرض کامپوننت شما پاس داده می‌شوند:
+
+```md
+# Welcome to Markdoc 👋
+
+{% aside type="tip" %}
+
+Use tags like this fancy "aside" to add some _flair_ to your docs.
+
+{% /aside %}
+```
+
+### استفاده از کامپوننت‌های رابط کاربری سمت کلاینت
+
+تگ‌ها و nodeها به فایل‌های `.astro` محدود هستند. برای جاسازی کامپوننت‌های رابط کاربری سمت کلاینت در Markdoc، [از یک کامپوننت پوششی `.astro` استفاده کنید که یک کامپوننت فریم‌ورک را](/fa/guides/framework-components/#nesting-framework-components) با دایرکتیو `client:` مورد نظر شما رندر کند.
+
+این مثال یک کامپوننت React به نام `Aside.tsx` را با یک کامپوننت `ClientAside.astro` می‌پوشاند:
+
+```astro title="src/components/ClientAside.astro"
+---
+import Aside from './Aside';
+---
+
+<Aside {...Astro.props} client:load />
+```
+
+اکنون می‌توان این کامپوننت Astro را به prop به نام `render` برای هر [تگ][markdoc-tags] یا [node][markdoc-nodes] در پیکربندی شما پاس داد:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig, component } from '@astrojs/markdoc/config';
+
+export default defineMarkdocConfig({
+  tags: {
+    aside: {
+      render: component('./src/components/ClientAside.astro'),
+      attributes: {
+        type: { type: String },
+      },
+    },
+  },
+});
+```
+
+### استفاده از کامپوننت‌های Astro از بسته‌های npm و فایل‌های TypeScript
+
+ممکن است نیاز داشته باشید از کامپوننت‌های Astro که به‌عنوان برون‌برد نام‌دار از فایل‌های TypeScript یا JavaScript در دسترس هستند استفاده کنید. این کار هنگام استفاده از بسته‌های npm و سیستم‌های طراحی رایج است.
+
+می‌توانید نام درون‌برد را به‌عنوان آرگومان دوم به تابع `component()` پاس دهید:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig, component } from '@astrojs/markdoc/config';
+
+export default defineMarkdocConfig({
+  tags: {
+    tabs: {
+      render: component('@astrojs/starlight/components', 'Tabs'),
+    },
+  },
+});
+```
+
+این کار در داخل دستور درون‌برد زیر را تولید می‌کند:
+
+```ts
+import { Tabs } from '@astrojs/starlight/components';
+```
+
+## Partialهای Markdoc
+
+تگ `{% partial /%}` به شما امکان می‌دهد فایل‌های `.mdoc` دیگر را داخل محتوای Markdoc خود رندر کنید.
+
+این کار برای استفادهٔ مجدد از محتوا در چند سند مفید است و به شما امکان می‌دهد فایل‌های محتوای `.mdoc` داشته باشید که از schema مجموعهٔ شما پیروی نمی‌کنند.
+
+:::tip
+از پیشوند زیرخط `_` برای فایل‌ها یا پوشه‌های partial استفاده کنید. این کار partialها را از پرس‌وجوهای مجموعه‌های محتوا مستثنی می‌کند.
+:::
+
+این مثال یک partial مارک‌داک برای پاورقی نشان می‌دهد که داخل ورودی‌های مجموعهٔ وبلاگ استفاده می‌شود:
+
+```md title="src/content/blog/_footer.mdoc"
+Social links:
+
+- [Twitter / X](https://twitter.com/astrodotbuild)
+- [Discord](https://astro.build/chat)
+- [GitHub](https://github.com/withastro/astro)
+```
+
+از تگ `{% partial /%}` برای رندر پاورقی در پایین یک ورودی پست وبلاگ استفاده کنید. ویژگی `file` را با مسیر فایل اعمال کنید، با استفاده از مسیر نسبی یا یک نام مستعار درون‌برد:
+
+```md title="src/content/blog/post.mdoc" ins='file="_footer.mdoc"'
+# My Blog Post
+
+{% partial file="./_footer.mdoc" /%}
+```
+
+## برجسته‌سازی نحو
+
+`@astrojs/markdoc` افزونه‌های [Shiki](https://shiki.style) و [Prism](https://github.com/PrismJS) را برای برجسته‌سازی بلوک‌های کد شما فراهم می‌کند.
+
+### Shiki
+
+افزونهٔ `shiki()` را با ویژگی `extends` به پیکربندی Markdoc خود اعمال کنید. می‌توانید به‌صورت اختیاری یک شیء پیکربندی shiki پاس دهید:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig } from '@astrojs/markdoc/config';
+import shiki from '@astrojs/markdoc/shiki';
+
+export default defineMarkdocConfig({
+  extends: [
+    shiki({
+      // از تم‌های داخلی Shiki انتخاب کنید (یا تم خود را اضافه کنید)
+      // پیش‌فرض: 'github-dark'
+      // https://shiki.style/themes
+      theme: 'dracula',
+      // فعال‌سازی پیچیدن کلمات برای جلوگیری از اسکرول افقی
+      // پیش‌فرض: false
+      wrap: true,
+      // پاس دادن زبان‌های سفارشی
+      // توجه: Shiki زبان‌های بی‌شماری داخلی دارد، از جمله `.astro`!
+      // https://shiki.style/languages
+      langs: [],
+    }),
+  ],
+});
+```
+
+### Prism
+
+افزونهٔ `prism()` را با ویژگی `extends` به پیکربندی Markdoc خود اعمال کنید.
+
+```js title="markdoc.config.mjs" ins={5}
+import { defineMarkdocConfig } from '@astrojs/markdoc/config';
+import prism from '@astrojs/markdoc/prism';
+
+export default defineMarkdocConfig({
+  extends: [prism()],
+});
+```
+
+<ReadMore>برای یادگیری پیکربندی stylesheetهای Prism، [راهنمای برجسته‌سازی نحو ما](/fa/guides/syntax-highlighting/#add-a-prism-stylesheet) را ببینید.</ReadMore>
+
+## nodeها / عناصر سفارشی Markdoc
+
+ممکن است بخواهید عناصر استاندارد Markdown، مانند پاراگراف‌ها و متن پررنگ، را به‌عنوان کامپوننت‌های Astro رندر کنید. برای این کار، می‌توانید یک [node مارک‌داک][markdoc-nodes] پیکربندی کنید. اگر یک node مشخص ویژگی‌هایی دریافت کند، آن‌ها به‌عنوان props کامپوننت در دسترس خواهند بود.
+
+این مثال نقل‌قول‌های بلوکی را با یک کامپوننت سفارشی `Quote.astro` رندر می‌کند:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig, nodes, component } from '@astrojs/markdoc/config';
+
+export default defineMarkdocConfig({
+  nodes: {
+    blockquote: {
+      ...nodes.blockquote, // اعمال پیش‌فرض‌های Markdoc برای سایر گزینه‌ها
+      render: component('./src/components/Quote.astro'),
+    },
+  },
+});
+```
+
+<ReadMore>برای یادگیری همهٔ nodeها و ویژگی‌های داخلی، [مستندات nodeهای Markdoc](https://markdoc.dev/docs/nodes#built-in-nodes) را ببینید.</ReadMore>
+
+### عنوان‌های سفارشی
+
+`@astrojs/markdoc` به‌طور خودکار لینک‌های لنگر به عنوان‌های شما اضافه می‌کند و [فهرستی از `headings` را از طریق API مجموعه‌های محتوا تولید می‌کند](/fa/guides/content-collections/#rendering-body-content). برای سفارشی‌سازی بیشتر نحوهٔ رندر عنوان‌ها، می‌توانید یک کامپوننت Astro را [به‌عنوان یک node مارک‌داک][markdoc-nodes] اعمال کنید.
+
+این مثال یک کامپوننت `Heading.astro` را با ویژگی `render` رندر می‌کند:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig, nodes, component } from '@astrojs/markdoc/config';
+
+export default defineMarkdocConfig({
+  nodes: {
+    heading: {
+      ...nodes.heading, // حفظ تولید پیش‌فرض لینک لنگر
+      render: component('./src/components/Heading.astro'),
+    },
+  },
+});
+```
+
+همهٔ عنوان‌های Markdown کامپوننت `Heading.astro` را رندر می‌کنند و `attributes` زیر را به‌عنوان props کامپوننت پاس می‌دهند:
+
+* `level: number` سطح عنوان ۱ تا ۶
+* `id: string` یک `id` تولیدشده از محتوای متنی عنوان. این با `slug` تولیدشده توسط [تابع `render()` محتوا](/fa/guides/content-collections/#rendering-body-content) مطابقت دارد.
+
+برای مثال، عنوان `### Level 3 heading!` مقدارهای `level: 3` و `id: 'level-3-heading'` را به‌عنوان props کامپوننت پاس می‌دهد.
+
+### کامپوننت‌های تصویر سفارشی
+
+نمی‌توان کامپوننت `<Image />` در Astro را مستقیماً در Markdoc استفاده کرد. با این حال، می‌توانید یک کامپوننت Astro پیکربندی کنید تا هر بار که نحو بومی تصویر `![]()` استفاده می‌شود node تصویر پیش‌فرض را بازنویسی کند، یا به‌عنوان یک تگ سفارشی Markdoc تا بتوانید ویژگی‌های تصویر اضافی مشخص کنید.
+
+#### بازنویسی node تصویر پیش‌فرض Markdoc
+
+برای بازنویسی node تصویر پیش‌فرض، می‌توانید یک کامپوننت `.astro` پیکربندی کنید تا به‌جای یک `<img>` استاندارد رندر شود.
+
+<Steps>
+1. یک کامپوننت سفارشی `MarkdocImage.astro` بسازید تا ویژگی‌های الزامی `src` و `alt` را از تصویر خود به کامپوننت `<Image />` پاس دهد:
+
+    ```astro title="src/components/MarkdocImage.astro"
+    ---
+    import type { ImageMetadata } from "astro";
+    import { Image } from "astro:assets";
+    interface Props {
+      src: ImageMetadata;
+      alt: string;
+    }
+    const { src, alt } = Astro.props;
+    ---
+    <Image src={src} alt={alt} />
+    ```
+
+2. کامپوننت `<Image />` برای تصاویر راه دور به `width` و `height` نیاز دارد که نمی‌توان آن‌ها را با نحو `![]()` فراهم کرد. برای جلوگیری از خطا هنگام استفاده از تصاویر راه دور، کامپوننت خود را به‌روز کنید تا وقتی یک URL راه دور به‌عنوان `src` پیدا شد یک تگ HTML استاندارد `<img>` رندر کند:
+
+    ```astro title="src/components/MarkdocImage.astro" ins="| string" del={10} ins={11-13}
+    ---
+    import type { ImageMetadata } from "astro";
+    import { Image } from "astro:assets";
+    interface Props {
+      src: ImageMetadata | string;
+      alt: string;
+    }
+    const { src, alt } = Astro.props;
+    ---
+    <Image src={src} alt={alt} />
+    {
+      typeof src === 'string' ? <img src={src} alt={alt} /> : <Image src={src} alt={alt} />
+    }
+    ```
+
+3. Markdoc را پیکربندی کنید تا node تصویر پیش‌فرض را بازنویسی کند و `MarkdocImage.astro` را رندر کند:
+
+    ```js title="markdoc.config.mjs"
+    import { defineMarkdocConfig, nodes, component } from '@astrojs/markdoc/config';
+
+    export default defineMarkdocConfig({
+      nodes: {
+        image: {
+          ...nodes.image, // اعمال پیش‌فرض‌های Markdoc برای سایر گزینه‌ها
+          render: component('./src/components/MarkdocImage.astro'),
+        },
+      },
+    });
+    ```
+
+4. نحو بومی تصویر در هر فایل `.mdoc` اکنون از کامپوننت `<Image />` برای بهینه‌سازی تصاویر محلی شما استفاده می‌کند. تصاویر راه دور همچنان قابل استفاده هستند، اما توسط کامپوننت `<Image />` در Astro رندر نخواهند شد.
+
+    ```md title="src/content/blog/post.mdoc"
+    
+    <!-- بهینه‌شده توسط <Image /> -->
+    ![A picture of a cat](/cat.jpg)
+
+    <!-- <img> بهینه‌نشده -->
+    ![A picture of a dog](https://example.com/dog.jpg) 
+    ```
+</Steps>
+
+#### ساخت یک تگ تصویر سفارشی Markdoc
+
+یک تگ `image` در Markdoc به شما امکان می‌دهد ویژگی‌های اضافی روی تصویر تنظیم کنید که با نحو `![]()` ممکن نیست. برای مثال، تگ‌های تصویر سفارشی به شما امکان می‌دهند از کامپوننت `<Image />` در Astro برای تصاویر راه دوری که به `width` و `height` نیاز دارند استفاده کنید.
+
+مراحل زیر یک تگ تصویر سفارشی Markdoc می‌سازند تا یک عنصر `<figure>` با توضیح نمایش دهد، با استفاده از کامپوننت `<Image />` در Astro برای بهینه‌سازی تصویر.
+
+<Steps>
+1. یک کامپوننت `MarkdocFigure.astro` بسازید تا props لازم را دریافت کند و تصویری با توضیح رندر کند:
+
+    ```astro title="src/components/MarkdocFigure.astro"
+    ---
+    import type { ImageMetadata } from "astro";
+    import { Image } from "astro:assets";
+
+    interface Props {
+      src: ImageMetadata | string;
+      alt: string;
+      width: number;
+      height: number;
+      caption: string;
+    }
+
+    const { src, alt, width, height, caption } = Astro.props;
+    ---
+    <figure>
+        <Image {src} {alt} {width} {height}  />
+        {caption && <figcaption>{caption}</figcaption>}
+    </figure>
+    ```
+
+2. تگ تصویر سفارشی خود را پیکربندی کنید تا کامپوننت Astro شما را رندر کند:
+
+    ```ts title="markdoc.config.mjs"
+    import { component, defineMarkdocConfig, nodes } from '@astrojs/markdoc/config';
+
+    export default defineMarkdocConfig({
+      tags: {
+        image: {
+          attributes: {
+            width: {
+              type: String,
+            },
+            height: {
+              type: String,
+            },
+            caption: {
+              type: String,
+            },
+            ...nodes.image.attributes
+          },
+          render: component('./src/components/MarkdocFigure.astro'),
+        },
+      },
+    });
+    ```
+
+3. از تگ `image` در فایل‌های Markdoc برای نمایش یک figure با توضیح استفاده کنید و همهٔ ویژگی‌های لازم برای کامپوننت خود را فراهم کنید:
+
+    ```md
+    {% image src="./astro-logo.png" alt="Astro Logo" width="100" height="100" caption="a caption!" /%}
+    ```
+</Steps>
+
+## پیکربندی پیشرفتهٔ Markdoc
+
+فایل `markdoc.config.mjs|ts` [همهٔ گزینه‌های پیکربندی Markdoc](https://markdoc.dev/docs/config) را می‌پذیرد، از جمله [تگ‌ها](https://markdoc.dev/docs/tags) و [توابع](https://markdoc.dev/docs/functions).
+
+می‌توانید این گزینه‌ها را از برون‌برد پیش‌فرض در فایل `markdoc.config.mjs|ts` خود پاس دهید:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig } from '@astrojs/markdoc/config';
+
+export default defineMarkdocConfig({
+  functions: {
+    getCountryEmoji: {
+      transform(parameters) {
+        const [country] = Object.values(parameters);
+        const countryToEmojiMap = {
+          japan: '🇯🇵',
+          spain: '🇪🇸',
+          france: '🇫🇷',
+        };
+        return countryToEmojiMap[country] ?? '🏳';
+      },
+    },
+  },
+});
+```
+
+اکنون می‌توانید این تابع را از هر ورودی محتوای Markdoc فراخوانی کنید:
+
+```md
+¡Hola {% getCountryEmoji("spain") %}!
+```
+
+<ReadMore>برای اطلاعات بیشتر دربارهٔ استفاده از متغیرها یا توابع در محتوا، [مستندات Markdoc را ببینید](https://markdoc.dev/docs/functions#creating-a-custom-function).</ReadMore>
+
+### تنظیم عنصر HTML ریشه
+
+Markdoc به‌طور پیش‌فرض اسناد را با تگ `<article>` می‌پوشاند. این را می‌توان از node مارک‌داک `document` تغییر داد. این یک نام عنصر HTML یا `null` می‌پذیرد اگر ترجیح می‌دهید عنصر پوششی را حذف کنید:
+
+```js title="markdoc.config.mjs"
+import { defineMarkdocConfig, nodes } from '@astrojs/markdoc/config';
+
+export default defineMarkdocConfig({
+  nodes: {
+    document: {
+      ...nodes.document, // اعمال پیش‌فرض‌ها برای سایر گزینه‌ها
+      render: null, // پیش‌فرض 'article'
+    },
+  },
+});
+```
+
+## گزینه‌های پیکربندی یکپارچه‌سازی
+
+یکپارچه‌سازی Astro Markdoc پیکربندی گزینه‌ها و قابلیت‌های Markdoc را که از طریق فایل `markdoc.config.js` در دسترس نیستند مدیریت می‌کند.
+
+### `allowHTML`
+
+<p>
+
+**Type:** `boolean`<br />
+**Default:** `false`<br />
+<Since v="0.4.4" pkg="@astrojs/markdoc" />
+</p>
+
+امکان نوشتن نشانه‌گذاری HTML در کنار تگ‌ها و nodeهای Markdoc را فعال می‌کند.
+
+به‌طور پیش‌فرض، Markdoc نشانه‌گذاری HTML را به‌عنوان محتوای معنایی تشخیص نمی‌دهد.
+
+برای رسیدن به تجربه‌ای شبیه‌تر به Markdown، که بتوان عناصر HTML را در کنار محتوا گنجاند، `allowHTML:true` را به‌عنوان گزینهٔ یکپارچه‌سازی `markdoc` تنظیم کنید. این کار تجزیهٔ HTML را در نشانه‌گذاری Markdoc فعال می‌کند.
+
+```js ins="allowHTML: true" title="astro.config.mjs" ins={6}
+  import { defineConfig } from 'astro/config';
+  import markdoc from '@astrojs/markdoc';
+
+  export default defineConfig({
+    // ...
+    integrations: [markdoc({ allowHTML: true })],
+  });
+```
+
+:::caution
+وقتی `allowHTML` فعال باشد، نشانه‌گذاری HTML داخل اسناد Markdoc به‌عنوان عناصر HTML واقعی رندر می‌شود (از جمله `<script>`)، که بردارهای حمله مانند XSS را ممکن می‌کند. مطمئن شوید هر نشانه‌گذاری HTML از منابع مورد اعتماد می‌آید.
+:::
+
+### `ignoreIndentation`
+
+<p>
+
+**Type:** `boolean`<br />
+**Default:** `false`<br />
+<Since v="0.7.0" pkg="@astrojs/markdoc" />
+</p>
+
+به‌طور پیش‌فرض، هر محتوایی که با چهار فاصله تورفتگی داشته باشد به‌عنوان بلوک کد در نظر گرفته می‌شود. متأسفانه، این رفتار استفاده از سطوح دلخواه تورفتگی را برای بهبود خوانایی اسناد با ساختار پیچیده دشوار می‌کند.
+
+هنگام استفاده از تگ‌های تودرتو در Markdoc، می‌تواند مفید باشد که محتوای داخل تگ‌ها را تورفتگی دهید تا سطح عمق مشخص باشد. برای پشتیبانی از تورفتگی دلخواه، باید بلوک‌های کد مبتنی بر تورفتگی را غیرفعال کنیم و چند قانون تجزیهٔ دیگر markdown-it را که بلوک‌های کد مبتنی بر تورفتگی را در نظر می‌گیرند تغییر دهیم. این تغییرات را می‌توان با فعال کردن گزینهٔ ignoreIndentation اعمال کرد.
+
+```js "ignoreIndentation: true" title="astro.config.mjs" ins={6}
+  import { defineConfig } from 'astro/config';
+  import markdoc from '@astrojs/markdoc';
+
+  export default defineConfig({
+    // ...
+    integrations: [markdoc({ ignoreIndentation: true })],
+  });
+```
+
+```md
+# Welcome to Markdoc with indented tags 👋
+
+# Note: Can use either spaces or tabs for indentation
+
+{% custom-tag %}
+{% custom-tag %} ### Tags can be indented for better readability
+
+    {% another-custom-tag %}
+      This is easier to follow when there is a lot of nesting
+    {% /another-custom-tag %}
+
+{% /custom-tag %}
+{% /custom-tag %}
+```
+
+### `typographer`
+
+<p>
+
+**Type:** `boolean`<br />
+**Default:** `false`<br />
+<Since v="0.11.2" pkg="@astrojs/markdoc" />
+</p>
+
+پشتیبانی داخلی Markdoc از نقل‌قول‌های هوشمند را فعال می‌کند. نقل‌قول‌های تکی و دوتایی مستقیم را با نقل‌قول‌های خمیدهٔ مناسب جایگزین می‌کند.
+
+```js title="astro.config.mjs" ins={6}
+  import { defineConfig } from 'astro/config';
+  import markdoc from '@astrojs/markdoc';
+
+  export default defineConfig({
+    // ...
+    integrations: [markdoc({ typographer: true })],
+  });
+```
+
+```md title="src/content/docs/why-markdoc.mdoc"
+She continued, "You know what they said? They said, 'It's astonishing how fancy these smart quotes look!'. That's what they said."
+```
+
+نقل‌قول‌های مستقیم به‌صورت هوشمند جایگزین می‌شوند و این‌گونه رندر می‌شوند:
+
+```md
+She continued, “You know what they said? They said, ‘It’s astonishing how fancy these smart quotes look!’. That’s what they said.”
+```
+
+## مثال‌ها
+
+* [قالب شروع Astro Markdoc](https://github.com/withastro/astro/tree/latest/examples/with-markdoc) نشان می‌دهد چگونه از فایل‌های Markdoc در پروژه Astro خود استفاده کنید.
+
+[astro-integration]: /fa/guides/integrations/
+
+[astro-components]: /fa/basics/astro-components/
+
+[astro-content-collections]: /fa/guides/content-collections/
+
+[markdoc-tags]: https://markdoc.dev/docs/tags
+
+[markdoc-nodes]: https://markdoc.dev/docs/nodes
+
+[markdoc-variables]: https://markdoc.dev/docs/variables

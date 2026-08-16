@@ -1,0 +1,267 @@
+---
+title: لایه‌ها
+description: مقدمه‌ای بر لایه‌ها در Astro.
+i18nReady: true
+---
+
+import ReadMore from '~/components/ReadMore.astro'
+
+**لایه‌ها (Layouts)** [کامپوننت‌های Astro](/fa/basics/astro-components/) هستند که برای فراهم کردن یک ساختار UI قابل استفاده مجدد، مثل قالب صفحه، به‌کار می‌روند.
+
+طبق قرارداد، اصطلاح «لایه» را برای کامپوننت‌های Astro به‌کار می‌بریم که عناصر مشترک UI مثل هدر، نوار ناوبری و فوتر را در صفحات به اشتراک می‌گذارند. یک کامپوننت لایهٔ معمولی به [صفحات Astro، Markdown یا MDX](/fa/basics/astro-pages/) این‌ها را می‌دهد:
+- یک **پوستهٔ صفحه** (تگ‌های `<html>`، `<head>` و `<body>`)
+- یک [**`<slot />`**](/fa/basics/astro-components/#slots) برای مشخص کردن محل تزریق محتوای هر صفحه.
+
+اما کامپوننت لایه چیز خاصی نیست! آن‌ها می‌توانند مثل هر کامپوننت Astro دیگری [props بپذیرند](/fa/basics/astro-components/#component-props) و [کامپوننت‌های دیگر را import و استفاده کنند](/fa/basics/astro-components/#component-structure). می‌توانند [کامپوننت‌های فریم‌ورک رابط کاربری](/fa/guides/framework-components/) و [اسکریپت‌های سمت کلاینت](/fa/guides/client-side-scripts/) داشته باشند. حتی لازم نیست پوستهٔ کامل صفحه را فراهم کنند و می‌توانند به‌عنوان قالب‌های جزئی UI به‌کار روند.
+
+با این حال، اگر کامپوننت لایه پوستهٔ صفحه داشته باشد، عنصر `<html>` آن باید والد همهٔ عناصر دیگر در کامپوننت باشد.
+
+کامپوننت‌های لایه معمولاً برای نظم در پوشهٔ `src/layouts` پروژه قرار می‌گیرند، اما این الزامی نیست؛ می‌توانید آن‌ها را هر جای پروژه بگذارید. حتی می‌توانید لایه‌ها را کنار صفحات قرار دهید با [پیشوند `_` در نام لایه](/fa/guides/routing/#excluding-pages).
+
+## نمونه لایه
+
+```astro "<slot />" 
+---
+// src/layouts/MySiteLayout.astro
+import BaseHead from '../components/BaseHead.astro';
+import Footer from '../components/Footer.astro';
+const { title } = Astro.props;
+---
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <BaseHead title={title}/>
+  </head>
+  <body>
+    <nav>
+      <a href="#">Home</a>
+      <a href="#">Posts</a>
+      <a href="#">Contact</a>
+    </nav>
+    <h1>{title}</h1>
+    <article>
+      <slot /> <!-- محتوای شما اینجا تزریق می‌شود -->
+    </article>
+    <Footer />
+  </body>
+  <style>
+    h1 {
+      font-size: 2rem;
+    }
+  </style>
+</html>
+```
+
+```astro title="src/pages/index.astro"
+---
+import MySiteLayout from '../layouts/MySiteLayout.astro';
+---
+<MySiteLayout title="Home Page">
+  <p>My page content, wrapped in a layout!</p>
+</MySiteLayout>
+```
+
+<ReadMore>دربارهٔ [اسلات‌ها](/fa/basics/astro-components/#slots) بیشتر بخوانید.</ReadMore>
+
+## استفاده از TypeScript با لایه‌ها
+
+هر لایهٔ Astro را می‌توان با تعریف نوع props، برای ایمنی نوع و تکمیل خودکار تغییر داد:
+
+```astro ins={2-7} title="src/components/MyLayout.astro"
+---
+interface Props { 
+  title: string;
+  description: string;
+  publishDate: string;
+  viewCount: number;
+}
+const { title, description, publishDate, viewCount } = Astro.props;
+---
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="description" content={description}>
+    <title>{title}</title>
+  </head>
+  <body>
+    <header>
+      <p>Published on {publishDate}</p>
+      <p>Viewed by {viewCount} folks</p>
+    </header>
+    <main>
+      <slot />
+    </main>
+  </body>
+</html>
+```
+
+## لایه‌های Markdown
+
+لایه‌های صفحه مخصوصاً برای صفحات تکی Markdown مفیدند که در غیر این صورت هیچ قالب‌بندی صفحه‌ای ندارند.
+
+Astro ویژگی ویژهٔ `layout` در frontmatter را برای [فایل‌های تکی `.md` داخل `src/pages/` با مسیریابی مبتنی بر فایل](/fa/guides/markdown-content/#individual-markdown-pages) فراهم می‌کند تا مشخص کنید کدام کامپوننت `.astro` به‌عنوان لایهٔ صفحه استفاده شود. این کامپوننت به شما امکان می‌دهد محتوای `<head>` مثل متاتگ‌ها (مثلاً `<meta charset="utf-8">`) و استایل‌ها را برای صفحه Markdown فراهم کنید. به‌طور پیش‌فرض، این کامپوننت می‌تواند به‌طور خودکار به دادهٔ فایل Markdown دسترسی داشته باشد.
+
+این ویژگی هنگام استفاده از [مجموعه‌های محتوا](/fa/guides/content-collections/) برای واکشی و رندر محتوا به‌عنوان ویژگی ویژه شناخته نمی‌شود.
+
+```markdown title="src/pages/page.md" {2} 
+---
+layout: ../layouts/BlogPostLayout.astro
+title: "Hello, World!"
+author: "Matthew Phillips"
+date: "09 Aug 2022"
+---
+All frontmatter properties are available as props to an Astro layout component.
+
+The `layout` property is the only special one provided by Astro.
+
+You can use it in Markdown files located within `src/pages/`.
+
+```
+
+یک لایهٔ معمولی برای صفحه Markdown شامل این‌هاست:
+
+1. prop مربوط به `frontmatter` برای دسترسی به frontmatter و سایر داده‌های صفحه Markdown.
+2. یک [`<slot />`](/fa/basics/astro-components/#slots) پیش‌فرض برای مشخص کردن محل رندر محتوای Markdown صفحه.
+
+```astro title="src/layouts/BlogPostLayout.astro" /(?<!//.*){?frontmatter(?:\\.\w+)?}?/ "<slot />"
+---
+// ۱. prop مربوط به frontmatter دسترسی به frontmatter و سایر داده‌ها را می‌دهد
+const { frontmatter } = Astro.props;
+---
+<html>
+  <head>
+    <!-- سایر عناصر Head مثل استایل‌ها و متاتگ‌ها را اینجا اضافه کنید. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta charset="utf-8">
+    <title>{frontmatter.title}</title>
+  </head>
+  <body>
+    <!-- سایر کامپوننت‌های UI مثل هدر و فوتر مشترک را اینجا اضافه کنید. -->
+    <h1>{frontmatter.title} by {frontmatter.author}</h1>
+    <!-- ۲. HTML رندرشده به اسلات پیش‌فرض پاس داده می‌شود. -->
+    <slot />
+    <p>Written on: {frontmatter.date}</p>
+  </body>
+</html>
+```
+
+می‌توانید نوع [`Props`](/fa/guides/typescript/#component-props) لایه را با کمک‌کنندهٔ `MarkdownLayoutProps` تنظیم کنید:
+
+```astro title="src/layouts/BlogPostLayout.astro" ins={2,4-9}
+---
+import type { MarkdownLayoutProps } from 'astro';
+
+type Props = MarkdownLayoutProps<{
+  // props مربوط به frontmatter را اینجا تعریف کنید
+  title: string;
+  author: string;
+  date: string;
+}>;
+
+// اکنون `frontmatter`، `url` و سایر ویژگی‌های لایه Markdown
+// با ایمنی نوع در دسترس هستند
+const { frontmatter, url } = Astro.props;
+---
+<html>
+  <head>
+    <meta charset="utf-8">
+    <link rel="canonical" href={new URL(url, Astro.site).pathname}>
+    <title>{frontmatter.title}</title>
+  </head>
+  <body>
+    <h1>{frontmatter.title} by {frontmatter.author}</h1>
+    <slot />
+    <p>Written on: {frontmatter.date}</p>
+  </body>
+</html>
+```
+
+### Props لایه‌های Markdown
+
+یک لایه Markdown از طریق `Astro.props` به اطلاعات زیر دسترسی دارد:
+
+- **`file`** - مسیر مطلق این فایل (مثلاً `/home/user/projects/.../file.md`).
+- **`url`** - URL صفحه (مثلاً `/fa/guides/markdown-content`).
+- **`frontmatter`** - تمام frontmatter سند Markdown یا MDX.
+  - **`frontmatter.file`** - همان ویژگی سطح بالای `file`.
+  - **`frontmatter.url`** - همان ویژگی سطح بالای `url`.
+- **`headings`** - فهرستی از عنوان‌ها (`h1 -> h6`) در سند Markdown یا MDX همراه با فراداده. این فهرست از این نوع پیروی می‌کند: `{ depth: number; slug: string; text: string }[]`.
+- **`rawContent()`** - تابعی که سند Markdown خام را به‌صورت رشته برمی‌گرداند.
+- **`compiledContent()`** - تابعی ناهمگام که سند Markdown کامپایل‌شده به رشته HTML را برمی‌گرداند.
+
+:::note
+لایه Markdown به همهٔ [ویژگی‌های موجود](/fa/guides/markdown-content/#available-properties) فایل Markdown از `Astro.props` دسترسی دارد **با دو تفاوت کلیدی:**
+
+*   اطلاعات عنوان‌ها (یعنی عناصر `h1 -> h6`) از طریق آرایهٔ `headings` در دسترس است، نه تابع `getHeadings()`.
+
+*   `file` و `url` *همچنین* به‌عنوان ویژگی‌های تودرتوی `frontmatter` در دسترس هستند (یعنی `frontmatter.url` و `frontmatter.file`).
+
+:::
+
+### درون‌برد دستی لایه‌ها (MDX)
+
+می‌توانید از ویژگی ویژهٔ لایه Markdown در frontmatter فایل‌های MDX هم استفاده کنید تا props مربوط به `frontmatter` و `headings` را مستقیماً به کامپوننت لایه مشخص‌شده پاس دهید.
+
+برای پاس دادن اطلاعاتی به لایه MDX که در frontmatter وجود ندارد (یا نمی‌تواند وجود داشته باشد)، به‌جای آن یک کامپوننت `<Layout />` را import و استفاده کنید. این کار مثل هر کامپوننت Astro دیگری است و هیچ propی را به‌طور خودکار دریافت نمی‌کند. هر prop لازم را مستقیماً پاس دهید:
+
+```mdx title="src/pages/posts/first-post.mdx" ins={6} del={2} /</?BaseLayout>/ /</?BaseLayout title={frontmatter.title} fancyJsHelper={fancyJsHelper}>/
+---
+layout: ../../layouts/BaseLayout.astro
+title: 'My first MDX post'
+publishDate: '21 September 2022'
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+export function fancyJsHelper() {
+  return "Try doing that with YAML!";
+}
+
+<BaseLayout title={frontmatter.title} fancyJsHelper={fancyJsHelper}>
+  Welcome to my new Astro blog, using MDX!
+</BaseLayout>
+```
+
+سپس مقادیر از طریق `Astro.props` در لایه در دسترس شما هستند و محتوای MDX جایی تزریق می‌شود که کامپوننت `<slot />` نوشته شده است:
+
+```astro title="src/layouts/BaseLayout.astro" /{?title}?/ "fancyJsHelper" "{fancyJsHelper()}"
+---
+const { title, fancyJsHelper } = Astro.props;
+---
+<html>
+  <head>
+    <!-- -->
+    <meta charset="utf-8">
+  </head>
+  <body>
+    <!-- -->
+    <h1>{title}</h1>
+    <slot /> <!-- محتوای شما اینجا تزریق می‌شود -->
+    <p>{fancyJsHelper()}</p>
+    <!-- -->
+  </body>
+</html>
+```
+
+هنگام استفاده از هر لایه (چه از طریق ویژگی `layout` در frontmatter و چه با import لایه)، باید تگ `<meta charset="utf-8">` را در لایه بگنجانید چون Astro دیگر آن را به‌طور خودکار به صفحه MDX اضافه نمی‌کند.
+
+<ReadMore>دربارهٔ پشتیبانی Markdown و MDX در Astro در [راهنمای Markdown](/fa/guides/markdown-content/) بیشتر بخوانید.</ReadMore>
+
+## تودرتو کردن لایه‌ها
+
+کامپوننت‌های لایه لازم نیست کل HTML یک صفحه را داشته باشند. می‌توانید لایه‌ها را به کامپوننت‌های کوچک‌تر بشکنید و آن‌ها را ترکیب کنید تا قالب‌های صفحه‌ای انعطاف‌پذیرتر بسازید. این الگو وقتی مفید است که بخواهید بخشی از کد را بین چند لایه به اشتراک بگذارید.
+
+برای مثال، کامپوننت لایهٔ `BlogPostLayout.astro` می‌تواند عنوان، تاریخ و نویسندهٔ پست را استایل دهد. سپس `BaseLayout.astro` سراسری سایت می‌تواند بقیهٔ قالب صفحه مثل ناوبری، فوتر، متاتگ‌های SEO، استایل‌های سراسری و فونت‌ها را مدیریت کند. همچنین می‌توانید props دریافتی از پست را مثل هر کامپوننت تودرتوی دیگری به لایهٔ دیگر پاس دهید.
+
+```astro {3} /</?BaseLayout>/ /</?BaseLayout url={frontmatter.url}>/
+---
+// src/layouts/BlogPostLayout.astro
+import BaseLayout from './BaseLayout.astro';
+const { frontmatter } = Astro.props;
+---
+<BaseLayout url={frontmatter.url}>
+  <h1>{frontmatter.title}</h1>
+  <h2>Post author: {frontmatter.author}</h2>
+  <slot />
+</BaseLayout>
+```

@@ -1,0 +1,273 @@
+---
+title: پیش‌واکشی
+description: لینک‌ها را پیش‌واکشی کنید تا ناوبری بین صفحات سریع‌تر شود.
+i18nReady: true
+---
+
+import { Steps } from '@astrojs/starlight/components'
+import Since from '~/components/Since.astro'
+
+زمان بارگذاری صفحات نقش بزرگی در کاربردپذیری و لذت کلی از یک سایت دارد. **پیش‌واکشی اختیاری** Astro مزایای ناوبری تقریباً آنی صفحات را به برنامهٔ چندصفحه‌ای (MPA) شما می‌آورد، هم‌زمان با تعامل بازدیدکنندگان با سایت.
+
+## فعال‌سازی پیش‌واکشی (Enable prefetching)
+
+می‌توانید پیش‌واکشی را با پیکربندی `prefetch` فعال کنید:
+
+```js title="astro.config.mjs" ins={4}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  prefetch: true
+});
+```
+
+یک اسکریپت پیش‌واکشی به همهٔ صفحات سایت شما اضافه می‌شود. سپس می‌توانید ویژگی `data-astro-prefetch` را به هر لینک `<a />` در سایت اضافه کنید تا پیش‌واکشی را فعال کنید. وقتی روی لینک hover می‌کنید، اسکریپت صفحه را در پس‌زمینه واکشی می‌کند.
+
+```html
+<a href="/about" data-astro-prefetch>
+```
+
+توجه کنید که پیش‌واکشی فقط برای لینک‌های داخل سایت شما کار می‌کند، نه لینک‌های خارجی.
+
+## پیکربندی پیش‌واکشی (Prefetch configuration)
+
+پیکربندی `prefetch` همچنین یک شیء گزینه می‌پذیرد تا پیش‌واکشی را بیشتر سفارشی کنید.
+
+### استراتژی‌های پیش‌واکشی (Prefetch strategies)
+
+Astro از ۴ استراتژی پیش‌واکشی برای موارد استفادهٔ مختلف پشتیبانی می‌کند:
+
+- `hover` (پیش‌فرض): پیش‌واکشی وقتی روی لینک hover می‌کنید یا فوکوس می‌دهید.
+- `tap`: پیش‌واکشی درست قبل از کلیک روی لینک.
+- `viewport`: پیش‌واکشی وقتی لینک‌ها وارد viewport می‌شوند.
+- `load`: پیش‌واکشی همهٔ لینک‌های صفحه پس از بارگذاری صفحه.
+
+می‌توانید استراتژی را برای یک لینک منفرد با دادن آن به ویژگی `data-astro-prefetch` مشخص کنید:
+
+```html
+<a href="/about" data-astro-prefetch="tap">About</a>
+```
+
+هر استراتژی طوری تنظیم شده که فقط در صورت نیاز پیش‌واکشی کند و پهنای باند کاربران را ذخیره کند. مثلاً:
+
+- اگر بازدیدکننده از [حالت صرفه‌جویی داده](https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation/saveData) استفاده کند یا [اتصال کند](https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation/effectiveType) داشته باشد، پیش‌واکشی به استراتژی `tap` برمی‌گردد.
+- hover یا اسکرول سریع روی لینک‌ها آن‌ها را پیش‌واکشی نمی‌کند.
+
+### استراتژی پیش‌واکشی پیش‌فرض (Default prefetch strategy)
+
+استراتژی پیش‌واکشی پیش‌فرض هنگام افزودن ویژگی `data-astro-prefetch` برابر `hover` است. برای تغییر آن، می‌توانید [`prefetch.defaultStrategy`](/fa/reference/configuration-reference/#prefetchdefaultstrategy) را در فایل `astro.config.mjs` پیکربندی کنید:
+
+```js title="astro.config.mjs" ins={4-6}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  prefetch: {
+    defaultStrategy: 'viewport'
+  }
+});
+```
+
+### پیش‌واکشی همهٔ لینک‌ها به‌صورت پیش‌فرض (Prefetch all links by default)
+
+اگر می‌خواهید همهٔ لینک‌ها را پیش‌واکشی کنید، از جمله آن‌هایی که ویژگی `data-astro-prefetch` ندارند، می‌توانید [`prefetch.prefetchAll`](/fa/reference/configuration-reference/#prefetchprefetchall) را روی `true` تنظیم کنید:
+
+```js title="astro.config.mjs" ins={4-6}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  prefetch: {
+    prefetchAll: true
+  }
+});
+```
+
+سپس می‌توانید برای لینک‌های منفرد با تنظیم `data-astro-prefetch="false"` از پیش‌واکشی انصراف دهید:
+
+```html
+<a href="/about" data-astro-prefetch="false">About</a>
+```
+
+استراتژی پیش‌واکشی پیش‌فرض برای همهٔ لینک‌ها را می‌توان با `prefetch.defaultStrategy` تغییر داد، همان‌طور که در [بخش استراتژی پیش‌واکشی پیش‌فرض](#default-prefetch-strategy) آمده است.
+
+## پیش‌واکشی برنامه‌ای (Prefetch programmatically)
+
+از آنجا که بعضی ناوبری‌ها همیشه به‌صورت لینک `<a />` ظاهر نمی‌شوند، می‌توانید به‌صورت برنامه‌ای نیز با API `prefetch()` از ماژول `astro:prefetch` پیش‌واکشی کنید:
+
+```astro
+<button id="btn">Click me</button>
+
+<script>
+  import { prefetch } from 'astro:prefetch';
+
+  const btn = document.getElementById('btn');
+  btn?.addEventListener('click', () => {
+    prefetch('/about');
+  });
+</script>
+```
+
+API `prefetch()` همان تشخیص [حالت صرفه‌جویی داده](https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation/saveData) و [اتصال کند](https://developer.mozilla.org/en-US/docs/Web/API/NetworkInformation/effectiveType) را دارد تا فقط در صورت نیاز پیش‌واکشی کند.
+
+برای نادیده گرفتن تشخیص اتصال کند، می‌توانید از گزینهٔ `ignoreSlowConnection` استفاده کنید:
+
+```js
+// حتی در حالت صرفه‌جویی داده یا اتصال کند پیش‌واکشی کن
+prefetch('/about', { ignoreSlowConnection: true });
+```
+
+### `eagerness`
+
+<p>
+**Type:** `'immediate' | 'eager' | 'moderate' | 'conservative'`<br />
+**Default:** `'immediate'`<br />
+<Since v="5.6.0" />
+</p>
+
+با فعال بودن فلگ آزمایشی [`clientPrerender`](/fa/reference/experimental-flags/client-prerender/)، می‌توانید از گزینهٔ `eagerness` روی `prefetch()` استفاده کنید تا به مرورگر پیشنهاد دهید لینک‌ها را با چه اشتیاقی پیش‌واکشی/پیش‌رندر کند.
+
+این از همان API توصیف‌شده در [Speculation Rules API](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/script/type/speculationrules#eagerness) پیروی می‌کند و به‌صورت پیش‌فرض `immediate` است (مشتاق‌ترین گزینه). به‌ترتیب کاهش اشتیاق، گزینه‌های دیگر `eager`، `moderate` و `conservative` هستند.
+
+گزینهٔ `eagerness` به شما امکان می‌دهد مزایای کاهش زمان انتظار را در برابر هزینهٔ پهنای باند، حافظه و CPU برای بازدیدکنندگان متعادل کنید. بعضی مرورگرها مثل Chrome [محدودیت‌هایی برای جلوگیری از حدس بیش از حد](https://developer.chrome.com/blog/speculation-rules-improvements#chrome-limits) دارند (پیش‌رندر/پیش‌واکشی بیش از حد لینک‌ها).
+
+ ```astro
+---
+---
+<script>
+// کنترل اشتیاق پیش‌واکشی با `experimental.clientPrerender`
+import { prefetch } from 'astro:prefetch';
+
+// این صفحه منابع زیادی مصرف می‌کند
+prefetch('/data-heavy-dashboard', { eagerness: 'conservative' });
+
+// این صفحه برای مسیر بازدیدکننده حیاتی است
+prefetch('/getting-started'); // پیش‌فرض `{ eagerness: 'immediate' }` است
+
+// ممکن است از این صفحه بازدید نشود
+prefetch('/terms-of-service', { eagerness: 'moderate' });
+</script>
+```
+
+برای استفادهٔ برنامه‌ای از `prefetch()` با مجموعه‌های بزرگ لینک، می‌توانید `eagerness: 'moderate'` را تنظیم کنید تا از استراتژی‌های [First In, First Out (FIFO)](https://en.wikipedia.org/wiki/FIFO_(computing_and_electronics)) و اکتشاف مرورگر بهره ببرید و بگذارید مرورگر تصمیم بگیرد چه زمانی و با چه ترتیبی پیش‌رندر/پیش‌واکشی کند:
+
+```astro "{eagerness: 'moderate'}"
+<a class="link-moderate" href="/nice-link-1">A Nice Link 1</a>
+<a class="link-moderate" href="/nice-link-2">A Nice Link 2</a>
+<a class="link-moderate" href="/nice-link-3">A Nice Link 3</a>
+<a class="link-moderate" href="/nice-link-4">A Nice Link 4</a>
+...
+<a class="link-moderate" href="/nice-link-20">A Nice Link 20</a>
+
+<script>
+  import { prefetch } from "astro:prefetch";
+
+  const linkModerate = document.getElementsByClassName("link-moderate");
+  for (const link of linkModerate) {
+    const href = link.getAttribute("href");
+    if (href) prefetch(href, { eagerness: "moderate" });
+  }
+</script>
+```
+
+مطمئن شوید `prefetch()` را فقط در اسکریپت‌های سمت کلاینت درون‌برد می‌کنید چون به APIهای مرورگر وابسته است.
+
+## استفاده با گذار نما (Using with View Transitions)
+
+وقتی از [`<ClientRouter />` آسترو](/fa/guides/view-transitions/#enabling-view-transitions-spa-mode) در یک صفحه استفاده می‌کنید، پیش‌واکشی نیز به‌صورت پیش‌فرض فعال می‌شود. پیکربندی پیش‌فرض `{ prefetchAll: true }` تنظیم می‌شود که [پیش‌واکشی همهٔ لینک‌ها](#prefetch-all-links-by-default) را در صفحه فعال می‌کند.
+
+می‌توانید پیکربندی پیش‌واکشی را در `astro.config.mjs` سفارشی کنید تا پیش‌فرض را بازنویسی کنید. مثلاً:
+  
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  // پیش‌واکشی را کاملاً غیرفعال کن
+  prefetch: false
+});
+```
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  // پیش‌واکشی را نگه دار، اما فقط برای لینک‌های دارای `data-astro-prefetch`
+  prefetch: {
+    prefetchAll: false
+  }
+});
+```
+
+## پشتیبانی مرورگر (Browser support)
+
+پیش‌واکشی Astro در صورت پشتیبانی مرورگر از [`<link rel="prefetch">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Attributes/rel/prefetch) استفاده می‌کند و در غیر این صورت به [`fetch()` API](https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API) برمی‌گردد.
+
+رایج‌ترین مرورگرها با تفاوت‌های جزئی از پیش‌واکشی Astro پشتیبانی می‌کنند:
+
+### Chrome
+
+Chrome از `<link rel="prefetch">` پشتیبانی می‌کند. پیش‌واکشی طبق انتظار کار می‌کند.
+
+همچنین کاملاً از `<script type="speculationrules">` از [Speculation Rules API](https://developer.mozilla.org/en-US/docs/Web/API/Speculation_Rules_API) پشتیبانی می‌کند که می‌تواند برای توصیف بیشتر [استراتژی‌ها و قوانین پیش‌واکشی](#eagerness) به‌کار رود و تجربهٔ کاربران Chrome را بهبود دهد. برای استفاده از این قابلیت با `prefetch()` باید آزمایش [`clientPrerender`](/fa/reference/experimental-flags/client-prerender/) را فعال کنید.
+
+### Firefox
+
+Firefox از `<link rel="prefetch">` پشتیبانی می‌کند اما ممکن است خطا نشان دهد یا کاملاً شکست بخورد:
+
+ - بدون هدر صریح کش (مثلاً [`Cache-Control`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control) یا [`Expires`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Expires))، پیش‌واکشی با خطای `NS_BINDING_ABORTED` مواجه می‌شود. 
+- حتی در صورت خطا، اگر پاسخ هدر [`ETag`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/ETag) مناسب داشته باشد، هنگام ناوبری دوباره استفاده می‌شود.
+- در غیر این صورت، اگر بدون هدرهای کش دیگر خطا بدهد، پیش‌واکشی کار نمی‌کند.
+
+### Safari
+
+Safari از `<link rel="prefetch">` پشتیبانی نمی‌کند و به `fetch()` API برمی‌گردد که نیاز به تنظیم هدرهای کش دارد (مثلاً [`Cache-Control`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Cache-Control)، [`Expires`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Expires) و [`ETag`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/ETag)). در غیر این صورت پیش‌واکشی کار نمی‌کند.
+
+**حالت خاص:** هدرهای `ETag` در پنجره‌های خصوصی کار نمی‌کنند.
+
+### توصیه‌ها (Recommendations)
+
+برای بهترین پشتیبانی از همهٔ مرورگرها، مطمئن شوید صفحات شما هدرهای کش مناسب دارند.
+
+برای صفحات ایستا یا پیش‌رندرشده، هدر `ETag` اغلب به‌صورت خودکار توسط پلتفرم استقرار تنظیم می‌شود و انتظار می‌رود بدون تنظیم اضافی کار کند.
+
+برای صفحات پویا و رندرشده در سمت سرور، هدرهای کش مناسب را خودتان بر اساس محتوای صفحه تنظیم کنید. برای اطلاعات بیشتر [مستندات MDN دربارهٔ کش HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Caching) را ببینید.
+
+## مهاجرت از `@astrojs/prefetch` (Migrating from `@astrojs/prefetch`)
+
+یکپارچه‌سازی `@astrojs/prefetch` در نسخهٔ v3.5.0 منسوخ شد و دیگر نگهداری نمی‌شود. از دستورالعمل‌های زیر برای مهاجرت به پیش‌واکشی داخلی Astro که جایگزین این یکپارچه‌سازی است استفاده کنید.
+
+<Steps>
+1. یکپارچه‌سازی `@astrojs/prefetch` را حذف کنید و پیکربندی `prefetch` را در `astro.config.mjs` فعال کنید:
+
+    ```js title="astro.config.mjs" ins={6} del={2,5}
+    import { defineConfig } from 'astro/config';
+    import prefetch from '@astrojs/prefetch';
+
+    export default defineConfig({
+      integrations: [prefetch()],
+      prefetch: true
+    });
+    ```
+
+2. گزینه‌های پیکربندی `@astrojs/prefetch` را تبدیل کنید:
+
+    - یکپارچه‌سازی منسوخ از گزینهٔ پیکربندی `selector` برای مشخص کردن لینک‌هایی که هنگام ورود به viewport باید پیش‌واکشی شوند استفاده می‌کرد.
+    
+      به‌جای آن `data-astro-prefetch="viewport"` را به این لینک‌های منفرد اضافه کنید.
+
+      ```html
+      <a href="/about" data-astro-prefetch="viewport">
+      ```
+
+    - یکپارچه‌سازی منسوخ از گزینهٔ پیکربندی `intentSelector` برای مشخص کردن لینک‌هایی که هنگام hover یا فوکوس باید پیش‌واکشی شوند استفاده می‌کرد.
+    
+      به‌جای آن `data-astro-prefetch` یا `data-astro-prefetch="hover"` را به این لینک‌های منفرد اضافه کنید:
+
+      ```html
+      <!-- اگر `defaultStrategy` روی `hover` (پیش‌فرض) باشد می‌توانید مقدار را حذف کنید -->
+      <a href="/about" data-astro-prefetch>
+
+      <!-- در غیر این صورت می‌توانید استراتژی پیش‌واکشی را صریحاً تعریف کنید -->
+      <a href="/about" data-astro-prefetch="hover">
+      ```
+
+    - گزینهٔ `throttles` از `@astrojs/prefetch` دیگر لازم نیست چون قابلیت جدید پیش‌واکشی به‌صورت خودکار زمان‌بندی و پیش‌واکشی بهینه انجام می‌دهد.
+</Steps>

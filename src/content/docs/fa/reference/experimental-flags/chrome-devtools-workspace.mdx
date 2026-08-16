@@ -1,0 +1,51 @@
+---
+title: فضای کاری آزمایشی Chrome DevTools
+sidebar:
+  label: فضای کاری Chrome DevTools
+i18nReady: true
+---
+
+import Since from '~/components/Since.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+
+<p>
+
+**نوع داده:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="5.13.0" />
+</p>
+
+یکپارچه‌سازی آزمایشی [فضای کاری Chrome DevTools](https://developer.chrome.com/docs/devtools/workspaces) را برای سرور توسعهٔ Astro فعال می‌کند.
+
+این ویژگی به شما اجازه می‌دهد فایل‌ها را مستقیماً در Chrome DevTools ویرایش کنید و آن تغییرات از طریق پوشهٔ فضای کاری متصل در سیستم فایل محلی منعکس شوند. این برای اعمال ویرایش‌هایی مانند تنظیم مقادیر CSS بدون ترک زبانهٔ مرورگر مفید است.
+
+با فعال بودن این ویژگی، اجرای `astro dev` به‌طور خودکار یک فضای کاری Chrome DevTools برای پروژه پیکربندی می‌کند. سپس پروژه به‌عنوان یک [منبع فضای کاری در دسترس که می‌توانید متصل کنید](#اتصال-پروژه) ظاهر می‌شود. سپس تغییراتی که در پنل «Sources» اعمال می‌کنید به‌طور خودکار در کد منبع پروژه ذخیره می‌شوند.
+
+برای فعال‌سازی این ویژگی، فلگ آزمایشی `chromeDevtoolsWorkspace` را به پیکربندی Astro اضافه کنید:
+
+```js title="astro.config.mjs" ins={4-6}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    chromeDevtoolsWorkspace: true,
+  },
+});
+```
+
+## اتصال پروژه
+
+Astro فایل پیکربندی لازم برای پشتیبانی از فضاهای کاری Chrome DevTools را می‌سازد. با این حال، پروژه باید همچنین [به‌عنوان منبع متصل شود](https://developer.chrome.com/docs/devtools/workspaces#manual-connection) تا ذخیرهٔ فایل فعال شود.
+
+<Steps>
+
+1. [سرور توسعهٔ Astro را شروع کنید](/fa/develop-and-build/#start-the-astro-dev-server) با دستور مناسب رابط خط فرمان (CLI) برای مدیر بستهٔ خود.
+
+2. به پیش‌نمایش سایت (مثلاً `http://localhost:4321/`) در Chrome بروید و DevTools را باز کنید.
+
+3. زیر زبانهٔ **Sources** > **Workspaces**، پوشهٔ پروژهٔ Astro را پیدا می‌کنید. روی **Connect** کلیک کنید تا پوشه به‌عنوان فضای کاری اضافه شود.
+
+</Steps>
+
+برای اطلاعات بیشتر [مستندات فضای کاری Chrome DevTools](https://developer.chrome.com/docs/devtools/workspaces#connect) را ببینید.

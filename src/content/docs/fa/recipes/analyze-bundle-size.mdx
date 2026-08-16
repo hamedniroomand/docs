@@ -1,0 +1,84 @@
+---
+title: تحلیل حجم باندل (Analyze Bundle Size)
+description: راهنمای تحلیل و بهینه‌سازی حجم خروجی بیلد در Astro با استفاده از rollup-plugin-visualizer.
+i18nReady: true
+type: recipe
+---
+
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+شناخت دقیق ماژول‌ها و پکیج‌هایی که در خروجی نهایی بیلد Astro قرار می‌گیرند، گام مهمی در بهبود عملکرد و سرعت بارگذاری سایت است. مصورسازی باندل (Bundle Visualization) به شما نشان می‌دهد کدام ماژول‌ها بیشترین حجم را اشغال کرده‌اند تا بتوانید تصمیمات بهتری برای بهینه‌سازی بگیرید.
+
+## دستورالعمل
+
+پلاگین [`rollup-plugin-visualizer`](https://github.com/btd/rollup-plugin-visualizer) به شما امکان می‌دهد تا یک گزارش تعاملی HTML از محتویات باندل بیلد خود بسازید.
+
+<Steps>
+1. نصب `rollup-plugin-visualizer`:
+
+    <PackageManagerTabs>
+        <Fragment slot="npm">
+        ```shell
+        npm install rollup-plugin-visualizer --save-dev
+        ```
+        </Fragment>
+        <Fragment slot="pnpm">
+        ```shell
+        pnpm add rollup-plugin-visualizer --save-dev
+        ```
+        </Fragment>
+        <Fragment slot="yarn">
+        ```shell
+        yarn add rollup-plugin-visualizer --save-dev
+        ```
+        </Fragment>
+    </PackageManagerTabs>
+
+2. افزودن پلاگین به فایل `astro.config.mjs`:
+
+    ```js
+    // @ts-check
+    import { defineConfig } from 'astro/config';
+    import { visualizer } from "rollup-plugin-visualizer";
+
+    export default defineConfig({
+      vite: {
+        plugins: [visualizer({
+          emitFile: true,
+          filename: "stats.html",
+        })]
+      }
+    });
+    ```
+
+3. اجرای دستور بیلد:
+
+    <PackageManagerTabs>
+        <Fragment slot="npm">
+        ```shell
+        npm run build
+        ```
+        </Fragment>
+        <Fragment slot="pnpm">
+        ```shell
+        pnpm build
+        ```
+        </Fragment>
+        <Fragment slot="yarn">
+        ```shell
+        yarn build
+        ```
+        </Fragment>
+    </PackageManagerTabs>
+
+4. باز کردن فایل `stats.html` تولیدشده:
+
+    - در پروژه‌های استاتیک، این فایل در ریشه پوشه `dist/` قرار می‌گیرد.
+    - در پروژه‌های دارای رندر درخواستی (SSR)، دو فایل `stats.html` مجزا یکی در `dist/client/` برای کلاینت و دیگری در `dist/server/` برای سرور تولید می‌شود.
+    - برای اطلاعات بیشتر در خصوص تحلیل بخش‌های مختلف، [مستندات Rollup Plugin Visualizer](https://github.com/btd/rollup-plugin-visualizer#how-to-use-generated-files) را مطالعه فرمایید.
+</Steps>
+
+:::note[نکته مهم]
+با توجه به معماری جزایر و هیدراسیون انتخابی در Astro، خروجی کلی بیلد لزوماً نشان‌دهنده میزان جاوااسکریپتی که یک کاربر در یک صفحه خاص دانلود می‌کند نیست؛ چرا که هر صفحه تنها جاوااسکریپت جزایر همان صفحه را لود می‌نماید.
+:::

@@ -1,0 +1,153 @@
+---
+type: integration
+title: '@astrojs/svelte'
+description: نحوه استفاده از یکپارچه‌سازی فریم‌ورک @astrojs/svelte برای گسترش پشتیبانی از کامپوننت‌ها در پروژه Astro.
+sidebar:
+  label: Svelte
+githubIntegrationURL: 'https://github.com/withastro/astro/tree/main/packages/integrations/svelte/'
+category: renderer
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import Since from '~/components/Since.astro';
+
+این **[یکپارچه‌سازی Astro][astro-integration]** رندر و هیدراسیون سمت کلاینت را برای کامپوننت‌های [Svelte](https://svelte.dev/) 5 فعال می‌کند. برای پشتیبانی از Svelte 3 و 4، به‌جای آن `@astrojs/svelte@5` را نصب کنید.
+
+## نصب و راه‌اندازی
+
+Astro دستور `astro add` را برای راه‌اندازی خودکار یکپارچه‌سازی‌های رسمی دارد. اگر ترجیح می‌دهید، می‌توانید [یکپارچه‌سازی‌ها را به‌صورت دستی نصب کنید](#نصب-دستی).
+
+برای نصب `@astrojs/svelte` دستور زیر را از پوشه پروژه اجرا کنید و مراحل را دنبال کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npx astro add svelte
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm astro add svelte
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn astro add svelte
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+اگر به مشکلی برخوردید، [می‌توانید آن را در GitHub گزارش دهید](https://github.com/withastro/astro/issues) و مراحل نصب دستی زیر را امتحان کنید.
+
+### نصب دستی
+
+ابتدا بستهٔ `@astrojs/svelte` را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install @astrojs/svelte
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add @astrojs/svelte
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add @astrojs/svelte
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+بیشتر مدیران بسته، وابستگی‌های همتا را هم نصب می‌کنند. اگر هنگام راه‌اندازی Astro هشداری شبیه `Cannot find package 'svelte'` دیدید، باید Svelte و TypeScript را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```sh
+  npm install svelte typescript
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```sh
+  pnpm add svelte typescript
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```sh
+  yarn add svelte typescript
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یکپارچه‌سازی را با ویژگی `integrations` در فایل `astro.config.*` اعمال کنید:
+
+```js title="astro.config.mjs" ins={2} ins="svelte()"
+import { defineConfig } from 'astro/config';
+import svelte from '@astrojs/svelte';
+
+export default defineConfig({
+  // ...
+  integrations: [svelte()],
+});
+```
+
+و فایل جدیدی به نام `svelte.config.js` در ریشه پروژه بسازید و کد زیر را به آن اضافه کنید:
+
+```js title="svelte.config.js"
+import { vitePreprocess } from '@astrojs/svelte';
+
+export default {
+  preprocess: vitePreprocess(),
+}
+```
+
+## شروع کار
+
+برای استفاده از اولین کامپوننت Svelte در Astro، به [مستندات فریم‌ورک رابط کاربری][astro-ui-frameworks] بروید. در آنجا این موارد را می‌بینید:
+
+* 📦 نحوه بارگذاری کامپوننت‌های فریم‌ورک،
+* 💧 گزینه‌های هیدراسیون سمت کلاینت، و
+* 🤝 فرصت ترکیب و تودرتو کردن فریم‌ورک‌ها با هم
+
+## گزینه‌ها
+
+این یکپارچه‌سازی با `@sveltejs/vite-plugin-svelte` کار می‌کند. برای سفارشی‌سازی کامپایلر Svelte می‌توانید گزینه‌ها را به یکپارچه‌سازی بدهید. جزئیات بیشتر را در [مستندات `@sveltejs/vite-plugin-svelte`](https://github.com/sveltejs/vite-plugin-svelte/blob/HEAD/docs/config.md) ببینید.
+
+می‌توانید گزینه‌ها را یا با پاس دادن به یکپارچه‌سازی `svelte` در `astro.config.mjs` تنظیم کنید یا در `svelte.config.js`. اگر هر دو موجود باشند، گزینه‌های `astro.config.mjs` اولویت دارند:
+
+```js title="astro.config.mjs" "extensions: ['.svelte']"
+import { defineConfig } from 'astro/config';
+import svelte from '@astrojs/svelte';
+
+export default defineConfig({
+  integrations: [svelte({ extensions: ['.svelte'] })],
+});
+```
+
+```js title="svelte.config.js"
+export default {
+  extensions: ['.svelte'],
+};
+```
+
+## پیش‌پردازنده‌ها
+
+<Since v="2.0.0" pkg="@astrojs/svelte" />
+
+اگر در فایل‌های Svelte از SCSS یا Stylus استفاده می‌کنید، می‌توانید فایل `svelte.config.js` بسازید تا Svelte آن‌ها را پیش‌پردازش کند و افزونهٔ IDE مربوط به Svelte فایل‌ها را درست پارس کند.
+
+```js title="svelte.config.js"
+import { vitePreprocess } from '@astrojs/svelte';
+
+export default {
+  preprocess: vitePreprocess(),
+};
+```
+
+این فایل پیکربندی هنگام اجرای `astro add svelte` به‌طور خودکار برای شما اضافه می‌شود. جزئیات بیشتر دربارهٔ `vitePreprocess` را در [مستندات `@sveltejs/vite-plugin-svelte`](https://github.com/sveltejs/vite-plugin-svelte/blob/HEAD/docs/preprocess.md) ببینید.
+
+[astro-integration]: /fa/guides/integrations/
+
+[astro-ui-frameworks]: /fa/guides/framework-components/#using-framework-components

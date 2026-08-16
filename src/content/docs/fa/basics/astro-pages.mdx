@@ -1,0 +1,140 @@
+---
+title: صفحات (Pages)
+description: راهنمای جامع ساخت، مسیریابی و مدیریت صفحات در Astro شامل صفحات پویا، partials و صفحات خطای سفارشی.
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+
+**صفحات (Pages)** فایل‌هایی هستند که در پوشه `src/pages/` پروژه Astro شما قرار می‌گیرند. این فایل‌ها وظیفه مدیریت مسیریابی (Routing)، بارگذاری داده‌ها و لایه‌بندی کلی هر صفحه از وب‌سایت شما را بر عهده دارند.
+
+---
+
+## انواع فایل‌های پشتیبانی‌شده برای صفحات
+
+فریم‌ورک Astro از انواع فایل‌های زیر در پوشه `src/pages/` پشتیبانی می‌کند:
+
+- [`.astro`](#صفحات-astro)
+- [`.md`](#صفحات-markdownmdx)
+- `.mdx` (با [نصب یکپارچه‌سازی MDX](/fa/guides/integrations-guide/mdx/))
+- [`.html`](#صفحات-html)
+- `.js`/`.ts` (به عنوان [نقاط پایانی API یا Endpoints](/fa/guides/endpoints/))
+
+---
+
+## مسیریابی مبتنی بر فایل (File-based Routing)
+
+فریم‌ورک Astro از استراتژی **مسیریابی مبتنی بر فایل** استفاده می‌کند. هر فایل در پوشه `src/pages/` بر اساس مسیر و نام فایل خود، به یک مسیر URL در سایت تبدیل می‌شود.
+
+یک فایل منفرد می‌تواند با استفاده از [مسیریابی پویا (Dynamic Routing)](/fa/guides/routing/#مسیرهای-پویا) چندین صفحه را تولید کند. این قابلیت به شما اجازه می‌دهد تا صفحاتی را حتی در صورتی که محتوای آن‌ها خارج از پوشه `/pages/` قرار دارد (مانند [مجموعه‌های محتوا](/fa/guides/content-collections/) یا سیستم‌های [CMS](/fa/guides/cms/)) ایجاد نمایید.
+
+<ReadMore>درباره [مسیریابی در Astro](/fa/guides/routing/) بیشتر بخوانید.</ReadMore>
+
+### لینک دادن میان صفحات
+
+در صفحات Astro از تگ‌های استاندارد [`<a>`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/a) برای لینک دادن به سایر صفحات سایت استفاده کنید. همیشه از **مسیر URL نسبی به دامنه ریشه** استفاده نمایید، نه مسیر نسبی فایلی روی دیسک:
+
+```astro title="src/pages/index.astro"
+مطالعه بیشتر درباره <a href="/authors/sonali/">سونالی</a>.
+```
+
+---
+
+## صفحات Astro
+
+صفحات با پسوند `.astro` ساخته می‌شوند و از تمام قابلیت‌های [کامپوننت‌های Astro](/fa/basics/astro-components/) پشتیبانی می‌کنند:
+
+```astro title="src/pages/index.astro"
+---
+---
+<html lang="fa" dir="rtl">
+  <head>
+    <title>صفحه اصلی من</title>
+  </head>
+  <body>
+    <h1>به وب‌سایت من خوش آمدید!</h1>
+  </body>
+</html>
+```
+
+یک صفحه باید یک سند کامل HTML تولید کند. اگر تگ‌های پایه به طور صریح تعریف نشده باشند، Astro به صورت خودکار اعلامیه `<!DOCTYPE html>` و محتوای لازم `<head>` را اضافه می‌کند (مگر اینکه صفحه را به عنوان [قطعه ناقص (Partial)](#قطعات-صفحه-partials) نشانه‌گذاری کنید).
+
+برای جلوگیری از تکرار ساختار مشترک HTML در همه صفحات، می‌توانید این بخش‌ها را به [کامپوننت‌های لایه‌بندی (Layouts)](/fa/basics/layouts/) منتقل کنید:
+
+```astro title="src/pages/index.astro"
+---
+import MySiteLayout from "../layouts/MySiteLayout.astro";
+---
+<MySiteLayout>
+  <p>محتوای اختصاصی صفحه من درون لایه مشترک قرار گرفت!</p>
+</MySiteLayout>
+```
+
+---
+
+## صفحات Markdown/MDX
+
+فایل‌های Markdown (`.md`) و MDX (`.mdx`) درون `src/pages/` نیز مستقیماً به عنوان صفحات سایت شناخته می‌شوند.
+
+:::tip[نکته]
+برای مقالات وبلاگ یا صفحات محصولات با ساختار مشترک، توصیه می‌شود به جای ساخت فایل‌های پراکنده در `src/pages/` از [مجموعه‌های محتوا (Content Collections)](/fa/guides/content-collections/) استفاده کنید.
+:::
+
+فایل‌های Markdown می‌توانند از ویژگی `layout` در فرانت‌متر برای پیچیدن محتوای خود درون یک کامپوننت لایه‌بندی استفاده کنند:
+
+```md
+---
+layout: ../layouts/MySiteLayout.astro
+title: صفحه مارک‌داون من
+---
+# عنوان صفحه
+
+این صفحه با فرمت **Markdown** نوشته شده است.
+```
+
+---
+
+## صفحات خطای سفارشی (Custom Error Pages)
+
+### صفحه خطای ۴۰۴ سفارشی
+
+با ایجاد فایل `src/pages/404.astro` یا `src/pages/404.md`، خروجی `404.html` در زمان بیلد تولید می‌شود که اکثر سرویس‌های هاستینگ آن را به عنوان صفحه خطای پیش‌فرض نمایش می‌دهند.
+
+### صفحه خطای ۵۰۰ سفارشی
+
+برای نمایش صفحه خطای ۵۰۰ در صفحاتی که [رندر سمت سرور (SSR)](/fa/guides/on-demand-rendering/) می‌شوند، فایل `src/pages/500.astro` را بسازید. این صفحه یک ویژگی به نام `error` دریافت می‌کند:
+
+```astro title="src/pages/500.astro"
+---
+interface Props {
+  error: unknown;
+}
+
+const { error } = Astro.props;
+---
+<div>{error instanceof Error ? error.message : "خطای ناشناخته سرور رخ داده است"}</div>
+```
+
+---
+
+## قطعات صفحه (Page Partials)
+
+<p><Since v="3.4.0" /></p>
+
+قطعات صفحه (Partials) کامپوننت‌هایی در `src/pages/` هستند که قصد ندارند به عنوان یک صفحه کامل HTML با تگ‌های `<!DOCTYPE>` و `<head>` رندر شوند. این ویژگی به ویژه هنگام استفاده از کتابخانه‌های فرانت‌اند نظیر [htmx](https://htmx.org/) یا [Alpine.js](https://alpinejs.dev/) برای بارگذاری تکه‌ای بخش‌هایی از صفحه بدون رفرش مرورگر کاربرد دارد:
+
+```astro title="src/pages/partials/clicked.astro"
+---
+export const partial = true;
+---
+<div>این بخش به صورت داینامیک از سرور بارگذاری شد!</div>
+```
+
+نمونه استفاده در htmx:
+
+```html
+<button hx-post="/partials/clicked/" hx-target="#result" hx-swap="innerHTML">
+  کلیک کنید
+</button>
+<div id="result"></div>
+```

@@ -1,0 +1,100 @@
+---
+title: استقرار سایت Astro در Sevalla
+description: نحوه استقرار سایت Astro روی وب با Sevalla.
+type: deploy
+logo: sevalla
+i18nReady: true
+sidebar:
+  label: Sevalla
+supports: ['ssr', 'static']
+---
+import { Steps } from '@astrojs/starlight/components';
+
+[Sevalla](https://sevalla.com/) یک پلتفرم همه‌کارهٔ میزبانی و مدیریت برای سایت‌های ایستا، اپلیکیشن‌ها و دیتابیس‌ها است.
+
+این راهنما جزئیات استقرار پروژه Astro در Sevalla را شرح می‌دهد.
+
+## پیش‌نیازها
+
+- یک [حساب **Sevalla**](https://sevalla.com/signup/).
+- پروژه Astro که به یک [مخزن Git عمومی یا خصوصی پشتیبانی‌شده](https://docs.sevalla.com/applications/git/overview) پوش شده باشد (GitHub، GitLab یا Bitbucket).
+
+## استقرار سایت ایستا
+
+میزبانی سایت ایستای Sevalla سایت را مستقیماً روی یک شبکهٔ لبهٔ جهانی مستقر می‌کند.
+
+<Steps>
+1. در داشبورد Sevalla یک [**Static Site**](https://docs.sevalla.com/static-sites/get-started/add-a-static-site) جدید بسازید.
+
+2. مخزن Git را وصل کنید (GitHub، GitLab یا Bitbucket).
+
+3. مخزن و شاخه را انتخاب کنید (مثلاً `main`).
+
+4. تنظیمات بیلد را پیکربندی کنید:
+
+   - **دستور بیلد:** `npm run build`
+   - **پوشهٔ انتشار:** `dist`
+
+5. برای استقرار روی **Create Static Site** کلیک کنید.
+</Steps>
+
+:::note
+Astro به‌طور پیش‌فرض `output: 'static'` است، بنابراین برای استقرار ایستا به پیکربندی اضافی نیاز نیست.
+:::
+
+## استقرار SSR
+
+میزبانی اپلیکیشن Sevalla از اپلیکیشن‌های فول‌استک پشتیبانی می‌کند. می‌توانید پروژه‌های Astro را با [رندر درخواستی](/fa/guides/on-demand-rendering/) (رندر سمت سرور) از طریق آداپتور Node.js مستقر کنید.
+
+<Steps>
+1. آداپتور [`@astrojs/node`](/fa/guides/integrations-guide/node/) را به پروژه Astro اضافه کنید.
+
+   ```bash
+   npx astro add node
+   ```
+
+2. آداپتور را در `astro.config.mjs` پیکربندی کنید. `mode: 'standalone'` را تنظیم کنید و مطمئن شوید `host: true` تنظیم شده تا سرور به همهٔ آدرس‌ها گوش دهد (برای محیط‌های کانتینری الزامی است).
+
+   ```js title="astro.config.mjs" {5,6-8,10}
+   import { defineConfig } from 'astro/config';
+   import node from '@astrojs/node';
+
+   export default defineConfig({
+     output: 'server',
+     adapter: node({
+       mode: 'standalone'
+     }),
+     server: {
+       host: true
+     }
+   });
+   ```
+
+3. مطمئن شوید `package.json` یک اسکریپت `start` دارد که سرور بیلدشده را اجرا می‌کند:
+
+   ```json title="package.json" {2}
+   "scripts": {
+     "start": "node ./dist/server/entry.mjs"
+   }
+   ```
+
+4. در داشبورد Sevalla یک [**Application**](https://docs.sevalla.com/applications/get-started/add-an-application) جدید بسازید.
+
+5. مخزن Git را وصل کنید.
+
+6. تنظیمات بیلد را پیکربندی کنید:
+
+   - **روش بیلد:** Sevalla پروژه‌های Node.js را به‌صورت خودکار تشخیص می‌دهد (از طریق Nixpacks).
+   - **دستور بیلد:** `npm run build`
+   - **دستور start:** `npm run start`
+
+7. برای استقرار روی **Create Application** کلیک کنید.
+</Steps>
+
+## عیب‌یابی
+
+### شکست بیلد
+پیام‌های خطا را در [**Build Logs**](https://docs.sevalla.com/applications/runtime-logs) داشبورد Sevalla بررسی کنید. مطمئن شوید همهٔ وابستگی‌ها در `dependencies` هستند (نه `devDependencies` اگر در زمان اجرا لازم باشند).
+
+### نسخهٔ Node
+مطمئن شوید نسخهٔ Node.js انتخاب‌شده در Sevalla با نسخهٔ توسعهٔ محلی مطابقت دارد (`node -v` را بررسی کنید).

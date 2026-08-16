@@ -1,0 +1,284 @@
+---
+type: tutorial
+title: افزودن محتوای پویا درباره خودتان
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  از متغیرها و رندر شرطی در صفحات Astro خود استفاده کنید
+i18nReady: true
+---
+import Checklist from '~/components/Checklist.astro';
+import Spoiler from '~/components/Spoiler.astro';
+import Blanks from '~/components/tutorial/Blanks.astro';
+import Box from '~/components/tutorial/Box.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+اکنون که یک وب‌سایت چندصفحه‌ای با محتوای HTML دارید، زمان آن رسیده است که کمی HTML پویا اضافه کنید!
+
+<PreCheck>
+  - عنوان صفحه خود را در frontmatter تعریف کرده و از آن در HTML استفاده کنید
+  - عناصر HTML را به‌صورت شرطی نمایش دهید
+  - مقداری محتوا درباره خودتان اضافه کنید
+</PreCheck>
+
+هر فایل HTML یک زبان معتبر در Astro است. اما با Astro می‌توانید کارهایی فراتر از یک HTML معمولی انجام دهید!
+
+## تعریف و استفاده از یک متغیر
+
+فایل `about.astro` را باز کنید که باید به این شکل باشد:
+
+```astro title="src/pages/about.astro"
+---
+---
+<html lang="fa">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>Astro</title>
+  </head>
+  <body>
+    <a href="/">خانه</a>
+    <a href="/about/">درباره من</a>
+    <a href="/blog/">وبلاگ</a>
+    <h1>درباره من</h1>
+    <h2>... و سایت جدید Astro من!</h2>
+
+    <p>من در حال گذراندن آموزش مقدماتی Astro هستم. این دومین صفحه وب‌سایت من است و اولین صفحه‌ای است که خودم ساخته‌ام!</p>
+
+    <p>این سایت با تکمیل بخش‌های بیشتر آموزش به‌روزرسانی می‌شود، پس مرتباً سر بزنید و پیشرفت سفر من را ببینید!</p>
+  </body>
+</html>
+```
+
+<Steps>
+1. خط زیر را با زبان JavaScript در اسکریپت frontmatter، بین **خط‌چین‌های کد** اضافه کنید:
+
+    ```astro title="src/pages/about.astro" ins={2}
+    ---
+    const pageTitle = "درباره من";
+    ---
+    ```
+
+2. هم عنوان استاتیک "Astro" در تگ `<title>` و هم سربرگ "درباره من" در HTML را با متغیر پویای `{pageTitle}` جایگزین کنید.
+
+    ```astro title="src/pages/about.astro" del={5,12} ins={6,13}
+    <html lang="fa">
+      <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width" />
+        <title>Astro</title>
+        <title>{pageTitle}</title>
+      </head>
+      <body>
+        <a href="/">خانه</a>
+        <a href="/about/">درباره من</a>
+        <a href="/blog/">وبلاگ</a>
+        <h1>درباره من</h1>
+        <h1>{pageTitle}</h1>
+        <h2>... و سایت جدید Astro من!</h2>
+
+        <p>من در حال گذراندن آموزش مقدماتی Astro هستم. این دومین صفحه وب‌سایت من است و اولین صفحه‌ای است که خودم ساخته‌ام!</p>
+
+        <p>این سایت با تکمیل بخش‌های بیشتر آموزش به‌روزرسانی می‌شود، پس مرتباً سر بزنید و پیشرفت سفر من را ببینید!</p>
+      </body>
+    </html>
+    ```
+
+3. پیش‌نمایش زنده صفحه `about/` را بازخوانی کنید.
+  
+    متن صفحه شما باید همان شکل قبلی را داشته باشد، و عنوان صفحه نمایش‌داده‌شده در تب مرورگر اکنون باید به جای "Astro"، عبارت "درباره من" را نشان دهد.
+
+    به جای تایپ مستقیم متن در تگ‌های HTML، شما به‌ترتیب یک متغیر را در دو بخش فایل `astro.` خود **تعریف و سپس استفاده کردید**.
+
+4. از همین الگو برای ایجاد مقدار `pageTitle` جهت استفاده در `index.astro` ("صفحه اصلی") و `blog.astro` ("وبلاگ یادگیری Astro من") استفاده کنید. HTML این صفحات را در هر دو مکان به‌روزرسانی کنید تا عنوان صفحه شما با سربرگ نمایش‌داده‌شده در هر صفحه مطابقت داشته باشد.
+</Steps>
+
+:::note[نکات کلیدی]
+1. متغیرها را در اسکریپت Astro با استفاده از عبارات JavaScript یا TypeScript **تعریف کنید**.
+2. از این متغیرها در قالب Astro خود درون آکولاد `{ }` **استفاده کنید** تا به Astro بگویید از مقداری JavaScript استفاده می‌کنید.
+:::
+
+## نوشتن عبارات JavaScript در Astro
+
+<Steps>
+1. کد JavaScript زیر را به frontmatter خود بین **خط‌چین‌های کد** اضافه کنید:
+
+      (می‌توانید کد را برای خودتان سفارشی‌سازی کنید، اما این آموزش از مثال زیر استفاده می‌کند.)
+
+    ```astro title="src/pages/about.astro" ins={4-9, 11}
+    ---
+    const pageTitle = "درباره من";
+
+    const identity = {
+      firstName: "سارا",
+      country: "کانادا",
+      occupation: "نویسنده فنی",
+      hobbies: ["عکاسی", "پرنده‌نگری", "بیسبال"],
+    };
+
+    const skills = ["HTML", "CSS", "JavaScript", "React", "Astro", "نوشتن مستندات"];
+    ---
+    ```
+
+2. سپس کد زیر را به قالب HTML خود، زیر محتوای موجود اضافه کنید:
+
+    ```astro title="src/pages/about.astro"
+    <p>چند حقیقت درباره من:</p>
+    <ul>
+      <li>نام من {identity.firstName} است.</li>
+      <li>من در {identity.country} زندگی می‌کنم و به عنوان {identity.occupation} کار می‌کنم.</li>
+      {identity.hobbies.length >= 2 && 
+        <li>دو تا از سرگرمی‌های من: {identity.hobbies[0]} و {identity.hobbies[1]} هستند.</li>
+      } 
+    </ul>
+    <p>مهارت‌های من عبارتند از:</p>
+    <ul>
+      {skills.map((skill) => <li>{skill}</li>)}
+    </ul>
+    ```
+</Steps>
+
+:::note[نکات کلیدی]
+1. نوشتن قالب در Astro بسیار شبیه به **نوشتن HTML** است، اما می‌توانید عبارات JavaScript را درون آن قرار دهید.
+2. اسکریپت frontmatter در Astro فقط شامل JavaScript است.
+3. می‌توانید از تمام **عملگرهای منطقی**، **عبارات** و **توابع** مدرن JavaScript در هر دو بخش فایل `astro.` استفاده کنید. اما آکولادها (تنها) در بدنه قالب HTML ضروری هستند.
+:::
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+1. بخش frontmatter یک فایل `astro.` به چه زبانی نوشته می‌شود؟
+
+    <MultipleChoice>
+        <Option>HTML</Option>
+        <Option>YAML</Option>
+        <Option isCorrect>JavaScript</Option>
+    </MultipleChoice>
+
+2. علاوه بر HTML، نحو Astro به شما اجازه می‌دهد از چه مواردی استفاده کنید؟
+
+    <MultipleChoice>
+        <Option isCorrect>عملگرهای منطقی، عبارات و توابع JavaScript</Option>
+        <Option>YAML</Option>
+        <Option>Markdown</Option>
+    </MultipleChoice>
+
+3. چه زمانی باید JavaScript خود را درون آکولاد بنویسید؟
+    <MultipleChoice>
+        <Option>
+          زمانی که مطمئن نیستید آیا درست است یا نه.
+        </Option>
+        <Option isCorrect>
+          هنگامی که درون بخش قالب HTML یک کامپوننت Astro هستید.
+          </Option>
+        <Option>
+          بین خط‌چین‌های کد در یک کامپوننت Astro.
+        </Option>
+    </MultipleChoice>
+</Box>
+
+## رندر شرطی عناصر
+
+همچنین می‌توانید از متغیرهای اسکریپت خود برای انتخاب اینکه آیا عناصر خاصی از محتوای `<body>` در HTML رندر شوند یا نه استفاده کنید.
+
+<Steps>
+1. خطوط زیر را به اسکریپت frontmatter خود اضافه کنید تا **متغیرها را تعریف کنید**:
+
+    ```astro title="src/pages/about.astro" ins={13-15}
+    ---
+    const pageTitle = "درباره من";
+
+    const identity = {
+      firstName: "سارا",
+      country: "کانادا",
+      occupation: "نویسنده فنی",
+      hobbies: ["عکاسی", "پرنده‌نگری", "بیسبال"],
+    };
+
+    const skills = ["HTML", "CSS", "JavaScript", "React", "Astro", "نوشتن مستندات"];
+
+    const happy = true;
+    const finished = false;
+    const goal = 3;
+    ---
+    ```
+
+2. خطوط زیر را در زیر پاراگراف‌های موجود خود اضافه نمایید.
+
+    سپس پیش‌نمایش زنده را در تب مرورگر خود بررسی کنید تا ببینید چه چیزی در صفحه نمایش داده می‌شود:
+
+    ```astro title="src/pages/about.astro" /:|&&/ "?"
+    {happy && <p>از یادگیری Astro خوشحالم!</p>}
+
+    {finished && <p>من این آموزش را تمام کردم!</p>}
+
+    {goal === 3 ? <p>هدف من پایان در ۳ روز است.</p> : <p>هدف من ۳ روز نیست.</p>}
+    ```
+
+3. قبل از رفتن به مرحله بعد، تغییرات خود را در GitHub کامیت کنید. این کار را هر بار که می‌خواهید کار خود را ذخیره کنید و وب‌سایت زنده خود را به‌روزرسانی نمایید انجام دهید.
+</Steps>
+
+:::tip[راهنمایی]
+نحو قالب‌سازی Astro شبیه به نحو JSX است. اگر تا به حال فکر کرده‌اید که چگونه از اسکریپت خود در HTML استفاده کنید، جستجو برای نحوه انجام آن در JSX شروع خوبی خواهد بود!
+:::
+
+
+<Box icon="question-mark">
+
+### الگو را تحلیل کنید
+
+با فرض اسکریپت `astro.` زیر:
+
+```astro title="src/pages/about.astro"
+---
+const operatingSystem = "Linux";
+const quantity = 3;
+const footwear = "boots";
+const student = false;
+---
+```
+
+برای هر عبارت در قالب Astro، آیا می‌توانید HTML ارسالی به مرورگر را پیش‌بینی کنید؟ برای دیدن پاسخ کلیک کنید!
+
+1.  `<p>{operatingSystem}</p>`
+
+    <p>
+      <Spoiler>`<p>Linux</p>`</Spoiler>
+    </p>
+
+2.  `{student && <p>I am still in school.</p>}`
+
+    <p>
+      <Spoiler>هیچ چیزی نمایش داده نمی‌شود زیرا مقدار `student` برابر با false است.</Spoiler>
+    </p>
+
+3.  `<p>I have {quantity + 8} pairs of {footwear}</p>`
+
+    <p>
+      <Spoiler>`<p>I have 11 pairs of boots</p>`</Spoiler>
+    </p>
+
+4.  `{operatingSystem === "MacOS" ? <p>I am using a Mac.</p> : <p>I am not using a Mac.</p>}`
+
+    <p>
+      <Spoiler>`<p>I am not using a Mac.</p>`</Spoiler>
+    </p>
+</Box>
+
+
+<Box icon="check-list">
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم مقادیر را در فایل‌های `astro.` تعریف کنم و از آن‌ها استفاده نمایم.
+- [ ] می‌توانم عناصر HTML را به‌صورت شرطی رندر کنم.
+</Checklist>
+</Box>
+
+
+### منابع
+
+- [عبارات پویا در Astro](/fa/reference/astro-syntax/#عبارات-شبیه-به-jsx)

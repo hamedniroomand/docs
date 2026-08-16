@@ -1,0 +1,166 @@
+---
+title: راه‌اندازی ویرایشگر
+description: ویرایشگر کد خود را برای ساخت با Astro تنظیم کنید.
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { Steps } from '@astrojs/starlight/components';
+import Badge from "~/components/Badge.astro"
+
+ویرایشگر کد را سفارشی کنید تا تجربه توسعه با Astro بهتر شود و قابلیت‌های جدید باز شود.
+
+## VS Code
+
+[VS Code](https://code.visualstudio.com/) ویرایشگر محبوبی برای توسعه‌دهندگان وب است که مایکروسافت ساخته. موتور VS Code ویرایشگرهای درون‌مرورگر محبوبی مثل [GitHub Codespaces](https://github.com/features/codespaces) را هم قدرت می‌دهد.
+
+Astro با هر ویرایشگری کار می‌کند. با این حال، VS Code ویرایشگر پیشنهادی ما برای پروژه‌های Astro است. یک [افزونه رسمی Astro برای VS Code](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode) نگهداری می‌کنیم که چند قابلیت کلیدی و بهبود تجربه توسعه را برای پروژه‌های Astro باز می‌کند.
+
+- برجسته‌سازی نحو برای فایل‌های `.astro`.
+- اطلاعات نوع TypeScript برای فایل‌های `.astro`.
+- [Intellisense در VS Code](https://code.visualstudio.com/docs/editor/intellisense) برای تکمیل کد، راهنمایی و بیشتر.
+
+برای شروع، همین امروز [افزونه Astro برای VS Code](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode) را نصب کنید.
+
+import ReadMore from '~/components/ReadMore.astro';
+
+<ReadMore>ببینید چگونه [TypeScript را در پروژه Astro راه‌اندازی کنید](/fa/guides/typescript/).</ReadMore>
+
+## Zed
+
+[Zed](https://zed.dev/) یک ویرایشگر چندنفره با کارایی بالا است که برای سرعت و پروژه‌های بزرگ بهینه شده. [افزونه Astro](https://zed.dev/extensions/astro) آن شامل برجسته‌سازی نحو برای فایل‌های `.astro`، تکمیل کد، قالب‌بندی، تشخیص خطا و رفتن به تعریف است.
+
+## محیط‌های JetBrains
+
+[Webstorm](https://www.jetbrains.com/webstorm/) یک IDE برای JavaScript و TypeScript است که از نسخه 2024.2 از Astro Language Server پشتیبانی می‌کند. این به‌روزرسانی برجسته‌سازی نحو، تکمیل کد و قالب‌بندی را می‌آورد.
+
+افزونه رسمی را از [JetBrains Marketplace](https://plugins.jetbrains.com/plugin/20959-astro) نصب کنید یا در زبانه Plugins محیط «Astro» را جستجو کنید. می‌توانید language server را در `Settings | Languages & Frameworks | TypeScript | Astro` روشن یا خاموش کنید.
+
+برای اطلاعات بیشتر درباره پشتیبانی Astro در Webstorm، [مستندات رسمی Webstorm برای Astro](https://www.jetbrains.com/help/webstorm/astro.html) را ببینید.
+
+## سایر ویرایشگرها
+
+جامعه ما چند افزونه برای ویرایشگرهای محبوب دیگر هم نگهداری می‌کند، از جمله:
+
+- [افزونه VS Code در Open VSX](https://open-vsx.org/extension/astro-build/astro-vscode) <span style="margin: 0.25em;"><Badge text="رسمی" /></span> — افزونه رسمی Astro برای VS Code، در رجیستری Open VSX برای ویرایشگرهایی مثل [Cursor](https://cursor.com) یا [VSCodium](https://vscodium.com/).
+- [افزونه Vim](https://github.com/wuelnerdotexe/vim-astro) <span style="margin: 0.25em;"><Badge class="neutral-badge" text="جامعه" /></span> — برجسته‌سازی نحو، تورفتگی و تا کردن کد برای Astro در Vim یا Neovim
+- افزونه‌های [LSP](https://github.com/neovim/nvim-lspconfig/blob/master/doc/configs.md#astro) و [TreeSitter](https://github.com/virchau13/tree-sitter-astro) برای Neovim <span style="margin: 0.25em;"><Badge class="neutral-badge" text="جامعه" /></span> — برجسته‌سازی نحو، تجزیه treesitter و تکمیل کد برای Astro در Neovim
+- Emacs — دستورالعمل [پیکربندی Emacs و Eglot](https://medium.com/@jrmjrm/configuring-emacs-and-eglot-to-work-with-astro-language-server-9408eb709ab0) <span style="margin: 0.25em;"><Badge class="neutral-badge" text="جامعه" /></span> برای کار با Astro
+- [برجسته‌سازی نحو Astro برای Sublime Text](https://packagecontrol.io/packages/Astro) <span style="margin: 0.25em;"><Badge class="neutral-badge" text="جامعه" /></span> — بسته Astro برای Sublime Text، در مدیر بسته Sublime Text.
+- [افزونه Nova](https://extensions.panic.com/extensions/sciencefidelity/sciencefidelity.astro/) <span style="margin: 0.25em;"><Badge class="neutral-badge" text="جامعه" /></span> — برجسته‌سازی نحو و تکمیل کد برای Astro در Nova
+
+## ویرایشگرهای درون‌مرورگر
+
+علاوه بر ویرایشگرهای محلی، Astro در ویرایشگرهای میزبانی‌شده در مرورگر هم خوب کار می‌کند، از جمله:
+
+- [StackBlitz](https://stackblitz.com/) و [CodeSandbox](https://codesandbox.io/) — ویرایشگرهای آنلاین در مرورگر، با پشتیبانی داخلی از برجسته‌سازی نحو برای فایل‌های `.astro`. نصب یا پیکربندی لازم نیست!
+- [GitHub.dev](https://github.dev/) — اجازه می‌دهد افزونه Astro برای VS Code را به‌صورت [افزونه وب](https://code.visualstudio.com/api/extension-guides/web-extensions) نصب کنید که فقط بخشی از قابلیت‌های کامل افزونه را می‌دهد. فعلاً فقط برجسته‌سازی نحو پشتیبانی می‌شود.
+
+## ابزارهای دیگر
+
+### ESLint
+
+[ESLint](https://eslint.org/) لینتر محبوبی برای JavaScript و JSX است. برای پشتیبانی Astro می‌توان [افزونه نگهداری‌شده توسط جامعه](https://github.com/ota-meshi/eslint-plugin-astro) را نصب کرد.
+
+برای اطلاعات بیشتر درباره نصب و راه‌اندازی ESLint، [راهنمای کاربر پروژه](https://ota-meshi.github.io/eslint-plugin-astro/user-guide/) را ببینید.
+
+### Stylelint
+
+[Stylelint](https://stylelint.io/) لینتر محبوبی برای CSS است. [یک پیکربندی Stylelint نگهداری‌شده توسط جامعه](https://github.com/ota-meshi/stylelint-config-html) از Astro پشتیبانی می‌کند.
+
+دستور نصب، یکپارچگی با ویرایشگر و اطلاعات بیشتر در README پروژه است.
+
+### Biome
+
+[Biome](https://biomejs.dev/) یک لینتر و قالب‌بند همه‌کاره برای وب است. [Biome فعلاً پشتیبانی آزمایشی از فایل‌های `.astro` دارد](https://biomejs.dev/internals/language-support/#html-super-languages-support) و می‌تواند frontmatter فایل‌های `.astro` را بررسی و قالب‌بندی کند.
+
+### Prettier
+
+[Prettier](https://prettier.io/) قالب‌بند محبوبی برای JavaScript، HTML، CSS و بیشتر است. اگر از [افزونه Astro برای VS Code](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode) استفاده کنید، قالب‌بندی با Prettier همراه است.
+
+برای افزودن پشتیبانی قالب‌بندی فایل‌های `.astro` بیرون از ویرایشگر (مثلاً CLI) یا در ویرایشگرهایی که ابزار ما را ندارند، [افزونه رسمی Prettier برای Astro](https://github.com/withastro/prettier-plugin-astro) را نصب کنید.
+
+<Steps>
+1. `prettier` و `prettier-plugin-astro` را نصب کنید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install --save-dev --save-exact prettier prettier-plugin-astro
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add --save-dev --save-exact prettier prettier-plugin-astro
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add --dev --exact prettier prettier-plugin-astro
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. یک فایل پیکربندی `.prettierrc` (یا `.prettierrc.json`، `.prettierrc.mjs`، یا [سایر قالب‌های پشتیبانی‌شده](https://prettier.io/docs/configuration)) در ریشه پروژه بسازید و `prettier-plugin-astro` را به آن اضافه کنید.
+
+    در همین فایل، parser فایل‌های Astro را هم به‌صورت دستی مشخص کنید.
+
+    ```json title=".prettierrc"
+    {
+      "plugins": ["prettier-plugin-astro"],
+      "overrides": [
+        {
+          "files": "*.astro",
+          "options": {
+            "parser": "astro"
+          }
+        }
+      ]
+    }
+    ```
+
+3. در صورت تمایل، افزونه‌های دیگر Prettier را نصب کنید و به فایل پیکربندی اضافه کنید. این افزونه‌ها ممکن است ترتیب خاصی نیاز داشته باشند. مثلاً اگر از Tailwind استفاده می‌کنید، `prettier-plugin-tailwindcss` باید [آخرین افزونه در آرایه plugins باشد](https://github.com/tailwindlabs/prettier-plugin-tailwindcss#compatibility-with-other-prettier-plugins).
+
+    ```json title=".prettierrc"
+    {
+      "plugins": [
+        "prettier-plugin-astro",
+        "prettier-plugin-tailwindcss" // باید آخرین باشد
+      ],
+      "overrides": [
+        {
+          "files": "*.astro",
+          "options": {
+            "parser": "astro"
+          }
+        }
+      ]
+    }
+    ```
+
+4. این دستور را در ترمینال اجرا کنید تا فایل‌ها قالب‌بندی شوند.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npx prettier . --write
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm exec prettier . --write
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn exec prettier . --write
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+</Steps>
+
+برای اطلاعات بیشتر درباره گزینه‌های پشتیبانی‌شده، راه‌اندازی Prettier در VS Code و موارد دیگر، [README افزونه Prettier](https://github.com/withastro/prettier-plugin-astro/blob/main/README.md) را ببینید.
+
+### dprint
+
+[dprint](https://dprint.dev/) قالب‌بند بسیار قابل‌پیکربندی است که زبان‌های زیادی از جمله JavaScript، TypeScript و CSS را پشتیبانی می‌کند. پشتیبانی از فایل‌های `.astro` را می‌توان با [افزونه markup_fmt](https://github.com/g-plane/markup_fmt) اضافه کرد.

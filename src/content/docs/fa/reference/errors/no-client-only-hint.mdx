@@ -1,0 +1,17 @@
+---
+title: Missing hint on client:only directive.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **NoClientOnlyHint**: Unable to render `COMPONENT_NAME`. When using the `client:only` hydration strategy, Astro needs a hint to use the correct renderer.
+
+## چه مشکلی رخ داده است؟
+کامپوننت‌های `client:only` روی سرور اجرا نمی‌شوند؛ بنابراین Astro نمی‌داند (و نمی‌تواند حدس بزند) از کدام رندرر استفاده کند و به یک راهنمایی نیاز دارد. مانند این:
+
+```astro
+	<SomeReactComponent client:only="react" />
+```
+
+**مطالعه بیشتر:**
+-  [`client:only`](/fa/reference/directives-reference/#clientonly)

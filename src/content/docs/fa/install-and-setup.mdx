@@ -1,0 +1,328 @@
+---
+title: نصب Astro
+sidebar:
+  label: نصب
+description: 'نحوه نصب Astro و شروع یک پروژه جدید.'
+i18nReady: true
+---
+import { Tabs, TabItem, FileTree, CardGrid, LinkCard, Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+[دستور CLI `create astro`](#نصب-از-طریق-جادوگر-cli) سریع‌ترین راه برای شروع یک پروژه جدید Astro از ابتدا است. این دستور شما را در تمام مراحل راه‌اندازی پروژه جدید Astro راهنمایی می‌کند و به شما امکان می‌دهد از میان چند قالب اولیه رسمی یکی را انتخاب کنید.
+
+شما همچنین می‌توانید این دستور CLI را با پرچم `template--` اجرا کنید تا پروژه خود را با استفاده از هر پوسته یا قالب اولیه موجود آغاز کنید. [ویترین پوسته‌ها و قالب‌های اولیه ما](https://astro.build/themes/) را بررسی کنید که در آن می‌توانید پوسته‌های مربوط به وبلاگ‌ها، پورتفولیوها، سایت‌های مستندات، صفحات فرود و موارد دیگر را مرور کنید!
+
+برای نصب دستی Astro، [راهنمای گام‌به‌گام نصب دستی ما](#راه‌اندازی-دستی) را ببینید.
+
+:::tip[پیش‌نمایش‌های آنلاین]
+ترجیح می‌دهید Astro را در مرورگر خود امتحان کنید؟ به [astro.new](https://astro.new/) سر بزنید تا قالب‌های اولیه ما را مرور کرده و بدون نیاز به ترک مرورگر، یک پروژه جدید Astro راه‌اندازی کنید.
+:::
+
+## پیش‌نیازها
+
+- **Node.js** - نسخه `v22.12.0` یا بالاتر. نسخه‌های فرد مانند `v23` پشتیبانی نمی‌شوند.
+- **ویرایشگر متن** - ما [VS Code](https://code.visualstudio.com/) را همراه با [افزونه رسمی Astro](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode) توصیه می‌کنیم.
+- **ترمینال** - دسترسی به Astro از طریق رابط خط فرمان (CLI) انجام می‌شود.
+
+## سازگاری با مرورگرها
+
+Astro با استفاده از Vite ساخته شده است که به‌طور پیش‌فرض مرورگرهای با پشتیبانی از JavaScript مدرن را هدف قرار می‌دهد. برای یک مرجع کامل، می‌توانید [فهرست نسخه‌های مرورگر پشتیبانی‌شده در Vite](https://vite.dev/guide/build.html#browser-compatibility) را مشاهده کنید.
+
+## نصب از طریق جادوگر CLI
+
+شما می‌توانید `create astro` را در هر مکانی از سیستم خود اجرا کنید، بنابراین نیازی به ایجاد یک پوشه خالی جدید قبل از شروع نیست. اگر هنوز پوشه خالی برای پروژه جدید خود ندارید، جادوگر به‌طور خودکار آن را برای شما ایجاد می‌کند.
+
+<Steps>
+1. دستور زیر را در ترمینال خود اجرا کنید تا جادوگر نصب شروع شود:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      # ایجاد یک پروژه جدید با npm
+      npm create astro@latest
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      # ایجاد یک پروژه جدید با pnpm
+      pnpm create astro@latest
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      # ایجاد یک پروژه جدید با yarn
+      yarn create astro
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+    اگر همه چیز به‌درستی پیش برود، یک پیام موفقیت و سپس چند مرحله پیشنهادی بعدی را مشاهده خواهید کرد.
+    
+2. اکنون که پروژه شما ایجاد شده است، می‌توانید با دستور `cd` وارد پوشه پروژه جدید خود شوید و شروع به استفاده از Astro کنید.
+
+3. اگر مرحله «Install dependencies?» را در طول جادوگر CLI نادیده گرفتید، حتماً قبل از ادامه کار وابستگی‌های خود را نصب کنید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm install
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn install
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+4. اکنون می‌توانید [سرور توسعه Astro را راه‌اندازی کنید](/fa/develop-and-build/#راه‌اندازی-سرور-توسعه-astro) و پیش‌نمایش زنده پروژه خود را هنگام ساخت مشاهده کنید!
+</Steps>
+
+## پرچم‌های نصب CLI
+
+می‌توانید دستور `create astro` را با پرچم‌های اضافی اجرا کنید تا فرایند راه‌اندازی (مانند پاسخ «yes» به همه سؤالات، نادیده گرفتن انیمیشن Houston) یا پروژه جدید خود (مانند نصب Git یا عدم نصب، افزودن یکپارچه‌سازی‌ها) را سفارشی‌سازی کنید.
+
+<ReadMore>[تمام پرچم‌های موجود برای دستور `create astro`](https://github.com/withastro/astro/blob/main/packages/create-astro/README.md) را ببینید.</ReadMore>
+
+### افزودن یکپارچه‌سازی‌ها
+
+شما می‌توانید با ارسال آرگومان `add--` به دستور `create astro`، یک پروژه جدید Astro را شروع کنید و هم‌زمان هر یک از [یکپارچه‌سازی‌های رسمی](/fa/guides/integrations/) یا یکپارچه‌سازی‌های جامعه کاربری که از دستور `astro add` پشتیبانی می‌کنند را نصب کنید.
+
+دستور زیر را در ترمینال خود اجرا کنید و هر یکپارچه‌سازی که از دستور `astro add` پشتیبانی می‌کند را جایگزین نمایید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # ایجاد یک پروژه جدید با React و Partytown
+  npm create astro@latest -- --add react --add partytown
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # ایجاد یک پروژه جدید با React و Partytown
+  pnpm create astro@latest --add react --add partytown
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # ایجاد یک پروژه جدید با React و Partytown
+  yarn create astro --add react --add partytown
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+### استفاده از پوسته یا قالب اولیه
+
+شما می‌توانید با ارسال آرگومان `template--` به دستور `create astro`، یک پروژه جدید Astro را بر اساس یک [نمونه رسمی](https://github.com/withastro/astro/tree/main/examples) یا شاخه `main` هر مخزن GitHub آغاز کنید.
+
+دستور زیر را در ترمینال خود اجرا کنید و نام قالب اولیه رسمی Astro یا نام کاربری و مخزن GitHub پوسته‌ای را که می‌خواهید استفاده کنید جایگزین نمایید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # ایجاد یک پروژه جدید با یک نمونه رسمی
+  npm create astro@latest -- --template <example-name>
+
+  # ایجاد یک پروژه جدید بر اساس شاخه main یک مخزن GitHub
+  npm create astro@latest -- --template <github-username>/<github-repo>
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # ایجاد یک پروژه جدید با یک نمونه رسمی
+  pnpm create astro@latest --template <example-name>
+  
+  # ایجاد یک پروژه جدید بر اساس شاخه main یک مخزن GitHub
+  pnpm create astro@latest --template <github-username>/<github-repo>
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # ایجاد یک پروژه جدید با یک نمونه رسمی
+  yarn create astro --template <example-name>
+  
+  # ایجاد یک پروژه جدید بر اساس شاخه main یک مخزن GitHub
+  yarn create astro --template <github-username>/<github-repo>
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+به‌طور پیش‌فرض، این دستور از شاخه `main` مخزن قالب استفاده می‌کند. برای استفاده از یک شاخه دیگر، آن را به عنوان بخشی از آرگومان `template--` ارسال کنید: `<github-username>/<github-repo>#<branch>`.
+
+## راه‌اندازی دستی
+
+این راهنما مراحل نصب و پیکربندی دستی یک پروژه جدید Astro را به شما آموزش می‌دهد.
+
+اگر ترجیح می‌دهید از ابزار خودکار `create astro` استفاده نکنید، می‌توانید با دنبال کردن راهنمای زیر پروژه خود را شخصاً راه‌اندازی کنید.
+
+<Steps>
+1. ایجاد پوشه
+
+    یک پوشه خالی با نام پروژه خود ایجاد کنید و سپس وارد آن شوید.
+
+    ```bash
+    mkdir my-astro-project
+    cd my-astro-project
+    ```
+
+    پس از ورود به پوشه جدید، فایل `package.json` پروژه خود را ایجاد کنید. با استفاده از این فایل، وابستگی‌های پروژه خود از جمله Astro را مدیریت خواهید کرد. اگر با این فرمت فایل آشنایی ندارید، دستور زیر را برای ایجاد آن اجرا کنید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm init --yes
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm init 
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn init --yes
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. نصب Astro
+
+    ابتدا وابستگی‌های پروژه Astro را درون پروژه خود نصب کنید.
+
+    :::note[مهم]
+    Astro باید به‌صورت محلی (local) نصب شود، نه سراسری (global). اطمینان حاصل کنید که `npm install -g astro`، `pnpm add -g astro` یا `yarn add global astro` را اجرا **نمی‌کنید**.
+    :::
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install astro
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add astro
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add astro
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+    سپس بخش پیش‌فرض "scripts" در فایل `package.json` خود را با موارد زیر جایگزین کنید:
+
+    ```json title="package.json" del={3} ins={4-6}
+    {
+      "scripts": {
+        "test": "echo \"Error: no test specified\" && exit 1",
+        "dev": "astro dev",
+        "build": "astro build",
+        "preview": "astro preview"
+      },
+    }
+    ```
+
+    در ادامه این راهنما از این اسکریپت‌ها برای اجرای Astro و دستورات مختلف آن استفاده خواهید کرد.
+
+3. ایجاد اولین صفحه
+
+    در ویرایشگر متن خود، یک فایل جدید در مسیر `src/pages/index.astro` ایجاد کنید. این نخستین صفحه Astro در پروژه شما خواهد بود.
+
+    برای این راهنما، قطعه کد زیر (شامل خط‌چین‌های `---`) را کپی کرده و در فایل جدید خود جای‌گذاری کنید:
+
+    ```astro title="src/pages/index.astro"
+    ---
+    // به Astro خوش آمدید! همه چیز بین این سه خط‌چین
+    // بخش "frontmatter کامپوننت" شما است. این کد هرگز در مرورگر اجرا نمی‌شود.
+    console.log('این پیام در ترمینال شما اجرا می‌شود، نه در مرورگر!');
+    ---
+    <!-- در زیر "قالب کامپوننت" شما قرار دارد. این فقط HTML است، اما با
+        کمی جادو برای کمک به شما در ساخت قالب‌های عالی. -->
+    <html>
+      <body>
+        <h1>سلام، دنیا!</h1>
+      </body>
+    </html>
+    <style>
+      h1 {
+        color: orange;
+      }
+    </style>
+    ```
+
+4. ایجاد اولین فایل استاتیک
+
+    همچنین باید یک پوشه `public/` ایجاد کنید تا دارایی‌های استاتیک خود را ذخیره کنید. Astro همیشه این دارایی‌ها را در ساخت نهایی (build) شما قرار می‌دهد، بنابراین می‌توانید با خیال راحت از داخل قالب‌های کامپوننت به آن‌ها ارجاع دهید.
+
+    در ویرایشگر متن خود، یک فایل جدید در مسیر `public/robots.txt` ایجاد کنید. `robots.txt` یک فایل ساده است که بیشتر سایت‌ها برای راهنمایی ربات‌های جستجوگر مانند گوگل قرار می‌دهند.
+
+    برای این راهنما، قطعه کد زیر را کپی کرده و در فایل جدید خود قرار دهید:
+
+    ```diff title="public/robots.txt"
+    # مثال: به همه ربات‌ها اجازه بررسی و ایندکس سایت را می‌دهد.
+    # نحو کامل: https://developers.google.com/search/docs/advanced/robots/create-robots-txt
+    User-agent: *
+    Allow: /
+    ```
+
+5. ایجاد `astro.config.mjs`
+
+    پیکربندی Astro با استفاده از `astro.config.mjs` انجام می‌شود. اگر نیازی به پیکربندی Astro ندارید این فایل اختیاری است، اما ممکن است بخواهید هم‌اکنون آن را بسازید.
+
+    فایل `astro.config.mjs` را در ریشه پروژه خود ایجاد کرده و کد زیر را درون آن کپی کنید:
+
+    ```js title="astro.config.mjs"
+    import { defineConfig } from "astro/config";
+
+    // https://astro.build/config
+    export default defineConfig({});
+    ```
+
+    اگر می‌خواهید [کامپوننت‌های فریم‌ورک رابط کاربری](/fa/guides/framework-components/) مانند React، Svelte و غیره را اضافه کنید یا از ابزارهای دیگری مانند MDX یا Partytown در پروژه خود استفاده کنید، در همین فایل [یکپارچه‌سازی‌ها را به‌صورت دستی وارد و پیکربندی می‌کنید](/fa/guides/integrations/).
+
+    <ReadMore>برای اطلاعات بیشتر، [مرجع پیکربندی API](/fa/reference/configuration-reference/) Astro را بخوانید.</ReadMore>
+
+6. افزودن پشتیبانی از TypeScript
+
+    پیکربندی TypeScript با استفاده از `tsconfig.json` انجام می‌شود. حتی اگر کد TypeScript نمی‌نویسید، این فایل مهم است تا ابزارهایی مانند Astro و VS Code پروژه شما را به‌درستی درک کنند. برخی از قابلیت‌ها (مانند درون‌برد بسته‌های npm) بدون فایل `tsconfig.json` در ویرایشگر به‌طور کامل پشتیبانی نمی‌شوند.
+
+    اگر قصد نوشتن کد TypeScript دارید، استفاده از قالب `strict` یا `strictest` در Astro توصیه می‌شود. می‌توانید پیکربندی این سه قالب را در [astro/tsconfigs/](https://github.com/withastro/astro/blob/main/packages/astro/tsconfigs/) مشاهده و مقایسه کنید.
+
+    فایل `tsconfig.json` را در ریشه پروژه خود ایجاد کرده و کد زیر را درون آن کپی کنید (می‌توانید از `base`، `strict` یا `strictest` برای قالب TypeScript خود استفاده کنید):
+
+    ```json title="tsconfig.json" "base"
+    {
+      "extends": "astro/tsconfigs/base"
+    }
+    ```
+
+    <ReadMore>برای اطلاعات بیشتر، [راهنمای راه‌اندازی TypeScript](/fa/guides/typescript/#راه‌اندازی) در Astro را بخوانید.</ReadMore>
+
+7. مراحل بعدی
+
+    اگر مراحل بالا را دنبال کرده باشید، ساختار پوشه پروژه شما اکنون باید به این صورت باشد:
+
+    <FileTree>
+    - node_modules/
+    - public/
+      - robots.txt
+    - src/
+      - pages/
+        - index.astro
+    - astro.config.mjs
+    - package-lock.json یا `yarn.lock`، `pnpm-lock.yaml` و غیره
+    - package.json
+    - tsconfig.json
+    </FileTree>
+
+8. اکنون می‌توانید [سرور توسعه Astro را راه‌اندازی کنید](/fa/develop-and-build/#راه‌اندازی-سرور-توسعه-astro) و پیش‌نمایش زنده پروژه خود را هنگام ساخت مشاهده کنید!
+
+</Steps>

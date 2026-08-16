@@ -1,0 +1,14 @@
+---
+title: Astro.glob() used outside of an Astro file.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+:::caution[منسوخ‌شده]
+این خطا همراه با حذف `Astro.glob()` در Astro نسخهٔ ۶.۰.۰ برداشته شد.
+:::
+
+> **AstroGlobUsedOutside**: `Astro.glob(GLOB_STR)` can only be used in `.astro` files. `import.meta.glob(GLOB_STR)` can be used instead to achieve a similar result.
+
+## چه مشکلی رخ داده است؟
+`Astro.glob()` را فقط می‌توان در فایل‌های `.astro` استفاده کرد. می‌توانید به‌جای آن از [`import.meta.glob()`](https://vite.dev/guide/features.html#glob-import) برای رسیدن به نتیجهٔ مشابه استفاده کنید.

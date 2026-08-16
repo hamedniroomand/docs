@@ -1,0 +1,83 @@
+---
+type: tutorial
+title: استقرار سایت در وب
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  مخزن GitHub پروژه آموزشی خود را به Netlify متصل کرده و در وب مستقر کنید
+i18nReady: true
+---
+import Checklist from '~/components/Checklist.astro';
+import Box from '~/components/tutorial/Box.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+import Badge from "~/components/Badge.astro"
+
+<PreCheck>
+  - مخزن GitHub خود را به عنوان یک برنامه جدید در Netlify اضافه کنید
+  - سایت Astro خود را در وب مستقر کنید
+</PreCheck>
+
+در اینجا، شما مخزن GitHub خود را به Netlify متصل خواهید کرد. Netlify هر بار که تغییری را در کد خود کامیت کنید، از آن پروژه برای ساخت و استقرار زنده سایت شما در وب استفاده می‌کند.
+
+:::tip[ما از...]
+این آموزش از **Netlify** استفاده خواهد کرد، اما می‌توانید از سرویس میزبانی دلخواه خود برای [استقرار سایت Astro در اینترنت](/fa/guides/deploy/) استفاده کنید.
+:::
+
+## ایجاد یک سایت جدید در Netlify
+
+<Steps>
+1. اگر حسابی در [Netlify](https://netlify.com) ندارید، یک حساب کاربری رایگان ایجاد کنید.
+
+    نام کاربری خود را به خاطر بسپارید. داشبورد و هر سایتی که ایجاد می‌کنید را در آدرس `https://app.netlify.com/teams/username` مشاهده خواهید کرد.
+
+2. روی <kbd>Add new project</kbd> > <kbd>Import an existing project</kbd> کلیک کنید.
+
+    از شما خواسته می‌شود به یک ارائه‌دهنده Git متصل شوید. GitHub را انتخاب کرده و مراحل روی صفحه را برای احراز هویت حساب GitHub خود دنبال نمایید. سپس، مخزن GitHub پروژه Astro خود را از فهرست ارائه‌شده انتخاب کنید.
+
+3. در مرحله نهایی، Netlify تنظیمات سایت برنامه شما را نمایش می‌دهد. مقادیر پیش‌فرض باید برای پروژه Astro شما صحیح باشند، بنابراین می‌توانید به پایین اسکرول کرده و روی <kbd>Deploy site</kbd> کلیک کنید.
+</Steps>
+
+تبریک می‌گوییم، شما یک وب‌سایت Astro دارید!
+
+## تغییر نام پروژه شما
+
+در صفحه نمای کلی سایت خود در Netlify، نام تصادفی پروژه خود و نشانی وب‌سایت خود را به شکل `https://project-name-123456.netlify.app` مشاهده خواهید کرد. می‌توانید نام پروژه خود را به چیزی به‌یادماندنی‌تر تغییر دهید، و این کار به‌طور خودکار آدرس وب‌سایت شما را به‌روز می‌کند.
+
+## مشاهده وب‌سایت جدید شما
+
+روی نشانی وب در تنظیمات سایت خود کلیک کنید یا آن را در پنجره مرورگر تایپ نمایید تا وب‌سایت جدید خود را مشاهده کنید.
+
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+می‌خواهید صفحه اصلی وب‌سایت موجود خود را به‌روز کنید. چه مراحلی را طی می‌کنید؟
+
+  <MultipleChoice>
+    <Option>
+      ترمینال را باز می‌کنم، دستور `create astro` را اجرا می‌کنم و سپس نشانی Netlify خود را بررسی می‌کنم.
+    </Option>
+    <Option>
+      تنظیمی را در برنامه Netlify خود تغییر می‌دهم، سپس یک پروژه جدید Astro را در astro.new شروع می‌کنم.
+    </Option>
+    <Option isCorrect>
+      تغییری در `index.astro` ایجاد می‌کنم. تغییرات را کامیت کرده و به GitHub ارسال (push) می‌کنم. Netlify بقیه کارها را انجام می‌دهد!
+    </Option>
+  </MultipleChoice>
+ </Box>
+
+<Box icon="check-list">
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم وب‌سایت به‌روزشده خود را به‌صورت آنلاین مشاهده کنم.
+- [ ] آماده‌ام تا به کدنویسی بازگردم!
+</Checklist>
+</Box>
+
+### منابع
+
+- <p>[راهنمای گام‌به‌گام استقرار در Netlify](https://www.netlify.com/blog/2016/09/29/a-step-by-step-guide-deploying-on-netlify/) <Badge class="neutral-badge" text="external" /></p>

@@ -1,0 +1,254 @@
+---
+type: tutorial
+title: 'بازگشت به خشکی. وبلاگ خود را از روز به شب ببرید، بدون نیاز به هیچ جزیره‌ای!'
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  یک تغییردهنده تم روشن/تیره را تنها با استفاده از JavaScript و CSS بسازید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+اکنون که می‌توانید جزایر Astro را برای عناصر تعاملی بسازید، فراموش نکنید که می‌توانید تنها با JavaScript و CSS ساده (vanilla) کارهای زیادی انجام دهید!
+
+بیایید یک آیکون قابل کلیک بسازیم تا به کاربران شما اجازه دهد با استفاده از یک تگ `<script>` دیگر بین حالت روشن یا تیره جابه‌جا شوند... بدون ارسال هیچ JavaScript فریم‌ورکی به مرورگر.
+
+<PreCheck>
+  - یک تغییردهنده تم تعاملی را تنها با JavaScript و CSS بسازید
+  - تا جای ممکن کمترین JavaScript را به مرورگر ارسال کنید!
+</PreCheck>
+
+## افزودن و استایل‌دهی به آیکون تغییر تم
+
+<Steps>
+1. یک فایل جدید در `src/components/ThemeIcon.astro` ایجاد کرده و کد زیر را در آن قرار دهید:
+
+    ```astro title="src/components/ThemeIcon.astro"
+    ---
+    ---
+    <button id="themeToggle" aria-label="تغییر تم">
+      <svg aria-hidden="true" width="30px" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+        <path class="sun" fill-rule="evenodd" d="M12 17.5a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zm0 1.5a7 7 0 1 0 0-14 7 7 0 0 0 0 14zm12-7a.8.8 0 0 1-.8.8h-2.4a.8.8 0 0 1 0-1.6h2.4a.8.8 0 0 1 .8.8zM4 12a.8.8 0 0 1-.8.8H.8a.8.8 0 0 1 0-1.6h2.5a.8.8 0 0 1 .8.8zm16.5-8.5a.8.8 0 0 1 0 1l-1.8 1.8a.8.8 0 0 1-1-1l1.7-1.8a.8.8 0 0 1 1 0zM6.3 17.7a.8.8 0 0 1 0 1l-1.7 1.8a.8.8 0 1 1-1-1l1.7-1.8a.8.8 0 0 1 1 0zM12 0a.8.8 0 0 1 .8.8v2.5a.8.8 0 0 1-1.6 0V.8A.8.8 0 0 1 12 0zm0 20a.8.8 0 0 1 .8.8v2.4a.8.8 0 0 1-1.6 0v-2.4a.8.8 0 0 1 .8-.8zM3.5 3.5a.8.8 0 0 1 1 0l1.8 1.8a.8.8 0 1 1-1 1L3.5 4.6a.8.8 0 0 1 0-1zm14.2 14.2a.8.8 0 0 1 1 0l1.8 1.7a.8.8 0 0 1-1 1l-1.8-1.7a.8.8 0 0 1 0-1z"/>
+        <path class="moon" fill-rule="evenodd" d="M16.5 6A10.5 10.5 0 0 1 4.7 16.4 8.5 8.5 0 1 0 16.4 4.7l.1 1.3zm-1.7-2a9 9 0 0 1 .2 2 9 9 0 0 1-11 8.8 9.4 9.4 0 0 1-.8-.3c-.4 0-.8.3-.7.7a10 10 0 0 0 .3.8 10 10 0 0 0 9.2 6 10 10 0 0 0 4-19.2 9.7 9.7 0 0 0-.9-.3c-.3-.1-.7.3-.6.7a9 9 0 0 1 .3.8z"/>
+      </svg>
+    </button>
+
+    <style>
+      #themeToggle {
+        border: 0;
+        background: none;
+      }
+      .sun { fill: black; }
+      .moon { fill: transparent; }
+
+      :global(.dark) .sun { fill: transparent; }
+      :global(.dark) .moon { fill: white; }
+    </style>
+    ```
+
+2. کامپوننت `<ThemeIcon />` را در `Header.astro` وارد کرده و اضافه کنید تا در همه صفحات نمایش داده شود:
+
+    ```astro title="src/components/Header.astro" ins={4,8-9,11,16-21}
+    ---
+    import Menu from './Menu.astro';
+    import Navigation from './Navigation.astro';
+    import ThemeIcon from './ThemeIcon.astro';
+    ---
+    <header>
+      <nav>
+        <div>
+          <ThemeIcon />
+          <Menu />
+        </div>
+        <Navigation />
+      </nav>
+    </header>
+
+    <style>
+      div {
+        display: flex;
+        justify-content: space-between;
+      }
+    </style>
+    ```
+
+3. در پیش‌نمایش مرورگر خود به `http://localhost:4321` سر بزنید تا آیکون را اکنون در همه صفحات خود مشاهده کنید.
+</Steps>
+
+## افزودن استایل‌های CSS برای تم تیره
+
+رنگ‌های جایگزینی را برای استفاده در حالت تیره انتخاب کنید.
+
+<Steps>
+1. در `global.css` استایل‌های تم تیره را تعریف نمایید:
+
+    ```css title="src/styles/global.css"
+    html.dark {
+      background-color: #0d0950;
+      color: #fff;
+    }
+
+    .dark .menu {
+      background-color: #fff;
+      color: #000;
+    }
+
+    .dark .nav-links a:hover,
+    .dark .nav-links a:focus {
+      color: #0d0950;
+    }
+
+    .dark .nav-links a {
+      color: #fff;
+    }
+
+    .dark a {
+      color: #ff9776;
+    }
+    ```
+</Steps>
+
+## افزودن تعاملی بودن در سمت کلاینت
+
+برای افزودن قابلیت تعاملی به کامپوننت Astro می‌توانید از تگ `<script>` استفاده کنید:
+
+<Steps>
+1. تگ `<script>` زیر را در `src/components/ThemeIcon.astro` بعد از تگ `<style>` اضافه کنید:
+
+    ```astro title="src/components/ThemeIcon.astro" ins={9-38}
+    <style>
+      .sun { fill: black; }
+      .moon { fill: transparent; }
+
+      :global(.dark) .sun { fill: transparent; }
+      :global(.dark) .moon { fill: white; }
+    </style>
+
+    <script is:inline>
+      const theme = (() => {
+        const localStorageTheme = localStorage?.getItem("theme") ?? '';
+        if (['dark', 'light'].includes(localStorageTheme)) {
+          return localStorageTheme;
+        }
+        if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
+          return 'dark';
+        }
+          return 'light';
+      })();
+          
+      if (theme === 'light') {
+        document.documentElement.classList.remove('dark');
+      } else {
+        document.documentElement.classList.add('dark');
+      }
+
+      window.localStorage.setItem('theme', theme);
+
+      const handleToggleClick = () => {
+        const element = document.documentElement;
+        element.classList.toggle("dark");
+        
+        const isDark = element.classList.contains("dark");
+        localStorage.setItem("theme", isDark ? "dark" : "light");
+      }
+
+      document.getElementById("themeToggle")?.addEventListener("click", handleToggleClick);
+    </script>
+    ```
+
+2. پیش‌نمایش مرورگر خود را در `http://localhost:4321` بررسی کنید و روی آیکون تم کلیک نمایید. مطمئن شوید که می‌توانید بین حالت‌های روشن و تیره جابه‌جا شوید.
+</Steps>
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+مشخص کنید هر یک از عبارات زیر تگ‌های `<script>` در Astro، کامپوننت‌های فریم‌ورک UI، یا هر دو را توصیف می‌کند:
+
+1. آن‌ها به شما اجازه می‌دهند عناصر تعاملی رابط کاربری را در وب‌سایت خود بگنجانید.
+
+    <MultipleChoice>
+      <Option>
+        تگ‌های `<script>` در Astro
+      </Option>
+      <Option>
+        کامپوننت‌های فریم‌ورک UI
+      </Option>
+      <Option isCorrect>
+        هر دو
+      </Option>
+    </MultipleChoice>
+
+2. آن‌ها عناصر استاتیک در سایت شما ایجاد می‌کنند مگر اینکه از `:client` برای ارسال JavaScript آن‌ها به کلاینت استفاده کنید.
+
+    <MultipleChoice>
+      <Option>
+        تگ‌های `<script>` در Astro
+      </Option>
+      <Option isCorrect>
+        کامپوننت‌های فریم‌ورک UI
+      </Option>
+      <Option>
+        هر دو
+      </Option>
+    </MultipleChoice>
+
+3. آن‌ها به شما امکان می‌دهند یک فریم‌ورک جدید را بدون نیاز به شروع یک پروژه کاملاً جدید امتحان کنید.
+
+    <MultipleChoice>
+      <Option>
+        تگ‌های `<script>` در Astro
+      </Option>
+      <Option isCorrect>
+        کامپوننت‌های فریم‌ورک UI
+      </Option>
+      <Option>
+        هر دو
+      </Option>
+    </MultipleChoice>
+
+4. آن‌ها به شما امکان می‌دهند کدهایی را که در فریم‌ورک‌های دیگر نوشته‌اید مجدداً استفاده کنید.
+
+    <MultipleChoice>
+      <Option>
+        تگ‌های `<script>` در Astro
+      </Option>
+      <Option isCorrect>
+        کامپوننت‌های فریم‌ورک UI
+      </Option>
+      <Option>
+        هر دو
+      </Option>
+    </MultipleChoice>
+
+5. آن‌ها به شما اجازه می‌دهند بدون نیاز به دانستن یا یادگیری فریم‌ورک‌های دیگر JavaScript، قابلیت تعاملی اضافه کنید.
+
+    <MultipleChoice>
+      <Option isCorrect>
+        تگ‌های `<script>` در Astro
+      </Option>
+      <Option>
+        کامپوننت‌های فریم‌ورک UI
+      </Option>
+      <Option>
+        هر دو
+      </Option>
+    </MultipleChoice>
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم زمانی که نمی‌خواهم فریم‌ورکی اضافه کنم، از JavaScript برای تعاملی بودن استفاده کنم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [اسکریپت‌های `<script>` سمت کلاینت در Astro](/fa/guides/client-side-scripts/)

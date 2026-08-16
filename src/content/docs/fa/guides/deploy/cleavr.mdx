@@ -1,0 +1,56 @@
+---
+title: استقرار سایت Astro با Cleavr
+description: نحوه استقرار سایت Astro روی سرور VPS با Cleavr.
+sidebar:
+  label: Cleavr
+type: deploy
+logo: cleavr
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+می‌توانید پروژه Astro را روی Virtual Private Server (VPS) خودتان با [Cleavr](https://cleavr.io/) مستقر کنید؛ ابزاری برای مدیریت سرور و استقرار اپلیکیشن.
+
+:::tip
+[راهنمای Astro در مستندات Cleavr](https://docs.cleavr.io/guides/astro) را ببینید!
+:::
+
+## پیش‌نیازها 
+
+برای شروع به این موارد نیاز دارید:
+
+- یک حساب Cleavr
+- یک سرور روی ارائه‌دهندهٔ VPS که با Cleavr مدیریت می‌شود
+
+## افزودن سایت
+
+<Steps>
+1. در Cleavr به سروری بروید که می‌خواهید پروژه Astro را به آن اضافه کنید.
+
+2. **Add Site** را انتخاب کنید و جزئیات اپلیکیشن مانند نام دامنه را پر کنید.
+
+3. برای **App Type** بسته به نحوهٔ راه‌اندازی اپلیکیشن Astro، گزینهٔ 'NodeJS Static' یا 'NodeJS SSR' را انتخاب کنید.
+   
+4. برای اپلیکیشن‌های ایستا، **Artifact Folder** را روی `dist` بگذارید.
+   
+5. برای اپلیکیشن‌های SSR:
+   - **Entry Point** را روی `entry.mjs` بگذارید.
+   - **Artifact Folder** را روی `dist/server` بگذارید.
+   
+6. **Add** را انتخاب کنید تا سایت به سرور اضافه شود.
+</Steps>
+
+## راه‌اندازی و استقرار
+
+<Steps>
+1. پس از افزودن سایت جدید، روی **Setup and deploy** کلیک کنید.
+   
+2. **VC Profile**، **Repo** و **Branch** پروژه Astro را انتخاب کنید.
+   
+3. هر پیکربندی اضافی لازم برای پروژه را اعمال کنید.
+   
+4. روی زبانهٔ **Deployments** کلیک کنید و سپس روی **Deploy** کلیک کنید.
+</Steps>
+
+تبریک، همین الان اپلیکیشن Astro را مستقر کردید!

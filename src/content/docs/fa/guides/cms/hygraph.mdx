@@ -1,0 +1,128 @@
+---
+title: Hygraph و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Hygraph به‌عنوان CMS
+sidebar:
+  label: Hygraph
+type: cms
+logo: hygraph
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+
+[Hygraph](https://hygraph.com/) یک پلتفرم مدیریت محتوای فدرال است. یک نقطهٔ پایانی GraphQL برای واکشی محتوا در اختیار می‌گذارد.
+
+## یکپارچه‌سازی با Astro
+
+در این بخش، یک نقطهٔ پایانی GraphQL مربوط به [Hygraph](https://hygraph.com/) می‌سازید تا با Astro واکشی کنید.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک حساب و پروژه Hygraph**. اگر حساب ندارید، می‌توانید [رایگان ثبت‌نام کنید](https://app.hygraph.com/signup) و یک پروژهٔ جدید بسازید. 
+
+2. **مجوزهای دسترسی Hygraph** - در `Project Settings > API Access`، مجوزهای Public Content API را طوری پیکربندی کنید که درخواست‌های خواندن بدون احراز هویت مجاز باشند. اگر هنوز مجوزی تنظیم نکرده‌اید، می‌توانید روی **Yes, initialize defaults** کلیک کنید تا مجوزهای لازم برای استفاده از «High Performance Content API» اضافه شود.
+
+### راه‌اندازی نقطهٔ پایانی
+
+برای افزودن نقطهٔ پایانی Hygraph به Astro، یک فایل `.env` در ریشهٔ پروژه با متغیر زیر بسازید:
+
+```ini title=".env"
+HYGRAPH_ENDPOINT=YOUR_HIGH_PERFORMANCE_API
+```
+
+حالا باید بتوانید از این متغیر محیطی در پروژه استفاده کنید. 
+
+اگر می‌خواهید برای متغیرهای محیطی IntelliSense داشته باشید، می‌توانید یک فایل `env.d.ts` در پوشهٔ `src/` بسازید و `ImportMetaEnv` را این‌طور پیکربندی کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly HYGRAPH_ENDPOINT: string;
+}
+```
+
+:::note
+دربارهٔ [استفاده از متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بخوانید.
+:::
+
+حالا ریشهٔ پروژه باید این فایل‌های جدید را داشته باشد:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### واکشی داده
+
+با استفاده از `HYGRAPH_ENDPOINT` داده را از پروژه Hygraph واکشی کنید. 
+
+برای مثال، برای واکشی ورودی‌های یک نوع محتوا به نام `blogPosts` که یک فیلد رشته‌ای `title` دارد، یک کوئری GraphQL برای واکشی آن محتوا بسازید. سپس نوع محتوا را تعریف کنید و آن را به‌عنوان نوع پاسخ تنظیم کنید.
+
+```astro title="src/pages/index.astro"
+---
+interface Post {
+	title: string;
+}
+
+const query = {
+	method: "POST",
+	headers: { "Content-Type": "application/json" },
+	body: JSON.stringify({
+		query: `
+      {
+        blogPosts {
+          title
+        }
+      }`,
+	}),
+};
+
+const response = await fetch(import.meta.env.HYGRAPH_ENDPOINT, query);
+const json = await response.json();
+const posts: Post[] = json.data.blogPosts;
+---
+
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<meta name="viewport" content="width=device-width" />
+		<meta name="generator" content={Astro.generator} />
+		<title>Astro</title>
+	</head>
+	<body>
+		<h1>Astro</h1>
+		{
+			posts.map((post) => (
+				<div>
+					<h2>{post.title}</h2>
+				</div>
+			))
+		}
+	</body>
+</html>
+```
+
+## استقرار
+
+### پیکربندی Webhook مربوط به Netlify
+
+برای راه‌اندازی یک webhook در Netlify:
+
+<Steps>
+1. سایت را با [این راهنما](/fa/guides/deploy/netlify/) روی Netlify مستقر کنید. به‌یاد داشته باشید `HYGRAPH_ENDPOINT` را به متغیرهای محیطی اضافه کنید.
+
+2. سپس به داشبورد پروژه Hygraph بروید و روی **Apps** کلیک کنید. 
+
+3. به marketplace بروید، Netlify را جستجو کنید و دستورالعمل‌های ارائه‌شده را دنبال کنید.
+
+4. اگر همه چیز خوب پیش رفت، حالا می‌توانید وب‌سایت را با یک کلیک در رابط Hygraph مستقر کنید.
+</Steps>
+
+## منابع جامعه
+
+- [نمونهٔ Hygraph + Astro با `marked` برای پارس Markdown](https://github.com/camunoz2/example-astrowithhygraph)

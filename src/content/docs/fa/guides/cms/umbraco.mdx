@@ -1,0 +1,234 @@
+---
+title: Umbraco و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Umbraco به‌عنوان CMS
+sidebar:
+  label: Umbraco
+type: cms
+stub: false
+logo: umbraco
+i18nReady: true
+---
+import { FileTree, Steps } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro'; 
+
+
+[Umbraco CMS](https://umbraco.com/) یک CMS متن‌باز مبتنی بر ASP.NET Core است. به‌طور پیش‌فرض، Umbraco از صفحات Razor برای فرانت‌اند استفاده می‌کند، اما می‌تواند به‌عنوان CMS بدون رابط (headless) هم به‌کار رود.
+
+## یکپارچه‌سازی با Astro
+
+در این بخش از [Content Delivery API](https://docs.umbraco.com/umbraco-cms/reference/content-delivery-api) بومی Umbraco برای ارائهٔ محتوا به پروژه Astro استفاده می‌کنید.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) ما خیلی سریع شما را راه می‌اندازد.
+2. **یک پروژه Umbraco (نسخه ۱۲+)** - اگر هنوز پروژه Umbraco ندارید، این [راهنمای نصب](https://docs.umbraco.com/umbraco-cms/fundamentals/setup/install/) را ببینید.
+
+### راه‌اندازی Content Delivery API
+
+برای فعال‌کردن Content Delivery API، فایل `appsettings.json` پروژه Umbraco را به‌روز کنید:
+
+```json title="appsettings.json"
+{
+  "Umbraco": {
+    "CMS": {
+      "DeliveryApi": {
+        "Enabled": true,
+        "PublicAccess": true
+      }
+    }
+  }
+}
+```
+
+می‌توانید گزینه‌های بیشتری را در صورت نیاز پیکربندی کنید؛ مانند دسترسی عمومی، کلیدهای API، انواع محتوای مجاز، مجوز عضویت و موارد دیگر. برای اطلاعات بیشتر [مستندات Content Delivery API مربوط به Umbraco](https://docs.umbraco.com/umbraco-cms/reference/content-delivery-api) را ببینید.
+
+### واکشی داده
+
+از یک فراخوانی `fetch()` به Content Delivery API استفاده کنید تا به محتوا دسترسی پیدا کنید و آن را در کامپوننت‌های Astro در دسترس بگذارید.
+
+مثال زیر فهرستی از مقاله‌های واکشی‌شده را نمایش می‌دهد، از جمله ویژگی‌هایی مانند تاریخ مقاله و محتوا.
+
+```astro title="src/pages/index.astro"
+---
+const res = await fetch('http://localhost/umbraco/delivery/api/v2/content?filter=contentType:article');
+const articles = await res.json();
+---
+<h1>Astro + Umbraco 🚀</h1>
+{
+  articles.items.map((article) => (
+      <h1>{article.name}</h1>
+      <p>{article.properties.articleDate}</p>
+      <div set:html={article.properties.content?.markup}></div>
+  ))
+}
+```
+
+
+<ReadMore>دربارهٔ [واکشی داده در Astro](/fa/guides/data-fetching/) بیشتر بخوانید.</ReadMore>
+
+## ساخت وبلاگ با Umbraco و Astro
+
+### پیش‌نیازها
+
+- **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) ما خیلی سریع شما را راه می‌اندازد.
+
+- **یک پروژه Umbraco (نسخه ۱۲+)** با Content Delivery API فعال - این [راهنمای نصب](https://docs.umbraco.com/umbraco-cms/fundamentals/setup/install/) را دنبال کنید تا یک پروژهٔ جدید بسازید.
+
+### ساخت پست‌های وبلاگ در Umbraco
+
+از [بک‌آفیس Umbraco](https://docs.umbraco.com/umbraco-cms/fundamentals/backoffice)، یک Document Type برای یک مقالهٔ سادهٔ وبلاگ به نام 'Article' بسازید.
+
+<Steps>
+1. Document Type با نام 'Article' را با ویژگی‌های زیر پیکربندی کنید:
+
+		- Title (DataType: Textstring)
+		- Article Date (DataType: Date Picker)
+		- Content (DataType: Richtext Editor)
+
+2. کلید "Allow as root" را روی Document Type مربوط به 'Article' روی `true` بگذارید.
+
+3. از بخش "Content" در بک‌آفیس Umbraco، [اولین پست وبلاگ را بسازید و منتشر کنید](https://docs.umbraco.com/umbraco-cms/fundamentals/data/defining-content). این فرایند را هر چند بار که می‌خواهید تکرار کنید.
+
+</Steps>
+
+برای اطلاعات بیشتر، [راهنمای ویدیویی ساخت Document Typeها](https://www.youtube.com/watch?v=otRuIkN80qM) را ببینید.
+
+### نمایش فهرستی از پست‌های وبلاگ در Astro
+
+یک پوشهٔ `src/layouts/` بسازید، سپس فایل جدیدی به نام `Layout.astro` با کد زیر اضافه کنید:
+
+```astro title="src/layouts/Layout.astro"
+---
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>My Blog with Astro and Umbraco</title>
+</head>
+<body>
+    <main>
+        <slot />
+    </main>
+</body>
+</html>
+```
+
+حالا پروژه باید فایل‌های زیر را داشته باشد:
+
+<FileTree>
+- src/
+  - **layouts/**
+    - **Layout.astro**
+  - pages/
+    - index.astro
+</FileTree>
+
+برای ساخت فهرستی از پست‌های وبلاگ، ابتدا با `fetch` نقطهٔ پایانی `content` مربوط به Content Delivery API را فراخوانی کنید و بر اساس contentType برابر با 'article' فیلتر کنید. اشیاء مقاله شامل ویژگی‌ها و محتوایی خواهند بود که در CMS تنظیم شده‌اند. سپس می‌توانید روی مقاله‌ها حلقه بزنید و هر عنوان را با لینک به مقاله‌اش نمایش دهید.
+
+محتوای پیش‌فرض `index.astro` را با کد زیر جایگزین کنید:
+
+```astro title="src/pages/index.astro"
+---
+import Layout from '../layouts/Layout.astro';
+const res = await fetch('http://localhost/umbraco/delivery/api/v2/content?filter=contentType:article');
+const articles = await res.json();
+---
+<Layout>
+	<h2>Blog Articles</h2>
+	{
+        articles.items.map((article: any) => (
+            <div>
+                <h3>{article.properties.title}</h3>
+                <p>{article.properties.articleDate}</p>
+                <a href={article.route.path}>Read more</a>
+            </div>
+        ))
+    }
+</Layout>
+```
+
+### تولید پست‌های منفرد وبلاگ
+
+فایل `[...slug].astro` را در ریشهٔ پوشهٔ `/pages/` بسازید. از این فایل برای [تولید پویای صفحات منفرد وبلاگ](/fa/guides/routing/#dynamic-routes) استفاده می‌شود.
+
+توجه کنید که ویژگی `params` که مسیر URL صفحه را تولید می‌کند، شامل `article.route.path` از واکشی API است. به‌همین ترتیب، ویژگی `props` باید کل خود `article` را شامل شود تا بتوانید به همهٔ اطلاعات ورودی CMS دسترسی داشته باشید.
+
+کد زیر را به `[...slug].astro` اضافه کنید تا صفحات منفرد پست وبلاگ ساخته شوند:
+
+```astro title="[...slug].astro"
+---
+import Layout from '../layouts/Layout.astro';
+
+export async function getStaticPaths() {
+    let data = await fetch("http://localhost/umbraco/delivery/api/v2/content?filter=contentType:article");
+    let articles = await data.json();
+    
+    return articles.items.map((article: any) => ({
+        params: { slug: article.route.path },
+        props: { article: article },
+    }));
+}
+
+const { article } = Astro.props;
+---
+
+<Layout>
+  <h1>{article.properties.title}</h1>
+  <p>{article.properties.articleDate}</p>
+  <div set:html={article.properties.content?.markup}></div>
+</Layout>
+```
+
+حالا پروژه باید فایل‌های زیر را داشته باشد:
+
+<FileTree>
+- src/
+  - layouts/
+    - Layout.astro
+  - pages/
+    - index.astro
+    - **[...slug].astro**
+</FileTree>
+
+با در حال اجرا بودن سرور توسعه، حالا باید بتوانید محتوای ساخته‌شده در Umbraco را در پیش‌نمایش مرورگر پروژه Astro ببینید. تبریک! 🚀
+
+
+## انتشار سایت
+
+برای استقرار سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+## توسعهٔ محلی، HTTPS و گواهی‌های SSL خودامضا
+
+اگر به‌صورت محلی از نقطهٔ پایانی HTTPS مربوط به Umbraco استفاده می‌کنید، هر کوئری `fetch` با خطای `fetch failed` و کد `DEPTH_ZERO_SELF_SIGNED_CERT` مواجه می‌شود. دلیلش این است که Node (که Astro روی آن ساخته شده) به‌طور پیش‌فرض گواهی‌های خودامضا را نمی‌پذیرد. برای جلوگیری از این مشکل، برای توسعهٔ محلی از نقطهٔ پایانی HTTP مربوط به Umbraco استفاده کنید.
+
+به‌جای آن، می‌توانید `NODE_TLS_REJECT_UNAUTHORIZED=0` را در یک فایل `env.development` تنظیم کنید و `astro.config.js` را به‌شکل زیر به‌روز کنید:
+
+```ini title=".env.development"
+NODE_TLS_REJECT_UNAUTHORIZED=0
+```
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import { loadEnv } from "vite";
+
+const { NODE_TLS_REJECT_UNAUTHORIZED } = loadEnv(process.env.NODE_ENV, process.cwd(), "");
+process.env.NODE_TLS_REJECT_UNAUTHORIZED = NODE_TLS_REJECT_UNAUTHORIZED;
+// https://astro.build/config
+export default defineConfig({});
+```
+
+این روش با جزئیات بیشتر در این [پست وبلاگ که نحوهٔ پیکربندی پروژه برای گواهی‌های خودامضا را نشان می‌دهد](https://kjac.dev/posts/jamstack-for-free-with-azure-and-cloudflare/) توضیح داده شده است، همراه با [مخزن همراه](https://github.com/kjac/UmbracoAzureCloudflare).
+
+## مستندات رسمی
+- [Content Delivery API - مستندات Umbraco](https://docs.umbraco.com/umbraco-cms/reference/content-delivery-api)
+
+## منابع جامعه
+
+- [وب‌سایت‌های بسیار کارآمد با Content Delivery API - Louis Richardson](https://24days.in/umbraco-cms/2023/sustainable-performant/astronomically-performant/)
+- [تولید یک کلاینت TypeScript OpenAPI از Content Delivery API مربوط به Umbraco - Rick Butterfield](https://rickbutterfield.dev/blog/typescript-openapi-umbraco-content-delivery/)
+- [Jamstack رایگان با Azure و CloudFlare - Kenn Jacobsen](https://kjac.dev/posts/jamstack-for-free-with-azure-and-cloudflare/)
+- [وبلاگ سریع و ساده با Astro و Umbraco - Kenn Jacobsen](https://kjac.dev/posts/quick-n-dirty-blog-with-astro-and-umbraco/)
+- [سخنرانی: Bake, Don't Fry - Astro و Content Delivery API - Adam Prendergast](https://www.youtube.com/watch?v=zNxqI25dtx4)

@@ -1,0 +1,720 @@
+---
+title: مرجع API مجموعه‌های محتوا
+sidebar:
+  label: 'astro:content'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p><Since v="2.0.0" /></p>
+
+مجموعه‌های محتوای زمان بیلد APIهایی برای پیکربندی، پرس‌وجو و رندر فایل‌های محلی Markdown، MDX، Markdoc، YAML، TOML یا JSON و همچنین محتوای راه دور ارائه می‌دهند.
+
+<p><Since v="6.0.0" /></p>
+
+مجموعه‌های محتوای زنده APIهایی برای پیکربندی، پرس‌وجو و رندر دادهٔ زندهٔ تازه و به‌لحظه از منابع راه دور ارائه می‌دهند.
+
+برای قابلیت‌ها و مثال‌های استفاده، [راهنمای مجموعه‌های محتوا را ببینید](/fa/guides/content-collections/).
+
+## درون‌بردها از `astro:content`
+
+```js
+import {
+  defineCollection,
+  defineLiveCollection,
+  getCollection,
+  getLiveCollection,
+  getEntry,
+  getLiveEntry,
+  getEntries,
+  reference,
+  render
+} from 'astro:content';
+```
+
+### `defineCollection()`
+
+<p>
+
+**نوع:** `(input: CollectionConfig) => CollectionConfig`
+<Since v="2.0.0" />
+</p>
+
+ابزاری برای پیکربندی یک مجموعه در یک فایل `src/content.config.*`.
+
+```ts title="src/content.config.ts"
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
+import { glob } from 'astro/loaders';
+
+const blog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/data/blog' }),
+  schema: z.object({
+    title: z.string(),
+    permalink: z.string().optional(),
+  }),
+});
+
+// Expose your defined collection to Astro
+// with the `collections` export
+export const collections = { blog };
+```
+
+این تابع ویژگی‌های زیر را می‌پذیرد:
+
+#### `loader`
+
+<p>
+
+**نوع:** <code>() => Promise&lt;Array&lt;\{ id: string, [key: string]: any }&gt; | Record&lt;string, Record&lt;string, any&gt;&gt;&gt; | <a href="/fa/reference/content-loader-reference/#object-loader-api">Loader</a></code>
+<Since v="5.0.0" />
+</p>
+
+یا یک آبجکت یا تابعی که به شما اجازه می‌دهد داده را از هر منبعی، محلی یا راه دور، به یک مجموعهٔ محتوای زمان بیلد بارگذاری کنید. (برای مجموعه‌های زنده، ویژگی [`loader` زنده](#loader-1) را ببینید.)
+
+<ReadMore>دربارهٔ [بارگذارهای مجموعهٔ زمان بیلد](/fa/guides/content-collections/#build-time-collection-loaders) با توضیحات راهنما و مثال استفاده بیاموزید.</ReadMore>
+
+#### `schema`
+
+<p>
+
+**نوع:** <code>ZodType | (context: <a href="#schemacontext">SchemaContext</a>) => ZodType</code>
+<Since v="2.0.0" />
+</p>
+
+یک آبجکت Zod اختیاری یا تابعی که یک آبجکت Zod برمی‌گرداند تا نوع و شکل frontmatter سند را برای یک مجموعه پیکربندی کند. هر مقدار باید از [یک اعتبارسنج Zod](/fa/reference/modules/astro-zod/#اعتبارسنجهای-رایج-نوع-داده) استفاده کند. (برای مجموعه‌های زنده، ویژگی [`schema` زنده](#schema-1) را ببینید.)
+
+<ReadMore>دربارهٔ [تعریف اسکیمای مجموعه](/fa/guides/content-collections/#defining-the-collection-schema) با استفاده از Zod با توضیحات راهنما، مثال استفاده و انواع رایج داده بیاموزید.</ReadMore>
+
+### `defineLiveCollection()`
+
+<p>
+
+**نوع:** `(config: LiveCollectionConfig) => LiveCollectionConfig`
+<Since v="6.0.0" />
+</p>
+
+ابزاری برای پیکربندی یک مجموعهٔ زنده در یک فایل `src/live.config.*`.
+
+```ts title="src/live.config.ts"
+import { defineLiveCollection } from 'astro:content';
+import { storeLoader } from '@example/astro-loader';
+
+const products = defineLiveCollection({
+  loader: storeLoader({
+    apiKey: process.env.STORE_API_KEY,
+    endpoint: 'https://api.example.com/v1',
+  }),
+});
+
+// Expose your defined collection to Astro
+// with the `collections` export
+export const collections = { products };
+```
+
+این تابع ویژگی‌های زیر را می‌پذیرد:
+
+#### `loader`
+
+<p>
+
+**نوع:** `LiveLoader`
+<Since v="6.0.0" />
+</p>
+
+یک آبجکت که به شما اجازه می‌دهد داده را در زمان اجرا از یک منبع راه دور به یک مجموعهٔ محتوای زنده بارگذاری کنید. (برای مجموعه‌های زمان بیلد، ویژگی [`loader` زمان بیلد](#loader) را ببینید.)
+
+<ReadMore>بیاموزید چگونه [یک بارگذار زنده بسازید](/fa/guides/content-collections/#creating-a-live-loader) با توضیحات راهنما و مثال استفاده.</ReadMore>
+
+#### `schema`
+
+<p>
+
+**نوع:** <code>ZodType</code>
+<Since v="6.0.0" />
+</p>
+
+یک آبجکت Zod اختیاری برای پیکربندی نوع و شکل دادهٔ شما برای یک مجموعهٔ زنده. هر مقدار باید از [یک اعتبارسنج Zod](https://github.com/colinhacks/zod) استفاده کند. (برای مجموعه‌های زمان بیلد، ویژگی [`schema` زمان بیلد](#schema) را ببینید.)
+
+وقتی یک اسکیما تعریف می‌کنید، هنگام پرس‌وجوی مجموعه بر [نوع‌های بارگذار زنده](/fa/reference/content-loader-reference/#live-loader-api) اولویت خواهد داشت.
+
+<ReadMore>دربارهٔ [استفاده از اسکیماهای Zod با مجموعه‌های زنده](/fa/guides/content-collections/#using-zod-schemas-with-live-collections) از طریق توضیحات راهنما و مثال‌های استفاده بیاموزید.</ReadMore>
+
+### `reference()`
+
+<p>
+
+**نوع:** <code>(collection: <a href="#collectionkey">CollectionKey</a>) => ZodEffects\<ZodString, \{ collection: CollectionKey, id: string \}\></code><br />
+<Since v="2.5.0" />
+</p>
+
+تابعی که در پیکربندی محتوا برای تعریف یک رابطه، یا «ارجاع»، از یک مجموعه به مجموعهٔ دیگر استفاده می‌شود. این یک نام مجموعه می‌پذیرد و ارجاع را به یک آبجکت حاوی نام مجموعه و شناسهٔ ارجاع تبدیل می‌کند.
+
+این مثال ارجاع‌هایی از نویسندهٔ وبلاگ به مجموعهٔ `authors` و آرایه‌ای از پست‌های مرتبط به همان مجموعهٔ `blog` تعریف می‌کند:
+
+```ts title="src/content.config.ts"
+import { defineCollection, reference } from 'astro:content';
+import { z } from 'astro/zod';
+import { glob, file } from 'astro/loaders';
+
+const blog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/data/blog' }),
+  schema: z.object({
+    // Reference a single author from the `authors` collection by `id`
+    author: reference('authors'),
+    // Reference an array of related posts from the `blog` collection by `slug`
+    relatedPosts: z.array(reference('blog')),
+  })
+});
+
+const authors = defineCollection({
+  loader: file("src/data/authors.json"),
+  schema: z.object({ /* ... */ })
+});
+
+export const collections = { blog, authors };
+```
+
+اعتبارسنجی ورودی‌های ارجاع‌شده هنگام استفاده از `getEntry()` یا `getEntries()` در زمان اجرا رخ می‌دهد:
+
+```astro title="src/pages/[posts].astro" {10-11}
+---
+import { getEntry, getEntries } from "astro:content";
+
+const blogPost = await getEntry("blog", "post-1");
+
+if (!blogPost) {
+  throw new Error("Blog post not found");
+}
+
+// if a referenced entry is invalid, the array will contain undefined
+const relatedPosts = await getEntries(blogPost.data.relatedPosts);
+---
+```
+
+<ReadMore>بیاموزید چگونه [ارجاع‌های مجموعه را تعریف و استفاده کنید](/fa/guides/content-collections/#defining-collection-references) با توضیحات راهنما و مثال‌های استفاده.</ReadMore>
+
+### `getCollection()`
+
+<p>
+
+**نوع:** <code>(collection: <a href="#collectionkey">CollectionKey</a>, filter?: (entry: <a href="#collectionentry">CollectionEntry</a>) => boolean) => CollectionEntry[]</code>
+<Since v="2.0.0" />
+</p>
+
+تابعی که فهرستی از ورودی‌های مجموعهٔ محتوا را بر اساس نام مجموعه بازیابی می‌کند.
+
+به‌طور پیش‌فرض همهٔ آیتم‌های مجموعه را برمی‌گرداند و یک تابع اختیاری `filter` برای محدود کردن بر اساس ویژگی‌های ورودی می‌پذیرد. این به شما اجازه می‌دهد فقط برخی آیتم‌ها را در یک مجموعه بر اساس `id` یا مقادیر frontmatter از طریق آبجکت `data` پرس‌وجو کنید.
+
+```astro title="src/pages/blog/index.astro"
+---
+import { getCollection } from 'astro:content';
+
+// Get all `src/data/blog/` entries
+const allBlogPosts = await getCollection('blog');
+
+// Only return posts with `draft: true` in the frontmatter
+const draftBlogPosts = await getCollection('blog', ({ data }) => {
+  return data.draft === true;
+});
+---
+```
+
+<ReadMore>بیاموزید چگونه [مجموعه‌های زمان بیلد را پرس‌وجو کنید](/fa/guides/content-collections/#querying-build-time-collections) با توضیحات راهنما و مثال استفاده.</ReadMore>
+
+### `getLiveCollection()`
+
+<p>
+
+**نوع:** <code>(collection: string, filter?: LiveLoaderCollectionFilterType) => Promise\<<a href="#livedatacollectionresult">LiveDataCollectionResult</a>\></code>
+<Since v="6.0.0" />
+</p>
+
+تابعی که فهرستی از ورودی‌های مجموعهٔ محتوای زنده را بر اساس نام مجموعه بازیابی می‌کند.
+
+به‌طور پیش‌فرض همهٔ آیتم‌های مجموعه را برمی‌گرداند و یک آبجکت اختیاری `filter` می‌پذیرد که شکل آن توسط بارگذار مجموعه تعریف می‌شود. این به شما اجازه می‌دهد فقط برخی آیتم‌ها را در یک مجموعه پرس‌وجو کنید یا داده را به شکل متفاوتی بازیابی کنید، بسته به قابلیت‌های API شما.
+
+```astro title="src/pages/shop/index.astro"
+---
+import { getLiveCollection } from 'astro:content';
+
+// Get all `products` entries from your API
+const { entries: allProducts } = await getLiveCollection('products');
+
+// Only return `products` that should be featured
+const { entries: featuredProducts } = await getLiveCollection('products', { featured: true });
+---
+```
+
+<ReadMore>بیاموزید چگونه [به دادهٔ مجموعه‌های زنده دسترسی پیدا کنید](/fa/guides/content-collections/#accessing-live-data) با توضیحات راهنما و مثال استفاده.</ReadMore>
+
+### `getEntry()`
+
+<p>
+
+**نوع‌ها:**
+* <code>(collection: <a href="#collectionkey">CollectionKey</a>, id: string) => Promise\<<a href="#collectionentry">CollectionEntry</a> | undefined\></code>
+* <code>(\{ collection: <a href="#collectionkey">CollectionKey</a>, id: string \}) => Promise\<<a href="#collectionentry">CollectionEntry</a> | undefined\></code>
+<Since v="2.5.0" />
+</p>
+
+تابعی که یک ورودی مجموعهٔ واحد را بر اساس نام مجموعه و `id` ورودی بازیابی می‌کند. `getEntry()` را می‌توان برای گرفتن ورودی‌های ارجاع‌شده نیز استفاده کرد تا به ویژگی‌های `data` یا `body` دسترسی پیدا کنید:
+
+```astro title="src/pages/index.astro"
+---
+import { getEntry } from 'astro:content';
+
+// Get `src/content/blog/enterprise.md`
+const enterprisePost = await getEntry('blog', 'enterprise');
+
+if (!enterprisePost) {
+  throw new Error("Could not find the post!");
+}
+
+// Get `src/content/captains/picard.json`
+const picardProfile = await getEntry('captains', 'picard');
+
+// Get the profile referenced by `data.captain`
+const enterpriseCaptainProfile = await getEntry(enterprisePost.data.captain);
+---
+```
+
+<ReadMore>دربارهٔ [پرس‌وجوی مجموعه‌های زمان بیلد](/fa/guides/content-collections/#querying-build-time-collections) با توضیحات راهنما و مثال استفاده بیشتر بدانید.</ReadMore>
+
+### `getLiveEntry()`
+
+<p>
+
+**نوع:** <code>(collection: string, filter: string | LiveLoaderEntryFilterType) => Promise\<<a href="#livedataentryresult">LiveDataEntryResult</a>\></code>
+<Since v="6.0.0" />
+</p>
+
+تابعی که یک ورودی مجموعهٔ زندهٔ واحد را بر اساس نام مجموعه و یک فیلتر اختیاری، یا به‌صورت یک رشتهٔ `id` یا به‌صورت یک آبجکت ایمن از نظر نوع، بازیابی می‌کند.
+
+```astro title="src/pages/blog/[id].astro"
+---
+import { getLiveEntry } from "astro:content";
+
+if (!Astro.params.id) return Astro.redirect("/404");
+
+const { entry: liveCollectionsPost } = await getLiveEntry(
+  "blog",
+  Astro.params.id,
+);
+const { entry: mattDraft } = await getLiveEntry("blog", {
+  status: "draft",
+  author: "matt",
+});
+---
+```
+
+<ReadMore>بیاموزید چگونه [به دادهٔ مجموعه‌های زنده دسترسی پیدا کنید](/fa/guides/content-collections/#accessing-live-data) با توضیحات راهنما و مثال استفاده.</ReadMore>
+
+### `getEntries()`
+
+<p>
+
+**نوع:** <code>(\{ collection: <a href="#collectionkey">CollectionKey</a>, id: string \}[]) => <a href="#collectionentry">CollectionEntry</a>[]</code>
+<Since v="2.5.0" />
+</p>
+
+تابعی که چندین ورودی مجموعه را از همان مجموعه بازیابی می‌کند. این برای [بازگرداندن آرایه‌ای از ورودی‌های ارجاع‌شده](/fa/guides/content-collections/#defining-collection-references) برای دسترسی به ویژگی‌های مرتبط `data` و `body` آن‌ها مفید است.
+
+```astro title="src/pages/blog/enterprise/index.astro"
+---
+import { getEntries, getEntry } from "astro:content";
+
+const enterprisePost = await getEntry("blog", "enterprise");
+
+if (!enterprisePost) {
+  throw new Error("Post not found");
+}
+
+// Get related posts referenced by `data.relatedPosts`
+const enterpriseRelatedPosts = await getEntries(
+  enterprisePost.data.relatedPosts,
+);
+---
+```
+
+### `render()`
+
+<p>
+
+**نوع:** <code>(entry: <a href="#collectionentry">CollectionEntry</a>) => Promise\<RenderResult\></code>
+<Since v="5.0.0" />
+</p>
+
+تابعی برای کامپایل یک ورودی داده‌شده برای رندر. این ویژگی‌های زیر را برمی‌گرداند:
+
+- `<Content />` - یک کامپوننت استفاده‌شده برای رندر محتوای سند در یک فایل Astro.
+- `headings` - فهرستی تولیدشده از عنوان‌ها، [منعکس‌کنندهٔ ابزار `getHeadings()` مربوط به Astro](/fa/guides/markdown-content/#available-properties) روی درون‌بردهای Markdown و MDX.
+- `remarkPluginFrontmatter ` - آبجکت frontmatter تغییر یافته پس از اعمال هر [افزونهٔ پردازندهٔ Markdown](/fa/guides/markdown-content/#modifying-frontmatter-programmatically). نوع آن `any` تنظیم شده است.
+
+```astro title="src/pages/blog/entry-1.astro"
+---
+import { getEntry, render } from 'astro:content';
+const entry = await getEntry('blog', 'entry-1');
+
+if (!entry) {
+   // Handle Error, for example:
+  throw new Error('Could not find blog post 1');
+}
+const { Content, headings, remarkPluginFrontmatter } = await render(entry);
+---
+```
+
+<ReadMore>بیاموزید چگونه [بدنهٔ محتوای ورودی‌ها را رندر کنید](/fa/guides/content-collections/#rendering-body-content) با توضیحات راهنما و مثال استفاده.</ReadMore>
+
+## نوع‌های `astro:content`
+
+```ts
+import type {
+  CollectionEntry,
+  CollectionKey,
+  SchemaContext,
+} from 'astro:content';
+```
+
+### `CollectionEntry`
+
+توابع پرس‌وجو از جمله [`getCollection()`](#getcollection)، [`getEntry()`](#getentry) و [`getEntries()`](#getentries) هر کدام ورودی‌هایی با نوع `CollectionEntry` برمی‌گردانند. این نوع به‌عنوان یک ابزار از `astro:content` در دسترس است:
+
+```ts
+import type { CollectionEntry } from 'astro:content';
+```
+
+یک نوع عمومی برای استفاده با نام مجموعه‌ای که پرس‌وجو می‌کنید تا یک ورودی واحد در آن مجموعه را نشان دهد.
+برای مثال، یک ورودی در مجموعهٔ `blog` شما نوع `CollectionEntry<'blog'>` خواهد داشت.
+
+هر `CollectionEntry` یک آبجکت با مقادیر زیر است:
+
+#### `CollectionEntry.id`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+یک شناسهٔ یکتا. توجه کنید که همهٔ شناسه‌های بارگذار داخلی `glob()` مربوط به Astro اسلاگ‌سازی شده‌اند.
+
+#### `CollectionEntry.collection`
+
+<p>
+
+**نوع:** [`CollectionKey`](#collectionkey)
+</p>
+
+نام مجموعه‌ای که ورودی‌ها در آن قرار دارند. این نامی است که برای ارجاع به مجموعه در اسکیمای شما و در توابع پرس‌وجو استفاده می‌شود.
+
+#### `CollectionEntry.data`
+
+<p>
+
+**نوع:** `CollectionSchema<TCollectionName>`
+</p>
+
+یک آبجکت از ویژگی‌های frontmatter استنتاج‌شده از اسکیمای مجموعهٔ شما ([مرجع `defineCollection()` را ببینید](#definecollection)). اگر اسکیمایی پیکربندی نشده باشد پیش‌فرض `any` است.
+
+#### `CollectionEntry.body`
+
+<p>
+
+**نوع:** `string | undefined`
+</p>
+
+رشته‌ای حاوی بدنهٔ خام و کامپایل‌نشدهٔ سند Markdown یا MDX.
+
+توجه کنید که اگر [`retainBody`](/fa/reference/content-loader-reference/#retainbody) روی `false` تنظیم شده باشد، این مقدار به‌جای حاوی بودن محتوای خام فایل `undefined` خواهد بود.
+
+#### `CollectionEntry.rendered`
+
+<p>
+
+**نوع:** `RenderedContent | undefined`
+</p>
+
+محتوای رندرشدهٔ یک ورودی همان‌طور که [توسط بارگذار شما ذخیره شده](/fa/reference/content-loader-reference/#dataentryrendered). برای مثال، این می‌تواند محتوای رندرشدهٔ یک ورودی Markdown، یا HTML از یک CMS باشد.
+
+#### `CollectionEntry.filePath`
+
+<p>
+
+**نوع:** `string | undefined`
+</p>
+
+مسیر یک ورودی نسبت به پوشهٔ پروژهٔ شما. این مقدار فقط برای ورودی‌های محلی در دسترس است.
+
+### `CollectionKey`
+
+<p>
+
+**نوع نمونه:** `'blog' | 'authors' | ...`<br />
+<Since v="3.1.0" />
+</p>
+
+یک اتحاد رشته‌ای از همهٔ نام‌های مجموعهٔ تعریف‌شده در فایل `src/content.config.*` شما. این نوع می‌تواند هنگام تعریف یک تابع عمومی که `getCollection()` داخلی را می‌پیچد مفید باشد.
+
+```ts title="src/utils/collections.ts"
+import { type CollectionKey, getCollection } from 'astro:content';
+
+export async function queryCollection(collection: CollectionKey) {
+  return getCollection(collection, ({ data }) => {
+    return data.draft !== true;
+  });
+}
+```
+
+### `SchemaContext`
+
+آبجکت `context` که `defineCollection` برای شکل تابع `schema` استفاده می‌کند. این نوع می‌تواند هنگام ساخت اسکیماهای قابل استفادهٔ مجدد برای چندین مجموعه مفید باشد.
+
+این شامل ویژگی زیر است:
+
+- `image` - کمک‌کنندهٔ اسکیمای `image()` که به شما اجازه می‌دهد [از تصاویر محلی در مجموعه‌های محتوا استفاده کنید](/fa/guides/images/#images-in-content-collections)
+
+```ts title="src/content.config.ts" "SchemaContext" {5-9,13,16}
+import { defineCollection, type SchemaContext } from "astro:content";
+import { z } from 'astro/zod';
+import { glob } from 'astro/loaders';
+
+export const imageSchema = ({ image }: SchemaContext) =>
+    z.object({
+        image: image(),
+        description: z.string().optional(),
+    });
+
+const blog = defineCollection({
+  loader: glob({ pattern: '**/*.md', base: './src/data/blog' }),
+  schema: ({ image }) => z.object({
+    title: z.string(),
+    permalink: z.string().optional(),
+    image: imageSchema({ image })
+  }),
+});
+```
+
+## نوع‌های `astro`
+
+```ts
+import type {
+  LiveDataCollectionResult,
+  LiveDataEntryResult,
+} from "astro";
+```
+
+### `LiveDataCollectionResult`
+
+<p>
+
+**نوع:** <code>\{ entries?: Array\<<a href="/fa/reference/content-loader-reference/#livedataentry">LiveDataEntry</a>\<TData\>\>; error?: TError | LiveCollectionError; cacheHint?: <a href="/fa/reference/content-loader-reference/#cachehint">CacheHint</a>; \}</code><br />
+<Since v="6.0.0" />
+</p>
+
+یک آبجکت بازگشتی از [`getLiveCollection()`](#getlivecollection) حاوی دادهٔ واکشی‌شده توسط بارگذار زنده. ویژگی‌های زیر را دارد:
+
+#### `LiveDataCollectionResult.entries`
+
+<p>
+
+**نوع:** <code>Array\<<a href="/fa/reference/content-loader-reference/#livedataentry">LiveDataEntry</a>\<TData\>\> | undefined</code>
+</p>
+
+آرایه‌ای از آبجکت‌های [`LiveDataEntry`](/fa/reference/content-loader-reference/#livedataentry) بازگشتی از بارگذار.
+
+مثال زیر به ورودی‌های بازگشتی برای یک مجموعهٔ زنده به نام `products` دسترسی پیدا می‌کند:
+
+```astro title="src/pages/shop/index.astro"
+---
+import { getLiveCollection } from 'astro:content';
+
+const { entries: allProducts } = await getLiveCollection('products');
+---
+```
+
+<ReadMore>بیاموزید چگونه [به دادهٔ زنده دسترسی پیدا کنید](/fa/guides/content-collections/#accessing-live-data) با توضیحات راهنما و مثال استفاده.</ReadMore>
+
+#### `LiveDataCollectionResult.error`
+
+<p>
+
+**نوع:** `TError | LiveCollectionError | undefined`
+</p>
+
+خطایی که وقتی بارگذار در بارگذاری مجموعه شکست خورد برگردانده می‌شود. این می‌تواند یک خطای سفارشی تعریف‌شده توسط بارگذار یا یک خطای داخلی باشد.
+
+مثال زیر به خطای بازگشتی هنگام بازیابی داده از یک مجموعهٔ زنده به نام `products` دسترسی پیدا می‌کند:
+
+```astro title="src/pages/shop/index.astro"
+---
+import { getLiveCollection } from 'astro:content';
+
+const { error } = await getLiveCollection('products');
+---
+```
+
+<ReadMore>دربارهٔ [مدیریت خطا](/fa/guides/content-collections/#error-handling) با توضیحات راهنما و مثال استفاده بیشتر بدانید.</ReadMore>
+
+#### `LiveDataCollectionResult.cacheHint`
+
+<p>
+
+**نوع:** <code><a href="/fa/reference/content-loader-reference/#cachehint">CacheHint</a> | undefined</code>
+</p>
+
+یک آبجکت که راهنمایی دربارهٔ نحوهٔ کش این مجموعه فراهم می‌کند.
+
+اگر [یک ارائه‌دهندهٔ کش پیکربندی کرده‌اید](/fa/guides/caching/#configure-caching)، راهنمای کش را مستقیماً به [`Astro.cache.set()`](/fa/reference/api-reference/#cacheset) پاس دهید:
+
+```astro title="src/pages/shop/index.astro"
+---
+import { getLiveCollection } from 'astro:content';
+export const prerender = false; // Not needed in 'server' mode
+
+const { cacheHint } = await getLiveCollection('products');
+
+if (cacheHint) {
+  Astro.cache.set(cacheHint);
+}
+Astro.cache.set({ maxAge: 600 });
+---
+```
+
+همچنین می‌توانید از راهنماهای کش برای تنظیم دستی هدرهای پاسخ استفاده کنید:
+
+```astro title="src/pages/shop/index.astro"
+---
+import { getLiveCollection } from 'astro:content';
+
+const { cacheHint } = await getLiveCollection('products');
+
+if (cacheHint?.tags) {
+  Astro.response.headers.set('Cache-Tag', cacheHint.tags.join(','));
+}
+if (cacheHint?.lastModified) {
+  Astro.response.headers.set('Last-Modified', cacheHint.lastModified.toUTCString());
+}
+---
+```
+
+### `LiveDataEntryResult`
+
+<p>
+
+**نوع:** <code>\{ entry?: <a href="/fa/reference/content-loader-reference/#livedataentry">LiveDataEntry</a>\<TData\>; error?: TError | LiveCollectionError; cacheHint?: <a href="/fa/reference/content-loader-reference/#cachehint">CacheHint</a>; }</code><br />
+<Since v="6.0.0" />
+</p>
+
+یک آبجکت بازگشتی از [`getLiveEntry()`](#getliveentry) حاوی دادهٔ واکشی‌شده توسط بارگذار زنده. ویژگی‌های زیر را دارد:
+
+#### `LiveDataEntryResult.entry`
+
+<p>
+
+**نوع:** <code><a href="/fa/reference/content-loader-reference/#livedataentry">LiveDataEntry</a>\<TData\> | undefined</code>
+</p>
+
+آبجکت [`LiveDataEntry`](/fa/reference/content-loader-reference/#livedataentry) بازگشتی از بارگذار.
+
+مثال زیر به ورودی درخواست‌شده در یک مجموعهٔ زنده به نام `products` دسترسی پیدا می‌کند:
+
+```astro title="src/pages/shop/[id].astro"
+---
+import { getLiveEntry } from "astro:content";
+
+if (!Astro.params.id) return Astro.redirect("/404");
+
+const { entry } = await getLiveEntry("products", Astro.params.id);
+---
+```
+
+<ReadMore>بیاموزید چگونه [به دادهٔ زنده دسترسی پیدا کنید](/fa/guides/content-collections/#accessing-live-data) با توضیحات راهنما و مثال استفاده.</ReadMore>
+
+#### `LiveDataEntryResult.error`
+
+<p>
+
+**نوع:** `TError | LiveCollectionError | undefined`
+</p>
+
+خطایی که وقتی بارگذار در بارگذاری ورودی شکست خورد برگردانده می‌شود. این می‌تواند یک خطای سفارشی تعریف‌شده توسط بارگذار یا یک خطای داخلی باشد.
+
+مثال زیر به ورودی درخواست‌شده در یک مجموعهٔ زنده به نام `products` و هر خطا دسترسی پیدا می‌کند و اگر خطایی وجود داشته باشد به صفحهٔ ۴۰۴ تغییرمسیر می‌دهد:
+
+```astro title="src/pages/shop/[id].astro"
+---
+import { getLiveEntry } from "astro:content";
+
+if (!Astro.params.id) {
+  return Astro.redirect("/404");
+}
+
+const { entry, error } = await getLiveEntry("products", Astro.params.id);
+
+if (!entry || error) {
+  return Astro.redirect("/404");
+}
+---
+
+<h1>{entry.data.name}</h1>
+```
+
+<ReadMore>دربارهٔ [مدیریت خطا](/fa/guides/content-collections/#error-handling) با توضیحات راهنما و مثال استفاده بیشتر بدانید.</ReadMore>
+
+#### `LiveDataEntryResult.cacheHint`
+
+<p>
+
+**نوع:** <code><a href="/fa/reference/content-loader-reference/#cachehint">CacheHint</a> | undefined</code>
+</p>
+
+یک آبجکت که داده‌ای فراهم می‌کند که می‌توان از آن برای اطلاع‌رسانی به یک استراتژی کش استفاده کرد.
+
+اگر [یک ارائه‌دهندهٔ کش پیکربندی کرده‌اید](/fa/guides/caching/#configure-caching)، راهنمای کش را مستقیماً به [`Astro.cache.set()`](/fa/reference/api-reference/#cacheset) پاس دهید:
+
+```astro title="src/pages/shop/[id].astro"
+---
+import { getLiveEntry } from "astro:content";
+
+export const prerender = false; // Not needed in 'server' mode
+
+if (!Astro.params.id) {
+  return Astro.redirect("/404");
+}
+
+const { cacheHint } = await getLiveEntry("products", Astro.params.id);
+
+if (cacheHint) {
+  Astro.cache.set(cacheHint);
+}
+Astro.cache.set({ maxAge: 300 });
+---
+```
+
+همچنین می‌توانید از راهنماهای کش برای تنظیم دستی هدرهای پاسخ استفاده کنید:
+
+```astro title="src/pages/shop/[id].astro"
+---
+import { getLiveEntry } from "astro:content";
+
+if (!Astro.params.id) {
+  return Astro.redirect("/404");
+}
+
+const { cacheHint } = await getLiveEntry("products", Astro.params.id);
+
+if (cacheHint?.tags) {
+  Astro.response.headers.set("Cache-Tag", cacheHint.tags.join(","));
+}
+if (cacheHint?.lastModified) {
+  Astro.response.headers.set(
+    "Last-Modified",
+    cacheHint.lastModified.toUTCString(),
+  );
+}
+---
+```

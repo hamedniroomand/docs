@@ -1,0 +1,330 @@
+---
+title: مرجع API رندرکنندهٔ Astro
+sidebar:
+  label: Renderer API
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import Since from '~/components/Since.astro';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+
+Astro طوری طراحی شده که هر فریم‌ورک UI را پشتیبانی کند. این قابلیت توسط رندرکننده‌ها قدرت می‌گیرد که [یکپارچه‌سازی](/fa/reference/integrations-reference/) هستند. [راهنمای فریم‌ورک‌های فرانت‌اند](/fa/guides/framework-components/) را ببینید تا بیاموزید چگونه از کامپوننت‌های UI فریم‌ورک‌های متفاوت در Astro استفاده کنید.
+
+## رندرکننده چیست؟
+
+یک رندرکننده نوع خاصی از [یکپارچه‌سازی](/fa/reference/integrations-reference/) است که به Astro می‌گوید چگونه نحو کامپوننت‌هایی را که به‌صورت بومی مدیریت نمی‌کند تشخیص دهد و رندر کند؛ مانند [کامپوننت‌های فریم‌ورک UI](/fa/guides/framework-components/). یک رندرکننده از دو بخش تشکیل شده است:
+- یک ماژول سرور که هنگام توسعه و بیلدهای production درون‌برد می‌شود تا کامپوننت‌ها را به HTML رندر کند.
+- یک ماژول کلاینت اختیاری که در مرورگر درون‌برد می‌شود تا کامپوننت‌ها را با [دایرکتیوهای کلاینت](/fa/reference/directives-reference/#client-directives) هیدراته کند.
+
+## ساخت یک رندرکننده
+
+وقتی نیاز دارید پشتیبانی از یک نحو کامپوننت جدید را در Astro اضافه کنید، یک یکپارچه‌سازی بسازید و `addRenderer()` را در هوک [`astro:config:setup`](/fa/reference/integrations-reference/#astroconfigsetup) فراخوانی کنید. این به شما اجازه می‌دهد [نقطهٔ ورود سرور](#ساخت-یک-نقطهٔ-ورود-سرور) را تعریف کنید که Astro باید برای رندر کامپوننت‌ها استفاده کند. به‌صورت اختیاری، می‌توانید [نقطهٔ ورود کلاینت](#ساخت-یک-نقطهٔ-ورود-کلاینت) استفاده‌شده برای هیدراتاسیون را نیز تعریف کنید.
+
+مثال زیر نشان می‌دهد چگونه یک رندرکننده را در یک یکپارچه‌سازی Astro ثبت کنید:
+
+```ts title="my-renderer/index.js" {5-11}
+export default function createIntegration() {
+  return {
+    name: "@example/my-renderer",
+    hooks: {
+      "astro:config:setup": ({ addRenderer }) => {
+        addRenderer({
+          name: "@example/my-renderer",
+          clientEntrypoint: "@example/my-renderer/client.js",
+          serverEntrypoint: "@example/my-renderer/server.js",
+        });
+      },
+    },
+  };
+}
+```
+
+## ساخت یک نقطهٔ ورود سرور
+
+باید فایلی بسازید که هنگام رندر سمت سرور اجرا شود و تعریف کند چگونه نحو کامپوننت را رندر کند. ماژول سرور باید یک آبجکت را به‌صورت پیش‌فرض برون‌برد کند که اینترفیس [`SSRLoadedRendererValue`](#ssrloadedrenderervalue) را پیاده‌سازی می‌کند.
+
+مثال زیر یک رندرکنندهٔ حداقلی سمت سرور را نشان می‌دهد که `check()` و `renderToStaticMarkup()` را پیاده‌سازی می‌کند:
+
+```ts title="my-renderer/server.ts"
+import type { AstroComponentMetadata, NamedSSRLoadedRendererValue } from 'astro';
+
+async function check(Component: unknown) {
+  return typeof Component === 'function' && Component.name === 'MyCustomComponent';
+}
+
+async function renderToStaticMarkup(
+  Component: any,
+  props: Record<string, unknown>,
+  slots: Record<string, string>,
+  metadata?: AstroComponentMetadata,
+) {
+  const rendered = Component(props);
+
+  return {
+    attrs: metadata?.hydrate ? { 'data-my-renderer': 'true' } : undefined,
+    html: `<${rendered.tag}>${rendered.text}${slots.default ?? ''}</${rendered.tag}>`,
+  };
+}
+
+const renderer: NamedSSRLoadedRendererValue = {
+  name: 'my-renderer',
+  check,
+  renderToStaticMarkup,
+};
+
+export default renderer;
+```
+
+## ساخت یک نقطهٔ ورود کلاینت
+
+وقتی رندرکنندهٔ شما از [دایرکتیوهای کلاینت](/fa/reference/directives-reference/#client-directives) پشتیبانی می‌کند، یک نقطهٔ ورود کلاینت بسازید که تعریف کند چگونه کامپوننت‌ها را در مرورگر هیدراته کند. ماژول کلاینت باید یک تابع را به‌صورت پیش‌فرض برون‌برد کند که عنصر جزیره را دریافت می‌کند و یک تابع هیدراتور ناهمگام برمی‌گرداند.
+
+Astro هر بار که یک جزیره از صفحه حذف می‌شود، یک رویداد سفارشی `astro:unmount` را روی عنصر ریشهٔ جزیره ارسال می‌کند. می‌توانید در نقطهٔ ورود کلاینت خود به این رویداد گوش دهید تا هر حالت برنامهٔ mountشده را پاک‌سازی کنید.
+
+مثال زیر یک نقطهٔ ورود کلاینت حداقلی را نشان می‌دهد که کامپوننت‌ها را در مرورگر هیدراته می‌کند:
+
+```ts title="my-renderer/client.ts"
+export default (element: HTMLElement) =>
+  async (
+    Component: any,
+    props: Record<string, unknown>,
+    slots: Record<string, string>,
+    { client }: { client: string },
+  ) => {
+    const rendered = Component({ ...props, slots });
+
+    if (client === 'only') {
+      element.innerHTML = '';
+    }
+
+    const node = document.createElement(rendered.tag);
+    node.textContent = rendered.text;
+    element.appendChild(node);
+
+    element.addEventListener('astro:unmount', () => node.remove(), { once: true });
+  };
+```
+
+## مرجع نوع‌های رندرکننده
+
+نوع‌های زیر را می‌توان از ماژول `astro` درون‌برد کرد:
+
+```ts
+import type {
+  AstroComponentMetadata,
+  AstroRenderer,
+  NamedSSRLoadedRendererValue,
+  SSRLoadedRenderer,
+  SSRLoadedRendererValue,
+} from "astro";
+```
+
+### `AstroComponentMetadata`
+
+<p>
+
+**نوع:** `{ displayName: string; hydrate?: 'load' | 'idle' | 'visible' | 'media' | 'only'; hydrateArgs?: any; componentUrl?: string; componentExport?: { value: string; namespace?: boolean }; astroStaticSlot: true; }`
+</p>
+
+اطلاعاتی دربارهٔ کامپوننت در حال رندر، از جمله دایرکتیو هیدراتاسیون آن، دارد.
+
+#### `AstroComponentMetadata.displayName`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نام کامپوننت را تعریف می‌کند که برای پیام‌های خطا و اشکال‌زدایی استفاده می‌شود.
+
+#### `AstroComponentMetadata.hydrate`
+
+<p>
+
+**نوع:** `'load' | 'idle' | 'visible' | 'media' | 'only'`
+</p>
+
+[دایرکتیو کلاینت](/fa/reference/directives-reference/#client-directives) استفاده‌شده روی کامپوننت را تعریف می‌کند. اگر مقداری فراهم نشود، کامپوننت روی کلاینت هیدراته نخواهد شد.
+
+رندرکننده‌ها می‌توانند از این مقدار برای گنجاندن شرطی حالت هیدراتاسیون سمت کلاینت استفاده کنند. برای مثال، یک رندرکننده می‌تواند سریال‌سازی حالت انتقال را برای کامپوننت‌هایی که هیدراته نخواهند شد رد کند:
+
+```ts
+async function renderToStaticMarkup(Component, props, children, metadata) {
+  const willHydrate = !!metadata?.hydrate;
+  // Skip serializing hydration state if the component won't be hydrated
+  return render(Component, props, { includeTransferState: willHydrate });
+}
+```
+
+#### `AstroComponentMetadata.hydrateArgs`
+
+<p>
+
+**نوع:** `any`
+</p>
+
+آرگومان‌های اضافی پاس‌داده‌شده به دایرکتیو هیدراتاسیون را مشخص می‌کند.
+
+برای مثال، این می‌تواند رشتهٔ media query برای `client:media` باشد (یعنی `"(max-width: 768px)"`) یا راهنمای رندرکننده برای `client:only` (یعنی `"react"`).
+
+#### `AstroComponentMetadata.componentUrl`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+URL فایل منبع کامپوننت را تعریف می‌کند.
+
+#### `AstroComponentMetadata.componentExport`
+
+<p>
+
+**نوع:** `{ value: string; namespace?: boolean }`
+</p>
+
+برون‌برد کامپوننت را توصیف می‌کند که Astro برای کامپوننت‌های هیدراته‌شده روی کلاینت بارگذاری خواهد کرد.
+
+##### `AstroComponentMetadata.componentExport.namespace`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+نشان می‌دهد آیا برون‌برد یک برون‌برد namespace است.
+
+##### `AstroComponentMetadata.componentExport.value`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نام برون‌برد را تعریف می‌کند (مثلاً `"default"` برای برون‌بردهای پیش‌فرض).
+
+#### `AstroComponentMetadata.astroStaticSlot`
+
+<p>
+
+**نوع:** `true`
+</p>
+
+نشان می‌دهد که Astro بهینه‌سازی slot ایستا را برای این کامپوننت پشتیبانی می‌کند. رندرکننده‌هایی که [`supportsAstroStaticSlot`](#ssrloadedrenderervaluesupportsastrostaticslot) را روی `true` تنظیم می‌کنند می‌توانند از این همراه با [`hydrate`](#astrocomponentmetadatahydrate) استفاده کنند تا تعیین کنند چگونه slotها را رندر کنند.
+
+### `AstroRenderer`
+
+<p>
+
+**نوع:** `{ name: string; clientEntrypoint?: string | URL; serverEntrypoint: string | URL; }`
+</p>
+
+یک [رندرکنندهٔ کامپوننت اضافه‌شده توسط یک یکپارچه‌سازی](/fa/reference/integrations-reference/#addrenderer-option) را توصیف می‌کند.
+
+#### `AstroRenderer.name`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نام عمومی یکتای رندرکننده را تعریف می‌کند.
+
+#### `AstroRenderer.clientEntrypoint`
+
+<p>
+
+**نوع:** `string | URL`
+</p>
+
+مسیر درون‌برد رندرکننده‌ای را تعریف می‌کند که هر زمان کامپوننت شما استفاده شود روی کلاینت اجرا می‌شود.
+
+#### `AstroRenderer.serverEntrypoint`
+
+<p>
+
+**نوع:** `string | URL`
+</p>
+
+مسیر درون‌برد رندرکننده‌ای را تعریف می‌کند که هنگام درخواست‌های سمت سرور یا بیلدهای ایستا هر زمان کامپوننت شما استفاده شود اجرا می‌شود.
+
+### `NamedSSRLoadedRendererValue`
+
+[`SSRLoadedRendererValue`](#ssrloadedrenderervalue) را با یک ویژگی اجباری `name` گسترش می‌دهد.
+
+### `SSRLoadedRenderer`
+
+<p>
+
+**نوع:** <code>Pick\<<a href="#astrorenderer">AstroRenderer</a>, 'name' | 'clientEntrypoint'\> & \{ ssr: <a href="#ssrloadedrenderervalue">SSRLoadedRendererValue</a>; \}</code>
+</p>
+
+یک رندرکنندهٔ در دسترس برای استفادهٔ سرور را توصیف می‌کند. این زیرمجموعه‌ای از [`AstroRenderer`](#astrorenderer) با ویژگی‌های اضافی است.
+
+#### `SSRLoadedRenderer.ssr`
+
+<p>
+
+**نوع:** [`SSRLoadedRendererValue`](#ssrloadedrenderervalue)
+</p>
+
+توابع و پیکربندی استفاده‌شده توسط سرور برای این فریم‌ورک را تعریف می‌کند.
+
+### `SSRLoadedRendererValue`
+
+<p>
+
+**نوع:** `object`
+</p>
+
+توابع و پیکربندی لازم برای رندر کامپوننت‌ها روی سرور از یک فریم‌ورک UI مشخص را دارد.
+
+#### `SSRLoadedRendererValue.name`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+شناسهٔ نام رندرکننده را مشخص می‌کند.
+
+#### `SSRLoadedRendererValue.check()`
+
+<p>
+
+**نوع:** <code>(Component: any, props: any, slots: Record\<string, string\>, metadata?: <a href="#astrocomponentmetadata">AstroComponentMetadata</a>) => Promise\<boolean\></code>
+</p>
+
+تعیین می‌کند آیا رندرکننده می‌تواند یک کامپوننت را مدیریت کند. این تابع برای هر رندرکنندهٔ ثبت‌شده فراخوانی می‌شود تا یکی `true` برگرداند.
+
+#### `SSRLoadedRendererValue.renderToStaticMarkup()`
+
+<p>
+
+**نوع:** <code>(Component: any, props: any, slots: Record\<string, string\>, metadata?: <a href="#astrocomponentmetadata">AstroComponentMetadata</a>) => Promise\<\{ html: string; attrs?: Record\<string, string\>; \}\></code>
+</p>
+
+یک کامپوننت فریم‌ورک را روی سرور رندر می‌کند و رشتهٔ HTML حاصل را همراه با هر ویژگی اختیاری که باید به نقطهٔ ورود کلاینت پاس داده شود برمی‌گرداند.
+
+#### `SSRLoadedRendererValue.supportsAstroStaticSlot`
+
+<p>
+
+**نوع:** `boolean`<br />
+<Since v="2.5.0" />
+</p>
+
+نشان می‌دهد آیا رندرکننده بهینه‌سازی slot ایستای Astro را پشتیبانی می‌کند. وقتی true باشد، Astro از حذف slotهای تو در تو درون جزایر جلوگیری می‌کند.
+
+#### `SSRLoadedRendererValue.renderHydrationScript()`
+
+<p>
+
+**نوع:** `() => string`<br />
+<Since v="4.1.0" />
+</p>
+
+یک رشتهٔ HTML برمی‌گرداند که یک بار در هر صفحه قبل از اولین کامپوننت هیدراته‌شدهٔ مدیریت‌شده توسط این رندرکننده تزریق می‌شود. این برای رندرکننده‌هایی مفید است که به راه‌اندازی هیدراتاسیون در سطح صفحه نیاز دارند.

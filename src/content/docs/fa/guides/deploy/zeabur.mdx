@@ -1,0 +1,63 @@
+---
+title: استقرار سایت Astro در Zeabur
+description: نحوه استقرار سایت Astro روی وب در Zeabur.
+sidebar:
+  label: Zeabur
+type: deploy
+logo: zeabur
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+[Zeabur](https://zeabur.com) میزبانی برای وب‌اپلیکیشن‌های فول‌استک ارائه می‌دهد. سایت‌های Astro را می‌توان هم به‌صورت خروجی SSR و هم ایستا میزبانی کرد.
+
+این راهنما شامل دستورالعمل‌هایی برای استقرار در Zeabur از طریق رابط کاربری وب‌سایت است.
+
+## پیکربندی پروژه
+
+### سایت ایستا
+
+Astro به‌طور پیش‌فرض یک سایت ایستا خروجی می‌دهد. برای استقرار سایت ایستای Astro در Zeabur به پیکربندی اضافی نیاز نیست. 
+
+### آداپتور برای SSR
+
+برای فعال‌سازی SSR در پروژه Astro و استقرار در Zeabur:
+
+<Steps>
+1. [آداپتور `@zeabur/astro-adapter`](https://www.npmjs.com/package/@zeabur/astro-adapter) را با مدیر بستهٔ دلخواه به وابستگی‌های پروژه اضافه کنید. اگر از npm استفاده می‌کنید یا مطمئن نیستید، این را در ترمینال اجرا کنید:
+
+    ```bash
+      npm install @zeabur/astro-adapter
+    ```
+
+2. دو خط جدید به فایل پیکربندی پروژه `astro.config.mjs` اضافه کنید.
+
+    ```js title="astro.config.mjs" ins={2, 5-6}
+    import { defineConfig } from 'astro/config';
+    import zeabur from '@zeabur/astro-adapter/serverless';
+
+    export default defineConfig({
+      output: 'server',
+      adapter: zeabur(),
+    });
+    ```
+</Steps>
+
+## نحوه استقرار
+
+اگر پروژه در GitHub ذخیره شده باشد می‌توانید سایت Astro را در Zeabur مستقر کنید.
+
+<Steps>
+1. در [داشبورد Zeabur](https://dash.zeabur.com) روی <kbd>Create new project</kbd> کلیک کنید.
+
+2. نصب GitHub را پیکربندی کنید و مخزن را درون‌برد کنید.
+
+3. Zeabur به‌صورت خودکار تشخیص می‌دهد که پروژه یک پروژه Astro است و آن را با دستور `astro build` بیلد می‌کند.
+
+4. پس از اتمام بیلد، می‌توانید یک دامنه به سایت وصل کنید و از آن بازدید کنید.
+</Steps>
+
+پس از درون‌برد و استقرار پروژه، همهٔ pushهای بعدی به شاخه‌ها بیلدهای جدید می‌سازند.
+
+دربارهٔ [راهنمای استقرار](https://zeabur.com/docs/get-started/) Zeabur بیشتر بیاموزید.

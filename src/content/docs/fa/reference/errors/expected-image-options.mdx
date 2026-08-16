@@ -1,0 +1,22 @@
+---
+title: Expected image options.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **ExpectedImageOptions**: Expected `getImage()` parameter to be an object. Received `OPTIONS`.
+
+## چه مشکلی رخ داده است؟
+اولین پارامتر `getImage()` باید شیئی با ویژگی‌های مختلف برای اعمال روی تصویر شما باشد.
+
+```ts
+import { getImage } from "astro:assets";
+import myImage from "../assets/my_image.png";
+
+const optimizedImage = await getImage({src: myImage, width: 300, height: 300});
+```
+
+در بیشتر موارد این خطا رخ می‌دهد چون پارامترها مستقیماً پاس داده شده‌اند، نه داخل یک شیء.
+
+**مطالعه بیشتر:**
+-  [تصاویر](/fa/guides/images/)

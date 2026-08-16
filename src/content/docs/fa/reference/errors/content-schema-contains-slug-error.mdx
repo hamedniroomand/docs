@@ -1,0 +1,13 @@
+---
+title: Content schema should not contain slug.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **ContentSchemaContainsSlugError**: A content collection schema should not contain `slug` since it is reserved for slug generation. Remove this from your COLLECTION_NAME collection schema.
+
+## چه مشکلی رخ داده است؟
+اسکیمای مجموعهٔ محتوای قدیمی نباید فیلد `slug` داشته باشد. این فیلد توسط Astro برای تولید slug ورودی‌ها رزرو شده است. `slug` را از اسکیما حذف کنید. همچنان می‌توانید در frontmatter از slugهای سفارشی استفاده کنید.
+
+**مطالعه بیشتر:**
+-  [مجموعه‌های محتوای قدیمی](/fa/guides/upgrade-to/v5/#updating-existing-collections)

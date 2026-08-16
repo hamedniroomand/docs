@@ -1,0 +1,15 @@
+---
+title: Prerendered route generates the same path as another route.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **PrerenderRouteConflict**: Could not render `PATHNAME` from route `THIS_ROUTE` as it conflicts with higher priority route `WINNING_ROUTE`.
+
+## چه مشکلی رخ داده است؟
+دو مسیر پیش‌رندرشده مسیر یکسانی تولید می‌کنند و برخورد رخ می‌دهد.
+یک مسیر ایستا را فقط یک مسیر می‌تواند تولید کند.
+
+**مطالعه بیشتر:**
+-  [ترتیب اولویت مسیر](/fa/guides/routing/#route-priority-order)
+-  [`prerenderConflictBehavior`](/fa/reference/configuration-reference/#prerenderconflictbehavior)

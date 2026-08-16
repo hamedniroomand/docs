@@ -1,0 +1,15 @@
+---
+title: Adapter does not support server output.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **AdapterSupportOutputMismatch**: The `ADAPTER_NAME` adapter is configured to output a static website, but the project contains server-rendered pages. Please install and configure the appropriate server adapter for your final deployment.
+
+## چه مشکلی رخ داده است؟
+آداپتور پیکربندی‌شدهٔ فعلی از رندر سمت سرور پشتیبانی نمی‌کند؛ در حالی که این برای تنظیم فعلی پروژه لازم است.
+
+بسته به آداپتور شما، ممکن است نقطهٔ ورود متفاوتی برای رندر سمت سرور وجود داشته باشد. برای مثال، آداپتور `@astrojs/vercel` یک نقطهٔ ورود `@astrojs/vercel/static` برای رندر ایستا و یک نقطهٔ ورود `@astrojs/vercel/serverless` برای رندر سمت سرور دارد.
+
+**مطالعه بیشتر:**
+-  [رندر سمت سرور](/fa/guides/on-demand-rendering/)

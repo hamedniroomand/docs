@@ -1,0 +1,44 @@
+---
+title: فراخوانی نقاط پایانی از سمت سرور (Call Endpoints)
+description: نحوه فراخوانی توابع Endpoints مستقیماً در فرانت‌متر کامپوننت بدون ارسال درخواست شبکه اضافه.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+
+نقاط پایانی (Endpoints) برای سرو کردن داده‌های مختلف به کار می‌روند. این دستورالعمل نشان می‌دهد چگونه می‌توان یک نقطه پایانی سرور را مستقیماً درون فرانت‌متر صفحه فراخوانی کرد تا بدون ارسال درخواست مجدد شبکه، داده‌ها را دریافت کنید.
+
+## پیش‌نیازها
+
+- پروژه‌ای با حالت رندر درخواستی سمت سرور ([SSR](/fa/guides/on-demand-rendering/))
+
+## دستورالعمل گام‌به‌گام
+
+<Steps>
+1. یک فایل نقطه پایانی به نام `src/pages/api/hello.ts` ایجاد کنید:
+
+    ```ts title="src/pages/api/hello.ts"
+    import type { APIRoute } from 'astro';
+
+    export const GET: APIRoute = () => {
+      return new Response(
+        JSON.stringify({
+          greeting: 'سلام',
+        })
+      );
+    };
+    ```
+
+2. در صفحه `.astro`، تابع `GET` را وارد کرده و شیء سراسری `Astro` را به عنوان کانتکست به آن پاس دهید:
+
+    ```astro title="src/pages/index.astro"
+    ---
+    import { GET } from './api/hello.ts';
+
+    let response = await GET(Astro);
+    const data = await response.json();
+    ---
+
+    <h1>{data.greeting} به دنیای Astro!</h1>
+    ```
+</Steps>

@@ -1,0 +1,208 @@
+---
+title: Headless WordPress و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از WordPress به‌عنوان CMS
+sidebar:
+  label: Wordpress
+type: cms
+stub: false
+logo: wordpress
+i18nReady: true
+---
+import { FileTree } from '@astrojs/starlight/components';
+import { LinkCard, CardGrid } from '@astrojs/starlight/components';
+
+[WordPress](https://wordpress.org/) یک سیستم مدیریت محتوا است که فرانت‌اند خودش را دارد، اما می‌تواند به‌عنوان CMS بدون رابط (headless) هم به‌کار رود تا محتوا را به پروژه Astro بدهد.
+
+## یکپارچه‌سازی با Astro
+
+WordPress یک [WordPress REST API](https://developer.wordpress.org/rest-api/) داخلی دارد تا داده‌های WordPress را به Astro متصل کند. می‌توانید به‌صورت اختیاری [WPGraphQL](https://wordpress.org/plugins/wp-graphql/) یا [Gato GraphQL](https://wordpress.org/plugins/gatographql/) را روی سایت نصب کنید تا از GraphQL استفاده کنید.
+
+### پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) ما خیلی سریع شما را راه می‌اندازد.
+2. **یک سایت WordPress** - REST API سایت شما `[YOUR_SITE]/wp-json/wp/v2/` است و به‌طور پیش‌فرض روی هر سایت WordPress در دسترس است. همچنین می‌توانید [WordPress را در یک محیط محلی راه‌اندازی کنید](https://wordpress.org/support/article/installing-wordpress-on-your-own-computer/).
+
+### راه‌اندازی اعتبارنامه‌ها
+
+REST API مربوط به WordPress به‌طور پیش‌فرض برای درخواست‌های خارجی واکشی داده بدون احراز هویت در دسترس است. این کار به کاربران اجازه نمی‌دهد داده یا تنظیمات سایت را تغییر دهند و به شما امکان می‌دهد بدون هیچ اعتبارنامه‌ای از داده‌ها در پروژه Astro استفاده کنید.
+
+در صورت نیاز می‌توانید [احراز هویت را الزامی کنید](https://developer.wordpress.org/rest-api/frequently-asked-questions/#require-authentication-for-all-requests).
+
+### واکشی داده
+
+داده‌های WordPress را از طریق URL منحصربه‌فرد REST API سایت و مسیر محتوا واکشی کنید. (برای وبلاگ، معمولاً این مسیر `posts` است.) سپس می‌توانید ویژگی‌های داده را با دایرکتیو `set:html={}` در Astro رندر کنید. 
+
+برای مثال، برای نمایش فهرستی از عنوان پست‌ها و محتوای آن‌ها:
+
+```astro title="src/pages/index.astro"
+---
+const res = await fetch("https://[YOUR-SITE]/wp-json/wp/v2/posts");
+const posts = await res.json();
+---
+<h1>Astro + WordPress 🚀</h1>
+{
+  posts.map((post) => (
+      <h2 set:html={post.title.rendered} />
+      <p set:html={post.content.rendered} />
+  ))
+}
+```
+
+WordPress REST API شامل [پارامترهای سراسری](https://developer.wordpress.org/rest-api/using-the-rest-api/global-parameters/) مانند `_fields` و `_embed` است. 
+
+حجم زیادی از داده از طریق این API در دسترس شماست، بنابراین شاید بخواهید فقط فیلدهای خاصی را واکشی کنید. می‌توانید پاسخ را با افزودن پارامتر [`_fields`](https://developer.wordpress.org/rest-api/using-the-rest-api/global-parameters/#_fields) به URL مربوط به API محدود کنید، برای مثال: `[YOUR-SITE]/wp/v2/posts?_fields=author,id,excerpt,title,link` 
+
+API همچنین می‌تواند محتوای مرتبط با پست را برگرداند، مانند لینک به پست والد یا نظرات پست. می‌توانید پارامتر [`_embed`](https://developer.wordpress.org/rest-api/using-the-rest-api/global-parameters/#_embed) را به URL مربوط به API اضافه کنید (مثلاً `[YOUR-SITE]/wp/v2/posts?_embed`) تا به سرور بگویید پاسخ باید این منابع جاسازی‌شده را شامل شود.
+
+## ساخت وبلاگ با WordPress و Astro
+
+این مثال داده را از WordPress API عمومی [https://norian.studio/dinosaurs/](https://norian.studio/dinosaurs/) واکشی می‌کند. این سایت WordPress اطلاعات مربوط به دایناسورهای منفرد را در مسیر `dinos` ذخیره می‌کند، درست همان‌طور که یک وبلاگ پست‌های منفرد را در مسیر `posts` ذخیره می‌کند.
+
+این مثال نشان می‌دهد چگونه این ساختار سایت را در Astro بازتولید کنید: یک صفحهٔ فهرست که دایناسورها را با لینک به صفحات منفرد پویای هر دایناسور فهرست می‌کند.
+
+:::note
+برای استفاده از [Custom Post Types (CPT)](https://learn.wordpress.org/lesson-plan/custom-post-types/) در WordPress API (نه فقط `post` و `page`)، باید [آن‌ها را در داشبورد WordPress پیکربندی کنید](https://stackoverflow.com/questions/48536646/how-can-i-get-data-from-custom-post-type-using-wp-rest-api) یا [پشتیبانی REST API برای انواع محتوای سفارشی را اضافه کنید](https://developer.wordpress.org/rest-api/extending-the-rest-api/adding-rest-api-support-for-custom-content-types/) در WordPress.
+
+این مثال داده را از سایتی WordPress واکشی می‌کند که انواع محتوایش از قبل پیکربندی شده و در REST API در دسترس گذاشته شده‌اند.
+:::
+
+### نمایش فهرستی از پست‌های WordPress
+
+صفحهٔ `src/pages/index.astro` هر دایناسور را با توضیح و لینک به صفحهٔ خودش فهرست می‌کند.
+
+<FileTree title="ساختار پروژه">
+- src/
+  - pages/
+    - **index.astro**
+    - dinos/
+      - [slug].astro
+- astro.config.mjs
+- package.json
+</FileTree>
+
+واکشی از طریق API شیئی برمی‌گرداند که شامل این ویژگی‌هاست:
+
+- `title.rendered` - رندر HTML عنوان پست را دارد.
+- `content.rendered` - رندر HTML محتوای پست را دارد.
+- `slug` - اسلاگ پست را دارد. (این لینک به صفحات منفرد پویای هر دایناسور را فراهم می‌کند.)
+
+```astro title="/src/pages/index.astro"
+---
+import Layout from "../layouts/Layout.astro";
+
+let res = await fetch("https://norian.studio/wp-json/wp/v2/dinos");
+let posts = await res.json();
+---
+<Layout title="Dinos!">
+  <section>
+    <h1>List of Dinosaurs</h1>
+    {
+      posts.map((post) => (
+        <article>
+          <h2>
+            <a href={`/dinos/${post.slug}/`} set:html={post.title.rendered} />
+          </h2>
+          <Fragment set:html={post.content.rendered} />
+        </article>
+      ))
+    }
+  </section>
+</Layout>
+```
+
+### استفاده از WordPress API برای تولید صفحات
+
+صفحهٔ `src/pages/dinos/[slug].astro` [به‌صورت پویا یک صفحه تولید می‌کند](/fa/guides/routing/#dynamic-routes) برای هر دایناسور.
+
+```astro title="/src/pages/dinos/[slug].astro"
+---
+import Layout from '../../layouts/Layout.astro';
+
+const { slug } = Astro.params;
+
+let res = await fetch(`https://norian.studio/wp-json/wp/v2/dinos?slug=${slug}`);
+let [post] = await res.json();
+
+// getStaticPaths() برای سایت‌های ایستای Astro لازم است.
+// اگر از SSR استفاده می‌کنید، به این تابع نیاز ندارید.
+export async function getStaticPaths() {
+  let data = await fetch("https://norian.studio/wp-json/wp/v2/dinos");
+  let posts = await data.json();
+
+  return posts.map((post) => ({
+    params: { slug: post.slug },
+    props: { post: post },
+  }));
+}
+---
+<Layout title={post.title.rendered}>
+  <article>
+    <h1 set:html={post.title.rendered} />
+    <Fragment set:html={post.content.rendered} />
+  </article>
+</Layout>
+```
+
+### بازگرداندن منابع جاسازی‌شده
+
+پارامتر کوئری `_embed` به سرور می‌گوید منابع مرتبط (جاسازی‌شده) را برگرداند.
+
+```astro title="src/pages/dinos/[slug].astro" /&_embed/
+---
+const { slug } = Astro.params;
+
+let res = await fetch(`https://norian.studio/wp-json/wp/v2/dinos?slug=${slug}&_embed`);
+let [post] = await res.json();
+---
+```
+
+ویژگی `_embedded['wp:featuredmedia']['0'].media_details.sizes.medium.source_url` برگردانده می‌شود و می‌توان از آن برای نمایش تصویر شاخص در صفحهٔ هر دایناسور استفاده کرد. (`medium` را با اندازهٔ تصویر مورد نظر خود جایگزین کنید.)
+
+```astro title="/src/pages/dinos/[slug].astro" {3}
+<Layout title={post.title.rendered}>
+  <article>
+    <img src={post._embedded['wp:featuredmedia']['0'].media_details.sizes.medium.source_url} />
+    <h1 set:html={post.title.rendered} />
+    <Fragment set:html={post.content.rendered} />
+  </article>
+</Layout>
+```
+
+### انتشار سایت
+
+برای استقرار سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+## منابع جامعه 
+
+- [ساخت وب‌سایت Astro با WordPress به‌عنوان CMS بدون رابط](https://blog.openreplay.com/building-an-astro-website-with-wordpress-as-a-headless-cms/) نوشتهٔ Chris Bongers.
+- [ساخت با Astro x WordPress](https://www.youtube.com/watch?v=Jstqgklvfnc) در استریم Ben Holmes.
+- [ساخت سایت WordPress بدون رابط با Astro](https://developers.wpengine.com/blog/building-a-headless-wordpress-site-with-astro) نوشتهٔ Jeff Everhart.
+- [Astro و WordPress به‌عنوان API](https://darko.io/posts/wp-as-an-api/) نوشتهٔ Darko Bozhinovski.
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard href="https://dev.to/bngmnn/leveraging-wordpress-as-a-headless-cms-for-your-astro-website-a-comprehensive-guide-a4d" title="مقدمه‌ای بر Astro + WordPress"/>
+  <LinkCard title="Astro + WPGraphQL برای سایت‌های امن‌تر WordPress" href="https://www.youtube.com/watch?v=fWxn-r83ygQ" />
+  <LinkCard title="شکستن زمان بیلد WordPress بدون رابط با Content Layer API مربوط به Astro" href="https://andrewkepson.com/blog/headless-wordpress/build-time-astro-content-layer-api/"/>
+  <LinkCard title="چگونه یک سایت WordPress بدون رابط را با Astro راه‌اندازی کنیم" href="https://dev.to/mathiasahlgren/how-to-set-up-a-headless-wordpress-site-with-astro-3a2h" />
+  <LinkCard title="ساخت سایت ایستا با WordPress و Astro" href="https://kinsta.com/blog/wordpress-astro/" />
+  <LinkCard title="رفتن به WordPress بدون رابط با Astro" href="https://www.youtube.com/watch?v=MP2TR6Z_YTc" />
+  <LinkCard title="استفاده از WordPress به‌عنوان CMS بدون رابط برای وب‌سایت Astro: پیکربندی API و واکشی داده" href="https://medium.com/@bangemann.dev/configure-wordpress-rest-api-setup-data-fetching-4af5161095f6" />
+  <LinkCard title="WordPress بدون رابط با Astro - نصب Astro و واکشی پست‌ها با WP-GraphQL" href="https://www.youtube.com/watch?v=2PSqABrME28" />
+  <LinkCard title="ساخت سایت WordPress بدون رابط با Astro" href="https://www.youtube.com/watch?v=54U7dVmhyxE" />
+  <LinkCard title="دموی شروع‌کنندهٔ WPEngine Astro Headless WordPress" href="https://www.youtube.com/watch?v=BcoxZZIfESI" />
+  <LinkCard title="WordPress بدون رابط با Astro – ساخت یک وبلاگ ساده از صفر با Tailwind CSS" href="https://fullstackdigital.io/blog/headless-wordpress-with-astro-build-a-simple-blog/" />
+  <LinkCard title="ساخت وب‌سایت تجارت الکترونیک با WordPress بدون رابط و Astro" href="https://shaxadd.medium.com/building-an-e-commerce-website-with-headless-wordpress-and-astro-2712d8c8b735" />
+   <LinkCard title="ساخت سایت WordPress بدون رابط با Astro" href="https://wpengine.com/builders/building-headless-wordpress-site-astro/" />
+  <LinkCard title="ساخت وب‌سایت Astro با WordPress به‌عنوان CMS بدون رابط" href="https://blog.openreplay.com/building-an-astro-website-with-wordpress-as-a-headless-cms/" />
+ 
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ استفاده از WordPress بدون رابط با Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/cms/wordpress.mdx)!
+:::

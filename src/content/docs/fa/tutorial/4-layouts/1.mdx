@@ -1,0 +1,224 @@
+---
+type: tutorial
+title: اولین لایه (Layout) خود را بسازید
+description: |-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+  عناصر مشترک را به یک لایه صفحه با قابلیت استفاده مجدد ریفکتور کنید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import MultipleChoice from '~/components/tutorial/MultipleChoice.astro';
+import Option from '~/components/tutorial/Option.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+<PreCheck>
+  - عناصر مشترک را به یک لایه صفحه ریفکتور کنید
+  - از عنصر `<slot />` در Astro برای قرار دادن محتوای صفحه درون یک لایه استفاده کنید
+  - مقادیر اختصاصی صفحه را به عنوان props به لایه آن ارسال نمایید
+</PreCheck>
+
+هنوز چند کامپوننت Astro دارید که مکرراً در هر صفحه رندر می‌شوند. وقت آن است که دوباره ریفکتور کنید تا یک لایه صفحه مشترک بسازید!
+
+## ساخت اولین کامپوننت لایه
+
+<Steps>
+1. یک فایل جدید در مسیر `src/layouts/BaseLayout.astro` ایجاد کنید (ابتدا باید یک پوشه جدید `layouts` بسازید).
+
+2. **کل محتوای** `index.astro` را در فایل جدید `BaseLayout.astro` کپی کنید:
+
+    ```astro title="src/layouts/BaseLayout.astro"
+    ---
+    import Header from '../components/Header.astro';
+    import Footer from '../components/Footer.astro';
+    import '../styles/global.css';
+    const pageTitle = "صفحه اصلی";
+    ---
+    <html lang="fa">
+      <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{pageTitle}</title>
+      </head>
+      <body>
+        <Header />
+        <h1>{pageTitle}</h1>
+        <Footer />
+        <script>
+          import "../scripts/menu.js";
+        </script>
+      </body>
+    </html>
+    ```
+</Steps>
+
+## استفاده از لایه در یک صفحه
+
+<Steps>
+3. کد موجود در `src/pages/index.astro` را با موارد زیر جایگزین کنید:
+
+    ```astro title="src/pages/index.astro"
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro';
+    const pageTitle = "صفحه اصلی";
+    ---
+    <BaseLayout>
+      <h2>زیرعنوان وبلاگ فوق‌العاده من</h2>
+    </BaseLayout>
+    ```
+
+4. پیش‌نمایش مرورگر را دوباره بررسی کنید تا متوجه شوید چه چیزی تغییر کرده (یا چه چیزی تغییر _نکرده_ است!).
+
+5. یک عنصر `<slot />` را در `src/layouts/BaseLayout.astro` درست بالای کامپوننت footer اضافه کنید، سپس پیش‌نمایش مرورگر صفحه اصلی خود را بررسی نمایید و ببینید این بار چه چیزی واقعاً تغییر کرده است!
+
+    ```astro title="src/layouts/BaseLayout.astro" ins={18}
+    ---
+    import Header from '../components/Header.astro';
+    import Footer from '../components/Footer.astro';
+    import '../styles/global.css';
+    const pageTitle = "صفحه اصلی";
+    ---
+    <html lang="fa">
+      <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{pageTitle}</title>
+      </head>
+      <body>
+        <Header />
+        <h1>{pageTitle}</h1>
+        <slot />
+        <Footer />
+        <script>
+          import "../scripts/menu.js";
+        </script>
+      </body>
+    </html>
+    ```
+</Steps>
+
+عنصر `<slot />` به شما امکان می‌دهد **محتوای فرزند (child content)** نوشته‌شده بین تگ‌های باز و بسته `<Component></Component>` را به هر فایل `Component.astro` تزریق کنید.
+
+## ارسال مقادیر اختصاصی صفحه به عنوان props
+
+<Steps>
+6. با استفاده از صفت کامپوننت، عنوان صفحه را از `index.astro` به کامپوننت لایه خود ارسال کنید:
+
+    ```astro title="src/pages/index.astro" 'pageTitle={pageTitle}'
+    ---
+    import BaseLayout from '../layouts/BaseLayout.astro';
+    const pageTitle = "صفحه اصلی";
+    ---
+    <BaseLayout pageTitle={pageTitle}>
+      <h2>زیرعنوان وبلاگ فوق‌العاده من</h2>
+    </BaseLayout>
+    ```
+
+7. اسکریپت کامپوننت لایه `BaseLayout.astro` را تغییر دهید تا عنوان صفحه را به جای تعریف به عنوان مقدار ثابت، از طریق `Astro.props` دریافت کند:
+
+    ```astro title="src/layouts/BaseLayout.astro" del={5} ins={6}
+    ---
+    import Header from '../components/Header.astro';
+    import Footer from '../components/Footer.astro';
+    import '../styles/global.css';
+    const pageTitle = "صفحه اصلی";
+    const { pageTitle } = Astro.props;
+    ---
+    ```
+
+8. پیش‌نمایش مرورگر خود را بررسی کنید تا مطمئن شوید عنوان صفحه تغییر نکرده است. همان مقدار را دارد، اما اکنون به‌صورت پویا رندر می‌شود. و اکنون هر صفحه جداگانه می‌تواند عنوان اختصاصی خود را به لایه مشخص کند.
+</Steps>
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - از لایه خود در همه جا استفاده کنید
+
+سایر صفحات خود (`blog.astro` و `about.astro`) را **ریفکتور** کنید تا از کامپوننت جدید `<BaseLayout>` برای رندر عناصر مشترک صفحه استفاده کنند.
+
+فراموش نکنید که:
+
+- عنوان صفحه را از طریق یک صفت کامپوننت به عنوان props ارسال کنید.
+- رندر HTML عناصر مشترک را به لایه بسپارید.
+- هرگونه تگ `<style>` موجود در `<head>` صفحه را با استایل‌هایی که مایلید حفظ شوند به قالب HTML صفحه منتقل کنید.
+- هر چیزی را از صفحات منفرد که اکنون توسط لایه مدیریت می‌شود حذف کنید، از جمله:
+  - عناصر HTML
+  - کامپوننت‌ها و importهای آن‌ها
+  - قوانین CSS در یک تگ `<style>` (مانند `<h1>` در صفحه درباره من)
+  - تگ‌های `<script>`
+
+:::note[حفظ استایل‌های صفحه درباره من]
+استفاده از `<BaseLayout>` برای رندر صفحه `about.astro` به این معنی است که تگ `<style>` اضافه‌شده به `<head>` این صفحه را از دست خواهید داد. برای ادامه استایل‌دهی به آیتم‌ها صرفاً در سطح صفحه با استفاده از استایل‌های محدود Astro، تگ `<style>` را به بدنه کامپوننت صفحه منتقل کنید. این به شما امکان می‌دهد به **عناصر ایجادشده در این کامپوننت صفحه** استایل دهید (مانند فهرست مهارت‌ها).
+
+از آنجا که `<h1>` شما اکنون توسط کامپوننت لایه ساخته می‌شود، می‌توانید ویژگی `is:global` را به تگ style خود اضافه کنید تا بر هر عنصری در این صفحه تأثیر بگذارد، از جمله مواردی که توسط کامپوننت‌های دیگر ساخته شده‌اند: `<style is:global define:vars={{ skillColor, fontWeight, textCase }}>`
+:::
+</Box>
+
+
+<Box icon="question-mark">
+
+### دانش خود را بسنجید
+
+1. یک کامپوننت Astro (فایل `astro.`) می‌تواند به عنوان موارد زیر عمل کند:
+
+    <MultipleChoice>
+      <Option>صفحه</Option>
+      <Option>کامپوننت رابط کاربری (UI component)</Option>
+      <Option>لایه (Layout)</Option>
+      <Option isCorrect>همه موارد بالا، زیرا کامپوننت‌های Astro بسیار چندمنظوره هستند! 🏗️</Option>
+    </MultipleChoice>
+
+2. برای نمایش عنوان صفحه در صفحه، می‌توانید:
+
+    <MultipleChoice>
+      <Option>
+        از یک عنصر استاندارد HTML در صفحه با متن استاتیک استفاده کنید (مانند `<h1>صفحه اصلی</h1>`)
+      </Option>
+      <Option>
+        از یک عنصر استاندارد HTML در صفحه با ارجاع به یک متغیر تعریف‌شده در frontmatter استفاده کنید (مانند `<h1>{pageTitle}</h1>`)
+      </Option>
+      <Option>
+        از یک کامپوننت لایه در صفحه استفاده کرده و عنوان را به عنوان صفت کامپوننت ارسال نمایید (مانند `<BaseLayout title="صفحه اصلی" />` یا `<BaseLayout title={pageTitle} />`)
+      </Option>
+      <Option isCorrect>
+        همه موارد بالا، زیرا Astro به شما امکان می‌دهد از HTML ساده استفاده کنید یا آن را با اسکریپت و کامپوننت‌ها ارتقا دهید! 💪
+      </Option>
+    </MultipleChoice>
+
+3. اطلاعات را می‌توان از یک کامپوننت به کامپوننت دیگر منتقل کرد با:
+
+    <MultipleChoice>
+      <Option>
+        درون‌برد یک کامپوننت UI و رندر آن در قالب یک کامپوننت دیگر
+      </Option>
+      <Option>
+        ارسال props به یک کامپوننت در جایی که از طریق صفت کامپوننت رندر می‌شود
+      </Option>
+      <Option>
+        ارسال محتوای HTML برای رندر درون یک کامپوننت دیگر با استفاده از جای‌نگهدار `<slot />`
+      </Option>
+      <Option isCorrect>
+        همه موارد بالا، زیرا Astro برای بهره‌گیری از طراحی مبتنی بر کامپوننت ساخته شده است! 🧩
+      </Option>
+    </MultipleChoice>
+
+</Box>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم یک کامپوننت لایه Astro با یک `<slot />` بسازم.
+- [ ] می‌توانم ویژگی‌های اختصاصی صفحه را به یک لایه ارسال کنم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [کامپوننت‌های لایه در Astro](/fa/basics/layouts/)
+- [عنصر `<slot />` در Astro](/fa/basics/astro-components/#اسلات‌ها-slots)

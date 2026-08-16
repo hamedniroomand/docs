@@ -1,0 +1,23 @@
+---
+title: Invalid value returned by getStaticPaths().
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **InvalidGetStaticPathsReturn**: Invalid type returned by `getStaticPaths()`. Expected an `array`, got `RETURN_TYPE`.
+
+## چه مشکلی رخ داده است؟
+مقدار بازگشتی `getStaticPaths()` باید آرایه‌ای از اشیاء باشد.
+
+```ts title="pages/blog/[id].astro"
+export async function getStaticPaths() {
+	return [ // <-- آرایه
+		{ params: { id: "blog" } },
+		{ params: { id: "about" } }
+	];
+}
+```
+
+**مطالعه بیشتر:**
+-  [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths)
+-  [`params`](/fa/reference/api-reference/#params)

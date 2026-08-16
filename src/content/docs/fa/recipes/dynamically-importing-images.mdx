@@ -1,0 +1,155 @@
+---
+title: درون‌برد پویای تصاویر
+description: یاد بگیرید چگونه با تابع import.meta.glob در Vite تصاویر را به‌صورت پویا درون‌برد کنید.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+
+[تصاویر](/fa/guides/images/) محلی باید در فایل‌های `.astro` درون‌برد شوند تا نمایش داده شوند. گاهی می‌خواهید یا نیاز دارید مسیر تصاویر را به‌جای درون‌برد صریح هر تصویر، به‌صورت پویا درون‌برد کنید.
+
+در این دستورالعمل، یاد می‌گیرید چگونه با تابع `import.meta.glob` در Vite تصاویر را به‌صورت پویا درون‌برد کنید. یک کامپوننت کارت می‌سازید که نام، سن و عکس یک فرد را نمایش می‌دهد.
+
+## دستورالعمل
+
+<Steps>
+1. یک پوشهٔ جدید `assets` زیر پوشهٔ `src` بسازید و تصاویر را داخل آن قرار دهید.
+
+    <FileTree>
+    - src/
+      - assets/
+        - avatar-1.jpg
+        - avatar-2.png
+        - avatar-3.jpeg
+    </FileTree>
+
+    :::note
+    `assets` یک قرارداد نام‌گذاری رایج برای قرار دادن تصاویر است، اما آزادید پوشه را هر نامی که دوست دارید بگذارید.
+    ::: 
+
+2. یک کامپوننت جدید Astro برای کارت بسازید و کامپوننت `<Image />` را درون‌برد کنید.
+
+    ```astro title="src/components/MyCustomCardComponent.astro" 
+    ---
+    import { Image } from 'astro:assets';
+    ---
+    ```
+
+3. `props`هایی را که کامپوننت برای نمایش اطلاعات لازم روی هر کارت دریافت می‌کند مشخص کنید. اگر در پروژه از TypeScript استفاده می‌کنید، می‌توانید به‌صورت اختیاری تایپ آن‌ها را تعریف کنید.
+
+    ```astro title="src/components/MyCustomCardComponent.astro" ins={4-9, 11}
+    ---
+    import { Image } from 'astro:assets';
+
+    interface Props {
+       imagePath: string;
+       altText: string;
+       name: string;
+       age: number;
+    }
+
+    const { imagePath, altText, name, age } = Astro.props;
+    ---
+    ``` 
+
+4. یک متغیر جدید `images` بسازید و از تابع `import.meta.glob` استفاده کنید که شیئی از همهٔ مسیرهای تصویر داخل پوشهٔ `assets` برمی‌گرداند. همچنین باید تایپ `ImageMetadata` را درون‌برد کنید تا به تعریف تایپ متغیر `images` کمک کند.
+
+    ```astro title="src/components/MyCustomCardComponent.astro" ins={2, 13} "ImageMetadata"
+    ---
+    import type { ImageMetadata } from 'astro';
+    import { Image } from 'astro:assets';
+
+    interface Props {
+       imagePath: string;
+       altText: string;
+       name: string;
+       age: number;
+    }
+    
+    const { imagePath, altText, name, age } = Astro.props;
+    const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*.{jpeg,jpg,png,gif}')
+    ---
+    ```
+    
+
+5. از پراپ‌ها برای ساخت نشانه‌گذاری کامپوننت کارت استفاده کنید.
+
+    ```astro title="src/components/MyCustomCardComponent.astro" ins={15-19} "<Image src={} alt={altText} />"
+    ---
+    import type { ImageMetadata } from 'astro';
+    import { Image } from 'astro:assets';
+
+    interface Props {
+       imagePath: string;
+       altText: string;
+       name: string;
+       age: number;
+    }
+    
+    const { imagePath, altText, name, age } = Astro.props;
+    const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*.{jpeg,jpg,png,gif}');
+    ---
+    <div class="card">
+        <h2>{name}</h2>
+        <p>Age: {age}</p>
+        <Image src={} alt={altText} />
+    </div>
+    ```
+
+6. داخل ویژگی `src`، شیء `images` را پاس دهید و با نمادگذاری براکت مسیر تصویر را مشخص کنید. سپس مطمئن شوید تابع glob را فراخوانی می‌کنید.
+
+    از آنجا که به شیء `images` با تایپ ناشناخته دسترسی دارید، باید در صورتی که مسیر فایل نامعتبر به‌عنوان پراپ پاس شود، یک خطا `throw` کنید.
+   
+    ```astro title="src/components/MyCustomCardComponent.astro" ins="images[imagePath]()" ins={14}
+
+    ---
+    import type { ImageMetadata } from 'astro';
+    import { Image } from 'astro:assets';
+
+    interface Props {
+       imagePath: string;
+       altText: string;
+       name: string;
+       age: number;
+    }
+    
+    const { imagePath, altText, name, age } = Astro.props;
+    const images = import.meta.glob<{ default: ImageMetadata }>('/src/assets/*.{jpeg,jpg,png,gif}');
+    if (!images[imagePath]) throw new Error(`"${imagePath}" does not exist in glob: "src/assets/*.{jpeg,jpg,png,gif}"`);
+    ---
+    <div class="card">
+        <h2>{name}</h2>
+        <p>Age: {age}</p>
+        <Image src={images[imagePath]()} alt={altText} />
+    </div>
+    ```
+
+    :::note
+    `images` شیئی است که همهٔ مسیرهای تصویر داخل پوشهٔ `assets` را در بر دارد.
+
+    ```js
+    const images = {
+      './assets/avatar-1.jpg': () => import('./assets/avatar-1.jpg'),
+      './assets/avatar-2.png': () => import('./assets/avatar-2.png'),
+      './assets/avatar-3.jpeg': () => import('./assets/avatar-3.jpeg')
+    }
+    ```
+
+    پراپ `imagePath` رشته‌ای است که مسیر تصویری را که می‌خواهید نمایش دهید در بر دارد. `import.meta.glob()` کار یافتن مسیر تصویری که با پراپ `imagePath` مطابقت دارد و مدیریت درون‌برد را برای شما انجام می‌دهد.
+    ::: 
+
+7. کامپوننت کارت را در یک صفحهٔ Astro درون‌برد کنید و به کار ببرید و مقادیر `props` را پاس دهید.
+
+    ```astro title="src/pages/index.astro" 
+    ---
+    import MyCustomCardComponent from '../components/MyCustomCardComponent.astro';
+    ---
+    <MyCustomCardComponent 
+        imagePath="/src/assets/avatar-1.jpg"
+        altText="A headshot of Priya against a brick wall background."
+        name="Priya"
+        age={25}
+    />
+    ```
+</Steps>

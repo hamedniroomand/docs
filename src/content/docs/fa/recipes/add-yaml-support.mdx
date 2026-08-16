@@ -1,0 +1,53 @@
+---
+title: نصب پلاگین‌های Vite یا Rollup (پشتیبانی از YAML)
+description: نحوه اضافه کردن پلاگین Rollup برای ایمپورت فایل‌های داده‌ای YAML (.yml) در Astro.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+فریم‌ورک Astro بر پایه Vite ساخته شده و از هر دو پلاگین‌های Vite و Rollup پشتیبانی می‌کند. در این راهنما با افزودن پلاگین Rollup، امکان ایمپورت مستقیم فایل‌های YAML (`.yml`) در پروژه فراهم می‌شود.
+
+## دستورالعمل گام‌به‌گام
+
+<Steps>
+1. پکیج `@rollup/plugin-yaml` را نصب کنید:
+
+    <PackageManagerTabs>
+        <Fragment slot="npm">
+        ```shell
+        npm install @rollup/plugin-yaml --save-dev
+        ```
+        </Fragment>
+        <Fragment slot="pnpm">
+        ```shell
+        pnpm add @rollup/plugin-yaml --save-dev
+        ```
+        </Fragment>
+        <Fragment slot="yarn">
+        ```shell
+        yarn add @rollup/plugin-yaml --dev
+        ```
+        </Fragment>
+    </PackageManagerTabs>
+
+2. پلاگین را در `astro.config.mjs` وارد کرده و در بخش `vite.plugins` قرار دهید:
+
+    ```js title="astro.config.mjs" ins={2,5-7}
+    import { defineConfig } from 'astro/config';
+    import yaml from '@rollup/plugin-yaml';
+
+    export default defineConfig({
+      vite: {
+        plugins: [yaml()]
+      }
+    });
+    ```
+
+3. اکنون می‌توانید داده‌های YAML را مستقیماً ایمپورت کنید:
+
+    ```js
+    import yml from './data.yml';
+    ```
+</Steps>

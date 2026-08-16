@@ -1,0 +1,13 @@
+---
+title: File parser not found.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **FileParserNotFound**: No parser was found for 'FILE_NAME'. Pass a parser function (e.g. `parser: csv`) to the `file` loader.
+
+## چه مشکلی رخ داده است؟
+loader مربوط به `file` نمی‌تواند تشخیص دهد از کدام تجزیه‌کننده استفاده کند. لطفاً یک تجزیه‌کنندهٔ سفارشی (مثلاً `csv-parse`) فراهم کنید تا از نوع فایل شما مجموعه ساخته شود.
+
+**مطالعه بیشتر:**
+-  [پاس دادن `parser` به loader مربوط به `file`](/fa/reference/content-loader-reference/#parser)

@@ -1,0 +1,1224 @@
+---
+title: مرجع API آداپتور Astro
+sidebar:
+  label: API آداپتور
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+import { FileTree } from '@astrojs/starlight/components';
+
+Astro طوری طراحی شده که استقرار روی هر ارائه‌دهندهٔ ابری برای رندر درخواستی، که به رندر سمت سرور (SSR) نیز معروف است، آسان باشد. این قابلیت توسط __آداپتورها__ فراهم می‌شود که [یکپارچه‌سازی](/fa/reference/integrations-reference/) هستند. برای یادگیری نحوهٔ استفاده از یک آداپتور موجود، [راهنمای رندر درخواستی](/fa/guides/on-demand-rendering/) را ببینید.
+
+<h2 id="what-is-an-adapter">آداپتور چیست؟</h2>
+
+آداپتور نوعی خاص از [یکپارچه‌سازی](/fa/reference/integrations-reference/) است که یک نقطهٔ ورود برای رندر سرور در زمان درخواست فراهم می‌کند. یک آداپتور به API کامل یکپارچه‌سازی دسترسی دارد و دو کار انجام می‌دهد:
+
+- APIهای مخصوص میزبان را برای مدیریت درخواست‌ها پیاده‌سازی می‌کند.
+- ساخت را طبق قراردادهای میزبان پیکربندی می‌کند.
+
+<h2 id="building-an-adapter">ساخت یک آداپتور</h2>
+
+یک یکپارچه‌سازی بسازید و تابع `setAdapter()` را در هوک [`astro:config:done`](/fa/reference/integrations-reference/#astroconfigdone) فراخوانی کنید. این به شما امکان می‌دهد یک نقطهٔ ورود سرور و قابلیت‌های پشتیبانی‌شده توسط آداپتور خود را تعریف کنید.
+
+مثال زیر یک آداپتور با نقطهٔ ورود سرور و پشتیبانی پایدار از خروجی ایستای Astro می‌سازد:
+
+```js title="my-adapter.mjs" {5-14} "setAdapter"
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          supportedAstroFeatures: {
+            staticOutput: 'stable'
+          }
+        });
+      },
+    },
+  };
+}
+```
+
+تابع `setAdapter()` شیئی با ویژگی‌های زیر می‌پذیرد:
+
+### `name`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+یک نام یکتا برای آداپتور شما تعریف می‌کند. این برای لاگ‌گذاری به‌کار می‌رود.
+
+### `entrypointResolution`
+
+<p>
+
+**نوع:** `"explicit" | "auto"`<br />
+**پیش‌فرض**: `"explicit"`<br />
+<Since v="6.0.0" />
+</p>
+
+:::caution[Deprecated]
+`entrypointResolution: "explicit"` منسوخ شده است. `entrypointResolution: "auto"` در یک نسخهٔ عمدهٔ آینده رفتار پیش‌فرض، و تنها رفتار، خواهد شد.
+
+[نحوهٔ مهاجرت](/fa/guides/upgrade-to/v6/#deprecated-createexports-and-start-adapter-api) را ببینید.
+:::
+
+روش مورد استفادهٔ Astro برای حل نقطهٔ ورود سرور را مشخص می‌کند: `"auto"` (توصیه‌شده) یا `"explicit"` (پیش‌فرض، اما منسوخ):
+
+- **`"auto"` (توصیه‌شده):** شما مسئول ارائهٔ یک ماژول معتبر به‌عنوان نقطهٔ ورود هستید با استفاده از [`serverEntrypoint`](/fa/reference/adapter-reference/#serverentrypoint) یا، اگر نیاز به سفارشی‌سازی بیشتر در سطح Vite دارید، با استفاده از [`vite.build.rollupOptions.input`](https://rollupjs.org/configuration-options/#input).
+- **`"explicit"` (منسوخ):** باید exportهای مورد نیاز میزبان را در نقطهٔ ورود سرور با استفاده از تابع `createExports()` قبل از ارسال آن‌ها به `setAdapter()` به‌عنوان فهرست [`exports`](#exports) ارائه دهید. این از آداپتورهای ساخته‌شده با نسخهٔ Astro 5 از API آداپتور پشتیبانی می‌کند. به‌صورت پیش‌فرض، همهٔ آداپتورها این مقدار را برای سازگاری رو به عقب دریافت می‌کنند. **با این حال، هیچ آداپتور جدیدی نباید با این مقدار ساخته شود.** آداپتورهای موجود باید به‌محض این‌که بتوانند به API نسخهٔ v6 مهاجرت کنند این مقدار پیش‌فرض را با `"auto"` بازنویسی کنند.
+
+مثال زیر `entrypointResolution` و `serverEntrypoint` را تعریف می‌کند تا به Astro بگوید یک نقطهٔ ورود سفارشی ارائه شده است:
+
+```js title="my-adapter.mjs" {8-9}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/custom-entrypoint.js',
+        });
+      },
+    },
+  };
+}
+```
+
+مثال زیر `entrypointResolution` و گزینه‌های Rollup را تعریف می‌کند تا به Astro بگوید یک نقطهٔ ورود سفارشی ارائه شده است:
+
+```js title="my-adapter.mjs" {9-11,19}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:setup': ({ updateConfig }) => {
+        updateConfig({
+          vite: {
+            build: {
+              rollupOptions: {
+                input: '@example/my-adapter/custom-entrypoint.js'
+              }
+            }
+          }
+        })
+      },
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+        });
+      },
+    },
+  };
+}
+```
+
+<ReadMore>دربارهٔ نحوهٔ [ساخت یک نقطهٔ ورود سرور](#building-a-server-entrypoint) بیشتر بیاموزید.</ReadMore>
+
+### `serverEntrypoint`
+
+<p>
+
+**نوع:** `string | URL`
+</p>
+
+نقطهٔ ورود برای رندر درخواستی را تعریف می‌کند.
+
+### `supportedAstroFeatures`
+
+<p>
+
+**نوع:** `AstroAdapterFeatureMap`<br />
+<Since v="3.0.0" />
+</p>
+
+نگاشتی از قابلیت‌های داخلی Astro که توسط آداپتور پشتیبانی می‌شوند. این به Astro امکان می‌دهد تشخیص دهد آداپتور از کدام قابلیت‌ها پشتیبانی می‌کند تا پیام‌های خطای مناسب ارائه شود.
+
+<ReadMore>[قابلیت‌های موجود Astro](#astro-features) را که یک آداپتور می‌تواند پیکربندی کند کشف کنید.</ReadMore>
+
+### `adapterFeatures`
+
+<p>
+
+**نوع:** `AstroAdapterFeatures`<br />
+<Since v="3.0.0" />
+</p>
+
+شیئی که مشخص می‌کند کدام [قابلیت‌های آداپتور که خروجی ساخت را تغییر می‌دهند](#adapter-features) توسط آداپتور پشتیبانی می‌شوند.
+
+### `client`
+
+<p>
+
+**نوع:** `{ internalFetchHeaders?: Record<string, string> | () => Record<string, string>; assetQueryParams?: URLSearchParams; }`<br />
+<Since v="5.15.0" />
+</p>
+
+یک شیء پیکربندی برای کد سمت کلاینت Astro.
+
+#### `client.internalFetchHeaders`
+
+<p>
+
+**نوع:** `Record<string, string> | () => Record<string, string>`
+</p>
+
+هدرهایی را که باید به فراخوانی‌های داخلی fetch در Astro تزریق شوند تعریف می‌کند (مثلاً Actions، گذارهای نما، جزایر سرور، پیش‌واکشی). این می‌تواند یک شیء از هدرها یا تابعی باشد که هدرها را برمی‌گرداند.
+
+مثال زیر یک `DEPLOY_ID` را از متغیرهای محیطی بازیابی می‌کند و در صورت ارائه، شیئی با نام هدر به‌عنوان کلید و شناسهٔ استقرار به‌عنوان مقدار برمی‌گرداند:
+
+```js title="my-adapter.mjs" {10-15}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ config, setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          client: {
+            internalFetchHeaders: () => {
+              const deployId = process.env.DEPLOY_ID;
+              return deployId ? { 'Your-Header-ID': deployId } : {};
+            },
+          },
+        });
+      },
+    },
+  };
+}
+```
+
+#### `client.assetQueryParams`
+
+<p>
+
+**نوع:** `URLSearchParams`
+</p>
+
+پارامترهای کوئری را که باید به همهٔ URLهای دارایی اضافه شوند تعریف می‌کند (مثلاً تصاویر، stylesheetها، اسکریپت‌ها). این برای آداپتورهایی که نیاز به پیگیری نسخه‌های استقرار یا سایر متادیتا دارند مفید است.
+
+مثال زیر یک `DEPLOY_ID` را از متغیرهای محیطی بازیابی می‌کند و در صورت ارائه، شیئی با نام پارامتر جستجوی سفارشی به‌عنوان کلید و شناسهٔ استقرار به‌عنوان مقدار برمی‌گرداند:
+
+```js title="my-adapter.mjs" {10-14}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ config, setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          client: {
+            assetQueryParams: process.env.DEPLOY_ID
+              ? new URLSearchParams({ yourParam: process.env.DEPLOY_ID })
+              : undefined,
+          },
+        });
+      },
+    },
+  };
+}
+```
+
+### `previewEntrypoint`
+
+<p>
+
+**نوع:** `string | URL`<br />
+<Since v="1.5.0" />
+</p>
+
+مسیر یا شناسهٔ ماژولی در بستهٔ آداپتور را تعریف می‌کند که مسئول راه‌اندازی سرور ساخته‌شده هنگام اجرای `astro preview` است.
+
+```js title="my-adapter.mjs" {10}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ config, setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          previewEntrypoint: '@example/my-adapter/preview.js',
+        });
+      },
+    },
+  };
+}
+```
+
+<ReadMore>دربارهٔ نحوهٔ [ساخت یک نقطهٔ ورود پیش‌نمایش](#building-a-preview-entrypoint) بیشتر بیاموزید.</ReadMore>
+
+### `args`
+
+<p>
+
+**نوع:** `any`
+</p>
+
+:::caution[Deprecated]
+این ویژگی منسوخ شده و در یک نسخهٔ عمدهٔ آینده حذف خواهد شد. بیاموزید چگونه [آداپتور خود را با `entrypointResolution: "auto"` به‌روز کنید](/fa/guides/upgrade-to/v6/#deprecated-createexports-and-start-adapter-api).
+:::
+
+مقداری قابل سریال‌سازی به JSON که در زمان اجرا به نقطهٔ ورود سرور آداپتور ارسال می‌شود. این برای ارسال شیئی حاوی پیکربندی زمان ساخت (مثلاً مسیرها، اسرار) به کد زمان اجرای سرور شما مفید است.
+
+مثال زیر یک شیء `args` با ویژگی‌ای تعریف می‌کند که محل دارایی‌های تولیدشده توسط Astro را مشخص می‌کند:
+
+```js title="my-adapter.mjs" {8-11}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ config, setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'explicit',
+          args: {
+            assets: config.build.assets
+          },
+          serverEntrypoint: '@example/my-adapter/server.js'
+        });
+      },
+    },
+  };
+}
+```
+
+### `exports`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+:::caution[Deprecated]
+این ویژگی منسوخ شده و در یک نسخهٔ عمدهٔ آینده حذف خواهد شد. بیاموزید چگونه [آداپتور خود را با `entrypointResolution: "auto"` به‌روز کنید](/fa/guides/upgrade-to/v6/#deprecated-createexports-and-start-adapter-api).
+:::
+
+آرایه‌ای از exportهای نام‌گذاری‌شده را تعریف می‌کند تا همراه با تابع `createExports()` نقطهٔ ورود سرور شما به‌کار رود.
+
+مثال زیر فرض می‌کند که `createExports()` یک export با نام `handler` فراهم می‌کند:
+
+```js title="my-adapter.mjs" {8-9}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ config, setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'explicit',
+          exports: ['handler'],
+          serverEntrypoint: '@example/my-adapter/server.js'
+        });
+      },
+    },
+  };
+}
+```
+
+<h2 id="custom-prerenderer">پیش‌رندرکنندهٔ سفارشی</h2>
+
+<p><Since v="6.0.0" /></p>
+
+آداپتورها می‌توانند با استفاده از تابع [`setPrerenderer()`](/fa/reference/integrations-reference/#setprerenderer-option) در هوک `astro:build:start` یک پیش‌رندرکنندهٔ سفارشی برای کنترل نحوهٔ پیش‌رندر صفحات ارائه دهند.
+
+مثال زیر نشان می‌دهد یک آداپتور چگونه می‌تواند یک پیش‌رندرکنندهٔ سفارشی تنظیم کند:
+
+```js title="my-adapter.mjs"
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:build:start': ({ setPrerenderer }) => {
+        setPrerenderer((defaultPrerenderer) => ({
+          name: 'my-prerenderer',
+          async setup() {
+            // شروع یک سرور پیش‌نمایش
+          },
+          async getStaticPaths() {
+            // آرایه‌ای از { pathname: string, route: RouteData } برمی‌گرداند
+            return defaultPrerenderer.getStaticPaths();
+          },
+          async render(request, { routeData }) {
+            // request: Request, options: { routeData: RouteData }
+            // منطق رندر سفارشی، مثلاً درخواست‌های HTTP به یک سرور پیش‌نمایش
+            const response = await fetch(`http://localhost:4321${new URL(request.url).pathname}`);
+            return response;
+          },
+          async teardown() {
+            // توقف سرور پیش‌نمایش
+          }
+        }));
+      },
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+        });
+      },
+    },
+  };
+}
+```
+
+تابع کارخانه پیش‌رندرکنندهٔ پیش‌فرض را دریافت می‌کند و به شما اجازه می‌دهد رفتار آن را بپیچید یا گسترش دهید. این وقتی مفید است که فقط نیاز به سفارشی کردن جنبه‌های خاصی از پیش‌رندر دارید.
+
+<h2 id="building-a-server-entrypoint">ساخت یک نقطهٔ ورود سرور</h2>
+
+باید فایلی بسازید که هنگام درخواست‌های سمت سرور اجرا شود تا رندر درخواستی را با میزبان خاص شما فعال کند. API آداپتور Astro سعی می‌کند با هر نوع میزبانی کار کند و راهی انعطاف‌پذیر برای تطبیق با APIهای میزبان می‌دهد.
+
+می‌توانید [`createApp()`](/fa/reference/modules/astro-app/#createapp) را import و استفاده کنید تا به متدهایی دسترسی داشته باشید که به شما امکان کار با اشیاء استاندارد [`Request`](https://developer.mozilla.org/en-US/docs/Web/API/Request) و [`Response`](https://developer.mozilla.org/en-US/docs/Web/API/Response) را می‌دهند.
+
+این فایل باید با آنچه میزبان انتظار دارد مطابقت داشته باشد. برای مثال، برخی میزبان‌های serverless انتظار دارند تابع `handler()` را export کنید:
+
+```js title="my-adapter/server.js"
+import { createApp } from 'astro/app/entrypoint';
+
+const app = createApp();
+
+export async function handler(event, context) {
+  // ...
+}
+```
+
+<ReadMore>دربارهٔ متدها و ابزارهای موجود در [مرجع API نقطهٔ ورود سرور آداپتور](/fa/reference/modules/astro-app/) بیشتر بیاموزید.</ReadMore>
+
+<h3 id="passing-build-time-configuration">ارسال پیکربندی زمان ساخت</h3>
+
+اگر نیاز دارید در نقطهٔ ورود سرور به پیکربندی زمان ساخت دسترسی داشته باشید، می‌توانید از طریق یک ماژول مجازی ارسال کنید. برای مثال، سرور شما ممکن است نیاز داشته باشد محل دارایی‌های تولیدشده توسط Astro را تشخیص دهد.
+
+ابتدا یک افزونهٔ Vite برای سریال کردن داده بسازید و ثبت کنید:
+
+```js title="my-adapter.mjs"
+const VIRTUAL_MODULE_ID = 'virtual:@example/my-adapter:config';
+const RESOLVED_VIRTUAL_MODULE_ID = '\0' + VIRTUAL_MODULE_ID;
+
+function createConfigPlugin(config) {
+  return {
+    name: VIRTUAL_MODULE_ID,
+		resolveId: {
+			filter: {
+				id: new RegExp(`^${VIRTUAL_MODULE_ID}$`),
+			},
+			handler() {
+				return RESOLVED_VIRTUAL_MODULE_ID;
+			},
+		},
+		load: {
+			filter: {
+				id: new RegExp(`^${RESOLVED_VIRTUAL_MODULE_ID}$`),
+			},
+			handler() {
+				return `
+          export const assets = ${JSON.stringify(config.build.assets)};
+        `;
+			},
+		},
+	};
+}
+
+export default function createIntegration() {
+  let _config;
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:setup': ({ config, updateConfig }) => {
+        _config = config;
+
+        updateConfig({
+          vite: {
+            plugins: [createConfigPlugin(_config)]
+          }
+        })
+      },
+      'astro:config:done': ({ config, setAdapter }) => {
+        _config = config;
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+        });
+      },
+    },
+  };
+}
+```
+
+در صورت نیاز می‌توانید نوع‌های داخلی بسازید:
+
+```ts title="virtual.d.ts"
+declare module 'virtual:@example/my-adapter:config' {
+  export const assets: string;
+}
+```
+
+سپس می‌توانید ماژول مجازی را import کنید:
+
+```js title="my-adapter/server.js" ins={2}
+import { createApp } from 'astro/app/entrypoint';
+import { assets } from 'virtual:@example/my-adapter:config';
+
+const app = createApp();
+
+export async function handler(event, context) {
+  // ...
+}
+```
+
+<h2 id="building-a-preview-entrypoint">ساخت یک نقطهٔ ورود پیش‌نمایش</h2>
+
+وقتی آداپتور شما از [خروجی ترکیبی](#hybridoutput) یا [خروجی سرور](#serveroutput) پشتیبانی می‌کند، می‌توانید یک نقطهٔ ورود پیش‌نمایش برای فعال کردن پشتیبانی از [`astro preview`](/fa/reference/cli-reference/#astro-preview) ارائه دهید. خروجی ایستا به نقطهٔ ورود پیش‌نمایش نیاز ندارد.
+
+برای ثبت یک نقطهٔ ورود پیش‌نمایش، export پیش‌فرض ماژول را تابعی کنید که [پارامترهای سرور](#previewserverparams) را به‌عنوان آرگومان می‌گیرد و یک [`PreviewServer`](#previewserver) برمی‌گرداند. سپس مسیر ماژول را به‌عنوان مقدار [`previewEntrypoint`](#previewentrypoint) در آداپتور خود مشخص کنید.
+
+مثال زیر نقطه‌ای ورود پیاده‌سازی می‌کند که با استفاده از یک تابع سفارشی `createServer()` یک سرور پیش‌نمایش می‌سازد و سپس آن را برمی‌گرداند:
+
+```ts title="my-adapter/preview.ts"
+import type { CreatePreviewServer } from 'astro';
+import { createServer } from './utils/server';
+
+const createPreviewServer: CreatePreviewServer = async (config) => {
+  const host = config.host ?? '0.0.0.0';
+  const port = config.port ?? 4321;
+  const server = createServer(host, port);
+
+  return server;
+};
+
+export default createPreviewServer;
+```
+
+<h2 id="astro-features">قابلیت‌های Astro</h2>
+
+قابلیت‌های Astro راهی برای آداپتور است تا به Astro بگوید آیا می‌تواند از یک قابلیت پشتیبانی کند، و همچنین سطح پشتیبانی آداپتور را اعلام کند.
+
+هنگام استفاده از این ویژگی‌ها، Astro این کارها را انجام می‌دهد:
+- اعتبارسنجی مشخص اجرا می‌کند؛ 
+- اطلاعات زمینه‌ای را به لاگ‌ها منتشر می‌کند؛
+
+این عملیات بر اساس قابلیت‌های پشتیبانی‌شده یا نشده، سطح پشتیبانی آن‌ها، [میزان مطلوب لاگ‌گذاری](#adaptersupportwithmessagesuppress) و پیکربندی خود کاربر اجرا می‌شوند.
+
+پیکربندی زیر به Astro می‌گوید این آداپتور پشتیبانی آزمایشی از سرویس تصویر داخلی مبتنی بر Sharp دارد:
+
+```js title="my-adapter.mjs" ins={10-12}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          supportedAstroFeatures: {
+            sharpImageService: 'experimental'
+          } 
+        });
+      },
+    },
+  };
+}
+```
+
+اگر سرویس تصویر Sharp استفاده شود، Astro بر اساس پشتیبانی آداپتور شما هشدار و خطا به ترمینال ثبت می‌کند:
+
+```
+[@example/my-adapter] The feature is experimental and subject to issues or changes.
+
+[@example/my-adapter] The currently selected adapter `@example/my-adapter` is not compatible with the service "Sharp". Your project will NOT be able to build.
+```
+
+علاوه بر این می‌توان پیامی برای دادن زمینهٔ بیشتر به کاربر ارائه داد:
+
+```js title="my-adapter.mjs" ins={10-15}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          supportedAstroFeatures: {
+            sharpImageService: {
+              support: 'limited',
+              message: 'This adapter has limited support for Sharp. Certain features may not work as expected.'
+            }
+          } 
+        });
+      },
+    },
+  };
+}
+```
+
+این شیء قابلیت‌های قابل پیکربندی زیر را دارد:
+
+### `staticOutput`
+
+<p>
+
+**نوع:** [`AdapterSupport`](#adaptersupport)
+</p>
+
+تعریف می‌کند آیا آداپتور می‌تواند صفحات ایستا را سرو کند.
+
+### `hybridOutput`
+
+<p>
+
+**نوع:** [`AdapterSupport`](#adaptersupport)
+</p>
+
+تعریف می‌کند آیا آداپتور می‌تواند سایت‌هایی شامل ترکیبی از صفحات ایستا و رندرشدهٔ درخواستی را سرو کند.
+
+### `serverOutput`
+
+<p>
+
+**نوع:** [`AdapterSupport`](#adaptersupport)
+</p>
+
+تعریف می‌کند آیا آداپتور می‌تواند صفحات رندرشدهٔ درخواستی را سرو کند.
+
+### `i18nDomains`
+
+<p>
+
+**نوع:** [`AdapterSupport`](#adaptersupport)<br />
+<Since v="4.3.0" />
+</p>
+
+تعریف می‌کند آیا آداپتور می‌تواند از دامنه‌های i18n پشتیبانی کند.
+
+### `envGetSecret`
+
+<p>
+
+**نوع:** [`AdapterSupport`](#adaptersupport)<br />
+<Since v="4.10.0" />
+</p>
+
+تعریف می‌کند آیا آداپتور می‌تواند از `getSecret()` برون‌بردشده از [`astro:env/server`](/fa/reference/modules/astro-env/) پشتیبانی کند. وقتی فعال باشد، این قابلیت به آداپتور شما امکان می‌دهد اسرار پیکربندی‌شده توسط کاربران در `env.schema` را بازیابی کند.
+
+مثال زیر قابلیت را با ارسال [یک مقدار معتبر `AdapterSupportsKind`](#adaptersupportskind) به آداپتور فعال می‌کند:
+
+```js title="my-adapter.mjs" ins={10-12}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          supportedAstroFeatures: {
+            envGetSecret: 'stable'
+          } 
+        });
+      },
+    },
+  };
+}
+```
+
+ماژول `astro/env/setup` به شما امکان می‌دهد یک پیاده‌سازی برای `getSecret()` ارائه دهید. در [نقطهٔ ورود سرور خود](#building-a-server-entrypoint)، در اسرع وقت `setGetEnv()` را فراخوانی کنید:
+
+```js ins={2,4}
+import { createApp } from 'astro/app/entrypoint';
+import { setGetEnv } from "astro/env/setup"
+
+setGetEnv((key) => process.env[key])
+
+const app = createApp();
+
+export async function handler(event, context) {
+  // ...
+}
+```
+
+اگر آداپتور از اسرار پشتیبانی می‌کند، وقتی متغیرهای محیطی به درخواست وابسته هستند مطمئن شوید `setGetEnv()` را قبل از `getSecret()` فراخوانی می‌کنید:
+
+```js ins={2,8}
+import { createApp } from 'astro/app/entrypoint';
+import { setGetEnv } from 'astro/env/setup';
+
+const app = createApp();
+
+export default {
+  async fetch(request: Request, env: Record<string, unknown>) {
+    setGetEnv((key) => env[key]);
+
+    return await app.render(request);
+  }
+}
+```
+
+### `sharpImageService`
+
+<p>
+
+**نوع:** [`AdapterSupport`](#adaptersupport)<br />
+<Since v="5.0.0" />
+</p>
+
+تعریف می‌کند آیا آداپتور از تبدیل تصویر با استفاده از سرویس تصویر داخلی Sharp پشتیبانی می‌کند.
+
+<h2 id="adapter-features">قابلیت‌های آداپتور</h2>
+
+مجموعه‌ای از قابلیت‌ها که خروجی فایل‌های منتشرشده را تغییر می‌دهد. وقتی آداپتور به این قابلیت‌ها می‌پیوندد، اطلاعات اضافی داخل هوک‌های مشخص دریافت می‌کند و باید منطق مناسب برای مدیریت خروجی متفاوت را پیاده‌سازی کند.
+
+### `middlewareMode`
+
+<p>
+
+**نوع:** [`MiddlewareMode`](#middlewaremode-1)<br />
+**پیش‌فرض:** `"classic"`<br />
+<Since v="6.0.0" />
+</p>
+
+تعیین می‌کند middleware در کدام مرحله از چرخهٔ عمر صفحه اجرا می‌شود و کد middleware چگونه در خروجی ساخت منتشر می‌شود.
+
+حالت `classic` با رفتار پیش‌فرض Astro مطابقت دارد. روی صفحات پیش‌رندر شده، middleware در زمان ساخت اجرا می‌شود و وقتی صفحه درخواست شود دوباره اجرا نمی‌شود. روی صفحات پویا، middleware فقط در زمان درخواست اجرا می‌شود. کد middleware بخشی از باندل سرور شماست.
+
+در حالت `edge`، کد middleware می‌تواند مستقل از باندل سرور استقرار یابد، مثلاً به‌عنوان یک تابع edge.
+
+```js title="my-adapter.mjs" ins={10-12}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          adapterFeatures: {
+            middlewareMode: 'edge'
+          } 
+        });
+      },
+    },
+  };
+}
+```
+
+سپس هوک [`astro:build:ssr`](/fa/reference/integrations-reference/#astrobuildssr) را مصرف کنید که یک `middlewareEntryPoint` به شما می‌دهد، یک `URL` به فایل فیزیکی روی سیستم فایل.
+
+```js title="my-adapter.mjs" ins={16-21}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          adapterFeatures: {
+            middlewareMode: 'edge'
+          } 
+        });
+      },
+
+      'astro:build:ssr': ({ middlewareEntryPoint }) => {
+        // به یاد داشته باشید بررسی کنید این ویژگی وجود دارد؛ اگر آداپتور به قابلیت نپیوندد `undefined` خواهد بود
+        if (middlewareEntryPoint) {
+          createEdgeMiddleware(middlewareEntryPoint)
+        }
+      }  
+    },
+  };
+}
+
+function createEdgeMiddleware(middlewareEntryPoint) {
+  // یک فایل فیزیکی جدید با باندلر خود منتشر کنید
+}
+```
+
+### `buildOutput`
+
+<p>
+
+**نوع:** `"static" | "server"`<br />
+**پیش‌فرض:** `"server"`<br />
+<Since v="5.0.0" />
+</p>
+
+به شما امکان می‌دهد شکل خروجی مشخصی را برای ساخت اجبار کنید. این برای آداپتورهایی که فقط با یک نوع خروجی مشخص کار می‌کنند مفید است. برای مثال، آداپتور شما ممکن است انتظار یک وب‌سایت ایستا داشته باشد تا بتواند فایل‌های مخصوص میزبان بسازد. اگر مشخص نشود پیش‌فرض `server` است.
+
+```js title="my-adapter.mjs" ins={10-12}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          adapterFeatures: {
+            buildOutput: 'static'
+          } 
+        });
+      },
+    },
+  };
+}
+```
+
+### `staticHeaders`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="6.0.0" />
+</p>
+
+این‌که آیا آداپتور از تنظیم هدرهای پاسخ برای صفحات ایستا پشتیبانی می‌کند یا نه. وقتی این قابلیت فعال باشد، Astro نگاشتی از `Headers` منتشرشده توسط صفحات ایستا برمی‌گرداند. این نگاشت به‌عنوان `routeToHeaders` در [هوک `astro:build:generated`](/fa/reference/integrations-reference/#astrobuildgenerated) در دسترس است و می‌تواند برای تولید خروجی مخصوص پلتفرم که هدرهای HTTP را کنترل می‌کند به‌کار رود، مثلاً برای ساخت فایل `_headers` برای پلتفرم‌هایی که از آن پشتیبانی می‌کنند.
+
+```js title="my-adapter.mjs" ins={10-12}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          adapterFeatures: {
+            staticHeaders: true,
+          },
+        });
+      },
+      'astro:build:generated': ({ routeToHeaders }) => {
+        // از `routeToHeaders` برای تولید یک فایل پیکربندی استفاده کنید
+        // برای میزبان مجازی انتخابی خود
+      },
+    },
+  };
+}
+```
+
+مقدار هدرها ممکن است بر اساس قابلیت‌های فعال/استفاده‌شده توسط برنامه تغییر کند. برای مثال، اگر [CSP فعال باشد](/fa/reference/configuration-reference/#securitycsp)، عنصر `<meta http-equiv="content-security-policy">` به صفحهٔ ایستا اضافه نمی‌شود. به‌جای آن، `content` آن در نگاشت `routeToHeaders` در دسترس است. 
+
+### `preserveBuildClientDir`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="6.0.0" />
+</p>
+
+وقتی `true` باشد، ساخت‌های ایستا ساختار پوشهٔ `client/server` را حفظ می‌کنند به‌جای این‌که مستقیماً به `outDir` خروجی دهند. این تضمین می‌کند ساخت‌های ایستا از `build.client` برای دارایی‌ها استفاده کنند و با ساخت‌های سرور سازگار بمانند.
+
+این برای آداپتورهایی مفید است که صرف‌نظر از نوع خروجی ساخت به ساختار پوشهٔ مشخصی نیاز دارند، مثل استقرار روی پلتفرم‌هایی با الزامات سازمان‌دهی فایل مشخص.
+
+```js title="my-adapter.mjs" ins={10-12}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          adapterFeatures: {
+            preserveBuildClientDir: true,
+          },
+        });
+      },
+    },
+  };
+}
+```
+
+### `preserveBuildServerDir`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="6.4.0" />
+</p>
+
+وقتی `true` باشد، ساخت‌های ایستا ساختار پوشهٔ `client/server` را برای خروجی سرور حفظ می‌کنند به‌جای این‌که مستقیماً به `outDir` خروجی دهند. این تضمین می‌کند ساخت‌های ایستا از `build.server` برای فایل‌های سرور استفاده کنند و با ساخت‌های سرور سازگار بمانند.
+
+این برای آداپتورهایی مفید است که صرف‌نظر از نوع خروجی ساخت به چیدمان سازگار `dist/client/` و `dist/server/` نیاز دارند، مثلاً وقتی یک سایت ایستا همچنان ممکن است جزایر سرور یا نقاط پایانی تصویر داشته باشد که به یک ورودی سرور نیاز دارند.
+
+```js title="my-adapter.mjs" ins={10-12}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          adapterFeatures: {
+            preserveBuildServerDir: true,
+          },
+        });
+      },
+    },
+  };
+}
+```
+
+<h2 id="adapter-types-reference">مرجع نوع‌های آداپتور</h2>
+
+نوع‌های زیر را می‌توان از ماژول `astro` import کرد:
+
+```ts
+import type {
+  AdapterSupport,
+  AdapterSupportsKind,
+  AdapterSupportWithMessage,
+  MiddlewareMode,
+  CreatePreviewServer,
+  PreviewServer,
+  PreviewServerParams,
+} from "astro";
+```
+
+### `AdapterSupport`
+
+<p>
+
+**نوع:** <code><a href="#adaptersupport">AdapterSupportsKind</a> | <a href="#adaptersupportwithmessage">AdapterSupportWithMessage</a></code><br />
+<Since v="5.0.0" />
+</p>
+
+اتحادی از قالب‌های معتبر برای توصیف سطح پشتیبانی از یک قابلیت.
+
+### `AdapterSupportsKind`
+
+<p>
+
+**نوع:** `"deprecated" | "experimental" | "limited" | "stable" | "unsupported"`
+</p>
+
+سطح پشتیبانی آداپتور شما از یک قابلیت را تعریف می‌کند:
+* وقتی آداپتور شما پشتیبانی از یک قابلیت را قبل از حذف کامل در نسخهٔ آینده منسوخ می‌کند از `"deprecated"` استفاده کنید.
+* وقتی آداپتور شما پشتیبانی از یک قابلیت را اضافه می‌کند اما مسائل یا تغییرات شکننده انتظار می‌رود از `"experimental"` استفاده کنید.
+* وقتی آداپتور شما فقط از زیرمجموعه‌ای از قابلیت کامل پشتیبانی می‌کند از `"limited"` استفاده کنید.
+* وقتی قابلیت کاملاً توسط آداپتور شما پشتیبانی می‌شود از `"stable"` استفاده کنید.
+* از `"unsupported"` استفاده کنید تا به کاربران هشدار دهید ممکن است در پروژهٔ خود با مسائل ساخت مواجه شوند، چون این قابلیت توسط آداپتور شما پشتیبانی نمی‌شود.
+
+### `AdapterSupportWithMessage`
+
+<p>
+
+<Since v="5.0.0" />
+</p>
+
+شیئی که به شما امکان می‌دهد سطح پشتیبانی از یک قابلیت و پیامی برای ثبت در کنسول کاربر تعریف کنید. این شیء ویژگی‌های زیر را دارد:
+
+#### `AdapterSupportWithMessage.support`
+
+<p>
+
+**نوع:** <code>Exclude\<<a href="#adaptersupportskind">AdapterSupportsKind</a>, "stable"\></code>
+</p>
+
+سطح پشتیبانی آداپتور شما از یک قابلیت را تعریف می‌کند.
+
+#### `AdapterSupportWithMessage.message`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+یک پیام سفارشی برای ثبت دربارهٔ پشتیبانی آداپتور شما از یک قابلیت تعریف می‌کند.
+
+#### `AdapterSupportWithMessage.suppress`
+
+<p>
+
+**نوع:** `"default" | "all"`<br />
+<Since v="5.9.0" />
+</p>
+
+گزینه‌ای برای جلوگیری از نمایش برخی یا همهٔ پیام‌های ثبت‌شده دربارهٔ پشتیبانی آداپتور از یک قابلیت.
+
+اگر پیام لاگ پیش‌فرض Astro اضافی باشد، یا همراه با [پیام سفارشی](#adaptersupportwithmessagemessage) شما کاربر را گیج کند، می‌توانید از `suppress: "default"` استفاده کنید تا پیام پیش‌فرض سرکوب شود و فقط پیام شما ثبت شود:
+
+```js title="my-adapter.mjs" ins={14}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          supportedAstroFeatures: {
+            sharpImageService: {
+              support: 'limited',
+              message: 'The adapter has limited support for Sharp. It will be used for images during build time, but will not work at runtime.',
+              suppress: 'default' // پیام سفارشی از پیش‌فرض جزئیات بیشتری دارد
+            }
+          } 
+        });
+      },
+    },
+  };
+}
+```
+
+همچنین می‌توانید از `suppress: "all"` برای سرکوب همهٔ پیام‌ها دربارهٔ پشتیبانی از قابلیت استفاده کنید. این وقتی مفید است که این پیام‌ها در زمینه‌ای خاص برای کاربران مفید نیستند، مثلاً وقتی تنظیم پیکربندی‌ای دارند که یعنی از آن قابلیت استفاده نمی‌کنند. برای مثال، می‌توانید از ثبت هر پیامی دربارهٔ پشتیبانی Sharp از آداپتور خود جلوگیری کنید:
+
+```js title="my-adapter.mjs" ins={14}
+export default function createIntegration() {
+  return {
+    name: '@example/my-adapter',
+    hooks: {
+      'astro:config:done': ({ setAdapter }) => {
+        setAdapter({
+          name: '@example/my-adapter',
+          entrypointResolution: 'auto',
+          serverEntrypoint: '@example/my-adapter/server.js',
+          supportedAstroFeatures: {
+            sharpImageService: {
+              support: 'limited',
+              message: 'This adapter has limited support for Sharp. Certain features may not work as expected.',
+              suppress: 'all'
+            }
+          } 
+        });
+      },
+    },
+  };
+}
+```
+
+### `MiddlewareMode`
+
+<p>
+
+**نوع:** `"classic" | "edge"`<br />
+<Since v="6.0.0" />
+</p>
+
+اتحادی از قالب‌های معتبر برای توصیف حالتی که middleware در آن اجرا می‌شود.
+
+### `CreatePreviewServer`
+
+<p>
+
+**نوع:** <code>(params: <a href="#previewserverparams">PreviewServerParams</a>) => <a href="#previewserver">PreviewServer</a> | Promise\<<a href="#previewserver">PreviewServer</a>\></code>
+</p>
+
+تابعی را توصیف می‌کند که آداپتور باید برای شروع یک سرور پیش‌نمایش هنگام اجرای [`astro preview`](/fa/reference/cli-reference/#astro-preview) برون‌برد کند.
+
+### `PreviewServer`
+
+<p>
+
+**نوع:** `{ host?: string; port: number; urls?: { local: string[]; network: string[] }; closed(): Promise<void>; stop(): Promise<void>; }`
+</p>
+
+نمونه‌ای از یک سرور پیش‌نمایش برای آداپتور را توصیف می‌کند.
+
+#### `PreviewServer.host`
+
+<p>
+
+**نوع:** `string | undefined`
+</p>
+
+میزبانی را که سرور پیش‌نمایش روی آن گوش می‌دهد تعریف می‌کند.
+
+#### `PreviewServer.port`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+پورتی را که سرور پیش‌نمایش روی آن گوش می‌دهد تعریف می‌کند.
+
+#### `PreviewServer.urls`
+
+<p>
+
+**نوع:** `{ local: string[]; network: string[] } | undefined`<br />
+<Since v="7.2.0" />
+</p>
+
+URLهای حل‌شده‌ای را که سرور پیش‌نمایش روی آن‌ها گوش می‌دهد تعریف می‌کند، گروه‌بندی‌شده به `local` (آدرس‌های loopback) و `network` (آدرس‌های LAN و عمومی). Astro از این‌ها برای ثبت آدرس سرور در فایل قفل [وقتی سرور پیش‌نمایش در پس‌زمینه اجرا می‌شود](/fa/reference/cli-reference/#--background) استفاده می‌کند.
+
+#### `PreviewServer.closed()`
+
+<p>
+
+**نوع:** `() => Promise<void>`
+</p>
+
+تابعی تعریف می‌کند که وقتی سرور پیش‌نمایش بسته شد resolve می‌شود.
+
+#### `PreviewServer.stop()`
+
+<p>
+
+**نوع:** `() => Promise<void>`
+</p>
+
+تابعی برای توقف سرور پیش‌نمایش و انجام هر پاک‌سازی لازم تعریف می‌کند.
+
+### `PreviewServerParams`
+
+<p>
+
+**نوع:** `object`
+</p>
+
+پیکربندی سرور پیش‌نمایش را توصیف می‌کند.
+
+#### `PreviewServerParams.outDir`
+
+<p>
+
+**نوع:** `URL`
+</p>
+
+[پوشهٔ خروجی پیکربندی‌شده](/fa/reference/configuration-reference/#outdir) برای ساخت.
+
+#### `PreviewServerParams.client`
+
+<p>
+
+**نوع:** `URL`
+</p>
+
+[پوشهٔ دارایی‌های کلاینت پیکربندی‌شده](/fa/reference/configuration-reference/#buildclient) برای ساخت.
+
+#### `PreviewServerParams.server`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="6.0.0" />
+</p>
+
+[پوشهٔ پیکربندی‌شده برای JavaScript سرور](/fa/reference/configuration-reference/#buildserver) هنگام ساخت به SSR.
+
+#### `PreviewServerParams.serverEntrypoint`
+
+<p>
+
+**نوع:** `URL`
+</p>
+
+ماژول ورودی سرور ساخته‌شده که توسط Astro تولید می‌شود.
+
+#### `PreviewServerParams.host`
+
+<p>
+
+**نوع:** `string | undefined`
+</p>
+
+[میزبان پیکربندی‌شده](/fa/reference/configuration-reference/#serverhost) را که پیش‌نمایش سرور باید روی آن گوش دهد مشخص می‌کند.
+
+#### `PreviewServerParams.port`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+[پورت پیکربندی‌شده](/fa/reference/configuration-reference/#serverport) را که پیش‌نمایش سرور باید روی آن گوش دهد تعریف می‌کند.
+
+#### `PreviewServerParams.base`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+[مسیر پایهٔ پیکربندی‌شده](/fa/reference/configuration-reference/#base) را که باید در آن استقرار دهید مشخص می‌کند.
+
+#### `PreviewServerParams.logger`
+
+<p>
+
+**نوع:** [`AstroIntegrationLogger`](/fa/reference/integrations-reference/#astrointegrationlogger)
+</p>
+
+نمونه‌ای از لاگر Astro تعریف می‌کند که می‌توان هنگام اجرای سرور پیش‌نمایش برای نوشتن لاگ به‌کار برد.
+
+#### `PreviewServerParams.headers`
+
+<p>
+
+**نوع:** `OutgoingHttpHeaders | undefined`
+</p>
+
+[هدرهای پاسخ HTTP پیکربندی‌شده](/fa/reference/configuration-reference/#serverheaders) را توصیف می‌کند.
+
+#### `PreviewServerParams.allowedHosts`
+
+<p>
+
+**نوع:** `string[] | true | undefined`<br />
+<Since v="6.2.0" />
+</p>
+
+[میزبان‌های مجاز پیکربندی‌شده](/fa/reference/configuration-reference/#serverallowedhosts) را که سرور پیش‌نمایش باید به آن‌ها پاسخ دهد توصیف می‌کند.
+
+#### `PreviewServerParams.open`
+
+<p>
+
+**نوع:** `string | boolean`<br />
+<Since v="7.0.8" />
+</p>
+
+[گزینهٔ open پیکربندی‌شده](/fa/reference/configuration-reference/#serveropen) را برای سرور پیش‌نمایش مشخص می‌کند.
+
+#### `PreviewServerParams.root`
+
+<p>
+
+**نوع:** `URL`
+</p>
+
+[پوشهٔ ریشهٔ پیکربندی‌شده](/fa/reference/configuration-reference/#root) پروژه را مشخص می‌کند.
+
+<h2 id="allow-installation-via-astro-add">اجازهٔ نصب از طریق `astro add`</h2>
+
+[دستور `astro add`](/fa/reference/cli-reference/#astro-add) به کاربران امکان می‌دهد به‌راحتی یکپارچه‌سازی‌ها و آداپتورها را به پروژهٔ خود اضافه کنند. برای این‌که آداپتور شما با این دستور نصب شود، **`astro-adapter` را به فیلد `keywords` در `package.json` خود اضافه کنید**:
+
+```json
+{
+  "name": "example",
+  "keywords": ["astro-adapter"],
+}
+```
+
+وقتی [آداپتور خود را در npm منتشر کنید](https://docs.npmjs.com/cli/v8/commands/npm-publish)، اجرای `astro add example` بستهٔ شما را با هر peer dependency مشخص‌شده در `package.json` نصب می‌کند و به کاربران می‌گوید پیکربندی پروژه را به‌صورت دستی به‌روز کنند.

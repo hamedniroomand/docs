@@ -1,0 +1,192 @@
+---
+title: بیلد سایت Astro با Docker
+description: یاد بگیرید چگونه سایت Astro خود را با Docker بیلد کنید.
+type: recipe
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+[Docker](https://docker.com) ابزاری برای بیلد، استقرار و اجرای برنامه‌ها با استفاده از کانتینر است.
+
+تصاویر و کانتینرهای Docker را می‌توان روی پلتفرم‌های مختلفی مانند AWS، Azure و [Google Cloud](/fa/guides/deploy/google-cloud/#cloud-run-ssr-and-static) استقرار داد. این دستورالعمل نحوهٔ استقرار سایت روی یک پلتفرم خاص را پوشش نمی‌دهد، اما نشان می‌دهد چگونه Docker را برای پروژهٔ خود راه‌اندازی کنید.
+
+## پیش‌نیازها
+
+- Docker روی دستگاه محلی شما نصب شده باشد. می‌توانید [دستورالعمل نصب سیستم‌عامل خود را اینجا](https://docs.docker.com/get-docker/) پیدا کنید.
+- یک Dockerfile در پروژه. می‌توانید [دربارهٔ Dockerfileها اینجا بیشتر بخوانید](https://docs.docker.com/engine/reference/builder/) و از Dockerfileهای بخش بعدی به‌عنوان نقطهٔ شروع استفاده کنید.
+
+## ساخت Dockerfile
+
+فایلی به نام `Dockerfile` در ریشهٔ پروژه بسازید. این فایل دستورالعمل‌های بیلد سایت را در بر دارد که بسته به نیاز شما متفاوت خواهد بود. این راهنما نمی‌تواند همهٔ گزینه‌های ممکن را نشان دهد، اما نقاط شروعی برای حالت SSR و ایستا ارائه می‌دهد.
+
+اگر از مدیر بستهٔ دیگری غیر از npm استفاده می‌کنید، باید دستورها را متناسب با آن تنظیم کنید.
+
+### SSR
+
+این Dockerfile سایت را بیلد می‌کند و آن را با Node.js روی پورت `4321` سرو می‌کند؛ بنابراین به نصب [آداپتور Node](/fa/guides/integrations-guide/node/) در پروژهٔ Astro نیاز دارد.
+
+```docker title="Dockerfile"
+FROM node:lts AS runtime
+WORKDIR /app
+
+COPY . .
+
+RUN npm install
+RUN npm run build
+
+ENV HOST=0.0.0.0
+ENV PORT=4321
+EXPOSE 4321
+CMD ["node", "./dist/server/entry.mjs"]
+```
+
+:::tip[این را در نظر داشته باشید]
+این‌ها فقط نمونه‌هایی از Dockerfile هستند. می‌توانید آن‌ها را مطابق نیاز خود سفارشی کنید. برای مثال، می‌توانید از تصویر دیگری مانند `node:lts-alpine` استفاده کنید:
+
+```docker title="Dockerfile" del={1} add={2}
+FROM node:lts as runtime
+FROM node:lts-alpine as runtime
+```
+:::
+
+### افزودن .dockerignore
+
+افزودن فایل `.dockerignore` به پروژه بهترین رویه است. این فایل مشخص می‌کند کدام فایل‌ها یا پوشه‌ها باید در دستورهای `COPY` یا `ADD` در Docker نادیده گرفته شوند؛ بسیار شبیه به نحوهٔ کار `.gitignore`. این کار فرآیند بیلد را سریع‌تر می‌کند و اندازهٔ تصویر نهایی را کاهش می‌دهد.
+
+```docker title=".dockerignore"
+.DS_Store
+node_modules
+dist
+```
+
+این فایل باید در همان پوشهٔ خود `Dockerfile` قرار گیرد. [مستندات `.dockerignore` را برای اطلاعات بیشتر بخوانید](https://docs.docker.com/engine/reference/builder/#dockerignore-file)
+
+### ایستا
+
+#### Apache (httpd)
+
+Dockerfile زیر سایت را بیلد می‌کند و آن را با Apache httpd روی پورت `80` با پیکربندی پیش‌فرض سرو می‌کند.
+
+```docker title="Dockerfile"
+FROM node:lts AS build
+WORKDIR /app
+COPY . .
+RUN npm i
+RUN npm run build
+
+FROM httpd:2.4 AS runtime
+COPY --from=build /app/dist /usr/local/apache2/htdocs/
+EXPOSE 80
+```
+
+:::caution[توصیه]
+از این رویکرد برای وب‌سایت‌های ساده‌ای که به پیکربندی خاصی نیاز ندارند استفاده کنید. برای وب‌سایت‌های پیچیده‌تر، توصیه می‌شود از پیکربندی سفارشی، در Apache یا NGINX، استفاده کنید.
+:::
+
+#### NGINX
+
+```docker title="Dockerfile"
+FROM node:lts AS build
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+COPY . .
+RUN npm run build
+
+FROM nginx:alpine AS runtime
+COPY ./nginx/nginx.conf /etc/nginx/nginx.conf
+COPY --from=build /app/dist /usr/share/nginx/html
+EXPOSE 8080
+```
+
+برای بیلد Dockerfile بالا، همچنین باید یک فایل پیکربندی برای NGINX بسازید. پوشه‌ای به نام `nginx` در ریشهٔ پروژه بسازید و فایلی به نام `nginx.conf` داخل آن ایجاد کنید.
+
+```nginx title="nginx.conf"
+worker_processes  1;
+
+events {
+  worker_connections  1024;
+}
+
+http {
+  server {
+    listen 8080;
+    server_name   _;
+
+    root   /usr/share/nginx/html;
+    index  index.html index.htm;
+    include /etc/nginx/mime.types;
+
+    gzip on;
+    gzip_min_length 1000;
+    gzip_proxied expired no-cache no-store private auth;
+    gzip_types text/plain text/css application/json application/javascript application/x-javascript text/xml application/xml application/xml+rss text/javascript;
+
+    error_page 404 /404.html;
+    location = /404.html {
+            root /usr/share/nginx/html;
+            internal;
+    }
+
+    location / {
+            try_files $uri $uri/index.html =404;
+    }
+  }
+}
+```
+
+### بیلد چندمرحله‌ای (با استفاده از SSR)
+
+در اینجا نمونه‌ای از یک Dockerfile پیشرفته‌تر آمده است که به‌لطف [بیلدهای چندمرحله‌ای](https://docs.docker.com/build/building/multi-stage/) Docker، فرآیند بیلد سایت را بهینه می‌کند؛ به‌طوری که وقتی فقط کد منبع تغییر می‌کند، وابستگی‌های npm دوباره نصب نمی‌شوند. این می‌تواند زمان بیلد را حتی چند دقیقه کاهش دهد؛ بسته به اندازهٔ وابستگی‌ها.
+
+```docker title="Dockerfile"
+FROM node:lts AS base
+WORKDIR /app
+
+# با کپی کردن فقط package.json و package-lock.json در اینجا، مطمئن می‌شویم که مراحل `-deps` بعدی مستقل از کد منبع هستند.
+# بنابراین اگر فقط کد منبع تغییر کند، مراحل `-deps` رد می‌شوند.
+COPY package.json package-lock.json ./
+
+FROM base AS prod-deps
+RUN npm install --omit=dev
+
+FROM base AS build-deps
+RUN npm install
+
+FROM build-deps AS build
+COPY . .
+RUN npm run build
+
+FROM base AS runtime
+COPY --from=prod-deps /app/node_modules ./node_modules
+COPY --from=build /app/dist ./dist
+
+ENV HOST=0.0.0.0
+ENV PORT=4321
+EXPOSE 4321
+CMD ["node", "./dist/server/entry.mjs"]
+```
+
+## دستورالعمل
+
+<Steps>
+1. کانتینر را با اجرای دستور زیر در ریشهٔ پروژه بیلد کنید. هر نامی برای `<your-astro-image-name>` انتخاب کنید:
+
+    ```bash
+    docker build -t <your-astro-image-name> .
+    ```
+
+    این یک تصویر خروجی می‌دهد که می‌توانید آن را به‌صورت محلی اجرا کنید یا روی پلتفرم دلخواه استقرار دهید.
+
+2. برای اجرای تصویر به‌عنوان یک کانتینر محلی، از دستور زیر استفاده کنید.
+
+    `<local-port>` را با یک پورت باز روی دستگاه خود جایگزین کنید. `<container-port>` را با پورتی که کانتینر Docker شما در معرض قرار می‌دهد جایگزین کنید (`4321`، `80` یا `8080` در مثال‌های بالا).
+
+    ```bash
+    docker run -p <local-port>:<container-port> <your-astro-image-name>
+    ```
+
+    باید بتوانید سایت را در `http://localhost:<local-port>` ببینید.
+
+3. اکنون که وب‌سایت با موفقیت بیلد و در یک کانتینر بسته‌بندی شده است، می‌توانید آن را روی یک ارائه‌دهندهٔ ابری استقرار دهید. برای یک نمونه، راهنمای استقرار [Google Cloud](/fa/guides/deploy/google-cloud/#cloud-run-ssr-and-static) و صفحهٔ [استقرار اپ](https://docs.docker.com/language/nodejs/deploy/) در مستندات Docker را ببینید.
+</Steps>

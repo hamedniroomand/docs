@@ -1,0 +1,75 @@
+---
+title: اشتراک‌گذاری وضعیت میان کامپوننت‌های Astro (Sharing State)
+description: نحوه به اشتراک‌گذاری داده‌ها و وضعیت بین کامپوننت‌های Astro با کتابخانه سبک Nano Stores.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+:::tip[اشتراک وضعیت میان فریم‌ورک‌ها (React، Vue و...)]
+اگر از کامپوننت‌های فریم‌ورک‌های فرانت‌اند مختلف استفاده می‌کنید، راهنمای [اشتراک وضعیت میان جزایر (Islands)](/fa/recipes/sharing-state-islands/) را مطالعه کنید.
+:::
+
+در توسعه وب‌سایت‌ها با Astro، کتابخانه فوق‌العاده سبک و منعطف [Nano Stores](https://github.com/nanostores/nanostores) بهترین روش برای ذخیره و همگام‌سازی وضعیت در سمت کلاینت است.
+
+## دستورالعمل گام‌به‌گام
+
+<Steps>
+1. نصب Nano Stores:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install nanostores
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add nanostores
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add nanostores
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. تعریف استور در فایل `src/store.js`:
+
+    ```ts title="src/store.js"
+    import { atom } from 'nanostores';
+
+    export const isOpen = atom(false);
+    ```
+
+3. استفاده از استور در تگ‌های `<script>` کامپوننت‌های مختلف Astro:
+
+    ```astro title="src/components/Button.astro"
+    <button id="openDialog">باز کردن دیالوگ</button>
+
+    <script>
+      import { isOpen } from "../store.js";
+
+      document.getElementById("openDialog")?.addEventListener("click", () => {
+        isOpen.set(true);
+      });
+    </script>
+    ```
+
+    ```astro title="src/components/Dialog.astro"
+    <div id="dialog" style="display: none">محتوای دیالوگ</div>
+
+    <script>
+      import { isOpen } from "../store.js";
+
+      const dialog = document.getElementById("dialog");
+      isOpen.subscribe((open) => {
+        if (dialog) {
+          dialog.style.display = open ? "block" : "none";
+        }
+      });
+    </script>
+    ```
+</Steps>

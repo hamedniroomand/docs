@@ -1,0 +1,288 @@
+---
+title: CloudCannon و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از CloudCannon به‌عنوان CMS
+sidebar:
+  label: CloudCannon
+type: cms
+stub: true
+logo: cloudcannon
+i18nReady: true
+featuredListing:
+  tagline: CMS مبتنی بر Git ساخته‌شده برای سرعت، امنیت و بدون دردسر.
+---
+
+import { Steps, FileTree } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[CloudCannon](https://cloudcannon.com) یک سیستم مدیریت محتوای بدون رابط (headless) مبتنی بر Git است که یک ویرایشگر بصری برای محتوا و کامپوننت‌های UI فراهم می‌کند و تجربهٔ ویرایش زنده و غنی ارائه می‌دهد.
+
+:::tip
+اگر پروژه را از صفر شروع می‌کنید، می‌توانید از [قالب شروع‌کنندهٔ کامپوننت CloudCannon Astro](https://astro-component-starter.cc) با بیش از ۴۰ کامپوننت ازپیش‌ساخته برای ویرایش بصری CloudCannon استفاده کنید تا زمان راه‌اندازی کمتر شود.
+:::
+
+## یکپارچه‌سازی با Astro
+
+این راهنما فرایند پیکربندی CloudCannon به‌عنوان CMS برای Astro را با استفاده از داشبورد سایت CloudCannon توضیح می‌دهد.
+
+داشبورد سایت نمایی سازمان‌یافته از فایل‌های Astro و امکان ویرایش آن‌ها را با موارد زیر فراهم می‌کند:
+
+- یک [ویرایشگر بصری](https://cloudcannon.com/documentation/articles/the-visual-editor/) برای پیش‌نمایش تعاملی سایت که به شما امکان می‌دهد مستقیماً روی صفحه ویرایش کنید.
+- یک [ویرایشگر محتوا](https://cloudcannon.com/documentation/articles/the-content-editor/) برای ویرایش متن غنی WYSIWYG در نمایی حداقلی.
+- یک [ویرایشگر داده](https://cloudcannon.com/documentation/articles/the-data-editor/) برای مدیریت فایل‌های دادهٔ ساخت‌یافته و نشانه‌گذاری.
+
+همچنین می‌توانید دسترسی مبتنی بر نقش را به یک [ویرایشگر منبع](https://cloudcannon.com/documentation/articles/the-source-editor/) حداقلی پیکربندی کنید؛ یک ویرایشگر کد در مرورگر برای اعمال تغییرات جزئی در کد منبع فایل‌ها.
+
+## پیش‌نیازها
+
+1. یک حساب CloudCannon. اگر حساب ندارید، می‌توانید [با CloudCannon ثبت‌نام کنید](https://app.cloudcannon.com/register).
+2. یک پروژه Astro موجود که به‌صورت محلی یا روی یکی از ارائه‌دهندگان Git پشتیبانی‌شدهٔ CloudCannon ذخیره شده باشد: GitHub، GitLab یا Bitbucket. اگر پروژهٔ موجود ندارید، می‌توانید با [شروع‌کنندهٔ کامپوننت Astro](https://astro-component-starter.cc) مربوط به CloudCannon شروع کنید.
+
+## پیکربندی یک سایت جدید CloudCannon
+
+مراحل زیر یک سایت جدید CloudCannon را از داشبورد پیکربندی می‌کند. این سایت به یک مخزن موجود Astro متصل می‌شود و به شما امکان می‌دهد محتوا را با ویرایشگر متن WYSIWYG مربوط به CloudCannon مدیریت و ویرایش کنید.
+
+<Steps>
+
+1. در صفحهٔ اصلی سازمان CloudCannon، یک سایت جدید بسازید.
+2. ارائه‌دهندهٔ Git را احراز هویت کنید و مخزن Astro را که می‌خواهید متصل کنید انتخاب کنید.
+3. نامی برای سایت انتخاب کنید؛ سپس CloudCannon سایت را می‌سازد و همگام‌سازی فایل‌ها را شروع می‌کند.
+4. وظایف هدایت‌شدهٔ CloudCannon را در داشبورد سایت برای تکمیل راه‌اندازی سایت دنبال کنید، از جمله ساخت فایل پیکربندی CloudCannon (`cloudcannon.config.yml`).
+5. با افزودن پیکربندی به فایل پیکربندی CloudCannon، ظاهر و رفتار CloudCannon را برای ویرایشگران تنظیم کنید. می‌توانید با [حالت پیکربندی](https://cloudcannon.com/documentation/articles/what-is-configuration-mode/) CloudCannon ویرایش کنید، یا پیکربندی را خودتان به‌صورت دستی در ویرایشگر کد اضافه کنید.
+6. حالت پیکربندی را خاموش کنید تا به رابط ویرایش برای سازندگان محتوا برگردید. فایل پیکربندی همراه با بقیهٔ فایل‌ها در مخزن ذخیره می‌شود.
+
+</Steps>
+
+حالا می‌توانید داشبورد سایت را بگردید تا فایل‌های محتوای سایت Astro را ببینید و آن‌ها را با [ویرایشگر محتوا](https://cloudcannon.com/documentation/articles/what-is-the-content-editor/) (مثلاً `.md`، `.mdx`)، [ویرایشگر داده](https://cloudcannon.com/documentation/articles/what-is-the-data-editor/) (مثلاً `.yml`، `.json`) و [ویرایشگر بصری](https://cloudcannon.com/documentation/articles/what-is-the-visual-editor/) (مثلاً `.astro`) به‌صورت مناسب ویرایش کنید.
+
+شاید بخواهید از برخی قابلیت‌های CloudCannon هم استفاده کنید، مانند [سازمان‌دهی فایل‌ها در کالکشن‌ها](#cloudcannon-collections-and-schemas)، [ساخت اسکیماهای CloudCannon](#create-a-cloudcannon-schema-for-a-collection) و راه‌اندازی پروژه برای [ویرایش بصری](#configure-visual-editing).
+
+برای دستورالعمل‌های جزئی‌تر، [راهنمای شروع کار CloudCannon](https://cloudcannon.com/documentation/guides/getting-started-with-cloudcannon/) را ببینید.
+
+<h2 id="cloudcannon-collections-and-schemas">کالکشن‌ها و اسکیماهای CloudCannon</h2>
+
+اگر از [کالکشن‌های محتوای Astro](/fa/guides/content-collections/) استفاده می‌کنید، با مفاهیم CloudCannon از کالکشن‌ها (برای سازمان‌دهی/ناوبری در داشبورد سایت) و اسکیماها (برای تعریف قالب ورودی‌های محتوای جدید) آشنا خواهید بود.
+
+داشبورد سایت CloudCannon به شما امکان می‌دهد صفحات و محتوای پروژه Astro را در کالکشن‌ها سازمان‌دهی کنید: گروه‌هایی از فایل‌های مرتبط با قالب مشابه. این کار به شما امکان می‌دهد انواع مشابه محتوا را برای سهولت ویرایش کنار هم ببینید و فایل‌های محتوا را به‌راحتی پیمایش، مرتب و فیلتر کنید.
+
+<h3 id="create-a-cloudcannon-schema-for-a-collection">ساخت اسکیمای CloudCannon برای یک کالکشن</h3>
+
+برای اطمینان از اینکه ویژگی‌های دادهٔ ورودی‌های CloudCannon با `schema` اعتبارسنجی Zod تعریف‌شده در کالکشن محتوا مطابقت دارد، می‌توانید یک [اسکیمای CloudCannon](https://cloudcannon.com/documentation/articles/what-is-a-schema/) بسازید (یک سند قالب خالی برای ساخت ورودی جدید). ساخت اسکیمای قالب می‌تواند تضمین کند که هر سند جدیدی که در CloudCannon ساخته می‌شود ویژگی‌های لازم کالکشن محتوا را دارد و از خطاهای نوع در پروژه جلوگیری کند. اسکیمای CloudCannon همچنین می‌تواند مقادیر پیش‌فرض برای شروع اسناد جدید داشته باشد، مانند نام نویسنده برای یک وبلاگ تک‌نفره.
+
+مثال زیر یک اسکیمای CloudCannon بر اساس یک کالکشن محتوای Astro (`blog`) برای پست‌های وبلاگ نوشته‌شده با Markdown می‌سازد. این اسکیما هنگام [ساخت ورودی جدید](#creating-a-new-entry) از کالکشن "Posts" در CloudCannon در دسترس خواهد بود:
+
+<Steps>
+
+1. اگر از قبل وجود ندارد، پوشه‌ای در `.cloudcannon/schemas/` بسازید.
+2. یک فایل خالی موجود در این پوشه اضافه کنید تا به‌عنوان قالب پیش‌فرض پست وبلاگ استفاده شود. نام مهم نیست، اما فایل باید همان پسوند فایل ورودی‌های کالکشن محتوای Astro را داشته باشد (مثلاً `post.md`).
+3. فیلدهای frontmatter لازم اسکیمای کالکشن محتوا را فراهم کنید. نیازی نیست برای آن‌ها مقداری بگذارید، اما هر محتوایی که اضافه کنید هنگام ساخت ورودی جدید به‌طور خودکار گنجانده می‌شود. این فیلدها در نوار کناری ویرایشگر محتوا در دسترس خواهند بود.
+
+      اسکیمای نمونهٔ زیر برای یک پست وبلاگ جاهایی برای عنوان، نویسنده و تاریخ دارد:
+
+      ```markdown title=".cloudcannon/schemas/post.md"
+      ---
+      title:
+      author:
+      date:
+      ---
+      
+      ```
+4. در ویژگی `collections_config` فایل پیکربندی CloudCannon، مسیر فایل اسکیما را زیر کالکشن CloudCannon در کالکشن "Posts" اضافه کنید.
+
+      ```yml title="cloudcannon.config.yml" ins={6-9}
+      collections_config:
+        posts:
+          path: content/blog
+          name: Posts
+          icon: post_add
+          schemas:
+            default:
+              path: .cloudcannon/schemas/post.md
+              name: Blog Post Entry
+      ```
+</Steps>
+
+<h2 id="creating-a-new-entry">ساخت ورودی جدید</h2>
+
+در داشبورد سایت CloudCannon می‌توانید با دکمهٔ "Add" محتوای جدید بسازید. بسته به کالکشنی که در آن هستید، می‌توانید نوع ورودی را از اسکیماهایی که در `cloudcannon.config.yml` تعریف کرده‌اید انتخاب کنید.
+
+همچنین می‌توانید فایل‌ها را در CloudCannon آپلود کنید، یا فایل‌های جدید را مستقیماً در پروژه Astro بسازید. وقتی تغییرات سایت را ذخیره می‌کنید، فایل‌های جدیدی که در هر کدام از این مکان‌ها ساخته شده‌اند همگام می‌شوند و هم در CloudCannon و هم در پروژه Astro در دسترس خواهند بود.
+
+مثال زیر یک پست وبلاگ جدید از کالکشن "Posts" در داشبورد سایت CloudCannon با استفاده از اسکیمای قالب `post.md` می‌سازد که برای برآورده کردن کالکشن محتوای `blog` در Astro ساخته شده است:
+
+<Steps>
+1. در داشبورد سایت CloudCannon، به کالکشنی بروید که نوع محتوایی را که می‌خواهید اضافه کنید نمایندگی می‌کند. برای مثال، برای افزودن پست وبلاگ جدید به کالکشن "Posts" بروید.
+
+2. از دکمهٔ "Add" برای ساخت پست جدید استفاده کنید. اگر اسکیمای `post.md` مربوط به CloudCannon را پیکربندی کرده‌اید، می‌توانید ورودی پیش‌فرض پست وبلاگ را انتخاب کنید تا پست جدید ساخته شود.
+
+3. فیلدهای لازم را در نوار کناری ویرایشگر محتوا پر کنید (مثلاً `title`، `author`، `date`) و محتوای پست را وارد کنید و پست را ذخیره کنید.
+
+4. این پست به‌صورت محلی در CloudCannon ذخیره می‌شود و حالا باید از داشبورد سایت در کالکشن "Posts" قابل مشاهده باشد. می‌توانید همهٔ پست‌های منفرد را از این صفحهٔ داشبورد ببینید و ویرایش کنید.
+
+5. وقتی آماده شدید این پست جدید را به مخزن Astro commit کنید، از نوار ناوبری سایت در داشبورد سایت گزینهٔ "Save" را انتخاب کنید. این کار همهٔ تغییرات ذخیره‌نشده از آخرین commit به مخزن را نشان می‌دهد و به شما امکان می‌دهد آن‌ها را بررسی کنید و انتخاب کنید کدام را ذخیره یا دور بیندازید.
+
+6. به فایل‌های پروژه Astro برگردید و تغییرات جدید را از git بگیرید. حالا یک فایل `.md` جدید داخل پوشهٔ مشخص‌شده برای این پست جدید پیدا می‌کنید، برای مثال:
+    <FileTree title="ساختار پروژه">
+    - src/
+      - content/
+        - blog/
+          - **my-new-post.md**
+    </FileTree>
+
+7. در ویرایشگر کد به آن فایل بروید و بررسی کنید که محتوای Markdown واردشده را می‌بینید. برای مثال: 
+      ```markdown
+      ---
+      title: My New Post
+      author: Sarah
+      date: 2025-11-12
+      ---
+      
+      This is my very first post created in CloudCannon. I am **super** excited!
+      ```
+</Steps>
+
+## رندر محتوای CloudCannon
+
+از Content Collections API مربوط به Astro استفاده کنید تا [پست‌ها و کالکشن‌ها را کوئری کنید و نمایش دهید](/fa/guides/content-collections/#querying-build-time-collections)، درست مانند هر پروژه Astro دیگر.
+
+### نمایش فهرست یک کالکشن
+
+مثال زیر فهرستی از عنوان هر پست را با لینک به صفحهٔ منفرد پست نمایش می‌دهد.
+
+```astro title="src/pages/blog.astro" {4}
+---
+import { getCollection } from 'astro:content';
+
+const posts = await getCollection('blog');
+---
+<ul>
+  {posts.map(post => (
+    <li>
+      <a href={`/posts/${post.id}`}>{post.data.title}</a>
+    </li>
+  ))}
+</ul>
+```
+
+### نمایش یک ورودی منفرد
+
+برای نمایش محتوا از یک پست منفرد، می‌توانید کامپوننت `<Content />` را درون‌برد کنید و به‌کار ببرید تا [محتوا را به HTML رندر کنید](/fa/guides/content-collections/#rendering-body-content):
+
+```astro title="src/pages/blog/my-first-post.astro" {4-5}
+---
+import { getEntry, render } from 'astro:content';
+
+const entry = await getEntry('blog', 'my-first-post');
+const { Content } = await render(entry);
+---
+
+<main>
+  <h1>{entry.data.title}</h1>
+  <p>By: {entry.data.author}</p>
+  <Content />
+</main>
+
+```
+
+برای اطلاعات بیشتر دربارهٔ کوئری، فیلتر، نمایش محتوای کالکشن‌ها و موارد دیگر، [مستندات کامل کالکشن‌ها](/fa/guides/content-collections/) را ببینید.
+
+## استقرار CloudCannon + Astro
+
+[CloudCannon میزبانی وب رایگان](https://cloudcannon.com/documentation/articles/what-is-web-hosting/) را به‌عنوان بخشی از همهٔ طرح‌هایش ارائه می‌دهد که در پشت صحنه از Cloudflare استفاده می‌کند. با این حال، می‌توانید تقریباً با هر ارائه‌دهندهٔ میزبانی که بتواند از یک مخزن Git مستقر کند میزبانی کنید.
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+<h2 id="configure-visual-editing">پیکربندی ویرایش بصری</h2>
+
+[ویرایشگر بصری](https://cloudcannon.com/documentation/articles/the-visual-editor/) CloudCannon به شما امکان می‌دهد متن، تصاویر و محتوای دیگر را در یک پیش‌نمایش زنده و تعاملی از سایت ببینید و ویرایش کنید. این به‌روزرسانی‌ها را می‌توان با ناحیه‌های قابل‌ویرایش، پنل‌های داده و نوار کناری انجام داد.
+
+[راهنمای CloudCannon برای راه‌اندازی ویرایش بصری](https://cloudcannon.com/documentation/guides/set-up-visual-editing/) را دنبال کنید (همچنین در داشبورد سایت در دسترس است). این راهنما نشان می‌دهد چگونه [ناحیه‌های قابل‌ویرایش](https://cloudcannon.com/documentation/guides/set-up-visual-editing/an-overview-of-editable-regions/) پیش‌نمایش زنده را با تنظیم ویژگی‌های HTML `data-` روی عناصر DOM، یا با درج web componentها تعریف کنید.
+
+برای مثال، قالب زیر یک مقدار قابل‌ویرایش `author` می‌سازد که می‌توان آن را در پیش‌نمایش زنده به‌روز کرد:
+
+```html
+<p>By: <editable-text data-prop="author">{author}</editable-text></p>
+```
+
+### ویرایش بصری با کامپوننت‌ها
+
+CloudCannon به شما امکان می‌دهد [ناحیه‌های قابل‌ویرایش کامپوننت را تعریف کنید](https://cloudcannon.com/documentation/guides/set-up-visual-editing/visual-editing-for-components/) تا کامپوننت‌های Astro در ویرایشگر بصری به‌صورت زنده دوباره رندر شوند. این کار همان تجربهٔ ویرایش تعاملی را برای کامپوننت‌های Astro فراهم می‌کند.
+
+<Steps>
+1. بستهٔ [`@cloudcannon/editable-regions`](https://github.com/CloudCannon/editable-regions) را نصب کنید.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install @cloudcannon/editable-regions
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add @cloudcannon/editable-regions
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add @cloudcannon/editable-regions
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. یکپارچه‌سازی `editableRegions` را به پیکربندی Astro اضافه کنید:
+
+    ```js title="astro.config.mjs" ins={2} ins="editableRegions()"
+    import { defineConfig } from 'astro/config';
+    import editableRegions from "@cloudcannon/editable-regions/astro-integration";
+
+    export default defineConfig({
+      // ...
+      integrations: [editableRegions()],
+      // ...
+    });
+    ```
+
+3. [دستورالعمل‌های CloudCannon برای ثبت کامپوننت‌ها](https://cloudcannon.com/documentation/guides/set-up-visual-editing/visual-editing-for-components/#register-your-components) را دنبال کنید. این کار به CloudCannon می‌گوید آن کامپوننت‌ها باید برای استفادهٔ سمت کلاینت در ویرایشگر بصری باندل شوند.
+
+4. ویژگی‌های مناسب را برای ویرایش بصری به کامپوننت‌ها اضافه کنید. برای مثال، ویژگی‌های کامپوننت `CTA.astro` زیر، مانند توضیح و رنگ دکمه، را می‌توان در ویرایشگر بصری CloudCannon به‌روز کرد:
+
+    ```astro title="src/components/CTA.astro"
+    ---
+    const { description, link, buttonText, buttonColor } = Astro.props;
+    ---
+
+    <p data-editable="text" data-prop="description">{description}</p>
+    <a href={link}>
+        <span data-editable="text" data-prop="buttonText" style={`background-color: ${buttonColor}`}>{buttonText}</span>
+    </a>
+
+    ```
+</Steps>
+
+## مهارت‌های Agent برای CloudCannon
+
+CloudCannon یک [مجموعهٔ متن‌باز از مهارت‌ها برای عامل‌های کدنویسی هوش مصنوعی](https://github.com/CloudCannon/agent-skills) منتشر کرده است. مهاجرت سایت‌های جدید Astro را برایتان انجام می‌دهند: ممیزی محتوا، نوشتن پیکربندی، افزودن ویرایش بصری با ناحیه‌های قابل‌ویرایش، و تأیید بیلد. مهارت‌ها ترکیب‌پذیر هستند، بنابراین می‌توانید یک مهاجرت کامل اجرا کنید یا فقط یک قطعه را بکشید، مانند افزودن ویرایش بصری به سایت Astro که از قبل روی CloudCannon است.
+
+<Steps>
+
+1. دستور `npx skills add CloudCannon/agent-skills --all` را در ریشهٔ پروژه اجرا کنید
+
+2. پروژه را در عامل کدنویسی هوش مصنوعی خود باز کنید
+
+3. از عامل بخواهید سایت را به CloudCannon مهاجرت دهد:
+
+    ```
+    Migrate this site to CloudCannon using the migrating-to-cloudcannon skill. If the skill is not found, look in .agents/, otherwise do not continue.
+    ```
+
+</Steps>
+
+## منابع رسمی
+
+- [CloudCannon: The Astro CMS](https://cloudcannon.com/astro-cms/)
+- [شروع‌کنندهٔ کامپوننت Astro](https://astro-component-starter.cc/)
+- [قالب Astro Jetstream](https://cloudcannon.com/templates/jetstream/?ssg=astro)
+- [قالب Astro Sendit](https://cloudcannon.com/templates/sendit/?ssg=astro)
+- [مهارت‌های Agent برای Astro و CloudCannon](https://github.com/CloudCannon/agent-skills)
+- ویدیو: [شروع کار با Astro و CloudCannon CMS: وبلاگ‌نویسی WYSIWYG](https://www.youtube.com/watch?v=VCbZV-SCr20)
+- ویدیو: [استفاده از حالت پیکربندی CloudCannon](https://www.youtube.com/watch?v=3OOyYcPD46Y)
+- ویدیو: [ویرایش بصری سایت Astro](https://www.youtube.com/watch?v=RMbPsyJ5Gms)

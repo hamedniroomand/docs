@@ -1,0 +1,215 @@
+---
+title: DatoCMS و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از DatoCMS
+sidebar:
+  label: DatoCMS
+type: cms
+stub: false
+logo: datocms
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import { FileTree } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+
+[DatoCMS](https://datocms.com/) یک سیستم مدیریت محتوای بدون رابط (headless) مبتنی بر وب برای مدیریت محتوای دیجیتال سایت‌ها و برنامه‌های شماست.
+
+## یکپارچه‌سازی با Astro
+
+در این راهنما، دادهٔ محتوا را از DatoCMS در پروژه Astro واکشی می‌کنید و سپس آن را در یک صفحه نمایش می‌دهید.
+
+## پیش‌نیازها
+
+برای شروع، به موارد زیر نیاز دارید:
+
+- **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، می‌توانید دستورالعمل‌های [راهنمای نصب](/fa/install-and-setup/) را دنبال کنید.
+- **یک حساب و پروژه DatoCMS** - اگر حساب ندارید، می‌توانید [برای یک حساب رایگان ثبت‌نام کنید](https://dashboard.datocms.com/signup).
+- **کلید API فقط‌خواندنی پروژه DatoCMS** - آن را در داشبورد مدیریت پروژه، زیر "Settings" > "API Tokens" پیدا می‌کنید.
+
+## راه‌اندازی اعتبارنامه‌ها
+
+اگر از قبل وجود ندارد، فایل جدیدی به نام `.env` در ریشهٔ پروژه Astro بسازید. یک متغیر محیطی جدید به‌شکل زیر اضافه کنید و از کلید API موجود در داشبورد مدیریت DatoCMS استفاده کنید: 
+
+```ini title=".env"
+DATOCMS_API_KEY=YOUR_API_KEY
+```
+
+برای پشتیبانی TypeScript، نوع این متغیر محیطی را در فایل `env.d.ts` در پوشهٔ `src/` اعلام کنید. اگر این فایل وجود ندارد، می‌توانید آن را بسازید و موارد زیر را اضافه کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly DATOCMS_API_KEY: string;
+}
+```
+
+حالا ریشهٔ پروژه باید این فایل‌ها را داشته باشد:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+<ReadMore>دربارهٔ [متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بیاموزید.</ReadMore>
+
+## ساخت یک Model در DatoCMS
+
+در داشبورد مدیریت DatoCMS پروژه، به "Settings" > "Models" بروید و یک Model جدید به نام "Home" با کلید "Single Instance" روشن بسازید. این کار یک صفحهٔ اصلی برای پروژه می‌سازد. در این model، یک فیلد متنی جدید برای عنوان صفحه اضافه کنید.
+
+به زبانهٔ "Content" در پروژه بروید و روی صفحهٔ اصلی تازه‌ساخته‌شده کلیک کنید. حالا می‌توانید یک عنوان اضافه کنید. صفحه را ذخیره کنید و ادامه دهید.
+
+## واکشی داده
+
+در پروژه Astro، به صفحه‌ای بروید که محتوای CMS را واکشی و نمایش می‌دهد. کوئری زیر را اضافه کنید تا محتوای `home` را با GraphQL API مربوط به DatoCMS واکشی کنید.
+
+این مثال عنوان صفحه را از DatoCMS در `src/pages/index.astro` نمایش می‌دهد:
+
+```astro title="src/pages/index.astro"
+---
+const response = await fetch('https://graphql.datocms.com/', {
+	method: 'POST',
+	headers: {
+		'Content-Type': 'application/json',
+		Accept: 'application/json',
+		Authorization: `Bearer ${import.meta.env.DATOCMS_API_KEY}`,
+	},
+	body: JSON.stringify({
+		query: `query Homepage {
+          home {
+            title
+          }
+        }
+      `,
+	}),
+});
+
+const json = await response.json();
+const data = json.data.home;
+---
+
+<h1>{data.title}</h1>
+```
+
+این کوئری GraphQL فیلد `title` را در صفحهٔ `home` از پروژه DatoCMS واکشی می‌کند. وقتی مرورگر را تازه‌سازی کنید، باید عنوان را در صفحه ببینید.
+
+## افزودن بلوک‌های محتوای ماژولار پویا
+
+اگر پروژه DatoCMS شما شامل [محتوای ماژولار](https://www.datocms.com/docs/content-modelling/modular-content) است، باید برای هر بلوک محتوا (مثلاً یک بخش متن، یک ویدیو، یک بلوک نقل‌قول و غیره) که فیلد ماژولار در پروژه اجازه می‌دهد، یک کامپوننت `.astro` متناظر بسازید.
+
+مثال زیر یک کامپوننت Astro به نام `<Text />` برای نمایش یک بلوک «Multiple-paragraph text» از DatoCMS است. 
+
+```astro title="src/components/Text.astro"
+---
+export interface TextProps {
+	text: string
+}
+
+export interface Props {
+	item: TextProps
+}
+
+const { item } = Astro.props;
+---
+
+<div set:html={item.text} />
+
+```
+برای واکشی این بلوک‌ها، کوئری GraphQL را طوری ویرایش کنید که بلوک محتوای ماژولاری را که در DatoCMS ساخته‌اید شامل شود. 
+
+در این مثال، بلوک محتوای ماژولار در DatoCMS **content** نام دارد. این کوئری همچنین `_modelApiKey` منحصربه‌فرد هر آیتم را شامل می‌شود تا بررسی شود کدام بلوک باید در فیلد ماژولار نمایش داده شود، بر اساس اینکه نویسنده محتوا در ویرایشگر DatoCMS کدام بلوک را انتخاب کرده است. از یک دستور switch در قالب Astro استفاده کنید تا رندر پویا بر اساس دادهٔ دریافتی از کوئری ممکن شود.
+
+مثال زیر یک بلوک محتوای ماژولار DatoCMS را نشان می‌دهد که به نویسنده اجازه می‌دهد بین یک فیلد متن (`<Text />`) و یک تصویر (`<Image />`) رندرشده در صفحهٔ اصلی انتخاب کند:
+
+```astro title="src/pages/index.astro" ins={2,3, 16-27, 39-50}
+---
+import Image from '../components/Image.astro';
+import Text from '../components/Text.astro';
+
+const response = await fetch('https://graphql.datocms.com/', {
+	method: 'POST',
+	headers: {
+		'Content-Type': 'application/json',
+		Accept: 'application/json',
+		Authorization: `Bearer ${import.meta.env.DATOCMS_API_KEY}`,
+	},
+	body: JSON.stringify({
+		query: `query Homepage {
+          home {
+            title
+            content {
+              ... on ImageRecord {
+                _modelApiKey
+               image{
+                url
+               }
+              }
+              ... on TextRecord {
+                _modelApiKey
+                text(markdown: true)
+              }
+            }
+          }
+        }
+      `,
+	}),
+});
+
+const json = await response.json();
+const data = json.data.home;
+---
+
+<h1>{data.title}</h1>
+{
+  data.content.map((item: any) => {
+    switch (item._modelApiKey) {
+      case 'image':
+        return <Image item={item} />;
+      case 'text':
+        return <Text item={item} />;
+      default:
+        return null;
+    }
+  })
+}
+```
+
+## انتشار سایت
+
+برای استقرار وب‌سایت، [راهنماهای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+## انتشار هنگام تغییر محتوای DatoCMS
+
+اگر پروژه از حالت ایستای پیش‌فرض Astro استفاده می‌کند، باید یک webhook راه‌اندازی کنید تا هنگام تغییر محتوا یک بیلد جدید راه‌اندازی شود. اگر از Netlify یا Vercel به‌عنوان ارائه‌دهندهٔ میزبانی استفاده می‌کنید، می‌توانید از قابلیت webhook آن برای راه‌اندازی بیلد جدید هنگام تغییر محتوا در DatoCMS استفاده کنید.
+
+### Netlify
+
+برای راه‌اندازی یک webhook در Netlify:
+
+<Steps>
+1. به داشبورد سایت بروید و روی **Build & deploy** کلیک کنید.
+
+2. زیر زبانهٔ **Continuous Deployment**، بخش **Build hooks** را پیدا کنید و روی **Add build hook** کلیک کنید.
+
+3. نامی برای webhook بگذارید و شاخه‌ای را که می‌خواهید بیلد روی آن راه‌اندازی شود انتخاب کنید. روی **Save** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+### Vercel
+
+برای راه‌اندازی یک webhook در Vercel:
+
+<Steps>
+1. به داشبورد پروژه بروید و روی **Settings** کلیک کنید.
+
+2. زیر زبانهٔ **Git**، بخش **Deploy Hooks** را پیدا کنید.
+
+3. نامی برای webhook و شاخه‌ای را که می‌خواهید بیلد روی آن راه‌اندازی شود وارد کنید. روی **Add** کلیک کنید و URL تولیدشده را کپی کنید.
+</Steps>
+
+### افزودن webhook به DatoCMS
+
+در داشبورد مدیریت پروژه DatoCMS، به زبانهٔ **Settings** بروید و روی **Webhooks** کلیک کنید. روی آیکون به‌علاوه کلیک کنید تا یک webhook جدید بسازید و به آن نام بدهید. در فیلد URL، آدرسی را که سرویس میزبانی مورد نظرتان تولید کرده جای‌گذاری کنید. به‌عنوان Trigger، گزینه‌ای را که با نیازتان سازگار است انتخاب کنید. (برای مثال: بیلد در هر بار انتشار یک رکورد جدید.)
+
+## پروژهٔ شروع‌کننده
+همچنین می‌توانید [قالب وبلاگ Astro](https://www.datocms.com/marketplace/starters/astro-template-blog) را در marketplace مربوط به DatoCMS ببینید تا یاد بگیرید چگونه با Astro و DatoCMS یک وبلاگ بسازید.

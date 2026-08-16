@@ -1,0 +1,384 @@
+---
+title: ارتقا به Astro نسخهٔ ۷
+description: نحوهٔ ارتقای پروژه به Astro نسخهٔ ۷.۰.
+sidebar:
+  label: v7.0
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { Steps } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro'
+import SourcePR from '~/components/SourcePR.astro'
+
+:::tip[از یک عامل کدنویسی استفاده می‌کنید؟]
+این پرامپت را کپی کنید تا پروژه را ارتقا دهید:
+
+```
+Upgrade my Astro project to v7. Follow the migration guide at
+https://docs.astro.build/fa/guides/upgrade-to/v7/
+```
+:::
+
+این راهنما به شما کمک می‌کند از Astro نسخهٔ ۶ به Astro نسخهٔ ۷ مهاجرت کنید.
+
+نیاز دارید ابتدا یک پروژهٔ قدیمی‌تر را به نسخهٔ ۶ ارتقا دهید؟ [راهنمای مهاجرت قدیمی‌تر](/fa/guides/upgrade-to/v6/) ما را ببینید.
+
+نیاز دارید مستندات نسخهٔ ۶ را ببینید؟ از این [نسخهٔ قدیمی‌تر سایت مستندات (اسنپ‌شات نگهداری‌نشدهٔ v6)](https://v6.docs.astro.build/) دیدن کنید.
+
+## ارتقای Astro
+
+نسخهٔ Astro پروژه را با مدیر بستهٔ خود به آخرین نسخه به‌روزرسانی کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+  npx @astrojs/upgrade
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+  pnpm dlx @astrojs/upgrade
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  # ارتقای هم‌زمان Astro و یکپارچه‌سازی‌های رسمی
+  yarn dlx @astrojs/upgrade
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+در صورت نیاز می‌توانید [یکپارچه‌سازی‌های Astro را به‌صورت دستی هم ارتقا دهید](/fa/guides/integrations/#manual-upgrading)، و ممکن است لازم باشد سایر وابستگی‌های پروژه را هم ارتقا دهید.
+
+:::note[نیاز به ادامه دارید؟]
+پس از ارتقای Astro، ممکن است اصلاً نیازی به هیچ تغییری در پروژه نداشته باشید!
+
+اما اگر خطا یا رفتار غیرمنتظره دیدید، در ادامه بررسی کنید چه چیزی تغییر کرده که ممکن است نیاز به به‌روزرسانی در پروژه داشته باشد.
+:::
+
+Astro نسخهٔ ۷.۰ شامل [تغییرات ناسازگار احتمالی](#تغییرات-ناسازگار) و همچنین حذف بعضی قابلیت‌های قبلاً منسوخ‌شده است.
+
+اگر پس از ارتقا به نسخهٔ ۷.۰ پروژه آن‌طور که انتظار دارید کار نمی‌کند، این راهنما را برای نمای کلی همهٔ تغییرات ناسازگار و دستورالعمل‌های به‌روزرسانی کدبیس ببینید.
+
+برای یادداشت‌های کامل انتشار، [changelog استرو](https://github.com/withastro/astro/blob/main/packages/astro/CHANGELOG.md) را ببینید.
+
+## تغییرات ناسازگار
+
+### ارتقای وابستگی‌ها
+
+#### Vite 8
+
+Astro نسخهٔ ۷.۰ به [Vite 8](https://vite.dev/blog/announcing-vite8) به‌عنوان سرور توسعه و باندلر تولید ارتقا یافته است.
+
+##### چه کاری باید انجام دهم؟
+
+اگر از پلاگین‌ها، پیکربندی یا APIهای مخصوص Vite استفاده می‌کنید، [راهنمای مهاجرت Vite 8](https://vite.dev/guide/migration) را برای تغییرات ناسازگار آن‌ها ببینید و در صورت نیاز پروژه را ارتقا دهید.
+
+بیشتر کاربران Astro باید بتوانند بدون هیچ تغییری در کد پروژه ارتقا دهند. این عمدتاً یک تغییر ناسازگار برای یکپارچه‌سازی‌ها و پلاگین‌های Astro است که به جزئیات داخلی Vite وابسته‌اند.
+
+### پرچم‌های آزمایشی
+
+پرچم‌های آزمایشی به شما امکان می‌دهند در حالی که قابلیت‌ها در توسعهٔ اولیه هستند، آن‌ها را فعال کنید. پرچم‌های آزمایشی زیر در Astro 7.0 حذف شده‌اند و اکنون پایدارند، یا رفتار پیش‌فرض جدید هستند.
+
+اگر قبلاً از این پرچم‌های آزمایشی استفاده می‌کردید، آن‌ها را از پیکربندی Astro حذف کنید:
+
+```js del={5-16} ins={18-23} title="astro.config.mjs"
+import { defineConfig, logHandlers, memoryCache } from 'astro/config';
+
+export default defineConfig({
+  experimental: {
+    logger: logHandlers.json({ pretty: true }),
+    queuedRendering: {
+      enabled: true,
+    },
+    rustCompiler: true,
+    advancedRouting: true,
+    cache: {
+      provider: memoryCache(),
+    },
+    routeRules: {
+      '/blog/[...path]': { maxAge: 300, swr: 60 },
+    },
+  },
+  cache: {
+    provider: memoryCache(),
+  },
+  routeRules: {
+    '/blog/[...path]': { maxAge: 300, swr: 60 },
+  },
+})
+```
+
+#### قابلیت‌های آزمایشی که اکنون پایدارند:
+
+- `logger`: سیستم جدید ثبت وقایع اکنون پایدار است و دیگر برای استفاده از آن به پرچم آزمایشی نیاز نیست. اگر از این پرچم استفاده می‌کردید، حالا می‌توانید logger را مستقیماً در فیلد سطح بالای `logger` پیکربندی Astro تنظیم کنید.
+
+- `queuedRendering`: رندر صف‌بندی‌شده اکنون رفتار پیش‌فرض است و پرچم آزمایشی حذف شده است. برای فعال کردن این قابلیت در پروژه اقدامی لازم نیست. همهٔ پروژه‌ها اکنون از عملکرد بهبودیافته بهره می‌برند.
+
+- `rustCompiler`: کامپایلر مبتنی بر Rust اکنون کامپایلر پیش‌فرض و تنها کامپایلر است و جایگزین کامپایلر قبلی مبتنی بر Go شده. برای جزئیات تغییرات رفتاری که ممکن است روی پروژه اثر بگذارد، [کامپایلر Rust](#کامپایلر-rust) را ببینید.
+
+- `advancedRouting`: مسیریابی پیشرفته اکنون به‌طور پیش‌فرض فعال است. برای اطلاعات بیشتر [راهنمای مسیریابی پیشرفته](/fa/guides/routing/#advanced-routing) را ببینید. توجه کنید که `src/fetch.ts` اکنون یک [نام فایل رزروشده](#نام-فایل-رزروشده-srcfetchts) است.
+
+- `cache`: کش مسیر اکنون پایدار است. اگر از این قابلیت استفاده می‌کردید، پیکربندی را به‌روز کنید تا `cache` و `routeRules` را از بلوک `experimental` بیرون ببرید.
+
+### کامپایلر Rust
+
+<SourcePR number="16462" title="feat!: make Rust compiler the default and only compiler" />
+
+Astro نسخهٔ ۷.۰ کامپایلر قبلی مبتنی بر Go را با یک کامپایلر جدید مبتنی بر Rust جایگزین می‌کند. کامپایلر جدید سریع‌تر است، اما همچنین **دربارهٔ نحو نامعتبر HTML سخت‌گیرانه‌تر است**. قالب‌هایی که قبلاً بدون خطا ساخته می‌شدند ممکن است حالا شکست بخورند.
+
+کامپایلر Rust دو تغییر کلیدی اعمال می‌کند:
+
+1. **تگ‌های بسته‌نشده اکنون خطا تولید می‌کنند.** کامپایلر قبلی تگ‌های HTML و کامپوننت بسته‌نشده را بی‌صدا می‌پذیرفت. کامپایلر Rust نیازمند این است که همهٔ عناصر غیر-void یک تگ بستهٔ متناظر داشته باشند.
+
+2. **HTML از نظر معنایی نامعتبر دیگر به‌طور خودکار اصلاح نمی‌شود.** کامپایلر قبلی HTML نامعتبر را بی‌صدا بازآرایی یا بازسازی می‌کرد تا با [مشخصات پارس HTML](https://html.spec.whatwg.org/multipage/parsing.html) مطابقت داشته باشد (مثلاً بیرون بردن عناصر از تگ‌های `<p>` جایی که عناصر بلوکی مجاز نیستند). کامپایلر Rust تلاش نمی‌کند نشانه‌گذاری شما را اصلاح کند و آن را همان‌طور که هست عبور می‌دهد تا مرورگر آن را مدیریت کند. این ممکن است برای نشانه‌گذاری نامعتبری که قبلاً «تحمل» می‌شد، خروجی رندر متفاوتی ایجاد کند.
+
+#### چه کاری باید انجام دهم؟
+
+پس از ارتقا، بیلد را اجرا کنید. اگر خطاهای کامپایلر دربارهٔ توکن‌های غیرمنتظره یا تگ‌های بسته‌نشده دیدید، تگ‌های بستهٔ گم‌شده را اضافه کنید:
+
+```astro del={2} ins={3}
+<!-- قبل: تگ‌های بسته‌نشده که کامپایلر Go بی‌صدا می‌پذیرفت -->
+<p>Hello world
+<p>Hello world</p>
+
+<!-- عناصر void مثل <br>، <img>، <input> و <hr> به تگ بسته نیاز ندارند -->
+```
+
+```astro del={4-5} ins={7-9}
+---
+import Layout from '../layouts/Layout.astro';
+---
+<Layout>
+  <p>Content here
+
+<Layout>
+  <p>Content here</p>
+</Layout>
+```
+
+اگر خروجی HTML رندرشده پس از ارتقا تغییر کرده، قالب‌ها را از نظر تودرتویی نامعتبر HTML که کامپایلر قبلی بی‌صدا اصلاح می‌کرد بررسی کنید. برای مثال، قرار دادن یک `<div>` داخل یک `<p>` HTML نامعتبر است. کامپایلر قبلی این را برای شما بازسازی می‌کرد، اما کامپایلر Rust این کار را نمی‌کند:
+
+```astro
+<!-- تودرتویی نامعتبر: <div> داخل <p> مجاز نیست -->
+<!-- مرورگر <p> را زود می‌بندد، که ممکن است لایه را خراب کند -->
+<p>
+  <div>This will not be inside the paragraph</div>
+</p>
+
+<!-- اصلاح: به‌جای آن از یک ظرف معتبر استفاده کنید -->
+<div>
+  <div>This is correctly nested</div>
+</div>
+```
+
+#### تفاوت‌های خروجی CSS
+
+کامپایلر Rust CSS را متفاوت پردازش می‌کند، که ممکن است تفاوت‌های بصری جزئی در خروجی بیلد ایجاد کند:
+
+- **مقادیر رنگ ممکن است متفاوت سریال‌سازی شوند.** رنگ‌های نام‌گذاری‌شده مثل `rebeccapurple` ممکن است در CSS ساخته‌شده به مقادیر hex مثل `#639` تبدیل شوند. این ظاهر بصری سایت را تغییر نمی‌دهد.
+- **مقادیر `url()` ممکن است نقل‌قول بگیرند یا از دست بدهند.** برای مثال، `url(/path)` ممکن است به `url('/path')` تبدیل شود یا برعکس. این روی عملکرد اثر نمی‌گذارد.
+
+این تفاوت‌ها ظاهری هستند و نیازی به اقدام ندارند مگر اینکه آزمون‌ها یا ابزارهایی داشته باشید که به تطابق دقیق رشتهٔ CSS وابسته‌اند.
+
+### نام فایل رزروشده: `src/fetch.ts`
+
+Astro نسخهٔ ۷.۰ [مسیریابی پیشرفته](/fa/guides/routing/#advanced-routing) را معرفی می‌کند که از `src/fetch.ts` (یا `src/fetch.js`) به‌عنوان یک نام فایل ویژه استفاده می‌کند، مشابه `src/middleware.ts`. Astro این فایل را به‌طور خودکار درون‌برد می‌کند تا رفتار مسیریابی را پیکربندی کند.
+
+اگر پروژه از قبل یک فایل `src/fetch.ts` برای اهداف دیگر دارد، Astro تلاش می‌کند آن را به‌عنوان پیکربندی مسیریابی پیشرفته پردازش کند، که ممکن است خطاهای غیرمنتظره ایجاد کند.
+
+#### چه کاری باید انجام دهم؟
+
+اگر یک فایل `src/fetch.ts` موجود دارید که به مسیریابی پیشرفته مربوط نیست، دو گزینه دارید:
+
+* **پیکربندی `fetchFile`**: می‌توانید یک نام فایل متفاوت یا `null` مشخص کنید تا مسیریابی پیشرفته غیرفعال شود. این وقتی مفید است که می‌خواهید همچنان از `src/fetch.ts` برای هدف دیگری استفاده کنید، یا به قابلیت‌های مسیریابی پیشرفته نیاز ندارید:
+
+    ```js title="astro.config.mjs" ins={5}
+    import { defineConfig } from 'astro/config';
+
+    export default defineConfig({
+      // یک فایل متفاوت برای پیکربندی مسیریابی پیشرفته مشخص کنید:
+      fetchFile: './src/router.ts',
+      // یا مسیریابی پیشرفته را کاملاً غیرفعال کنید:
+      // fetchFile: null,
+    });
+    ```
+
+* **فایل را تغییر نام دهید** به چیزی دیگر (مثلاً `src/fetcher.ts`، `src/main.ts`) و هر درون‌بردی که به آن ارجاع می‌دهد را به‌روز کنید.
+
+### پردازندهٔ پیش‌فرض جدید Markdown: Sätteri
+
+<SourcePR number="16966" title="feat: make Sätteri the default Markdown pipeline" />
+
+Astro اکنون فایل‌های `.md` و `.mdx` را با [Sätteri](https://satteri.bruits.org/)، خط لولهٔ بومی Markdown خود، رندر می‌کند، به‌جای خط لولهٔ remark/rehype. در نتیجه، `@astrojs/markdown-remark` دیگر به‌طور پیش‌فرض نصب نمی‌شود.
+
+#### چه کاری باید انجام دهم؟
+
+اگر از پلاگین‌های remark یا rehype استفاده نمی‌کنید، نیازی به انجام کاری نیست. Markdown و MDX شما اکنون توسط Sätteri رندر می‌شوند که مثل قبل GitHub-Flavored Markdown و SmartyPants را اعمال می‌کند.
+
+اگر به پلاگین‌های remark و rehype وابسته‌اید، می‌توانید آن‌ها را به [پلاگین‌های MDAST یا HAST در Sätteri](https://satteri.bruits.org/docs/plugins/) پورت کنید. اگر به پلاگین‌های recma وابسته‌اید، یا هنوز آماده یا قادر به پورت کردن پلاگین‌های remark و rehype نیستید، می‌توانید [روی خط لولهٔ `unified()` بمانید](/fa/guides/markdown-content/#setting-up-a-markdown-processor).
+
+برای ادامهٔ استفاده از پلاگین‌های unified:
+
+<Steps>
+
+1. `@astrojs/markdown-remark` را نصب کنید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install @astrojs/markdown-remark
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add @astrojs/markdown-remark
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add @astrojs/markdown-remark
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. [`unified()` را به‌عنوان پردازندهٔ Markdown تنظیم کنید](/fa/guides/markdown-content/#setting-up-a-markdown-processor):
+
+    ```js title="astro.config.mjs" ins={2,6}
+    import { defineConfig } from 'astro/config';
+    import { unified } from '@astrojs/markdown-remark';
+
+    export default defineConfig({
+      markdown: {
+        processor: unified(),
+      },
+    });
+    ```
+</Steps>
+
+گزینه‌های منسوخ‌شدهٔ `markdown.remarkPlugins`، `markdown.rehypePlugins` و `markdown.remarkRehype` همچنان کار می‌کنند، اما حالا نصب `@astrojs/markdown-remark` هم لازم است.
+
+### مدیریت پیش‌فرض جدید فاصلهٔ خالی: `compressHTML: 'jsx'`
+
+<SourcePR number="16965" title="feat: make jsx whitespace handling the default" />
+
+در Astro نسخهٔ ۶.x، مدیریت فاصلهٔ خالی به‌طور پیش‌فرض از فشرده‌سازی آگاه از HTML استفاده می‌کرد. یعنی Astro یک فاصلهٔ واحد بین عناصر درون‌خطی را حفظ می‌کرد، [طبق قوانین HTML](https://developer.mozilla.org/en-US/docs/Web/CSS/Guides/Text/Whitespace#how_does_html_process_whitespace).
+
+در Astro نسخهٔ ۷.۰، مقدار پیش‌فرض [`compressHTML`](/fa/reference/configuration-reference/#compresshtml) از `true` به `'jsx'` تغییر کرده است. حالا Astro فاصلهٔ خالی را از HTML با قوانین JSX حذف می‌کند، همان‌طور که فریم‌ورک‌هایی مثل React انجام می‌دهند.
+
+مثال زیر در Astro نسخهٔ ۷.۰ به‌صورت `helloworld` رندر می‌شود، به‌جای `hello world` در Astro نسخهٔ ۶.x:
+
+```astro title="src/components/Example.astro"
+<span>hello</span>
+<em>world</em>
+```
+
+#### چه کاری باید انجام دهم؟
+
+وب‌سایت را از نظر بصری بررسی کنید تا مطمئن شوید فاصله‌های بین عناصر آن‌طور که انتظار دارید رندر می‌شوند. ممکن است نیازی به اقدام بیشتری نداشته باشید.
+
+اگر متوجه شدید بعضی فاصله‌ها گم شده‌اند، کامپوننت‌ها و صفحاتی را که از [عناصر درون‌خطی](https://developer.mozilla.org/en-US/docs/Glossary/Inline-level_content) استفاده می‌کنید شناسایی کنید. سپس آن‌ها را به‌روز کنید تا با `{" "}` یک فاصلهٔ صریح بین این عناصر اضافه کنید:
+
+```astro title="src/components/Example.astro" del={1-2} ins={3}
+<span>hello</span>
+<em>world</em>
+<span>hello</span> <em>world</em>
+```
+
+اگر ترجیح می‌دهید رفتار قبلی را نگه دارید، `compressHTML` را روی `true` بگذارید. همچنین می‌توانید از `compressHTML: false` برای حفظ همهٔ فاصله‌های خالی استفاده کنید.
+
+```js title="astro.config.mjs" ins={4}
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  compressHTML: true,
+});
+```
+
+## منسوخ‌شده
+
+قابلیت‌های منسوخ‌شدهٔ زیر دیگر پشتیبانی نمی‌شوند و دیگر مستند نیستند. لطفاً پروژه را مطابق آن به‌روز کنید.
+
+بعضی قابلیت‌های منسوخ‌شده ممکن است موقتاً تا حذف کامل همچنان کار کنند. بعضی دیگر ممکن است بی‌صدا اثری نداشته باشند، یا خطایی بیندازند که شما را به به‌روزرسانی کد وادارد.
+
+### منسوخ‌شده: `getContainerRenderer()` از ریشهٔ بستهٔ یکپارچه‌سازی
+
+<SourcePR number="17093" title="fix(integrations): Export container renderers from a dedicated export path to fix bundling issues" />
+
+در Astro 6.x، هلپر [`getContainerRenderer()`](/fa/reference/container-reference/#adding-a-renderer-through-the-container-api) که با Container API استفاده می‌شد از ریشهٔ بستهٔ یکپارچه‌سازی رسمی (مثلاً `@astrojs/react`) درون‌برد می‌شد. این می‌توانست باعث شود باندلرها وقتی فقط Container API لازم است، برون‌بردهای نامرتبط و فقط زمان‌ساخت را از ریشهٔ بسته بکشند.
+
+Astro 7.0 درون‌برد `getContainerRenderer()` از ریشهٔ بستهٔ یکپارچه‌سازی را منسوخ می‌کند به نفع یک نقطهٔ ورود اختصاصی `container-renderer`.
+
+#### چه کاری باید انجام دهم؟
+
+درون‌بردهای Container API را به‌روز کنید تا برای هر یکپارچه‌سازی رسمی از نقطهٔ ورود جدید `container-renderer` استفاده کنید:
+
+```diff
+- import { getContainerRenderer } from '@astrojs/react';
++ import { getContainerRenderer } from '@astrojs/react/container-renderer';
+```
+
+این نقطهٔ ورود برای `@astrojs/react`، `@astrojs/preact`، `@astrojs/solid-js`، `@astrojs/svelte`، `@astrojs/vue` و `@astrojs/mdx` در دسترس است.
+
+## حذف‌شده
+
+قابلیت‌های زیر اکنون کاملاً از کدبیس حذف شده‌اند و دیگر نمی‌توان از آن‌ها استفاده کرد. بعضی از این قابلیت‌ها ممکن است حتی پس از منسوخ شدن همچنان در پروژه کار کرده باشند. بعضی دیگر ممکن است بی‌صدا اثری نداشته باشند.
+
+پروژه‌هایی که حالا این قابلیت‌های حذف‌شده را دارند نمی‌توانند بیلد شوند، و دیگر مستندات پشتیبانی‌کننده‌ای وجود نخواهد داشت که شما را به حذف این قابلیت‌ها وادارد.
+
+### حذف‌شده: `@astrojs/db`
+
+بستهٔ `@astrojs/db` در Astro نسخهٔ ۷.۰ حذف شده و دیگر نگهداری نمی‌شود.
+
+#### چه کاری باید انجام دهم؟
+
+`@astrojs/db` را از وابستگی‌های پروژه حذف کنید و آن را با یکی از جایگزین‌های زیر عوض کنید:
+
+- **SQLite داخلی Node.js**: Node.js اکنون یک ماژول داخلی [`node:sqlite`](https://nodejs.org/api/sqlite.html) دارد (از Node.js نسخهٔ ۲۲.۵.۰ در دسترس). اگر از آداپتور Node.js استفاده می‌کنید و `@astrojs/db` را برای ذخیره‌سازی محلی SQLite به‌کار می‌بردید، این گزینهٔ خوبی است.
+
+- **[Drizzle ORM](https://orm.drizzle.team/)**: اگر از `@astrojs/db` برای schema و API پرس‌وجوی مبتنی بر Drizzle استفاده می‌کردید، می‌توانید Drizzle را مستقیماً با هر پایگاه دادهٔ پشتیبانی‌شده استفاده کنید.
+
+- **سایر کتابخانه‌های پایگاه داده**: از هر کتابخانهٔ پایگاه داده‌ای که با پلتفرم استقرار شما سازگار است استفاده کنید (مثلاً [Turso](https://turso.tech/)، [PlanetScale](https://planetscale.com/)، [Neon](https://neon.tech/)).
+
+### حذف‌شده: جزئیات داخلی افشاشدهٔ `astro:transitions`
+
+<SourcePR number="16725" title="feat: remove deprecated astro:transitions internals" />
+
+در Astro 6.x، بعضی هلپرهای موجود در `astro:transitions` و `astro:transitions/client` منسوخ شده بودند.
+
+در Astro 7.0، APIهای زیر دیگر نمی‌توانند در پروژه استفاده شوند:
+- `TRANSITION_BEFORE_PREPARATION`
+- `TRANSITION_AFTER_PREPARATION`
+- `TRANSITION_BEFORE_SWAP`
+- `TRANSITION_AFTER_SWAP`
+- `TRANSITION_PAGE_LOAD`
+- `isTransitionBeforePreparationEvent()`
+- `isTransitionBeforeSwapEvent()`
+- `createAnimationScope()`
+
+#### چه کاری باید انجام دهم؟
+
+هر رخداد `createAnimationScope()` را حذف کنید:
+
+```diff
+-import { createAnimationScope } from 'astro:transitions';
+```
+
+هر رخداد سایر APIها را با استفاده مستقیم از [نام‌های رویداد چرخهٔ عمر](/fa/reference/modules/astro-transitions/#lifecycle-events) جایگزین کنید:
+
+```diff
+-import {
+-	TRANSITION_AFTER_SWAP,
+-	isTransitionBeforePreparationEvent,
+-} from 'astro:transitions/client';
+
+-console.log(isTransitionBeforePreparationEvent(event));
++console.log(event.type === 'astro:before-preparation');
+
+-console.log(TRANSITION_AFTER_SWAP);
++console.log('astro:after-swap');
+```
+
+<ReadMore>بیشتر دربارهٔ همهٔ ابزارهای موجود در [مرجع API مسیریاب گذار نما](/fa/reference/modules/astro-transitions/) یاد بگیرید.</ReadMore>

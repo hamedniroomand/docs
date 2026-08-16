@@ -1,0 +1,1452 @@
+---
+title: زمینهٔ رندر Astro
+sidebar:
+  label: زمینهٔ رندر
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import Since from '~/components/Since.astro';
+import { Tabs, TabItem } from '@astrojs/starlight/components';
+import ReadMore from '~/components/ReadMore.astro';
+
+هنگام رندر یک صفحه، Astro یک API زمان اجرا مخصوص رندر فعلی فراهم می‌کند. این شامل اطلاعات مفیدی مثل URL صفحهٔ فعلی و همچنین APIهایی برای انجام کارهایی مثل هدایت به صفحهٔ دیگر است.
+
+در کامپوننت‌های `.astro`، این زمینه از شیء سراسری `Astro` در دسترس است. توابع نقطهٔ پایانی نیز با همین شیء زمینه به‌عنوان اولین آرگومان فراخوانی می‌شوند که ویژگی‌هایش آینهٔ ویژگی‌های سراسری Astro است.
+
+برخی ویژگی‌ها فقط برای مسیرهای رندرشدهٔ درخواستی در دسترس‌اند یا ممکن است روی صفحات پیش‌رندر شده کارکرد محدودی داشته باشند.
+
+شیء سراسری `Astro` برای همهٔ فایل‌های `.astro` در دسترس است. از شیء `context` در [توابع نقطهٔ پایانی](/fa/guides/endpoints/) برای سرو کردن نقاط پایانی ایستا یا زندهٔ سرور و در [middleware](/fa/guides/middleware/) برای تزریق رفتار وقتی صفحه یا نقطهٔ پایانی در شرف رندر است استفاده کنید.
+
+<h2 id="the-context-object">شیء زمینه</h2>
+
+ویژگی‌های زیر روی شیء سراسری `Astro` در دسترس‌اند (مثلاً `Astro.props`، `Astro.redirect()`) و همچنین روی شیء زمینه (مثلاً `context.props`، `context.redirect()`) که به توابع نقطهٔ پایانی و middleware ارسال می‌شود در دسترس‌اند.
+
+### `props`
+
+`props` شیئی حاوی هر مقداری است که به‌عنوان [مشخصه‌های کامپوننت](/fa/basics/astro-components/#component-props) ارسال شده باشد.
+
+```astro {3}
+---
+// src/components/Heading.astro
+const { title, date } = Astro.props;
+---
+<div>
+  <h1>{title}</h1>
+  <p>{date}</p>
+</div>
+```
+
+```astro "title=" "date="
+---
+// src/pages/index.astro
+import Heading from '../components/Heading.astro';
+---
+<Heading title="My First Post" date="09 Aug 2022" />
+```
+
+<ReadMore>دربارهٔ نحوهٔ مدیریت props توسط [لایه‌های Markdown و MDX](/fa/guides/markdown-content/#frontmatter-layout-property) بیشتر بیاموزید.</ReadMore>
+
+
+شیء `props` همچنین هر `props` ارسال‌شده از `getStaticPaths()` هنگام رندر مسیرهای ایستا را دارد.
+
+<Tabs>
+  <TabItem label="Astro.props">
+    ```astro title="src/pages/posts/[id].astro" "props:" {11}
+    ---
+    export function getStaticPaths() {
+      return [
+        { params: { id: '1' }, props: { author: 'Blu' } },
+        { params: { id: '2' }, props: { author: 'Erika' } },
+        { params: { id: '3' }, props: { author: 'Matthew' } }
+      ];
+    }
+
+    const { id } = Astro.params;
+    const { author } = Astro.props;
+    ---
+    ```
+  </TabItem>
+  <TabItem label="context.props">
+    ```ts title="src/pages/posts/[id].json.ts" "props:" {11-15}
+    import type { APIContext } from 'astro';
+
+    export function getStaticPaths() {
+      return [
+        { params: { id: '1' }, props: { author: 'Blu' } },
+        { params: { id: '2' }, props: { author: 'Erika' } },
+        { params: { id: '3' }, props: { author: 'Matthew' } }
+      ];
+    }
+
+    export function GET({ props }: APIContext) {
+      return new Response(
+        JSON.stringify({ author: props.author }),
+      );
+    }
+    ```
+  </TabItem>
+
+</Tabs>
+همچنین ببینید: [ارسال داده با `props`](/fa/reference/routing-reference/#data-passing-with-props)
+
+### `params`
+
+`params` شیئی حاوی مقادیر بخش‌های مسیر پویای تطبیق‌داده‌شده برای یک درخواست است. کلیدهای آن باید با [پارامترها](/fa/guides/routing/#dynamic-routes) در مسیر فایل صفحه یا نقطهٔ پایانی مطابقت داشته باشند.
+
+در ساخت‌های ایستا، این `params` برگردانده‌شده توسط `getStaticPaths()` است که برای پیش‌رندر [مسیرهای پویا](/fa/guides/routing/#dynamic-routes) به‌کار می‌رود:
+
+<Tabs>
+  <TabItem label="Astro.params">
+    ```astro title="src/pages/posts/[id].astro" {9} "params:"
+    ---
+    export function getStaticPaths() {
+      return [
+        { params: { id: '1' } },
+        { params: { id: '2' } },
+        { params: { id: '3' } }
+      ];
+    }
+    const { id } = Astro.params;
+    ---
+    <h1>{id}</h1>
+    ```
+  </TabItem>
+  <TabItem label="context.params">
+    ```ts title="src/pages/posts/[id].json.ts" "params:" {11-15}
+    import type { APIContext } from 'astro';
+
+    export function getStaticPaths() {
+      return [
+        { params: { id: '1' } },
+        { params: { id: '2' } },
+        { params: { id: '3' } }
+      ];
+    }
+
+    export function GET({ params }: APIContext) {
+      return new Response(
+        JSON.stringify({ id: params.id }),
+      );
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+
+وقتی مسیرها به‌صورت درخواستی رندر شوند، `params` می‌تواند هر مقداری مطابق با بخش‌های مسیر در الگوی مسیر پویا باشد.
+
+```astro title="src/pages/posts/[id].astro" "Astro.params"
+---
+import { getPost } from '../api';
+
+const post = await getPost(Astro.params.id);
+
+// هیچ پستی با این شناسه پیدا نشد
+if (!post) {
+  return Astro.redirect("/404")
+}
+---
+<html>
+  <h1>{post.name}</h1>
+</html>
+```
+
+همچنین ببینید: [`params`](/fa/reference/routing-reference/#params)
+
+### `url`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="1.0.0" />
+</p>
+
+یک شیء [URL](https://developer.mozilla.org/en-US/docs/Web/API/URL) نرمال‌شده که از مقدار فعلی `request.url` مشتق می‌شود. برای تعامل با ویژگی‌های منفرد URL درخواست، مثل pathname و origin، مفید است. 
+
+از Astro v6، pathname ممکن است هنگام نرمال‌سازی مسیر تا حدی decode شود. یعنی `Astro.url.pathname` ممکن است برای بخش‌های مسیر percent-encoded با `new URL(Astro.request.url).pathname` فرق داشته باشد و ممکن است لازم باشد خودتان آن را با [`decodeURI()`](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/decodeURI) decode کنید.
+
+`url` در حالت توسعه یک URL از نوع `localhost` خواهد بود. هنگام ساخت سایت، مسیرهای پیش‌رندر شده URLای بر اساس گزینه‌های [`site`](/fa/reference/configuration-reference/#site) و [`base`](/fa/reference/configuration-reference/#base) دریافت می‌کنند. اگر `site` پیکربندی نشده باشد، صفحات پیش‌رندر شده هنگام ساخت نیز یک URL از نوع `localhost` دریافت می‌کنند.
+
+```astro title="src/pages/index.astro" "Astro.url"
+<h1>The current URL is: {Astro.url}</h1>
+<h1>The current URL pathname is: {Astro.url.pathname}</h1>
+<h1>The current URL origin is: {Astro.url.origin}</h1>
+```
+
+همچنین می‌توانید از `url` برای ساخت URLهای جدید با ارسال آن به‌عنوان آرگومان به [`new URL()`](https://developer.mozilla.org/en-US/docs/Web/API/URL/URL) استفاده کنید.
+
+```astro title="src/pages/index.astro" "Astro.url"
+---
+// مثال: ساخت یک URL استاندارد با دامنهٔ تولید شما
+const canonicalURL = new URL(Astro.url.pathname, Astro.site);
+// مثال: ساخت یک URL برای تگ‌های متای SEO با دامنهٔ فعلی شما
+const socialImageURL = new URL('/images/preview.png', Astro.url);
+---
+<link rel="canonical" href={canonicalURL} />
+<meta property="og:image" content={socialImageURL} />
+```
+
+### `site`
+
+<p>
+
+**نوع:** `URL | undefined`
+</p>
+
+`site` یک `URL` ساخته‌شده از `site` در پیکربندی Astro شما برمی‌گرداند. اگر مقداری برای [`site`](/fa/reference/configuration-reference/#site) در پیکربندی Astro تنظیم نکرده باشید `undefined` برمی‌گرداند.
+
+```astro title="src/pages/index.astro" "Astro.site"
+<link
+    rel="alternate"
+    type="application/rss+xml"
+    title="Your Site's Title"
+    href={new URL("rss.xml", Astro.site)}
+/>
+```
+
+### `clientAddress`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="1.0.0" />
+</p>
+
+`clientAddress` [آدرس IP](https://en.wikipedia.org/wiki/IP_address) درخواست را مشخص می‌کند. این ویژگی فقط برای مسیرهای رندرشدهٔ درخواستی در دسترس است و نمی‌توان روی صفحات پیش‌رندر شده از آن استفاده کرد.
+
+<Tabs>
+  <TabItem label="Astro.clientAddress">
+    ```astro title="src/pages/ip-address.astro" "Astro.clientAddress"
+    ---
+    export const prerender = false; // در حالت 'server' لازم نیست
+    ---
+
+    <div>Your IP address is: <span class="address">{Astro.clientAddress}</span></div>
+    ```
+  </TabItem>
+  <TabItem label="context.clientAddress">
+    ```ts title="src/pages/ip-address.ts" "clientAddress"
+    export const prerender = false; // در حالت 'server' لازم نیست
+    import type { APIContext } from 'astro';
+
+    export function GET({ clientAddress }: APIContext) {
+      return new Response(`Your IP address is: ${clientAddress}`);
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+
+### `isPrerendered`
+
+<p>
+
+**نوع**: `boolean`<br />
+<Since v="5.0.0" />
+</p>
+
+یک boolean که نشان می‌دهد آیا صفحهٔ فعلی پیش‌رندر شده است یا نه.
+
+می‌توانید از این ویژگی برای اجرای منطق شرطی در middleware استفاده کنید، مثلاً برای پرهیز از دسترسی به هدرها در صفحات پیش‌رندر شده.
+
+### `generator`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="1.0.0" />
+</p>
+
+`generator` نسخهٔ فعلی Astro را که پروژهٔ شما اجرا می‌کند فراهم می‌کند. این راهی راحت برای افزودن تگ [`<meta name="generator">`](https://html.spec.whatwg.org/multipage/semantics.html#meta-generator) با نسخهٔ فعلی Astro شماست. از قالب `"Astro v5.x.x"` پیروی می‌کند.
+
+<Tabs>
+  <TabItem label="Astro.generator">
+    ```astro title="src/pages/site-info.astro" "Astro.generator"
+    <html>
+      <head>
+        <meta name="generator" content={Astro.generator} />
+      </head>
+      <body>
+        <footer>
+          <p>Built with <a href="https://astro.build">{Astro.generator}</a></p>
+        </footer>
+      </body>
+    </html>
+    ```
+  </TabItem>
+  <TabItem label="context.generator">
+    ```ts title="src/pages/site-info.json.ts" "generator"
+    import type { APIContext } from 'astro';
+
+    export function GET({ generator, site }: APIContext) {
+      const body = JSON.stringify({ generator, site });
+      return new Response(body);
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+### `request`
+
+<p>
+
+**نوع:** `Request`
+</p>
+
+`request` یک شیء استاندارد [Request](https://developer.mozilla.org/en-US/docs/Web/API/Request) است. می‌توان از آن برای گرفتن `url`، `headers`، `method` و حتی بدنهٔ درخواست استفاده کرد. 
+
+<Tabs>
+  <TabItem label="Astro.request">
+    ```astro wrap title="src/pages/index.astro" "Astro.request"
+    <p>Received a {Astro.request.method} request to "{Astro.request.url}".</p>
+    <p>Received request headers:</p>
+    <p><code>{JSON.stringify(Object.fromEntries(Astro.request.headers))}</code></p>
+    ```
+  </TabItem>
+  <TabItem label="context.request">
+    ```ts "request"
+    import type { APIContext } from 'astro';
+
+    export function GET({ request }: APIContext) {
+      return new Response(`Hello ${request.url}`);
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+:::note
+روی صفحات پیش‌رندر شده، `request.url` پارامترهای جستجو مثل `?type=new` را ندارد چون تعیین آن‌ها از قبل هنگام ساخت ایستا ممکن نیست. اما `request.url` برای صفحات رندرشدهٔ درخواستی پارامترهای جستجو را دارد چون می‌توان آن‌ها را از درخواست سرور تعیین کرد.
+:::
+
+### `response`
+
+<p>
+
+**نوع:** `ResponseInit & { readonly headers: Headers }`
+</p>
+
+`response` یک شیء استاندارد `ResponseInit` است. ساختار زیر را دارد. 
+
+ - `status`: کد وضعیت عددی پاسخ، مثلاً `200`.
+ - `statusText`: پیام وضعیت مرتبط با کد وضعیت، مثلاً `'OK'`.
+ - `headers`: نمونه‌ای از [`Headers`](https://developer.mozilla.org/en-US/docs/Web/API/Headers) که می‌توانید برای تنظیم هدرهای HTTP پاسخ به‌کار ببرید.
+
+`Astro.response` برای تنظیم `status`، `statusText` و `headers` پاسخ یک صفحه به‌کار می‌رود.
+
+
+```astro "Astro.response"
+---
+import { getPost } from "../api";
+
+const post = await getPost(Astro.params.id);
+
+// هیچ پستی با این شناسه پیدا نشد
+if (!post) {
+  Astro.response.status = 404;
+  Astro.response.statusText = "Not found";
+}
+---
+```
+
+یا برای تنظیم یک هدر:
+
+```astro "Astro.response"
+---
+Astro.response.headers.set('Set-Cookie', 'a=b; Path=/;');
+---
+```
+
+### `redirect()`
+
+<p>
+
+**نوع:** `(path: string, status?: number) => Response`
+<Since v="1.5.0" />
+</p>
+
+`redirect()` یک شیء [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) برمی‌گرداند که به شما امکان می‌دهد به صفحهٔ دیگری هدایت شوید و به‌صورت اختیاری یک [کد وضعیت پاسخ HTTP](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status#redirection_messages) به‌عنوان پارامتر دوم ارائه دهید.
+
+یک صفحه (و نه یک کامپوننت فرزند) باید نتیجهٔ `Astro.redirect()` را `return` کند تا هدایت رخ دهد.
+
+برای مسیرهای تولیدشدهٔ ایستا، این یک هدایت کلاینت با [تگ `<meta http-equiv="refresh">`](https://developer.mozilla.org/en-US/docs/Web/HTML/Element/meta#http-equiv) تولید می‌کند و از کدهای وضعیت پشتیبانی نمی‌کند.
+
+برای مسیرهای رندرشدهٔ درخواستی، تنظیم کد وضعیت سفارشی هنگام هدایت پشتیبانی می‌شود. اگر مشخص نشود، هدایت‌ها با کد وضعیت `302` سرو می‌شوند.
+
+مثال زیر کاربر را به صفحهٔ ورود هدایت می‌کند:
+
+<Tabs>
+  <TabItem label="Astro.redirect()">
+    ```astro title="src/pages/account.astro" {8} "Astro.redirect"
+    ---
+    import { isLoggedIn } from '../utils';
+
+    const cookie = Astro.request.headers.get('cookie');
+
+    // اگر کاربر وارد نشده باشد، او را به صفحهٔ ورود هدایت کنید
+    if (!isLoggedIn(cookie)) {
+      return Astro.redirect('/login');
+    }
+    ---
+    
+    <p>User information</p>
+    ```
+  </TabItem>
+  <TabItem label="context.redirect()">
+    ```ts "redirect"
+    import type { APIContext } from "astro";
+    import { isLoggedIn } from "../utils";
+
+    export function GET({ redirect, request }: APIContext) {
+      const cookie = request.headers.get("cookie");
+      if (!isLoggedIn(cookie)) {
+        return redirect("/login", 302);
+      } else {
+        // اطلاعات کاربر را برگردانید
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+
+### `rewrite()`
+
+<p>
+
+**نوع:** `(rewritePayload: string | URL | Request) => Promise<Response>`<br />
+<Since v="4.13.0" />
+</p>
+
+`rewrite()` به شما امکان می‌دهد محتوا را از URL یا مسیر دیگری سرو کنید بدون این‌که مرورگر را به صفحهٔ جدید هدایت کنید. 
+
+این متد یک رشته، یک `URL` یا یک `Request` برای محل مسیر می‌پذیرد.
+
+از یک رشته برای ارائهٔ مسیر صریح استفاده کنید:
+
+<Tabs syncKey="rewrite">
+  <TabItem label="Astro.rewrite()">
+    ```astro title="src/pages/index.astro" "Astro.rewrite"
+    ---
+    return Astro.rewrite("/login")
+    ---
+    ```
+  </TabItem>
+  <TabItem label="context.rewrite()">
+    ```ts "rewrite"
+    import type { APIContext } from 'astro';
+
+    export function GET({ rewrite }: APIContext) {
+      return rewrite('/login');
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+وقتی نیاز دارید مسیر URL را برای بازنویسی بسازید از نوع `URL` استفاده کنید. مثال زیر مسیر والد صفحه را با ساختن یک URL جدید از مسیر نسبی `"../"` رندر می‌کند:
+
+<Tabs syncKey="rewrite">
+  <TabItem label="Astro.rewrite()">
+    ```astro title="src/pages/blog/index.astro"
+    ---
+    return Astro.rewrite(new URL("../", Astro.url))
+    ---
+    ```
+  </TabItem>
+  <TabItem label="context.rewrite()">
+    ```ts
+    import type { APIContext } from "astro";
+
+    export function GET({ rewrite, url }: APIContext) {
+      return rewrite(new URL("../", url));
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+از نوع `Request` برای کنترل کامل `Request` ارسال‌شده به سرور برای مسیر جدید استفاده کنید. مثال زیر درخواستی برای رندر صفحهٔ والد می‌فرستد و هدرها را نیز فراهم می‌کند:
+
+<Tabs syncKey="rewrite">
+  <TabItem label="Astro.rewrite()">
+    ```astro title="src/pages/blog/index.astro"
+    ---
+    return Astro.rewrite(new Request(new URL("../", Astro.url), {
+      headers: {
+        "x-custom-header": JSON.stringify(Astro.locals.someValue)
+      }
+    }))
+    ---
+    ```
+  </TabItem>
+  <TabItem label="context.rewrite()">
+    ```ts
+    import type { APIContext } from "astro";
+
+    export function GET({ locals, rewrite, url }: APIContext) {
+      return rewrite(
+        new Request(new URL("../", url), {
+          headers: {
+            "x-custom-header": JSON.stringify(locals.someValue),
+          },
+        }),
+      );
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+### `originPathname`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="5.0.0" />
+</p>
+
+`originPathname` pathname اصلی درخواست را قبل از اعمال بازنویسی‌ها تعریف می‌کند.
+
+<Tabs>
+  <TabItem label="Astro.originPathname">
+  	```astro title="src/pages/404.astro"
+    <p>The origin path is {Astro.originPathname}</p>
+    <p>The rewritten path is {Astro.url.pathname}</p>
+    ```
+  </TabItem>
+  <TabItem label="context.originPathname">
+    ```ts title="src/middleware.ts"
+    import { defineMiddleware } from "astro:middleware";
+    import { recordPageVisit } from "./utils/analytics";
+
+    export const onRequest = defineMiddleware(async (context, next) => {
+      // pathname اصلی را قبل از هر بازنویسی ثبت کنید
+      recordPageVisit(context.originPathname);
+      return next();
+    });
+  ```
+  </TabItem>
+</Tabs>
+
+### `locals`
+
+<p>
+
+<Since v="2.4.0" />
+</p>
+
+`locals` شیئی برای ذخیره و دسترسی به اطلاعات دلخواه در طول چرخهٔ عمر یک درخواست است. `Astro.locals` شیئی حاوی هر مقدار از شیء `context.locals` است که توسط middleware تنظیم شده. از این برای دسترسی به دادهٔ برگردانده‌شده توسط middleware در فایل‌های `.astro` خود استفاده کنید.
+
+توابع middleware می‌توانند مقادیر `context.locals` را هم بخوانند و هم بنویسند:
+
+```ts title="src/middleware.ts" "locals"
+import type { MiddlewareHandler } from 'astro';
+
+export const onRequest: MiddlewareHandler = ({ locals }, next) => {
+  if (!locals.title) {
+    locals.title = "Default Title";
+  }
+  return next();
+}
+```
+
+کامپوننت‌های Astro و نقاط پایانی API می‌توانند هنگام رندر مقادیر را از `locals` بخوانند:
+
+<Tabs>
+  <TabItem label="Astro.locals">
+    ```astro title="src/pages/Orders.astro" "Astro.locals"
+    ---
+    const title = Astro.locals.title;
+    ---
+    <h1>{title}</h1>
+    ```
+  </TabItem>
+  <TabItem label="context.locals">
+    ```ts title="src/pages/hello.ts" "locals"
+    import type { APIContext } from 'astro';
+
+    export function GET({ locals }: APIContext) {
+      return new Response(locals.title); // "Default Title"
+    }
+    ```
+  </TabItem>
+</Tabs>
+
+<ReadMore>دربارهٔ [ذخیرهٔ داده در `locals`](/fa/guides/middleware/#storing-data-in-contextlocals) و بهره‌مندی از [ایمنی نوع](/fa/guides/middleware/#middleware-types) با middleware Astro بیشتر بیاموزید.</ReadMore>
+
+### `preferredLocale`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="3.5.0" />
+</p>
+
+`preferredLocale` مقداری محاسبه‌شده برای پیدا کردن بهترین تطبیق بین ترجیحات زبان مرورگر بازدیدکننده و localeهای پشتیبانی‌شده توسط سایت شماست.
+
+با بررسی localeهای پیکربندی‌شده در آرایهٔ [`i18n.locales`](/fa/reference/configuration-reference/#i18nlocales) شما و localeهای پشتیبانی‌شده توسط مرورگر کاربر از طریق هدر `Accept-Language` محاسبه می‌شود. اگر چنین تطبیقی وجود نداشته باشد این مقدار `undefined` است.
+
+این ویژگی فقط برای مسیرهای رندرشدهٔ درخواستی در دسترس است و نمی‌توان روی صفحات پیش‌رندر شدهٔ ایستا از آن استفاده کرد.
+
+### `preferredLocaleList`
+
+<p>
+
+**نوع:** `string[] | undefined`<br />
+<Since v="3.5.0" />
+</p>
+
+`preferredLocaleList` آرایهٔ همهٔ localeهایی است که هم توسط مرورگر درخواست شده‌اند و هم توسط وب‌سایت شما پشتیبانی می‌شوند. این فهرستی از همهٔ زبان‌های سازگار بین سایت شما و بازدیدکننده تولید می‌کند. 
+
+اگر هیچ‌یک از زبان‌های درخواست‌شدهٔ مرورگر در آرایهٔ localeهای شما پیدا نشود، مقدار `[]` است. این وقتی رخ می‌دهد که از هیچ‌یک از localeهای ترجیحی بازدیدکننده پشتیبانی نمی‌کنید.
+
+اگر مرورگر هیچ زبان ترجیحی مشخص نکند، این مقدار [`i18n.locales`](/fa/reference/configuration-reference/#i18nlocales) خواهد بود: همهٔ localeهای پشتیبانی‌شدهٔ شما برای بازدیدکننده‌ای بدون ترجیح، به‌طور برابر ترجیح داده می‌شوند. 
+
+این ویژگی فقط برای مسیرهای رندرشدهٔ درخواستی در دسترس است و نمی‌توان روی صفحات پیش‌رندر شدهٔ ایستا از آن استفاده کرد.
+
+### `currentLocale`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="3.5.6" />
+</p>
+
+locale محاسبه‌شده از URL فعلی، با استفاده از نحو مشخص‌شده در پیکربندی `locales` شما. اگر URL پیشوند `/[locale]/` نداشته باشد، مقدار پیش‌فرض [`i18n.defaultLocale`](/fa/reference/configuration-reference/#i18ndefaultlocale) خواهد بود.
+
+### `getActionResult()`
+
+<p>
+**نوع:** `(action: TAction) => ActionReturnType<TAction> | undefined`<br />
+<Since v="4.15.0" />
+</p>
+
+`getActionResult()` تابعی است که نتیجهٔ ارسال یک [Action](/fa/guides/actions/) را برمی‌گرداند. این یک تابع action را به‌عنوان آرگومان می‌پذیرد (مثلاً `actions.logout`) و وقتی ارسالی دریافت شود شیء `data` یا `error` برمی‌گرداند. در غیر این صورت `undefined` برمی‌گرداند.
+
+```astro title="src/pages/index.astro" "Astro.getActionResult"
+---
+import { actions } from 'astro:actions';
+
+const result = Astro.getActionResult(actions.logout);
+---
+
+<form action={actions.logout}>
+  <button type="submit">Log out</button>
+</form>
+{result?.error && <p>Failed to log out. Please try again.</p>}
+```
+
+### `callAction()`
+
+<p>
+<Since v="4.15.0" />
+</p>
+
+`callAction()` تابعی است برای فراخوانی مستقیم یک handler مربوط به Action از کامپوننت Astro شما. این تابع یک تابع Action را به‌عنوان آرگومان اول (مثلاً `actions.logout`) و هر ورودی که آن action دریافت می‌کند را به‌عنوان آرگومان دوم می‌پذیرد. نتیجهٔ action را به‌صورت یک promise برمی‌گرداند.
+
+```astro title="src/pages/index.astro" "Astro.callAction"
+---
+import { actions } from 'astro:actions';
+
+const { data, error } = await Astro.callAction(actions.logout, { userId: '123' });
+---
+```
+
+### `routePattern`
+
+<p>
+
+**نوع**: `string`<br />
+<Since v="5.0.0" />
+</p>
+
+الگوی مسیری که مسئول تولید صفحه یا مسیر فعلی است. در مسیریابی مبتنی بر فایل، شبیه مسیر فایل در پروژهٔ شماست که برای ساخت مسیر به‌کار رفته. وقتی یکپارچه‌سازی‌ها مسیرهایی برای پروژهٔ شما می‌سازند، `context.routePattern` با مقدار `injectRoute.pattern` یکسان است.
+
+مقدار با یک اسلش ابتدایی شروع می‌شود و شبیه مسیر یک کامپوننت صفحه نسبت به پوشهٔ `src/pages/` شما بدون پسوند فایل است.
+
+برای مثال، فایل `src/pages/en/blog/[slug].astro` مقدار `/en/blog/[slug]` را برای `routePattern` برمی‌گرداند. هر صفحهٔ سایت شما که توسط آن فایل تولید شود (مثلاً `/en/blog/post-1/`، `/en/blog/post-2/` و غیره) همان مقدار `routePattern` را دارد. در مورد مسیرهای `index.*`، الگوی مسیر کلمهٔ «index» را شامل نمی‌شود. برای مثال، `src/pages/index.astro` مقدار `/` را برمی‌گرداند.
+
+می‌توانید از این ویژگی برای فهمیدن این‌که کدام مسیر کامپوننت شما را رندر می‌کند استفاده کنید. این به شما امکان می‌دهد URLهای صفحهٔ مشابه تولیدشده را با هم هدف بگیرید یا تحلیل کنید. برای مثال، می‌توانید از آن برای رندر شرطی اطلاعات مشخص، یا جمع‌آوری معیارهایی دربارهٔ این‌که کدام مسیرها کندترند استفاده کنید.
+
+### `cookies`
+
+<p>
+
+**نوع:** `AstroCookies`<br />
+<Since v="1.4.0" />
+</p>
+
+`cookies` ابزارهایی برای خواندن و دستکاری کوکی‌ها برای [مسیرهای رندرشدهٔ درخواستی](/fa/guides/on-demand-rendering/) دارد.
+
+<h4 id="cookie-utilities">ابزارهای کوکی</h4>
+
+##### `cookies.get()`
+
+<p>
+
+**نوع:** <code>(key: string, options?: <a href="#astrocookiegetoptions">AstroCookieGetOptions</a>) => <a href="#astrocookie-type">AstroCookie</a> | undefined</code>
+</p>
+
+کوکی را به‌صورت شیء [`AstroCookie`](#astrocookie-type) می‌گیرد که حاوی `value` و توابع کمکی برای تبدیل کوکی به نوع‌های غیررشته‌ای است.
+
+##### `cookies.has()`
+
+<p>
+
+**نوع:** <code>(key: string, options?: <a href="#astrocookiegetoptions">AstroCookieGetOptions</a>) => boolean</code>
+</p>
+
+این‌که آیا این کوکی وجود دارد. اگر کوکی از طریق `Astro.cookies.set()` تنظیم شده باشد `true` برمی‌گرداند، در غیر این صورت کوکی‌های `Astro.request` را بررسی می‌کند.
+
+##### `cookies.set()`
+
+<p>
+
+**نوع:** <code>(key: string, value: string | object, options?: <a href="#astrocookiesetoptions">AstroCookieSetOptions</a>) => void</code>
+</p>
+
+کوکی `key` را روی مقدار داده‌شده تنظیم می‌کند. سعی می‌کند مقدار کوکی را به رشته تبدیل کند. گزینه‌ها راه‌هایی برای تنظیم [قابلیت‌های کوکی](https://www.npmjs.com/package/cookie#options-1) مثل `maxAge` یا `httpOnly` فراهم می‌کنند.
+
+##### `cookies.delete()`
+
+<p>
+
+**نوع:** `(key: string, options?: AstroCookieDeleteOptions) => void`
+</p>
+
+یک کوکی را با تنظیم تاریخ انقضا در گذشته (۰ در زمان Unix) نامعتبر می‌کند.
+
+وقتی کوکی «حذف» (منقضی) شود، `Astro.cookies.has()` مقدار `false` و `Astro.cookies.get()` یک [`AstroCookie`](#astrocookie-type) با `value` برابر `undefined` برمی‌گرداند. گزینه‌های موجود هنگام حذف کوکی: `domain`، `path`، `httpOnly`، `sameSite` و `secure`.
+
+##### `cookies.merge()`
+
+<p>
+
+**نوع:** `(cookies: AstroCookies) => void`
+</p>
+
+یک نمونهٔ جدید `AstroCookies` را در نمونهٔ فعلی ادغام می‌کند. هر کوکی جدید به نمونهٔ فعلی اضافه می‌شود و کوکی‌هایی با همان نام مقادیر موجود را بازنویسی می‌کنند.
+
+##### `cookies.headers()`
+
+<p>
+
+**نوع:** `() => Iterator<string>`
+</p>
+
+مقادیر هدر `Set-Cookie` را که با پاسخ ارسال خواهند شد می‌گیرد.
+
+##### `cookies.consume()`
+
+<p>
+
+**نوع:** `() => Iterator<string>`<br />
+<Since v="6.3.0" />
+</p>
+
+کوکی‌ها را مصرف‌شده علامت می‌زند و مقادیر هدر `Set-Cookie` را برمی‌گرداند، شبیه [`cookies.headers()`](#cookiesheaders). پس از فراخوانی `consume()`، هر فراخوانی بعدی `cookies.set()` هشدار ثبت می‌کند چون هدرهای کوکی از قبل به مرورگر ارسال شده‌اند. این در داخل توسط آداپتورها استفاده می‌شود تا تضمین کند کوکی‌ها فقط یک‌بار در پاسخ سریال می‌شوند.
+
+<h4 id="astrocookie-type">نوع `AstroCookie`</h4>
+
+نوعی که از گرفتن کوکی از طریق `Astro.cookies.get()` برگردانده می‌شود. ویژگی‌های زیر را دارد:
+
+##### `AstroCookie.value`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+مقدار رشتهٔ خام کوکی.
+
+##### `AstroCookie.json()`
+
+<p>
+
+**نوع:** `() => Record<string, any>`
+</p>
+
+مقدار کوکی را از طریق `JSON.parse()` تجزیه می‌کند و یک شیء برمی‌گرداند. اگر مقدار کوکی JSON معتبر نباشد خطا پرتاب می‌کند.
+
+##### `AstroCookie.number()`
+
+<p>
+
+**نوع:** `() => number`
+</p>
+
+مقدار کوکی را به‌عنوان Number تجزیه می‌کند. اگر عدد معتبر نباشد NaN برمی‌گرداند.
+
+##### `AstroCookie.boolean()`
+
+<p>
+
+**نوع:** `() => boolean`
+</p>
+
+مقدار کوکی را به boolean تبدیل می‌کند.
+
+#### `AstroCookieGetOptions`
+
+<p><Since v="4.1.0"/></p>
+
+رابط `AstroCookieGetOption` به شما امکان می‌دهد هنگام گرفتن کوکی گزینه‌هایی مشخص کنید.
+
+##### `AstroCookieGetOptions.decode()`
+
+<p>
+**نوع:** `(value: string) => string`
+</p>
+
+اجازه می‌دهد نحوهٔ deserialize شدن کوکی به مقدار سفارشی شود.
+
+#### `AstroCookieSetOptions`
+
+<p><Since v="4.1.0"/></p>
+
+`AstroCookieSetOptions` شیئی است که می‌توان هنگام تنظیم کوکی به `Astro.cookies.set()` داد تا نحوهٔ serialize شدن کوکی سفارشی شود.
+
+##### `AstroCookieSetOptions.domain`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+دامنه را مشخص می‌کند. اگر دامنه‌ای تنظیم نشده باشد، بیشتر کلاینت‌ها آن را برای دامنهٔ فعلی تفسیر می‌کنند.
+
+##### `AstroCookieSetOptions.expires`
+
+<p>
+
+**نوع:** `Date`
+</p>
+
+تاریخی را که کوکی در آن منقضی می‌شود مشخص می‌کند.
+
+##### `AstroCookieSetOptions.httpOnly`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+اگر true باشد، کوکی از سمت کلاینت قابل دسترسی نخواهد بود.
+
+##### `AstroCookieSetOptions.maxAge`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+عددی به ثانیه مشخص می‌کند که کوکی برای آن معتبر است.
+
+##### `AstroCookieSetOptions.path`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+یک زیرمسیر از دامنه را مشخص می‌کند که کوکی در آن اعمال می‌شود.
+
+##### `AstroCookieSetOptions.partitioned`
+
+<p>
+
+**نوع:** `boolean`<br />
+<Since v="5.17.0" />
+</p>
+
+اگر true باشد، کوکی یک [کوکی partitioned](https://developer.mozilla.org/en-US/docs/Web/Privacy/Guides/Privacy_sandbox/Partitioned_cookies) است. کوکی‌های partitioned فقط در زمینهٔ سایت سطح بالای محل تنظیم قابل خواندن‌اند، که اجازه می‌دهد ردیابی بین‌سایتی مسدود شود در حالی که استفاده‌های مشروع کوکی‌های شخص ثالث همچنان ممکن باشد.
+
+کوکی‌های partitioned باید با `secure: true` تنظیم شوند.
+
+##### `AstroCookieSetOptions.sameSite`
+
+<p>
+
+**نوع:** `boolean | 'lax' | 'none' | 'strict'`
+</p>
+
+مقدار هدر کوکی [SameSite](https://datatracker.ietf.org/doc/html/draft-ietf-httpbis-rfc6265bis-09#section-5.4.7) را مشخص می‌کند.
+
+##### `AstroCookieSetOptions.secure`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+اگر true باشد، کوکی فقط روی سایت‌های https تنظیم می‌شود.
+
+##### `AstroCookieSetOptions.encode()`
+
+<p>
+
+**نوع:** `(value: string) => string`
+</p>
+
+اجازه می‌دهد نحوهٔ سریال شدن کوکی سفارشی شود.
+
+### `session`
+
+<p>
+
+**نوع:** `AstroSession | undefined`
+
+<Since v="5.7.0" />
+
+</p>
+
+`session` شیئی است که اجازه می‌دهد داده بین درخواست‌ها برای [مسیرهای رندرشدهٔ درخواستی](/fa/guides/on-demand-rendering/) ذخیره شود. به کوکی‌ای مرتبط است که فقط شناسهٔ نشست را دارد: خود داده در کوکی ذخیره نمی‌شود.
+
+نشست هنگام اولین استفاده ساخته می‌شود و کوکی نشست به‌صورت خودکار تنظیم می‌شود. شیء `session` برابر `undefined` است و وقتی در این موارد استفاده شود خطا ثبت می‌کند: هیچ ذخیره‌سازی نشستی پیکربندی نشده، [نشست‌ها غیرفعال‌اند](/fa/guides/sessions/#disabling-sessions)، یا مسیر فعلی پیش‌رندر شده است.
+
+برای اطلاعات بیشتر دربارهٔ نحوهٔ استفاده از نشست‌ها در پروژهٔ Astro، [راهنمای نشست](/fa/guides/sessions/) را ببینید.
+
+#### `session.get()`
+
+<p>
+
+**نوع**: `(key: string) => Promise<any>`
+
+</p>
+
+مقدار کلید داده‌شده را در نشست برمی‌گرداند. اگر کلید وجود نداشته باشد `undefined` برمی‌گرداند.
+
+<Tabs>
+  <TabItem label="Astro.session">
+    ```astro title="src/components/Cart.astro" "Astro.session?.get('cart')"
+    ---
+    const cart = await Astro.session?.get('cart');
+    ---
+    <button>🛒 {cart?.length}</button>
+    ```
+  </TabItem>
+  <TabItem label="context.session">
+    ```ts title="src/pages/api/cart.ts" "session.get('cart')"
+    import type { APIContext } from "astro";
+
+    export async function GET({ session }: APIContext) {
+      const cart = await session?.get("cart");
+      return Response.json({ cart });
+    }
+    ```
+
+  </TabItem>
+</Tabs>
+
+#### `session.set()`
+
+<p>
+
+**نوع**: `(key: string, value: any, options?: { ttl: number }) => void`
+
+</p>
+
+مقدار کلید داده‌شده را در نشست تنظیم می‌کند. مقدار می‌تواند هر نوع قابل سریال‌سازی باشد. این متد همگام است و مقدار فوراً برای بازیابی در دسترس است، اما تا پایان درخواست در بک‌اند ذخیره نمی‌شود. گزینهٔ `ttl` زمان انقضای مقدار را به ثانیه تنظیم می‌کند.
+
+<Tabs>
+  <TabItem label="Astro.session">
+    ```astro title="src/pages/products/[slug].astro" "Astro.session?.set('lastViewedProduct', slug)"
+    ---
+    const { slug } = Astro.params;
+    Astro.session?.set('lastViewedProduct', slug);
+    ---
+    ```
+  </TabItem>
+  <TabItem label="context.session">
+    ```ts title="src/pages/api/add-to-cart.ts" "session.set('cart', cart)"
+    import type { APIContext } from "astro";
+
+    export async function POST({ session, request }: APIContext) {
+      const cart = (await session?.get("cart")) ?? [];
+      const newItem = await request.json();
+      cart.push(newItem);
+      // سبد به‌روزشده را در نشست ذخیره کنید
+      session?.set("cart", cart);
+      return Response.json({ cart });
+    }
+    ```
+
+  </TabItem>
+</Tabs>
+
+#### `session.regenerate()`
+
+<p>
+
+**نوع**: `() => void`
+
+</p>
+
+شناسهٔ نشست را بازتولید می‌کند. وقتی کاربر وارد می‌شود یا امتیازاتش افزایش می‌یابد این را فراخوانی کنید تا از حملات session fixation جلوگیری شود.
+
+<Tabs>
+  <TabItem label="Astro.session">
+    ```astro title="src/pages/welcome.astro" "Astro.session?.regenerate()"
+    ---
+    Astro.session?.regenerate();
+    ---
+    ```
+  </TabItem>
+  <TabItem label="context.session">
+    ```ts title="src/pages/api/login.ts" "session.regenerate()"
+    import type { APIContext } from "astro";
+    import { doLogin } from "../../lib/auth";
+
+    export async function POST({ session }: APIContext) {
+      // کاربر را احراز هویت کنید...
+      doLogin();
+      // شناسهٔ نشست را برای جلوگیری از حملات session fixation بازتولید کنید
+      session?.regenerate();
+      return Response.json({ success: true });
+    }
+    ```
+
+  </TabItem>
+</Tabs>
+
+#### `session.destroy()`
+
+<p>
+
+**نوع**: `() => void`
+
+</p>
+
+نشست را نابود می‌کند، کوکی و شیء را از بک‌اند حذف می‌کند. وقتی کاربر خارج می‌شود یا نشستش به شکل دیگری نامعتبر می‌شود این را فراخوانی کنید.
+
+<Tabs>
+  <TabItem label="Astro.session">
+    ```astro title="src/pages/logout.astro" "Astro.session?.destroy()"
+    ---
+    Astro.session?.destroy();
+    return Astro.redirect('/login');
+    ---
+    ```
+  </TabItem>
+  <TabItem label="context.session">
+    ```ts title="src/pages/api/logout.ts" "session.destroy()"
+    import type { APIContext } from "astro";
+
+    export async function POST({ session }: APIContext) {
+      session?.destroy();
+      return Response.json({ success: true });
+    }
+    ```
+
+  </TabItem>
+</Tabs>
+
+#### `session.load()`
+
+<p>
+
+**نوع**: `(id: string) => Promise<void>`
+</p>
+
+یک نشست را با شناسه بارگذاری می‌کند. در استفادهٔ عادی، نشست به‌صورت خودکار از کوکی درخواست بارگذاری می‌شود. از این متد برای بارگذاری نشست از شناسه‌ای متفاوت استفاده کنید. اگر خودتان شناسهٔ نشست را مدیریت می‌کنید یا می‌خواهید بدون کوکی نشست را پیگیری کنید مفید است.
+
+<Tabs>
+  <TabItem label="Astro.session">
+    ```astro title="src/pages/cart.astro" "Astro.session?.load('session-id')"
+    ---
+    // نشست را از یک هدر به‌جای کوکی‌ها بارگذاری کنید
+    const sessionId = Astro.request.headers.get("x-session-id");
+    await Astro.session?.load(sessionId ?? "fallback-session-id");
+    const cart = await Astro.session?.get("cart");
+    ---
+
+    <h1>Your cart</h1>
+    <ul>
+      {cart?.map((item: any) => <li>{item.name}</li>)}
+    </ul>
+    ```
+  </TabItem>
+  <TabItem label="context.session">
+    ```ts title="src/pages/api/load-session.ts" "session.load('session-id')"
+    import type { APIRoute } from "astro";
+
+    export const GET: APIRoute = async ({ session, request }) => {
+      // نشست را از یک هدر به‌جای کوکی‌ها بارگذاری کنید
+      const sessionId = request.headers.get("x-session-id");
+      await session?.load(sessionId ?? "fallback-session-id");
+      const cart = await session?.get("cart");
+      return Response.json({ cart });
+    };
+    ```
+
+  </TabItem>
+
+</Tabs>
+
+### `csp`
+
+
+<p>
+
+**نوع**: `object | undefined`
+<Since v="6.0.0" />
+</p>
+
+APIهای زمان اجرای CSP در Astro پشتیبانی از [Content Security Policy (CSP)](https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/CSP) را فعال می‌کنند تا با کنترل این‌که یک سند مجاز است کدام منابع را بارگذاری کند به کاهش برخی تهدیدهای امنیتی کمک کنند. این محافظت بیشتری در برابر حملات [cross-site scripting (XSS)](https://developer.mozilla.org/en-US/docs/Glossary/Cross-site_scripting) فراهم می‌کند.
+
+می‌توانید عنصر `<meta>` را به‌ازای هر صفحه از شیء سراسری `Astro` داخل کامپوننت‌های `.astro`، یا نوع `APIContext` در نقاط پایانی و middleware سفارشی کنید.
+
+وقتی منابع چند بار یا از چند منبع درج شوند (مثلاً در [پیکربندی `csp`](/fa/reference/configuration-reference/#securitycsp) شما تعریف شده و با APIهای زمان اجرای CSP زیر اضافه شده باشند)، Astro همهٔ منابع را ادغام و تکراری‌زدایی می‌کند تا عنصر `<meta>` شما را بسازد.
+
+:::caution[محدود کردن به دایرکتیوهای خاص‌تر]
+وقتی منبع یا hash را با گزینهٔ `kind` (`'element'` یا `'attribute'`) به دایرکتیوی خاص‌تر محدود کنید، مرورگرها برای آن محدوده از آن دایرکتیو به‌جای `script-src`/`style-src` عمومی استفاده می‌کنند و به دایرکتیو عمومی برنمی‌گردند.
+
+Astro به‌صورت خودکار hashهایی را که برای اسکریپت‌ها و استایل‌های درون‌خطی شما تولید می‌کند به دایرکتیو خاص‌تر منتقل می‌کند تا کار کنند. اما منابع عمومی (`'default'`) شما را منتقل **نمی‌کند**. اگر منابع عمومی را با منابع یا hashهای خاص‌تر برای همان خانوادهٔ دایرکتیو ترکیب کنید، منابع عمومی به محدودهٔ خاص اعمال نمی‌شوند. اگر Astro چنین وضعیتی را تشخیص دهد هشدار ثبت می‌کند.
+
+برای رفع مسئله، همهٔ منابع و hashها را به دایرکتیوهای خاص منتقل کنید.
+:::
+
+
+#### `csp.insertDirective()`
+
+<p>
+
+**نوع:** `(directive: CspDirective) => void`<br />
+<Since v="6.0.0" />
+</p>
+
+یک دایرکتیو واحد به صفحهٔ فعلی اضافه می‌کند. می‌توانید این متد را چند بار فراخوانی کنید تا دایرکتیوهای اضافی اضافه شوند.
+
+```astro title="src/pages/index.astro"
+---
+Astro.csp?.insertDirective("default-src 'self'");
+Astro.csp?.insertDirective("img-src 'self' https://images.cdn.example.com");
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد دایرکتیوهای اضافی شما را در کنار دایرکتیوهای موجود `script-src` و `style-src` می‌گنجاند:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  default-src 'self'; 
+  img-src 'self' https://images.cdn.example.com;
+  script-src 'self' 'sha256-somehash';
+  style-src 'self' 'sha256-somehash';
+  "
+>
+```
+
+#### `csp.insertStyleResource()`
+
+<p>
+
+**نوع:** `(resource: string | { resource: string; kind: 'element' | 'attribute' | 'default' }) => void`<br />
+<Since v="6.0.0" />
+</p>
+
+منبع جدیدی برای استفاده در دایرکتیو `style-src` درج می‌کند.
+
+```astro title="src/pages/index.astro"
+---
+Astro.csp?.insertStyleResource("https://styles.cdn.example.com");
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد منبع شما را به دایرکتیو پیش‌فرض `style-src` اضافه می‌کند:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  script-src 'self' 'sha256-somehash';
+  style-src https://styles.cdn.example.com 'sha256-somehash';
+  "
+>
+```
+
+<p><Since v="7.1.0" /></p>
+
+همچنین می‌توانید منبع را با ارسال شیئی با ویژگی `kind` به دایرکتیوی خاص‌تر محدود کنید. از `'element'` برای `style-src-elem`، `'attribute'` برای `style-src-attr`، یا `'default'` (همان رشتهٔ ساده) برای `style-src` استفاده کنید.
+
+```astro title="src/pages/index.astro"
+---
+Astro.csp?.insertStyleResource({ resource: "'unsafe-inline'", kind: "attribute" });
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد منبع شما را به دایرکتیو `style-src-attr` اضافه می‌کند که فقط روی مشخصه‌های `style` درون‌خطی اعمال می‌شود:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  script-src 'self';
+  style-src 'self';
+  style-src-attr 'unsafe-inline';
+  "
+>
+```
+
+#### `csp.insertStyleHash()`
+
+<p>
+
+**نوع:** `(hash: CspHash | { hash: CspHash; kind: 'element' | 'attribute' | 'default' }) => void`<br />
+<Since v="6.0.0" />
+</p>
+
+یک hash جدید به دایرکتیو `style-src` اضافه می‌کند.
+
+```astro  title="src/pages/index.astro"
+---
+Astro.csp?.insertStyleHash("sha512-styleHash");
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد hash شما را به دایرکتیو پیش‌فرض `style-src` اضافه می‌کند:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  script-src 'self' 'sha256-somehash';
+  style-src 'self' 'sha256-somehash' 'sha512-styleHash';
+  "
+>
+```
+
+<p><Since v="7.1.0" /></p>
+
+همچنین می‌توانید hash را با ارسال شیئی با ویژگی `kind` به دایرکتیوی خاص‌تر محدود کنید. از `'element'` برای `style-src-elem`، `'attribute'` برای `style-src-attr`، یا `'default'` (همان hash ساده) برای `style-src` استفاده کنید.
+
+```astro title="src/pages/index.astro"
+---
+Astro.csp?.insertStyleHash({ hash: "sha512-styleHash", kind: "element" });
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد hash شما را به دایرکتیو `style-src-elem` اضافه می‌کند. hashهای استایل تولیدشدهٔ خودکار Astro نیز به آنجا منتقل می‌شوند، چون `style-src-elem` برای عناصر `<style>` و `<link>` بر `style-src` اولویت دارد:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  script-src 'self' 'sha256-somehash';
+  style-src 'self';
+  style-src-elem 'self' 'sha256-somehash' 'sha512-styleHash';
+  "
+>
+```
+
+#### `csp.insertScriptResource()`
+
+<p>
+
+**نوع:** `(resource: string | { resource: string; kind: 'element' | 'attribute' | 'default' }) => void`<br />
+<Since v="6.0.0" />
+</p>
+
+منبع معتبر جدیدی برای استفاده در دایرکتیو `script-src` درج می‌کند.
+
+```astro title="src/pages/index.astro"
+---
+Astro.csp?.insertScriptResource("https://scripts.cdn.example.com");
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد منبع شما را به دایرکتیو پیش‌فرض `script-src` اضافه می‌کند:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  script-src https://scripts.cdn.example.com 'sha256-somehash';
+  style-src 'self' 'sha256-somehash';
+  "
+>
+```
+
+<p><Since v="7.1.0" /></p>
+
+همچنین می‌توانید منبع را با ارسال شیئی با ویژگی `kind` به دایرکتیوی خاص‌تر محدود کنید. از `'element'` برای `script-src-elem`، `'attribute'` برای `script-src-attr`، یا `'default'` (همان رشتهٔ ساده) برای `script-src` استفاده کنید.
+
+```astro title="src/pages/index.astro"
+---
+Astro.csp?.insertScriptResource({ resource: "https://scripts.cdn.example.com", kind: "element" });
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد منبع شما را به دایرکتیو `script-src-elem` اضافه می‌کند که عناصر `<script>` را کنترل می‌کند:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  script-src 'self';
+  script-src-elem https://scripts.cdn.example.com;
+  style-src 'self';
+  "
+>
+```
+
+#### `csp.insertScriptHash()`
+
+<p>
+
+**نوع:** `(hash: CspHash | { hash: CspHash; kind: 'element' | 'attribute' | 'default' }) => void`<br />
+<Since v="6.0.0" />
+</p>
+
+یک hash جدید به دایرکتیو `script-src` اضافه می‌کند.
+
+```astro title="src/pages/index.astro"
+---
+Astro.csp?.insertScriptHash("sha512-scriptHash");
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد hash شما را به دایرکتیو پیش‌فرض `script-src` اضافه می‌کند:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  script-src 'self' 'sha256-somehash' 'sha512-scriptHash';
+  style-src 'self' 'sha256-somehash';
+  "
+>
+```
+
+<p><Since v="7.1.0" /></p>
+
+همچنین می‌توانید hash را با ارسال شیئی با ویژگی `kind` به دایرکتیوی خاص‌تر محدود کنید. از `'element'` برای `script-src-elem`، `'attribute'` برای `script-src-attr`، یا `'default'` (همان hash ساده) برای `script-src` استفاده کنید.
+
+```astro title="src/pages/index.astro"
+---
+Astro.csp?.insertScriptHash({ hash: "sha512-scriptHash", kind: "element" });
+---
+```
+
+پس از ساخت، عنصر `<meta>` این صفحهٔ منفرد hash شما را به دایرکتیو `script-src-elem` اضافه می‌کند. hashهای اسکریپت تولیدشدهٔ خودکار Astro نیز به آنجا منتقل می‌شوند، چون `script-src-elem` برای عناصر `<script>` بر `script-src` اولویت دارد:
+
+```html
+<meta
+http-equiv="content-security-policy"
+content="
+  script-src 'self';
+  script-src-elem 'self' 'sha256-somehash' 'sha512-scriptHash';
+  style-src 'self' 'sha256-somehash';
+  "
+>
+```
+
+### `cache`
+
+<p>
+
+**نوع**: `object | undefined`
+<Since v="7.0.0" />
+</p>
+
+ابزارهایی برای مدیریت رفتار کش برای صفحات و نقاط پایانی [رندرشدهٔ درخواستی](/fa/guides/on-demand-rendering/) دارد.
+
+<ReadMore>برای اطلاعات بیشتر دربارهٔ استفاده از کش در پروژهٔ Astro، [راهنمای کش](/fa/guides/caching/) را ببینید.</ReadMore>
+
+#### `cache.enabled`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+این‌که آیا کش فعال است. وقتی ارائه‌دهندهٔ کش پیکربندی نشده یا در حالت توسعه باشد `false` برمی‌گرداند. وقتی ارائه‌دهندهٔ کش پیکربندی شده و برنامه در تولید اجرا می‌شود `true` برمی‌گرداند.
+
+#### `cache.set()`
+
+<p>
+
+**نوع:** <code>(options: <a href="/fa/reference/cache-provider-reference/#cacheoptions">CacheOptions</a> | false) => void</code>
+</p>
+
+گزینه‌های کش را برای درخواست فعلی تنظیم می‌کند. برای انصراف از کش `false` ارسال کنید.
+
+#### `cache.options`
+
+<p>
+
+**نوع:** <code>Readonly\<<a href="/fa/reference/cache-provider-reference/#cacheoptions">CacheOptions</a>\></code>
+</p>
+
+یک نمای فقط‌خواندنی از گزینه‌های کش انباشتهٔ فعلی فراهم می‌کند، شامل همهٔ مقادیر ادغام‌شدهٔ `maxAge`، `swr`، `etag`، `lastModified` و `tags`.
+
+#### `cache.tags`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+آرایه‌ای فقط‌خواندنی از همهٔ تگ‌های کش انباشته فراهم می‌کند.
+
+#### `cache.invalidate()`
+
+<p>
+
+**نوع:** <code>(options: <a href="/fa/reference/cache-provider-reference/#invalidateoptions">InvalidateOptions</a>) => Promise\<void\></code>
+</p>
+
+ورودی‌های کش‌شده را پاک می‌کند. به ارائه‌دهندهٔ کش پیکربندی‌شده نیاز دارد.
+
+### `logger`
+
+<p>
+
+  **نوع**: [`AstroRuntimeLogger`](/fa/reference/logger-reference/#astroruntimelogger)
+  <Since v="7.0.0" />
+</p>
+
+شیئی که به شما امکان می‌دهد لاگ‌های اضافی هنگام رندر صفحه اضافه کنید. این به‌ویژه با [مسیرهای درخواستی](/fa/guides/on-demand-rendering/) و هنگام اتصال سرویس‌های تجمیع لاگ (مثلاً Kibana، Grafana، Loki) مفید است.
+#### `logger.error()`
+<p>
+
+  **نوع**: `(msg: string) => void`
+  <Since v="7.0.0" />
+</p>
+
+پیامی با سطح `error` منتشر می‌کند.
+
+```astro title="src/pages/index.astro"
+---
+Astro.logger.error("Can't find the checkout ID.");
+---
+```
+  
+#### `logger.warn()`
+<p>
+
+  **نوع**: `(msg: string) => void`
+  <Since v="7.0.0" />
+</p>
+پیامی با سطح `warn` منتشر می‌کند.
+
+```astro title="src/pages/index.astro"
+---
+Astro.logger.warn("Can't find the checkout ID.");
+---
+```  
+  
+#### `logger.info()`
+<p>
+
+  **نوع**: `(msg: string) => void`
+  <Since v="7.0.0" />
+</p>
+  
+پیامی با سطح `info` منتشر می‌کند.
+
+```astro title="src/pages/index.astro"
+---
+Astro.logger.info("Can't find the checkout ID.");
+---
+```

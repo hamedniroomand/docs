@@ -1,0 +1,88 @@
+---
+type: tutorial
+title: تبریک!
+description: >-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+
+  نسخه نهایی پروژه خود را بررسی کنید و مسیر بعدی خود در Astro را بیابید!
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import CompletionConfetti from '~/components/tutorial/CompletionConfetti.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import Button from '~/components/Button.astro';
+
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+یک ویرایش دیگر برای انجام دادن باقی مانده است...
+
+```astro title="src/pages/about.astro" del={15} ins={16}
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+const pageTitle = "درباره من";
+
+const identity = {
+  firstName: "سارا",
+  country: "کانادا",
+  occupation: "نویسنده فنی",
+  hobbies: ["عکاسی", "پرنده‌نگری", "بیسبال"],
+};
+
+const skills = ["HTML", "CSS", "JavaScript", "React", "Astro", "نوشتن مستندات"];
+
+const happy = true;
+const finished = false;
+const finished = true;
+const goal = 3;
+
+const skillColor = "crimson";
+const fontWeight = "bold";
+const textCase = "uppercase";
+---
+```
+
+امیدواریم مقداری با اصول Astro آشنا شده باشید و در طول این مسیر لذت برده باشید!
+
+می‌توانید کدهای پروژه این آموزش را در [GitHub](https://github.com/withastro/blog-tutorial-demo/tree/complete) پیدا کنید یا نسخه کارآمد را در یک محیط کدنویسی آنلاین مانند [StackBlitz](https://stackblitz.com/github/withastro/blog-tutorial-demo/tree/complete?file=src/pages/index.astro) باز کنید.
+
+مستندات ما را برای راهنماها و مراجع بررسی کنید و به سرور Discord ما سر بزنید تا سؤال بپرسید، راهنمایی بگیرید یا با دیگران گفتگو کنید!
+
+به این کهکشان خوش آمدید، فضانورد. 👩🏼‍🚀👨🏿‍🚀🧑‍🚀👩🏾‍🚀
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] بی‌صبرانه منتظر شروع پروژه بعدی Astro خود هستم! 🚀
+</Checklist>
+</Box>
+
+<CompletionConfetti />
+
+## دستاورد خود را به اشتراک بگذارید!
+
+تکمیل آموزش وبلاگ Astro را تبریک می‌گوییم! دستاورد خود را با جهان به اشتراک بگذارید و به همه بگویید که اکنون یک فضانورد هستید!
+
+<div style="display: flex; flex-wrap: wrap; gap: 0.5rem;">
+  <Button link='https://twitter.com/intent/tweet?text=Just%20finished%20learning%20how%20to%20build%20my%20first%20Astro%20blog!%20Check%20it%20out%20at%20https://docs.astro.build/%0Avia%20%40astrodotbuild'>اشتراک در Twitter</Button>
+  <Button link='https://www.reddit.com/submit?url=https://docs.astro.build/&title=Just%20finished%20learning%20how%20to%20build%20my%20first%20Astro%20blog!'>اشتراک در Reddit</Button>
+  <Button link='https://bsky.app/intent/compose?text=Just%20finished%20learning%20how%20to%20build%20my%20first%20Astro%20blog!%20Check%20it%20out%20at%20https://docs.astro.build/%0Avia%20%40astro.build'>اشتراک در Bluesky</Button>
+</div>
+
+## مراحل بعدی
+
+می‌توانید کد نهایی این پروژه را با یکی از بخش‌های تکمیلی آموزش ما ارتقا دهید یا پروژه بعدی Astro خود را شروع کنید!
+<CardGrid>
+  <LinkCard
+    title="شروع یک پروژه جدید Astro"
+    description="یک پروژه خالی جدید را شروع کنید یا از یک قالب آماده استفاده نمایید."
+    href="/fa/install-and-setup/"
+  />
+  <LinkCard
+    title="به ما در Discord بپیوندید"
+    description="با جامعه کاربری ما ارتباط برقرار کنید، سؤال بپرسید، کار خود را به اشتراک بگذارید و مشارکت نمایید!"
+    href="https://astro.build/chat"
+  />
+</CardGrid>

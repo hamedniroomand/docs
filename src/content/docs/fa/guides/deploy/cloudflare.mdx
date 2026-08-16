@@ -1,0 +1,169 @@
+---
+title: استقرار سایت Astro در Cloudflare
+description: نحوه استقرار سایت Astro روی وب با Cloudflare
+sidebar:
+  label: Cloudflare
+type: deploy
+logo: cloudflare
+supports: ['ssr', 'static']
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+import StaticSsrTabs from '~/components/tabs/StaticSsrTabs.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+می‌توانید اپلیکیشن‌های فول‌استک، شامل دارایی‌های ایستای فرانت‌اند و APIهای بک‌اند، و همچنین سایت‌های رندرشدهٔ درخواستی را در [Cloudflare Workers](https://developers.cloudflare.com/workers/static-assets/) مستقر کنید. 
+
+
+:::note
+
+Cloudflare برای پروژه‌های جدید استفاده از Cloudflare Workers را توصیه می‌کند. برای پروژه‌های موجود Pages به [راهنمای مهاجرت Cloudflare](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/) و [ماتریس سازگاری](https://developers.cloudflare.com/workers/static-assets/migration-guides/migrate-from-pages/#compatibility-matrix) مراجعه کنید.
+
+:::
+
+<ReadMore>دربارهٔ [استفاده از زمان اجرای Cloudflare](/fa/guides/integrations-guide/cloudflare/) در پروژه Astro بیشتر بخوانید.</ReadMore>
+## پیش‌نیازها
+
+برای شروع به این موارد نیاز دارید:
+
+- یک حساب Cloudflare. اگر هنوز ندارید، می‌توانید در طول فرآیند یک حساب رایگان Cloudflare بسازید.
+
+## Cloudflare Workers
+
+### نحوه استقرار با Wrangler
+
+<Steps>
+1. [رابط خط فرمان Wrangler (CLI)](https://developers.cloudflare.com/workers/wrangler/get-started/) را نصب کنید.
+
+    ```bash
+    npm install wrangler@latest --save-dev
+    ```
+
+2. اگر سایت از رندر درخواستی استفاده می‌کند، [آداپتور `@astrojs/cloudflare`](/fa/guides/integrations-guide/cloudflare/) را نصب کنید.
+
+    این کار آداپتور را نصب می‌کند و تغییرات مناسب را در فایل `astro.config.mjs` در یک مرحله اعمال می‌کند.
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```sh
+      npx astro add cloudflare
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```sh
+      pnpm astro add cloudflare
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```sh
+      yarn astro add cloudflare
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+    <ReadMore>دربارهٔ [رندر درخواستی در Astro](/fa/guides/on-demand-rendering/) بیشتر بخوانید.</ReadMore>
+
+3. یک [فایل پیکربندی Wrangler](https://developers.cloudflare.com/workers/wrangler/configuration/) بسازید.
+
+    اجرای `astro add cloudflare` این فایل را برایتان می‌سازد؛ اگر از آداپتور استفاده نمی‌کنید، باید خودتان آن را بسازید.
+
+    <StaticSsrTabs>
+      <Fragment slot="static">
+        ```jsonc title="wrangler.jsonc"
+        {
+          "name": "my-astro-app",
+          "compatibility_date": "YYYY-MM-DD", // روز استقرار را به‌روز کنید
+          "assets": {
+            "directory": "./dist",
+          }
+        }
+        ```
+      </Fragment>
+      <Fragment slot="ssr">
+        ```jsonc title="wrangler.jsonc"
+        {
+          "main": "dist/_worker.js/index.js",
+          "name": "my-astro-app",
+          "compatibility_date": "YYYY-MM-DD", // روز استقرار را به‌روز کنید
+          "compatibility_flags": [
+            "nodejs_compat",
+            "global_fetch_strictly_public"
+          ],
+          "assets": {
+            "binding": "ASSETS",
+            "directory": "./dist"
+          },
+          "observability": {
+            "enabled": true
+          }
+        }
+    ```
+      </Fragment>
+    </StaticSsrTabs>
+
+4. پروژه را به‌صورت محلی با Wrangler پیش‌نمایش کنید.
+
+    ```bash
+    npx astro build && npx wrangler dev
+    ```
+
+5. با `npx wrangler deploy` مستقر کنید.
+
+    ```bash
+    npx astro build && npx wrangler deploy
+    ```
+</Steps>
+
+پس از آپلود دارایی‌ها، Wrangler یک URL پیش‌نمایش برای بررسی سایت در اختیارتان می‌گذارد.
+
+<ReadMore>دربارهٔ استفاده از [APIهای زمان اجرای Cloudflare](/fa/guides/integrations-guide/cloudflare/) مانند bindingها بیشتر بخوانید.</ReadMore>
+
+### نحوه استقرار با CI/CD
+
+همچنین می‌توانید از یک سیستم CI/CD مانند [Workers Builds](https://developers.cloudflare.com/workers/ci-cd/builds/) استفاده کنید تا با هر push سایت به‌صورت خودکار بیلد و مستقر شود. 
+
+اگر از Workers Builds استفاده می‌کنید:
+
+<Steps>
+1. مراحل ۱ تا ۳ بخش Wrangler بالا را دنبال کنید.
+
+2. وارد [داشبورد Cloudflare](https://dash.cloudflare.com/) شوید و به `Compute > Workers & Pages` بروید. گزینهٔ `Create application` را انتخاب کنید.
+
+3. زیر `Import a repository` یک حساب Git و سپس مخزنی را که پروژه Astro در آن است انتخاب کنید.
+
+4. پروژه را با این موارد پیکربندی کنید:
+    - دستور بیلد: `npx astro build`
+    - دستور استقرار: `npx wrangler deploy`
+    
+5. روی `Save and Deploy` کلیک کنید. اکنون می‌توانید Worker را در زیردامنهٔ `workers.dev` ارائه‌شده پیش‌نمایش کنید.
+</Steps>
+
+## عیب‌یابی
+
+### رفتار 404
+
+برای پروژه‌های Workers، اگر می‌خواهید صفحهٔ 404 سفارشی سرو کنید باید `not_found_handling` را تنظیم کنید. جزئیات بیشتر را در [بخش رفتار مسیریابی](https://developers.cloudflare.com/workers/static-assets/#routing-behavior) مستندات Cloudflare بخوانید.
+
+```jsonc title="wrangler.jsonc"
+{
+  "assets": {
+    "directory": "./dist",
+    "not_found_handling": "404-page"
+  }
+}
+```
+
+### هیدراته شدن سمت کلاینت
+
+هیدراته شدن سمت کلاینت ممکن است به‌خاطر تنظیم Auto Minify در Cloudflare شکست بخورد. اگر در کنسول پیام `Hydration completed but contains mismatches` را دیدید، مطمئن شوید Auto Minify را در تنظیمات Cloudflare غیرفعال کرده‌اید.
+
+### APIهای زمان اجرای Node.js
+
+اگر پروژه‌ای می‌سازید که با [آداپتور Cloudflare](/fa/guides/integrations-guide/cloudflare/) از رندر درخواستی استفاده می‌کند و سرور با پیامی مانند `[Error] Could not resolve "XXXX. The package "XXXX" wasn't found on the file system but is built into node.` در بیلد شکست می‌خورد:
+
+- این یعنی بسته‌ای که در محیط سمت سرور استفاده می‌کنید یا import شما با [APIهای زمان اجرای Cloudflare](https://developers.cloudflare.com/workers/runtime-apis/nodejs/) سازگار نیست. 
+
+- اگر مستقیماً یک API زمان اجرای Node.js را import می‌کنید، برای مراحل بعدی رفع مشکل به مستندات Astro دربارهٔ [سازگاری Node.js](/fa/guides/integrations-guide/cloudflare/#nodejs-compatibility) در Cloudflare مراجعه کنید.
+
+- اگر بسته‌ای را import می‌کنید که خودش یک API زمان اجرای Node.js را import می‌کند، از نویسندهٔ بسته بپرسید آیا از نحو import مربوط به `node:*` پشتیبانی می‌کنند. اگر نه، ممکن است لازم باشد بستهٔ جایگزینی پیدا کنید.

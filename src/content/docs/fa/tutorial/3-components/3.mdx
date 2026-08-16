@@ -1,0 +1,194 @@
+---
+type: tutorial
+title: خودتان بسازید - سربرگ (Header)
+description: >-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+
+  از تمام آنچه تاکنون یاد گرفته‌اید برای ساخت یک هدر با ناوبری واکنش‌گرا استفاده کنید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import { Steps } from '@astrojs/starlight/components';
+import Badge from "~/components/Badge.astro"
+
+از آنجا که سایت شما در دستگاه‌های مختلفی مشاهده خواهد شد، زمان آن رسیده است که یک ناوبری صفحه ایجاد کنید که به اندازه‌های مختلف صفحه نمایش واکنش نشان دهد!
+
+<PreCheck>
+  - یک Header برای سایت خود بسازید که شامل کامپوننت Navigation باشد
+  - کامپوننت Navigation را واکنش‌گرا (responsive) کنید
+</PreCheck>
+
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - یک کامپوننت Header جدید بسازید
+
+<Steps>
+1. یک کامپوننت Header جدید بسازید. کامپوننت موجود `Navigation.astro` را وارد کرده و درون یک عنصر `<nav>` که درون یک عنصر `<header>` قرار دارد استفاده کنید.
+
+    <details>
+    <summary>کد را به من نشان بده!</summary>
+
+    یک فایل به نام `Header.astro` در `src/components/` ایجاد کنید:
+    ```astro title="src/components/Header.astro"
+    ---
+    import Navigation from './Navigation.astro';
+    ---
+    <header>
+      <nav>
+        <Navigation />
+      </nav>
+    </header>
+    ```
+
+    </details>
+</Steps>
+
+</Box>
+
+<Box icon="puzzle-piece">
+
+## خودتان امتحان کنید - صفحات خود را به‌روز کنید
+
+<Steps>
+1. در هر صفحه، کامپوننت موجود `<Navigation/>` را با هدر جدید خود جایگزین کنید.
+
+    <details>
+    <summary>کد را به من نشان بده!</summary>
+
+    ```astro title="src/pages/index.astro" ins={3,18} del={2,17}
+    ---
+    import Navigation from '../components/Navigation.astro';
+    import Header from '../components/Header.astro';
+    import Footer from '../components/Footer.astro';
+    import '../styles/global.css';
+    const pageTitle = "صفحه اصلی";
+    ---
+    <html lang="fa">
+      <head>
+        <meta charset="utf-8" />
+        <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+        <meta name="viewport" content="width=device-width" />
+        <meta name="generator" content={Astro.generator} />
+        <title>{pageTitle}</title>
+      </head>
+      <body>
+        <Navigation />
+        <Header />
+        <h1>{pageTitle}</h1>
+        <Footer />
+      </body>
+    </html>
+    ```
+    </details>
+
+2. پیش‌نمایش مرورگر خود را بررسی کرده و مطمئن شوید که هدر شما در هر صفحه نمایش داده می‌شود. هنوز تغییر ظاهری زیادی نخواهد داشت، اما اگر با DevTools پیش‌نمایش را بازرسی کنید، خواهید دید که اکنون عناصری مانند `<header>` و `<nav>` در اطراف پیوندهای ناوبری شما وجود دارند.
+</Steps>
+</Box>
+
+## افزودن استایل‌های واکنش‌گرا
+
+<Steps>
+1. فایل `Navigation.astro` را با کلاس CSS برای کنترل پیوندهای ناوبری خود به‌روزرسانی کنید. پیوندهای ناوبری موجود را در یک `<div>` با کلاس `nav-links` و صفت شناسه `id="main-menu"` قرار دهید:
+
+    ```astro title="src/components/Navigation.astro" ins={3,7}
+    ---
+    ---
+    <div id="main-menu" class="nav-links">
+      <a href="/">خانه</a>
+      <a href="/about/">درباره من</a>
+      <a href="/blog/">وبلاگ</a>
+    </div>
+    ```
+
+2. استایل‌های CSS زیر را در `global.css` کپی کنید. این استایل‌ها:
+
+    - پیوندهای ناوبری را برای موبایل استایل‌دهی و موقعیت‌یابی می‌کنند
+    - از کوئری `media@` برای تعریف استایل‌های متفاوت در صفحات با اندازه بزرگ‌تر استفاده می‌کنند
+
+    :::tip[طراحی با اولویت موبایل (Mobile-first)]
+    ابتدا با تعریف آنچه باید در اندازه‌های کوچک صفحه نمایش رخ دهد شروع کنید! صفحه‌نمایش‌های کوچک‌تر نیازمند چیدمان‌های ساده‌تری هستند. سپس استایل‌های خود را برای تطبیق با دستگاه‌های بزرگ‌تر تنظیم کنید. اگر ابتدا حالت پیچیده را طراحی کنید، باید تلاش زیادی نمایید تا دوباره آن را ساده کنید.
+    :::
+
+    ```css title="src/styles/global.css" ins={23-60}
+    html {
+      background-color: #f1f5f9;
+      font-family: sans-serif;
+    }
+
+    body {
+      margin: 0 auto;
+      width: 100%;
+      max-width: 80ch;
+      padding: 1rem;
+      line-height: 1.5;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    h1 {
+      margin: 1rem 0;
+      font-size: 2.5rem;
+    }
+
+    /* استایل‌های ناوبری */
+
+    .nav-links {
+      width: 100%;
+      display: none;
+      margin: 0;
+    }
+
+    .nav-links a {
+      display: block;
+      text-align: center;
+      padding: 10px 0;
+      text-decoration: none;
+      font-size: 1.2rem;
+      font-weight: bold;
+      text-transform: uppercase;
+      color: #0d0950;
+    }
+
+    .nav-links a:hover,
+    .nav-links a:focus {
+      background-color: #ff9776;
+    }
+
+    @media screen and (min-width: 636px) {
+      .nav-links {
+        margin-left: 5em;
+        display: block;
+        position: static;
+        width: auto;
+        background: none;
+      }
+
+      .nav-links a {
+        display: inline-block;
+        padding: 15px 20px;
+      }
+    }
+    ```
+</Steps>
+
+اندازه پنجره مرورگر خود را تغییر دهید و ببینید چگونه استایل‌های مختلف در عرض‌های مختلف صفحه اعمال می‌شوند. هدر شما اکنون با استفاده از کوئری‌های `media@` نسبت به اندازه صفحه نمایش **واکنش‌گرا** است.
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم از CSS برای افزودن عناصر واکنش‌گرا به سایتم استفاده کنم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [طراحی مبتنی بر کامپوننت](https://www.droptica.com/blog/component-based-design/) <Badge class="neutral-badge" text="external" />
+- [تگ‌های معنادار HTML (Semantic HTML)](https://www.dofactory.com/html/semantics) <Badge class="neutral-badge" text="external" />
+- [طراحی با اولویت موبایل](https://www.mobileapps.com/blog/mobile-first-design) <Badge class="neutral-badge" text="external" />

@@ -1,0 +1,28 @@
+---
+title: getImage() must be used on the server.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **GetImageNotUsedOnServer**: `getImage()` should only be used on the server. To use images on the client, render the `src` from `getImage()` during the server render, then pass it to the client for usage.
+
+## چه مشکلی رخ داده است؟
+تابع `getImage()` فقط روی سرور در دسترس است. برای استفاده از تصاویر روی کلاینت، یا `src` را از `getImage()` هنگام رندر سرور رندر کنید تا در اسکریپت‌های سمت کلاینت استفاده شود، یا از یک تگ استاندارد `<img>` استفاده کنید.
+
+```astro
+---
+import { getImage } from "astro:assets";
+import myImage from "../assets/my_image.png";
+
+const optimizedImage = await getImage({ src: myImage, width: 300 });
+---
+
+<script define:vars={{ imageSrc: optimizedImage.src }}>
+  // از imageSrc در کد سمت کلاینت استفاده کنید
+  document.getElementById('myImage').src = imageSrc;
+</script>
+```
+
+**مطالعه بیشتر:**
+-  [تصاویر](/fa/guides/images/)
+-  [`getImage()`](/fa/reference/modules/astro-assets/#getimage)

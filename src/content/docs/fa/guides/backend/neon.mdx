@@ -1,0 +1,96 @@
+---
+title: Neon Postgres و Astro
+description: افزودن یک پایگاه داده serverless از نوع Postgres به پروژه Astro با Neon
+sidebar:
+  label: Neon
+type: backend
+logo: neon
+stub: false
+i18nReady: true
+---
+
+import ReadMore from '~/components/ReadMore.astro';
+
+[Neon](https://neon.tech) یک پایگاه داده serverless کاملاً مدیریت‌شده از نوع Postgres است. ذخیره‌سازی و محاسبات را از هم جدا می‌کند تا مقیاس‌پذیری خودکار، شاخه‌سازی و ذخیره‌سازی نامحدود ارائه دهد.
+
+## افزودن Neon به پروژه Astro
+
+### پیش‌نیازها
+
+- یک حساب [Neon](https://console.neon.tech/signup) با یک پروژه ایجادشده
+- رشته اتصال پایگاه داده Neon
+- یک پروژه Astro با [رندر درخواستی (SSR)](/fa/guides/on-demand-rendering/) فعال
+
+### پیکربندی محیط
+
+برای استفاده از Neon با Astro، باید یک متغیر محیطی Neon تنظیم کنید. فایل `.env` را در ریشه پروژه خود ایجاد یا ویرایش کنید و کد زیر را اضافه کنید؛ جزئیات پروژه خود را جایگزین کنید:
+
+```ini title=".env"
+NEON_DATABASE_URL="postgresql://<user>:<password>@<endpoint_hostname>.neon.tech:<port>/<dbname>?sslmode=require"
+```
+
+برای پشتیبانی بهتر TypeScript، متغیرهای محیطی را در فایل `src/env.d.ts` تعریف کنید:
+
+```typescript title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly NEON_DATABASE_URL: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+```
+
+<ReadMore>دربارهٔ [متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بیاموزید.</ReadMore>
+
+### نصب وابستگی‌ها
+
+بستهٔ `@neondatabase/serverless` را برای اتصال به Neon نصب کنید:
+
+```bash
+npm install @neondatabase/serverless
+```
+
+### ایجاد کلاینت Neon
+
+فایل جدیدی به نام `src/lib/neon.ts` با کد زیر بسازید تا کلاینت Neon را مقداردهی کنید:
+
+```typescript title="src/lib/neon.ts"
+import { neon } from '@neondatabase/serverless';
+
+export const sql = neon(import.meta.env.NEON_DATABASE_URL);
+```
+
+## پرس‌وجو از پایگاه داده Neon
+
+اکنون می‌توانید از کلاینت Neon برای پرس‌وجو از پایگاه داده در هر کامپوننت `.astro` استفاده کنید. مثال زیر زمان فعلی را از پایگاه داده Postgres واکشی می‌کند:
+
+```astro title="src/pages/index.astro"
+---
+import { sql } from '../lib/neon';
+
+const response =  await  sql`SELECT NOW() as current_time`;
+const currentTime = response[0].current_time;
+---
+
+<h1>Current Time</h1>
+<p>The time is: {currentTime}</p>
+```
+
+## شاخه‌سازی پایگاه داده با Neon
+
+قابلیت شاخه‌سازی Neon به شما امکان می‌دهد رونوشت‌هایی از پایگاه داده برای توسعه یا آزمون بسازید. در پروژه Astro با ایجاد متغیرهای محیطی متفاوت برای هر شاخه از این قابلیت استفاده کنید:
+
+```ini title=".env.development"
+NEON_DATABASE_URL=your_development_branch_url
+```
+
+```ini title=".env.production"
+NEON_DATABASE_URL=your_production_branch_url
+```
+
+## منابع
+
+- [مستندات Neon](https://neon.tech/docs/introduction)
+- [درایور serverless نئون در GitHub](https://github.com/neondatabase/serverless)
+- [اتصال یک سایت یا برنامه Astro به Neon Postgres](https://neon.tech/docs/guides/astro)

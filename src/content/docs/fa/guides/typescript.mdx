@@ -1,0 +1,379 @@
+---
+title: TypeScript
+description: بیاموزید چگونه از پشتیبانی داخلی TypeScript در Astro استفاده کنید.
+i18nReady: true
+---
+import Since from '~/components/Since.astro'
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+Astro با پشتیبانی داخلی از [TypeScript](https://www.typescriptlang.org/) عرضه می‌شود. می‌توانید فایل‌های `.ts` و `.tsx` را در پروژهٔ Astro درون‌برد کنید، کد TypeScript را مستقیماً داخل [کامپوننت Astro](/fa/basics/astro-components/#the-component-script) بنویسید و حتی در صورت تمایل از یک فایل [`astro.config.ts`](/fa/guides/configuring-astro/#the-astro-config-file) برای پیکربندی Astro استفاده کنید.
+
+با استفاده از TypeScript می‌توانید با تعریف شکل اشیاء و کامپوننت‌ها در کد، از خطاها در زمان اجرا جلوگیری کنید. مثلاً اگر از TypeScript برای [نوع‌گذاری props کامپوننت](#component-props) استفاده کنید، اگر propی تنظیم کنید که کامپوننت نمی‌پذیرد، در ویرایشگر خطا می‌گیرید.
+
+لازم نیست در پروژه‌های Astro کد TypeScript بنویسید تا از آن بهره ببرید. Astro همیشه کد کامپوننت شما را به‌عنوان TypeScript در نظر می‌گیرد و [افزونهٔ VS Code آسترو](/fa/editor-setup/) تا حد ممکن استنتاج می‌کند تا تکمیل خودکار، راهنمایی و خطا در ویرایشگر فراهم کند.
+
+سرور توسعهٔ Astro هیچ بررسی نوعی انجام نمی‌دهد، اما می‌توانید از یک [اسکریپت جداگانه](#type-checking) برای بررسی خطاهای نوع از خط فرمان استفاده کنید.
+
+## راه‌اندازی (Setup)
+
+پروژه‌های شروع Astro یک فایل `tsconfig.json` در پروژه شامل می‌شوند. حتی اگر کد TypeScript ننویسید، این فایل مهم است تا ابزارهایی مثل Astro و VS Code بدانند چگونه پروژهٔ شما را بفهمند. بعضی قابلیت‌ها (مثل درون‌برد بسته‌های npm) بدون فایل `tsconfig.json` در ویرایشگر کاملاً پشتیبانی نمی‌شوند. اگر Astro را به‌صورت دستی نصب می‌کنید، حتماً این فایل را خودتان بسازید.
+
+### قالب‌های TSConfig (TSConfig templates)
+
+سه قالب قابل گسترش `tsconfig.json` در Astro گنجانده شده است: `base`، `strict` و `strictest`. قالب `base` پشتیبانی از قابلیت‌های مدرن JavaScript را فعال می‌کند و همچنین به‌عنوان پایه برای سایر قالب‌ها استفاده می‌شود. اگر قصد دارید در پروژه TypeScript بنویسید، توصیه می‌کنیم از `strict` یا `strictest` استفاده کنید. می‌توانید سه پیکربندی قالب را در [astro/tsconfigs/](https://github.com/withastro/astro/blob/main/packages/astro/tsconfigs/) ببینید و مقایسه کنید.
+
+برای ارث‌بری از یکی از قالب‌ها از [تنظیم `extends`](https://www.typescriptlang.org/tsconfig#extends) استفاده کنید:
+
+```json title="tsconfig.json"
+{
+  "extends": "astro/tsconfigs/base"
+}
+```
+
+علاوه بر این، توصیه می‌کنیم `include` و `exclude` را به‌صورت زیر تنظیم کنید تا از انواع Astro بهره ببرید و از بررسی فایل‌های ساخته‌شده اجتناب کنید:
+
+```json title="tsconfig.json" ins={3-4}
+{
+  "extends": "astro/tsconfigs/base",
+  "include": [".astro/types.d.ts", "**/*"],
+  "exclude": ["dist"]
+}
+```
+
+### افزونهٔ ویرایشگر TypeScript (TypeScript editor plugin)
+
+[افزونهٔ TypeScript آسترو](https://www.npmjs.com/package/@astrojs/ts-plugin) را می‌توان جداگانه نصب کرد وقتی از [افزونهٔ رسمی VS Code آسترو](https://marketplace.visualstudio.com/items?itemName=astro-build.astro-vscode) استفاده نمی‌کنید. این افزونه به‌صورت خودکار توسط افزونهٔ VS Code نصب و پیکربندی می‌شود و لازم نیست هر دو را نصب کنید.
+
+این افزونه فقط در ویرایشگر اجرا می‌شود. وقتی `tsc` را در ترمینال اجرا می‌کنید، فایل‌های `.astro` کاملاً نادیده گرفته می‌شوند. به‌جای آن می‌توانید از [دستور `astro check` رابط خط فرمان (CLI)](/fa/reference/cli-reference/#astro-check) برای بررسی هم فایل‌های `.astro` و هم `.ts` استفاده کنید.
+
+این افزونه همچنین از درون‌برد فایل‌های `.astro` از فایل‌های `.ts` پشتیبانی می‌کند (که برای re-export کردن می‌تواند مفید باشد).
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @astrojs/ts-plugin
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @astrojs/ts-plugin
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @astrojs/ts-plugin
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس موارد زیر را به `tsconfig.json` اضافه کنید:
+
+```json title="tsconfig.json"
+{
+  "compilerOptions": {
+    "plugins": [
+      {
+        "name": "@astrojs/ts-plugin"
+      },
+    ],
+  }
+}
+```
+برای بررسی اینکه افزونه کار می‌کند، یک فایل `.ts` بسازید و یک کامپوننت Astro را در آن درون‌برد کنید. نباید پیام هشداری از ویرایشگر داشته باشید.
+
+### فریم‌ورک‌های UI (UI Frameworks)
+
+اگر پروژه از یک [فریم‌ورک UI](/fa/guides/framework-components/) استفاده می‌کند، ممکن است تنظیمات اضافی بسته به فریم‌ورک لازم باشد. لطفاً مستندات TypeScript فریم‌ورک خود را برای اطلاعات بیشتر ببینید. ([Vue](https://vuejs.org/guide/typescript/overview.html#using-vue-with-typescript)، [React](https://react-typescript-cheatsheet.netlify.app/docs/basic/setup)، [Preact](https://preactjs.com/guide/v10/typescript)، [Solid](https://docs.solidjs.com/configuration/typescript)، [Svelte](https://svelte.dev/docs/svelte/typescript))
+
+## درون‌برد انواع (Type Imports)
+
+هر جا ممکن است از درون‌برد و برون‌برد صریح نوع استفاده کنید.
+
+```js del={1} ins={2} ins="type"
+import { SomeType } from "./script";
+import type { SomeType } from "./script";
+```
+
+به این ترتیب از حالت‌های خاصی اجتناب می‌کنید که باندلر Astro ممکن است سعی کند انواع درون‌بردشده را به‌اشتباه مثل JavaScript باندل کند.
+
+می‌توانید TypeScript را پیکربندی کنید تا درون‌برد نوع را در فایل `tsconfig.json` اجبار کند. [`verbatimModuleSyntax`](https://www.typescriptlang.org/tsconfig#verbatimModuleSyntax) را روی `true` تنظیم کنید. TypeScript درون‌بردهای شما را بررسی می‌کند و می‌گوید چه زمانی باید از `import type` استفاده شود. این تنظیم در همهٔ presetهای ما به‌صورت پیش‌فرض فعال است.
+
+```json title="tsconfig.json" ins={3}
+{
+  "compilerOptions": {
+    "verbatimModuleSyntax": true
+  }
+}
+```
+
+## نام‌های مستعار درون‌برد (Import Aliases)
+
+Astro از نام‌های مستعار درون‌برد که در پیکربندی `paths` فایل `tsconfig.json` تعریف می‌کنید پشتیبانی می‌کند. برای یادگیری بیشتر [راهنمای درون‌بردها](/fa/guides/imports/#aliases) را بخوانید.
+
+```astro title="src/pages/about/nate.astro" "@components" "@layouts"
+---
+import HelloWorld from "@components/HelloWorld.astro";
+import Layout from "@layouts/Layout.astro";
+---
+```
+
+```json title="tsconfig.json" {4-5}
+{
+  "compilerOptions": {
+    "paths": {
+      "@components/*": ["./src/components/*"],
+      "@layouts/*": ["./src/layouts/*"]
+    }
+  }
+}
+```
+
+## گسترش انواع سراسری (Extending global types)
+
+می‌توانید `src/env.d.ts` را به‌عنوان قرارداد برای افزودن اعلان‌های نوع سفارشی بسازید، یا اگر `tsconfig.json` ندارید از انواع Astro بهره ببرید:
+
+```ts title="src/env.d.ts"
+// اعلان‌های نوع سفارشی
+declare var myString: string;
+
+// انواع Astro؛ اگر از قبل `tsconfig.json` دارید لازم نیست
+/// <reference path="../.astro/types.d.ts" />
+```
+
+### `window` و `globalThis` (`window` and `globalThis`)
+
+ممکن است بخواهید ویژگی‌ای به شیء سراسری اضافه کنید. می‌توانید این کار را با افزودن اعلان‌های سطح بالا با کلمهٔ کلیدی `declare` به فایل `env.d.ts` انجام دهید:
+
+```ts title="src/env.d.ts"
+declare var myString: string;
+declare function myFunction(): boolean;
+```
+
+این نوع‌گذاری را برای `globalThis.myString` و `globalThis.myFunction` و همچنین `window.myString` و `window.myFunction` فراهم می‌کند.
+
+توجه کنید که `window` فقط در کد سمت کلاینت در دسترس است. `globalThis` هم سمت سرور و هم سمت کلاینت در دسترس است، اما مقدار سمت سرورش با کلاینت به‌اشتراک گذاشته نمی‌شود.
+
+اگر فقط می‌خواهید ویژگی‌ای روی شیء `window` نوع‌گذاری کنید، به‌جای آن یک interface `Window` فراهم کنید:
+
+```ts title="src/env.d.ts"
+interface Window {
+	myFunction(): boolean;
+}
+```
+
+### افزودن ویژگی‌های غیراستاندارد (Add non-standard attributes)
+
+ممکن است بخواهید نوعی برای ویژگی‌های سفارشی یا ویژگی‌های CSS تعریف کنید. می‌توانید تعاریف JSX پیش‌فرض را گسترش دهید تا ویژگی‌های غیراستاندارد را با اعلان دوبارهٔ namespace `astroHTML.JSX` در یک فایل `.d.ts` اضافه کنید.
+
+```ts title="src/env.d.ts"
+declare namespace astroHTML.JSX {
+  interface HTMLAttributes {
+    "data-count"?: number;
+    "data-label"?: string;
+  }
+
+  // یک ویژگی سفارشی CSS به شیء style اضافه کن
+  interface CSSProperties {
+    "--theme-color"?: "black" | "white";
+  }
+}
+```
+
+:::note
+`astroHTML` به‌صورت سراسری داخل کامپوننت‌های `.astro` تزریق می‌شود. برای استفاده در فایل‌های TypeScript از یک [دایرکتیو triple-slash](https://www.typescriptlang.org/docs/handbook/triple-slash-directives.html) استفاده کنید:
+
+```ts
+/// <reference types="astro/astro-jsx" />
+
+type MyAttributes = astroHTML.JSX.ImgHTMLAttributes;
+```
+:::
+
+### استفاده از درون‌بردها (Using imports)
+
+ممکن است بخواهید انواع سراسری را با استفادهٔ مجدد از انواع اعلان‌شده در جای دیگر پروژه یا از یک کتابخانهٔ خارجی گسترش دهید. برای این کار از [درون‌بردهای پویا](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Operators/import) استفاده کنید:
+
+```ts title="src/env.d.ts"
+type Product = {
+  id: string;
+  name: string;
+  price: number;
+};
+
+declare namespace App {
+  interface Locals {
+    orders: Map<string, Product[]>
+    session: import("./lib/server/session").Session | null;
+    user: import("my-external-library").User;
+  }
+}
+```
+
+یک فایل `.d.ts` یک اعلان [ماژول محیطی](https://www.typescriptlang.org/docs/handbook/modules/reference.html#ambient-modules) است. در حالی که نحو آن شبیه ماژول‌های ES است، این فایل‌ها درون‌برد/برون‌برد سطح بالا را اجازه نمی‌دهند. اگر TypeScript با یکی مواجه شود، فایل به‌عنوان [گسترش ماژول](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#module-augmentation) در نظر گرفته می‌شود و این انواع سراسری شما را خراب می‌کند.
+
+## Props کامپوننت (Component Props)
+
+Astro از نوع‌گذاری props کامپوننت از طریق TypeScript پشتیبانی می‌کند. برای فعال‌سازی، یک interface تایپ‌اسکریپت `Props` به frontmatter کامپوننت اضافه کنید. یک عبارت `export` می‌تواند استفاده شود اما لازم نیست. [افزونهٔ VS Code آسترو](/fa/editor-setup/) به‌صورت خودکار دنبال interface `Props` می‌گردد و وقتی آن کامپوننت را داخل قالب دیگری استفاده می‌کنید پشتیبانی مناسب TS می‌دهد.
+
+```astro title="src/components/HelloProps.astro" ins={2-5}
+---
+interface Props {
+  name: string;
+  greeting?: string;
+}
+
+const { greeting = "Hello", name } = Astro.props;
+---
+<h2>{greeting}, {name}!</h2>
+```
+
+### الگوهای رایج نوع prop (Common prop type patterns)
+
+- اگر کامپوننت شما هیچ props یا محتوای Slotشده‌ای نمی‌گیرد، می‌توانید از `type Props = Record<string, never>` استفاده کنید.
+- اگر کامپوننت شما باید فرزندان را به Slot پیش‌فرضش دریافت کند، می‌توانید این را با `type Props = { children: any; };` اجبار کنید.
+
+## ابزارهای نوع (Type Utilities)
+
+<p><Since v="1.6.0" /></p>
+
+Astro چند نوع کمکی داخلی برای الگوهای رایج نوع prop دارد. این‌ها تحت نقطهٔ ورود `astro/types` در دسترس هستند.
+
+### ویژگی‌های HTML داخلی (Built-in HTML attributes)
+
+Astro نوع `HTMLAttributes` را فراهم می‌کند تا بررسی کند نشانه‌گذاری شما از ویژگی‌های HTML معتبر استفاده می‌کند. می‌توانید از این انواع برای کمک به ساخت props کامپوننت استفاده کنید.
+
+مثلاً اگر در حال ساخت یک کامپوننت `<Link>` بودید، می‌توانید کار زیر را انجام دهید تا ویژگی‌های HTML پیش‌فرض تگ‌های `<a>` را در انواع prop کامپوننت منعکس کنید.
+
+```astro title="src/components/Link.astro" ins="HTMLAttributes" ins="HTMLAttributes<'a'>"
+---
+import type { HTMLAttributes } from "astro/types";
+
+// از یک `type` استفاده کنید
+type Props = HTMLAttributes<"a">;
+
+// یا با یک `interface` گسترش دهید
+interface Props extends HTMLAttributes<"a"> {
+  myProp?: boolean;
+}
+
+const { href, ...attrs } = Astro.props;
+---
+<a href={href} {...attrs}>
+  <slot />
+</a>
+```
+
+### نوع `ComponentProps` (`ComponentProps` type)
+
+<p><Since v="4.3.0" /></p>
+
+این برون‌برد نوع به شما امکان می‌دهد به `Props` پذیرفته‌شده توسط کامپوننت دیگری ارجاع دهید، حتی اگر آن کامپوننت آن نوع `Props` را مستقیماً export نکند.
+
+مثال زیر استفاده از ابزار `ComponentProps` از `astro/types` را برای ارجاع به انواع `Props` یک کامپوننت `<Button />` نشان می‌دهد:
+
+```astro title="src/pages/index.astro"
+---
+import type { ComponentProps } from "astro/types";
+import Button from "./Button.astro";
+
+type ButtonProps = ComponentProps<typeof Button>;
+---
+```
+
+### نوع چندریختی (Polymorphic type)
+
+<p><Since v="2.5.0" /></p>
+
+Astro یک کمک‌کننده شامل می‌شود تا ساخت کامپوننت‌هایی که می‌توانند به‌عنوان عناصر HTML مختلف با ایمنی نوع کامل رندر شوند آسان‌تر شود. این برای کامپوننت‌هایی مثل `<Link>` مفید است که بسته به props داده‌شده می‌توانند به‌صورت `<a>` یا `<button>` رندر شوند.
+
+مثال زیر یک کامپوننت چندریختی کاملاً نوع‌گذاری‌شده پیاده‌سازی می‌کند که می‌تواند به‌عنوان هر عنصر HTML رندر شود. نوع [`HTMLTag`](#built-in-html-attributes) استفاده می‌شود تا تضمین کند prop `as` یک عنصر HTML معتبر است.
+
+```astro
+---
+import type { HTMLTag, Polymorphic } from "astro/types";
+
+type Props<Tag extends HTMLTag> = Polymorphic<{ as: Tag }>;
+
+const { as: Tag, ...props } = Astro.props;
+---
+<Tag {...props} />
+```
+
+### استنتاج انواع `getStaticPaths()` (Infer `getStaticPaths()` types)
+
+<p><Since v="2.1.0" /></p>
+
+Astro کمک‌کننده‌هایی برای کار با انواع برگشتی تابع [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths) برای مسیرهای پویا شامل می‌شود.
+
+می‌توانید نوع [`Astro.params`](/fa/reference/api-reference/#params) را با `InferGetStaticParamsType` و نوع [`Astro.props`](/fa/reference/api-reference/#props) را با `InferGetStaticPropsType` بگیرید یا از `GetStaticPaths` برای استنتاج هر دو یکجا استفاده کنید:
+
+```astro title="src/pages/posts/[...id].astro" {2-6,19-20} "satisfies GetStaticPaths;"
+---
+import type {
+  InferGetStaticParamsType,
+  InferGetStaticPropsType,
+  GetStaticPaths,
+} from "astro";
+import { getCollection } from "astro:content";
+
+export const getStaticPaths = (async () => {
+  const posts = await getCollection("blog");
+  return posts.map((post) => {
+    return {
+      params: { id: post.id },
+      props: { draft: post.data.draft, title: post.data.title },
+    };
+  });
+}) satisfies GetStaticPaths;
+
+type Params = InferGetStaticParamsType<typeof getStaticPaths>;
+type Props = InferGetStaticPropsType<typeof getStaticPaths>;
+
+const { id } = Astro.params;
+//                   ^? { id: string; }
+
+const { title } = Astro.props;
+//                      ^? { draft: boolean; title: string; }
+---
+```
+
+## بررسی نوع (Type checking)
+
+برای دیدن خطاهای نوع در ویرایشگر، لطفاً مطمئن شوید [افزونهٔ VS Code آسترو](/fa/editor-setup/) نصب است. لطفاً توجه کنید که دستورهای `astro start` و `astro build` کد را با esbuild transpile می‌کنند اما هیچ بررسی نوعی اجرا نمی‌کنند. برای جلوگیری از ساخت کد اگر خطاهای TypeScript داشته باشد، اسکریپت «build» را در `package.json` به صورت زیر تغییر دهید:
+
+```json title="package.json" del={3} ins={4} ins="astro check &&"
+{
+  "scripts": {
+    "build": "astro build",
+    "build": "astro check && astro build",
+  },
+}
+```
+
+:::note
+`astro check` همهٔ فایل‌های گنجانده‌شده در پروژهٔ TypeScript را بررسی می‌کند. برای بررسی انواع داخل فایل‌های Svelte و Vue می‌توانید به‌ترتیب از بسته‌های [`svelte-check`](https://www.npmjs.com/package/svelte-check) و [`vue-tsc`](https://www.npmjs.com/package/vue-tsc) استفاده کنید.
+:::
+
+import ReadMore from '~/components/ReadMore.astro'
+
+<ReadMore>دربارهٔ [درون‌برد فایل‌های `.ts`](/fa/guides/imports/#typescript) در Astro بیشتر بخوانید.</ReadMore>
+
+<ReadMore>دربارهٔ [پیکربندی TypeScript](https://www.typescriptlang.org/tsconfig/) بیشتر بخوانید.</ReadMore>
+
+## عیب‌یابی (Troubleshooting)
+
+### خطاهای نوع‌گذاری چند فریم‌ورک JSX همزمان (Errors typing multiple JSX frameworks at the same time)
+
+ممکن است مسئله‌ای هنگام استفاده از چند فریم‌ورک JSX در همان پروژه پیش بیاید، چون هر فریم‌ورک تنظیمات متفاوت و گاهی متناقض داخل `tsconfig.json` نیاز دارد.
+
+**راه‌حل**: تنظیم [`jsxImportSource`](https://www.typescriptlang.org/tsconfig#jsxImportSource) را بسته به پراستفاده‌ترین فریم‌ورک روی `react` (پیش‌فرض)، `preact` یا `solid-js` بگذارید. سپس از یک [کامنت pragma](https://www.typescriptlang.org/docs/handbook/jsx.html#configuring-jsx) داخل هر فایل متناقض از فریم‌ورک دیگر استفاده کنید.
+
+برای تنظیم پیش‌فرض `jsxImportSource: react` از این استفاده می‌کنید:
+
+```jsx
+// برای Preact
+/** @jsxImportSource preact */
+
+// برای Solid
+/** @jsxImportSource solid-js */
+```

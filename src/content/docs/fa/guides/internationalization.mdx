@@ -1,0 +1,374 @@
+---
+title: مسیریابی بین‌المللی‌سازی (i18n)
+sidebar:
+  label: بین‌المللی‌سازی (i18n)
+description: بیاموزید چگونه از قابلیت‌های مسیریابی i18n آسترو برای بومی‌سازی صفحات سایت استفاده کنید.
+i18nReady: true
+---
+
+import { FileTree } from '@astrojs/starlight/components';
+import Since from '~/components/Since.astro'
+
+قابلیت‌های بین‌المللی‌سازی (i18n) آسترو به شما امکان می‌دهند پروژه را برای مخاطب بین‌المللی تطبیق دهید. این API مسیریابی به شما کمک می‌کند URLهایی که سایت چندزبانه تولید می‌کند را بسازید، استفاده کنید و تأیید کنید.
+
+مسیریابی i18n آسترو به شما امکان می‌دهد محتوای چندزبانه را با پشتیبانی از پیکربندی یک زبان پیش‌فرض، محاسبهٔ URLهای نسبی صفحه و پذیرش زبان‌های ترجیحی ارائه‌شده توسط مرورگر بازدیدکننده بیاورید. همچنین می‌توانید زبان‌های جایگزین را به‌ازای هر زبان مشخص کنید تا بازدیدکنندگان همیشه به محتوای موجود در سایت هدایت شوند.
+
+## منطق مسیریابی (Routing Logic)
+
+Astro از یک [میان‌افزار](/fa/guides/middleware/) برای پیاده‌سازی منطق مسیریابی استفاده می‌کند. این تابع میان‌افزار در [اولین موقعیت](/fa/guides/middleware/#chaining-middleware) قرار می‌گیرد جایی که منتظر هر `Response` از هر میان‌افزار اضافی و هر مسیر صفحه می‌ماند و سپس منطق خودش را اجرا می‌کند.
+
+یعنی عملیات‌ها (مثلاً تغییر مسیرها) از میان‌افزار خودتان و منطق صفحه اول اجرا می‌شوند، مسیرهای شما رندر می‌شوند و سپس میان‌افزار i18n اقدامات خودش مثل تأیید اینکه یک URL بومی‌سازی‌شده با یک مسیر معتبر مطابقت دارد را انجام می‌دهد.
+
+همچنین می‌توانید انتخاب کنید [منطق i18n خودتان را علاوه بر یا به‌جای میان‌افزار i18n آسترو اضافه کنید](#manual) که کنترل بیشتری روی مسیرها به شما می‌دهد در حالی که هنوز به توابع کمک‌کنندهٔ `astro:i18n` دسترسی دارید.
+
+
+## پیکربندی مسیریابی i18n (Configure i18n routing)
+
+در پیکربندی `i18n`، فهرست همهٔ زبان‌های پشتیبانی‌شده ([`locales`](/fa/reference/configuration-reference/#i18nlocales)) را مشخص کنید و یکی را به‌عنوان زبان پیش‌فرض ([`defaultLocale`](/fa/reference/configuration-reference/#i18ndefaultlocale)) تنظیم کنید. همچنین می‌توانید رفتار مسیریابی و جایگزین خاص‌تری پیکربندی کنید تا با URLهای مطلوب مطابقت داشته باشد.
+
+```js title="astro.config.mjs"
+import { defineConfig } from "astro/config"
+export default defineConfig({
+  i18n: {
+    locales: ["es", "en", "pt-br"],
+    defaultLocale: "en",
+  }
+})
+```
+
+### ساخت پوشه‌های بومی‌سازی‌شده (Create localized folders)
+
+پوشه‌های محتوا را با محتوای بومی‌سازی‌شده بر اساس زبان سازماندهی کنید. پوشه‌های منفرد `/[locale]/` را هر جا داخل `src/pages/` بسازید و [مسیریابی مبتنی بر فایل](/fa/guides/routing/) آسترو صفحات را در مسیرهای URL متناظر می‌سازد.
+
+نام پوشه‌ها باید دقیقاً با موارد `locales` مطابقت داشته باشد. فقط اگر `prefixDefaultLocale: true` را پیکربندی کنید تا مسیر URL بومی‌سازی‌شده برای زبان پیش‌فرض نشان داده شود (مثلاً `/en/about/`) یک پوشهٔ بومی‌سازی‌شده برای `defaultLocale` بگنجانید.
+
+<FileTree>
+- src
+  - pages
+    - about.astro
+    - index.astro
+    - es
+      - about.astro
+      - index.astro
+    - pt-br
+      - about.astro
+      - index.astro
+</FileTree>
+
+:::note
+پوشه‌های بومی‌سازی‌شده لازم نیست در ریشهٔ پوشهٔ `/pages/` باشند.
+:::
+
+
+### ساخت لینک‌ها (Create links)
+
+با پیکربندی مسیریابی i18n، حالا می‌توانید لینک به صفحات داخل سایت را با توابع کمک‌کننده مثل [`getRelativeLocaleUrl()`](/fa/reference/modules/astro-i18n/#getrelativelocaleurl) موجود از [ماژول `astro:i18n`](/fa/reference/modules/astro-i18n/) محاسبه کنید. این لینک‌های تولیدشده همیشه مسیر صحیح و بومی‌سازی‌شده را فراهم می‌کنند و می‌توانند به استفاده یا بررسی صحیح URLها در سایت کمک کنند.
+
+همچنین هنوز می‌توانید لینک‌ها را به‌صورت دستی بنویسید.
+
+```astro title="src/pages/es/index.astro"
+---
+import { getRelativeLocaleUrl } from 'astro:i18n';
+
+// defaultLocale برابر "es" است
+const aboutURL = getRelativeLocaleUrl("es", "about");
+---
+
+<a href="/get-started/">¡Vamos!</a>
+<a href={getRelativeLocaleUrl('es', 'blog')}>Blog</a>
+<a href={aboutURL}>Acerca</a> 
+``` 
+
+## `routing`
+
+مسیریابی مبتنی بر فایل داخلی Astro به‌صورت خودکار مسیرهای URL را بر اساس ساختار فایل داخل `src/pages/` برای شما می‌سازد.
+
+وقتی مسیریابی i18n را پیکربندی می‌کنید، اطلاعات دربارهٔ این ساختار فایل (و مسیرهای URL متناظر تولیدشده) در دسترس توابع کمک‌کنندهٔ i18n قرار می‌گیرد تا بتوانند مسیرها را در پروژه بسازند، استفاده کنند و تأیید کنند. بسیاری از این گزینه‌ها را می‌توان با هم برای سفارشی‌سازی بیشتر و انعطاف به‌ازای زبان استفاده کرد.
+
+حتی می‌توانید انتخاب کنید [منطق مسیریابی خودتان را به‌صورت دستی پیاده‌سازی کنید](#manual) برای کنترل بیشتر.
+
+### `prefixDefaultLocale`
+
+<p><Since v="3.5.0" /></p>
+
+این گزینهٔ مسیریابی تعریف می‌کند که آیا URLهای زبان پیش‌فرض باید از پیشوند زبان استفاده کنند (مثلاً `/en/about/`).
+
+همهٔ زبان‌های پشتیبانی‌شدهٔ غیربیش‌فرض **از** پیشوند بومی‌سازی‌شده استفاده می‌کنند (مثلاً `/fr/` یا `/french/`) و فایل‌های محتوا باید در پوشه‌های مناسب قرار گیرند. این گزینهٔ پیکربندی به شما امکان می‌دهد مشخص کنید آیا زبان پیش‌فرض نیز باید از ساختار URL بومی‌سازی‌شده پیروی کند.
+
+این تنظیم همچنین تعیین می‌کند فایل‌های صفحه برای زبان پیش‌فرض کجا باید وجود داشته باشند (مثلاً `src/pages/about/` یا `src/pages/en/about`) چون ساختار فایل و ساختار URL باید برای همهٔ زبان‌ها مطابقت داشته باشد.
+
+- `"prefixDefaultLocale: false"` (پیش‌فرض): URLها در زبان پیش‌فرض پیشوند `/[locale]/` **نخواهند** داشت. همهٔ localeهای دیگر خواهند داشت.
+
+- `"prefixDefaultLocale: true"`: همهٔ URLها، از جمله زبان پیش‌فرض، پیشوند `/[locale]/` خواهند داشت.
+
+
+#### `prefixDefaultLocale: false`
+
+```js title="astro.config.mjs" ins={7}
+import { defineConfig } from "astro/config"
+export default defineConfig({
+  i18n: {
+    locales: ["es", "en", "fr"],
+    defaultLocale: "en",
+    routing: {
+        prefixDefaultLocale: false
+    }
+  }
+})
+```
+
+این مقدار **پیش‌فرض** است. این گزینه را وقتی تنظیم کنید که URLها در زبان پیش‌فرض پیشوند `/[locale]/` **نخواهند** داشت و فایل‌ها در زبان پیش‌فرض در ریشهٔ `src/pages/` وجود دارند:
+
+<FileTree>
+  - src
+    - pages
+      - about.astro
+      - index.astro
+      - es
+        - about.astro
+        - index.astro
+      - fr
+        - about.astro
+        - index.astro
+</FileTree>
+
+- `src/pages/about.astro` مسیر `example.com/about/` را تولید می‌کند 
+- `src/pages/fr/about.astro` مسیر `example.com/fr/about/` را تولید می‌کند 
+
+
+#### `prefixDefaultLocale: true`
+
+```js title="astro.config.mjs" ins={7}
+import { defineConfig } from "astro/config"
+export default defineConfig({
+  i18n: {
+    locales: ["es", "en", "fr"],
+    defaultLocale: "en",
+    routing: {
+        prefixDefaultLocale: true
+    }
+  }
+})
+```
+
+این گزینه را وقتی تنظیم کنید که همهٔ مسیرها پیشوند `/locale/` در URL داشته باشند و وقتی همهٔ فایل‌های محتوای صفحه، از جمله آن‌های `defaultLocale`، در یک پوشهٔ بومی‌سازی‌شده وجود دارند:
+
+    <FileTree>
+    - src
+      - pages
+        - **index.astro** // توجه: این فایل همیشه لازم است
+        - en
+          - index.astro
+          - about.astro
+        - es
+          - about.astro
+          - index.astro
+        - pt-br
+          - about.astro
+          - index.astro
+    </FileTree>
+
+- URLهای بدون پیشوند locale (مثلاً `example.com/about/`) کد وضعیت 404 (یافت نشد) برمی‌گردانند مگر اینکه یک [استراتژی جایگزین](#fallback) مشخص کنید.
+
+#### انصراف از تغییر مسیر برای URL خانه (Opting out of redirects for the home URL)
+
+حتی با پیشونددار بودن مسیرهای locale پیش‌فرض، این رفتار به‌صورت پیش‌فرض روی صفحهٔ index سایت اعمال نمی‌شود. این به شما امکان می‌دهد صفحهٔ خانه‌ای داشته باشید که خارج از ساختار locale پیکربندی‌شده وجود دارد، جایی که همهٔ مسیرهای بومی‌سازی‌شده پیشوند دارند جز URL خانهٔ سایت.
+
+می‌توانید از این رفتار انصراف دهید تا URL اصلی سایت نیز به یک مسیر پیشونددار و بومی‌سازی‌شده برای locale پیش‌فرض هدایت شود. وقتی `prefixDefaultLocale: true` تنظیم شده، می‌توانید علاوه بر این `redirectToDefaultLocale: true` را پیکربندی کنید. این تضمین می‌کند URL خانه (`/`) تولیدشده توسط `src/pages/index.astro` به `/[defaultLocale]/` هدایت شود.
+
+### `manual`
+
+<p><Since v="4.6.0" /></p>
+
+وقتی این گزینه فعال باشد، Astro میان‌افزار i18n خود را **غیرفعال** می‌کند تا بتوانید منطق سفارشی خودتان را پیاده‌سازی کنید. هیچ گزینهٔ `routing` دیگری (مثلاً `prefixDefaultLocale`) نمی‌تواند با `routing: "manual"` پیکربندی شود.
+
+شما مسئول نوشتن منطق مسیریابی خودتان خواهید بود، یا [اجرای دستی میان‌افزار i18n آسترو](#middleware-function) در کنار منطق خودتان.
+
+```js title="astro.config.mjs"
+import { defineConfig } from "astro/config"
+export default defineConfig({
+  i18n: {
+    locales: ["es", "en", "fr"],
+    defaultLocale: "en",
+    routing: "manual"
+  }
+})
+```
+
+Astro توابع کمک‌کننده برای میان‌افزار فراهم می‌کند تا بتوانید مسیریابی پیش‌فرض، استثناها، رفتار جایگزین، گرفتن خطا و غیره را کنترل کنید: [`redirectToDefaultLocale()`](/fa/reference/modules/astro-i18n/#redirecttodefaultlocale)، [`notFound()`](/fa/reference/modules/astro-i18n/#notfound) و [`redirectToFallback()`](/fa/reference/modules/astro-i18n/#redirecttofallback):
+
+
+```js title="src/middleware.js"
+import { defineMiddleware } from "astro:middleware";
+import { redirectToDefaultLocale } from "astro:i18n"; // تابع موجود با مسیریابی `manual`
+export const onRequest = defineMiddleware((ctx, next) => {
+  if (ctx.url.pathname.startsWith("/about")) {
+    return next();
+  } else {
+    return redirectToDefaultLocale(ctx, 302);
+  }
+})
+```
+
+#### تابع middleware (middleware function)
+
+تابع [`middleware()`](/fa/reference/modules/astro-i18n/#middleware) میان‌افزار i18n آسترو را به‌صورت دستی می‌سازد. این به شما امکان می‌دهد مسیریابی i18n آسترو را گسترش دهید به‌جای اینکه کاملاً جایگزینش کنید.
+
+می‌توانید `middleware()` را با [گزینه‌های مسیریابی](#routing) در ترکیب با میان‌افزار خودتان اجرا کنید، با استفاده از ابزار [`sequence()`](/fa/reference/modules/astro-middleware/#sequence) برای تعیین ترتیب:
+
+```js title="src/middleware.js"
+import { defineMiddleware, sequence } from "astro:middleware";
+import { middleware } from "astro:i18n"; // پیکربندی مسیریابی i18n خود Astro
+
+export const userMiddleware = defineMiddleware(async (ctx, next) => {
+  // این پاسخ ممکن است از میان‌افزار i18n آسترو بیاید و ممکن است 404 برگرداند
+  const response = await next();
+  // صفحهٔ /about یک استثنا است و می‌خواهیم آن را رندر کنیم
+  if (ctx.url.pathname.startsWith("/about")) {
+    return new Response("About page", {
+      status: 200,
+    });
+  } else {
+    return response;
+  }
+});
+
+export const onRequest = sequence(
+  userMiddleware,
+  middleware({
+    redirectToDefaultLocale: false,
+    prefixDefaultLocale: true,
+    fallbackType: "redirect",
+  }),
+);
+```
+
+## `domains`
+
+<p><Since v="4.9.0" /></p>
+
+این گزینهٔ مسیریابی به شما امکان می‌دهد دامنه‌ها را به‌ازای هر زبان برای پروژه‌های رندرشدهٔ `server` با استفاده از آداپتور [`@astrojs/node`](/fa/guides/integrations-guide/node/) یا [`@astrojs/vercel`](/fa/guides/integrations-guide/vercel/) با یک `site` پیکربندی‌شده سفارشی کنید.
+
+`i18n.domains` را اضافه کنید تا هر یک از `locales` پشتیبانی‌شده را به URLهای سفارشی نگاشت کنید:
+
+```js title="astro.config.mjs" {3-7} ins={14-17}
+import { defineConfig } from "astro/config"
+export default defineConfig({
+  site: "https://example.com",
+  output: "server", // لازم است، بدون صفحات پیش‌رندرشده
+  adapter: node({
+    mode: 'standalone',
+  }),
+  i18n: {
+    locales: ["es", "en", "fr", "ja"],
+    defaultLocale: "en",
+    routing: {
+      prefixDefaultLocale: false
+    },
+    domains: {
+      fr: "https://fr.example.com",
+      es: "https://example.es"
+    }
+  }
+})
+```
+
+همهٔ `locales` نگاشت‌نشده از پیکربندی `prefixDefaultLocales` شما پیروی می‌کنند.
+
+با پیکربندی بالا:
+
+- فایل `/fr/about.astro` URL `https://fr.example.com/about` را می‌سازد.
+- فایل `/es/about.astro` URL `https://example.es/about` را می‌سازد.
+- فایل `/ja/about.astro` URL `https://example.com/ja/about` را می‌سازد.
+- فایل `/about.astro` URL `https://example.com/about` را می‌سازد.
+
+URLهای بالا همچنین توسط توابع `getAbsoluteLocaleUrl()` و `getAbsoluteLocaleUrlList()` برگردانده می‌شوند.
+
+## جایگزین (Fallback)
+
+وقتی صفحه‌ای در یک زبان وجود ندارد (مثلاً صفحه‌ای که هنوز ترجمه نشده)، به‌جای نمایش صفحهٔ 404 می‌توانید انتخاب کنید محتوای جایگزین از `locale` دیگری را به‌ازای هر زبان نمایش دهید. این وقتی مفید است که هنوز برای هر مسیر صفحه ندارید اما می‌خواهید همچنان محتوایی به بازدیدکنندگان بدهید.
+
+استراتژی جایگزین شما از دو بخش تشکیل شده: انتخاب اینکه کدام زبان‌ها باید به کدام زبان‌های دیگر جایگزین شوند ([`i18n.fallback`](/fa/reference/configuration-reference/#i18nfallback)) و انتخاب اینکه آیا یک [تغییر مسیر](/fa/guides/routing/#redirects) یا یک [بازنویسی](/fa/guides/routing/#rewrites) برای نمایش محتوای جایگزین انجام شود ([`i18n.routing.fallbackType`](/fa/reference/configuration-reference/#i18nroutingfallbacktype) اضافه‌شده در Astro v4.15.0).
+
+مثلاً وقتی `i18n.fallback: { fr: "es" }` را پیکربندی کنید، Astro تضمین می‌کند صفحه‌ای در `src/pages/fr/` برای هر صفحه‌ای که در `src/pages/es/` وجود دارد ساخته شود.
+
+اگر هر صفحه‌ای از قبل وجود نداشته باشد، بسته به `fallbackType` شما صفحه‌ای ساخته می‌شود:
+
+- با یک تغییر مسیر به مسیر متناظر `es` (رفتار پیش‌فرض).
+- با محتوای صفحهٔ `/es/` (`i18n.routing.fallbackType: "rewrite"`).
+
+مثلاً پیکربندی زیر `es` را به‌عنوان locale جایگزین برای هر مسیر گم‌شدهٔ `fr` تنظیم می‌کند. یعنی کاربری که از `example.com/fr/my-page/` بازدید می‌کند محتوای `example.com/es/my-page/` را می‌بیند (بدون تغییر مسیر) به‌جای اینکه وقتی `src/pages/fr/my-page.astro` وجود ندارد به صفحهٔ 404 برده شود.
+
+```js title="astro.config.mjs" ins={6-8,10} 
+import { defineConfig } from "astro/config"
+export default defineConfig({
+  i18n: {
+    locales: ["es", "en", "fr"],
+    defaultLocale: "en",
+    fallback: {
+      fr: "es"  
+    },
+    routing: {
+      fallbackType: "rewrite"
+    }
+  }
+})
+```
+
+## مسیرهای locale سفارشی (Custom locale paths)
+
+علاوه بر تعریف `locales` پشتیبانی‌شدهٔ سایت به‌صورت رشته (مثلاً "en"، "pt-br")، Astro همچنین به شما امکان می‌دهد تعداد دلخواهی از [`codes` زبان شناخته‌شده توسط مرورگر](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Accept-Language#syntax) را به یک `path` URL سفارشی نگاشت کنید. در حالی که localeها می‌توانند رشته‌هایی از هر قالبی باشند تا وقتی با ساختار پوشهٔ پروژه مطابقت داشته باشند، `codes` باید از نحو پذیرفته‌شدهٔ مرورگر پیروی کنند.
+
+یک شیء به آرایهٔ `locales` با کلید `path` بدهید تا یک پیشوند URL سفارشی تعریف کنید و `codes` را برای نشان دادن زبان‌های نگاشت‌شده به این URL مشخص کنید. در این صورت نام پوشهٔ `/[locale]/` باید دقیقاً با مقدار `path` مطابقت داشته باشد و URLهای شما با استفاده از مقدار `path` تولید می‌شوند.
+
+این مفید است اگر از چند گونهٔ یک زبان پشتیبانی می‌کنید (مثلاً `"fr"`، `"fr-BR"` و `"fr-CA"`) و می‌خواهید همهٔ این گونه‌ها تحت همان URL `/fr/` نگاشت شوند، یا حتی کاملاً سفارشی کنید (مثلاً `/french/`):
+
+```js title="astro.config.mjs" del={4} ins={5-8}
+import { defineConfig } from "astro/config"
+export default defineConfig({
+  i18n: {
+    locales: ["es", "en", "fr"],
+    locales: ["es", "en", {
+      path: "french", // بدون اسلش
+      codes: ["fr", "fr-BR", "fr-CA"]
+    }],
+    defaultLocale: "en",
+    routing: {
+        prefixDefaultLocale: true
+    }
+  }
+})
+```
+
+هنگام استفاده از توابع از [ماژول مجازی `astro:i18n`](/fa/reference/modules/astro-i18n/) برای محاسبهٔ مسیرهای URL معتبر بر اساس پیکربندی (مثلاً `getRelativeLocaleUrl()`)، [از `path` به‌عنوان مقدار `locale` استفاده کنید](/fa/reference/modules/astro-i18n/#getlocalebypath).
+
+#### محدودیت‌ها (Limitations)
+
+این قابلیت چند محدودیت دارد:
+- گزینهٔ `site` اجباری است.
+- گزینهٔ `output` باید روی `"server"` تنظیم شود.
+- نمی‌تواند هیچ صفحهٔ پیش‌رندرشدهٔ منفردی وجود داشته باشد.
+
+
+Astro برای پشتیبانی از این قابلیت به هدرهای زیر وابسته است:
+- [`X-Forwarded-Host`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-Host) و [`Host`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Host). Astro از اولی استفاده می‌کند و اگر نباشد دومی را امتحان می‌کند.
+- [`X-Forwarded-Proto`](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/X-Forwarded-Proto) و [`URL#protocol`](https://developer.mozilla.org/en-US/docs/Web/API/URL/protocol) درخواست سرور.
+
+مطمئن شوید پروکسی سرور/پلتفرم میزبانی می‌تواند این اطلاعات را فراهم کند. شکست در گرفتن این هدرها به صفحهٔ 404 (کد وضعیت) منجر می‌شود.
+
+## تشخیص زبان مرورگر (Browser language detection)
+
+مسیریابی i18n آسترو به شما امکان می‌دهد در صفحات رندرشده به‌صورت درخواستی به دو ویژگی برای تشخیص زبان مرورگر دسترسی داشته باشید: `Astro.preferredLocale` و `Astro.preferredLocaleList`. همهٔ صفحات، از جمله صفحات ایستای پیش‌رندرشده، به `Astro.currentLocale` دسترسی دارند.
+
+این‌ها هدر `Accept-Language` مرورگر و `locales` شما (رشته‌ها یا `codes`) را ترکیب می‌کنند تا به‌صورت خودکار به زبان‌های ترجیحی بازدیدکننده احترام بگذارند.
+
+- [`Astro.preferredLocale`](/fa/reference/api-reference/#preferredlocale): Astro می‌تواند یک **locale ترجیحی** برای بازدیدکننده محاسبه کند اگر locale ترجیحی مرورگرش در آرایهٔ `locales` شما باشد. اگر چنین تطابقی وجود نداشته باشد این مقدار undefined است.
+
+- [`Astro.preferredLocaleList`](/fa/reference/api-reference/#preferredlocalelist): آرایه‌ای از همهٔ localeهایی که هم توسط مرورگر درخواست شده‌اند و هم توسط وب‌سایت پشتیبانی می‌شوند. این فهرستی از همهٔ زبان‌های سازگار بین سایت و بازدیدکننده تولید می‌کند. اگر هیچ‌یک از زبان‌های درخواست‌شدهٔ مرورگر در آرایهٔ `locales` پیدا نشود مقدار `[]` است. اگر مرورگر هیچ زبان ترجیحی مشخص نکند، این مقدار [`i18n.locales`] خواهد بود.
+
+- [`Astro.currentLocale`](/fa/reference/api-reference/#currentlocale): locale محاسبه‌شده از URL فعلی، با استفاده از نحو مشخص‌شده در پیکربندی `locales`. اگر URL پیشوند `/[locale]/` نداشته باشد، مقدار به‌صورت پیش‌فرض [`i18n.defaultLocale`](/fa/reference/configuration-reference/#i18ndefaultlocale) خواهد بود.
+
+برای تطابق موفق با ترجیحات بازدیدکنندگان، `codes` را با همان الگویی که [توسط مرورگر استفاده می‌شود](https://developer.mozilla.org/en-US/docs/Web/HTTP/Headers/Accept-Language#syntax) فراهم کنید.
+
+[`site`]: /fa/reference/configuration-reference/#site
+[`i18n.locales`]: /fa/reference/configuration-reference/#i18nlocales

@@ -1,0 +1,55 @@
+---
+title: استقرار سایت Astro در Microsoft Azure
+description: نحوه استقرار سایت Astro روی وب با Microsoft Azure.
+sidebar:
+  label: Microsoft Azure
+type: deploy
+logo: microsoft-azure
+supports: ['static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+[Azure](https://azure.microsoft.com/) یک پلتفرم ابری از Microsoft است. می‌توانید سایت Astro را با سرویس [Static Web Apps](https://aka.ms/staticwebapps) مربوط به Microsoft Azure مستقر کنید.
+
+این راهنما استقرار سایت Astro ذخیره‌شده در GitHub را با Visual Studio Code پوشش می‌دهد. برای سایر راه‌اندازی‌ها، راهنماهای Microsoft برای استفاده از [Azure Pipelines Task](https://learn.microsoft.com/en-us/azure/devops/pipelines/tasks/reference/azure-static-web-app-v0?view=azure-pipelines) را ببینید.
+
+## پیش‌نیازها
+
+برای دنبال کردن این راهنما به این موارد نیاز دارید:
+
+- یک حساب Azure و یک کلید اشتراک. می‌توانید [اینجا یک حساب رایگان Azure بسازید](https://azure.microsoft.com/free).
+- کد اپلیکیشن که به [GitHub](https://github.com/) پوش شده باشد.
+- [افزونهٔ SWA](https://marketplace.visualstudio.com/items?itemName=ms-azuretools.vscode-azurestaticwebapps) در [Visual Studio Code](https://code.visualstudio.com/).
+
+## نحوه استقرار
+
+<Steps>
+1. پروژه را در VS Code باز کنید.
+
+2. افزونهٔ Static Web Apps را باز کنید، وارد Azure شوید و روی دکمهٔ **+** کلیک کنید تا یک Static Web App جدید بسازید. از شما خواسته می‌شود مشخص کنید از کدام کلید اشتراک استفاده شود.
+
+3. ویزارد شروع‌شده توسط افزونه را دنبال کنید تا برای اپلیکیشن نام بگذارید، یک preset فریم‌ورک انتخاب کنید و ریشهٔ اپلیکیشن (معمولاً `/`) و محل فایل‌های بیلدشده (از `/dist` استفاده کنید) را مشخص کنید. Astro در قالب‌های داخلی Azure فهرست نشده است، بنابراین باید `custom` را انتخاب کنید. ویزارد اجرا می‌شود و یک [GitHub Action](https://github.com/features/actions) در پوشهٔ `.github` مخزن می‌سازد. (اگر این پوشه از قبل وجود نداشته باشد به‌صورت خودکار ساخته می‌شود.) 
+</Steps>
+
+GitHub Action اپلیکیشن را مستقر می‌کند (پیشرفت را در زبانهٔ Actions مخزن در GitHub می‌بینید). وقتی با موفقیت تمام شد، می‌توانید اپلیکیشن را در آدرس نشان‌داده‌شده در پنجرهٔ پیشرفت افزونهٔ SWA با کلیک روی دکمهٔ **Browse Website** ببینید (این دکمه پس از اجرای GitHub Action ظاهر می‌شود).
+
+## مشکلات شناخته‌شده
+
+YAML مربوط به GitHub action که برایتان ساخته می‌شود فرض می‌کند از node 14 استفاده می‌شود. این یعنی بیلد Astro شکست می‌خورد. برای رفع مشکل، فایل package.json پروژه را با این قطعه به‌روز کنید.
+
+```
+  "engines": {
+    "node": ">=22.12.0"
+  },
+```
+
+## منابع رسمی
+
+- [مستندات Microsoft Azure Static Web Apps](https://learn.microsoft.com/en-us/azure/static-web-apps/)
+
+## منابع جامعه 
+
+- [استقرار وب‌سایت Astro در Azure Static Web Apps](https://www.blueboxes.co.uk/deploying-an-astro-website-to-azure-static-web-apps)
+- [استقرار سایت ایستای Astro در Azure Static Web Apps با GitHub Actions](https://agramont.net/blog/create-static-site-astro-azure-ssg/#automate-deployment-with-github-actions)
+- [استقرار سایت Astro در Azure Static Web Apps با CLI از GitHub Actions](https://www.eliostruyf.com/deploy-astro-azure-static-web-apps-github-cli/)

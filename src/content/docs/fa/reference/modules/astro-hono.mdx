@@ -1,0 +1,35 @@
+---
+title: مرجع API ماژول astro/hono
+sidebar:
+  label: 'astro/hono'
+description: مستندات کنترل‌کننده‌های مسیریابی سازگار با فریم‌ورک سبک Hono در Astro.
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+---
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+
+<p><Since v="7.0.0" /></p>
+
+ماژول `astro/hono` پوشش‌های سازگار با فریم‌ورک سریع و سبک [Hono](https://hono.dev/) را برای کنترل‌کننده‌های خط لوله Astro فراهم می‌سازد تا بتوانید کنترل‌کننده‌های Astro را به سادگی با سایر میدل‌ویرهای اکوسیستم Hono ترکیب کنید.
+
+## ایمپورت‌ها از `astro/hono`
+
+```ts
+import {
+  FetchState,
+  astro,
+  actions,
+  cache,
+  i18n,
+  middleware,
+  pages,
+  redirects,
+  sessions,
+  trailingSlash,
+} from "astro/hono";
+```
+
+این ماژول همان توابع موجود در [`astro/fetch`](/fa/reference/modules/astro-fetch/) را بازمی‌گرداند، با این تفاوت که خروجی هر تابع یک میدل‌ویر سازگار با ساختار Hono است.

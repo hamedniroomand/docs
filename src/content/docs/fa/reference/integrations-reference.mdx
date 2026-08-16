@@ -1,0 +1,2710 @@
+---
+title: مرجع API یکپارچه‌سازی Astro
+sidebar:
+  label: API یکپارچه‌سازی
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro'
+
+**یکپارچه‌سازی‌های Astro** قابلیت‌ها و رفتارهای جدیدی را فقط با چند خط کد به پروژهٔ شما اضافه می‌کنند.
+
+این صفحهٔ مرجع برای کسانی است که یکپارچه‌سازی خود را می‌نویسند. برای یادگیری نحوهٔ استفاده از یک یکپارچه‌سازی در پروژه، به‌جای آن [راهنمای استفاده از یکپارچه‌سازی‌ها](/fa/guides/integrations/) را ببینید.
+
+<h2 id="examples">مثال‌ها</h2>
+
+یکپارچه‌سازی‌های رسمی Astro می‌توانند هنگام ساخت یکپارچه‌سازی‌های خودتان به‌عنوان مرجع عمل کنند.
+
+- **رندرکننده‌ها:** [`svelte`](/fa/guides/integrations-guide/svelte/), [`react`](/fa/guides/integrations-guide/react/), [`preact`](/fa/guides/integrations-guide/preact/), [`vue`](/fa/guides/integrations-guide/vue/), [`solid`](/fa/guides/integrations-guide/solid-js/)
+- **کتابخانه‌ها:** [`partytown`](/fa/guides/integrations-guide/partytown/)
+- **قابلیت‌ها:** [`sitemap`](/fa/guides/integrations-guide/sitemap/)
+
+<h2 id="quick-api-reference">مرجع سریع API</h2>
+
+```ts
+interface AstroIntegration {
+  name: string;
+  hooks: {
+    'astro:config:setup'?: (options: {
+      config: AstroConfig;
+      command: 'dev' | 'build' | 'preview' | 'sync';
+      isRestart: boolean;
+      updateConfig: (newConfig: DeepPartial<AstroConfig>) => AstroConfig;
+      addRenderer: (renderer: AstroRenderer) => void;
+      addWatchFile: (path: URL | string) => void;
+      addClientDirective: (directive: ClientDirectiveConfig) => void;
+      addMiddleware: (middleware: AstroIntegrationMiddleware) => void;
+      addDevToolbarApp: (entrypoint: DevToolbarAppEntry) => void;
+      injectScript: (stage: InjectedScriptStage, content: string) => void;
+      injectRoute: (injectedRoute: InjectedRoute) => void;
+      createCodegenDir: () => URL;
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+    'astro:route:setup'?: (options: {
+      route: RouteOptions;
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+    'astro:routes:resolved'?: (options: {
+      routes: IntegrationResolvedRoute[];
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+    'astro:config:done'?: (options: {
+      config: AstroConfig;
+      setAdapter: (adapter: AstroAdapter) => void;
+      injectTypes: (injectedType: InjectedType) => URL;
+      logger: AstroIntegrationLogger;
+      buildOutput: 'static' | 'server';
+    }) => void | Promise<void>;
+    'astro:server:setup'?: (options: {
+      server: vite.ViteDevServer;
+      logger: AstroIntegrationLogger;
+      toolbar: ReturnType<typeof getToolbarServerCommunicationHelpers>;
+      refreshContent?: (options: RefreshContentOptions) => Promise<void>;
+    }) => void | Promise<void>;
+    'astro:server:start'?: (options: {
+      address: AddressInfo;
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+    'astro:server:done'?: (options: {
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+    'astro:build:start'?: (options: {
+      logger: AstroIntegrationLogger;
+      setPrerenderer: (prerenderer: AstroPrerenderer | ((defaultPrerenderer: AstroPrerenderer) => AstroPrerenderer)) => void;
+    }) => void | Promise<void>;
+    'astro:build:setup'?: (options: {
+      vite: vite.InlineConfig;
+      pages: Map<string, PageBuildData>;
+      updateConfig: (newConfig: vite.InlineConfig) => void;
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+    'astro:build:ssr'?: (options: {
+      manifest: SerializedSSRManifest;
+      middlewareEntryPoint: URL | undefined;
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+    'astro:build:generated'?: (options: {
+      dir: URL;
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+    'astro:build:done'?: (options: {
+      pages: { pathname: string }[];
+      dir: URL;
+      assets: Map<string, URL[]>;
+      logger: AstroIntegrationLogger;
+    }) => void | Promise<void>;
+
+    // ... هر هوک سفارشی از یکپارچه‌سازی‌ها
+  };
+}
+```
+
+<h2 id="hooks">هوک‌ها</h2>
+
+Astro هوک‌هایی فراهم می‌کند که یکپارچه‌سازی‌ها می‌توانند برای اجرا در بخش‌های خاصی از چرخهٔ حیات Astro پیاده‌سازی کنند. هوک‌های Astro در رابط `IntegrationHooks` تعریف شده‌اند که بخشی از فضای نام سراسری `Astro` است. هر هوک یک [گزینهٔ `logger`](#astrointegrationlogger) دارد که به شما امکان می‌دهد از ثبت‌کنندهٔ Astro برای نوشتن لاگ استفاده کنید.
+
+هوک‌های زیر در Astro داخلی هستند:
+
+### `astro:config:setup`
+
+**هوک بعدی:** [`astro:route:setup`](#astroroutesetup)
+
+**چه زمانی:** هنگام مقداردهی اولیه، قبل از حل شدن [Vite](https://vite.dev/config/) یا [پیکربندی Astro](/fa/reference/configuration-reference/).
+
+**چرا:** برای گسترش پیکربندی پروژه. شامل به‌روزرسانی [پیکربندی Astro](/fa/reference/configuration-reference/)، اعمال [افزونه‌های Vite](https://vite.dev/guide/api-plugin.html)، افزودن رندرکننده‌های کامپوننت و تزریق اسکریپت به صفحه.
+
+```ts
+'astro:config:setup'?: (options: {
+  config: AstroConfig;
+  command: 'dev' | 'build' | 'preview' | 'sync';
+  isRestart: boolean;
+  updateConfig: (newConfig: DeepPartial<AstroConfig>) => AstroConfig;
+  addRenderer: (renderer: AstroRenderer) => void;
+  addClientDirective: (directive: ClientDirectiveConfig) => void;
+  addMiddleware: (middleware: AstroIntegrationMiddleware) => void;
+  addDevToolbarApp: (entrypoint: DevToolbarAppEntry) => void;
+  addWatchFile: (path: URL | string) => void;
+  injectScript: (stage: InjectedScriptStage, content: string) => void;
+  injectRoute: (injectedRoute: InjectedRoute) => void;
+  createCodegenDir: () => URL;
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+#### `config` option
+
+<p>
+
+**نوع:** `AstroConfig`
+</p>
+
+یک کپی فقط-خواندنی از [پیکربندی Astro](/fa/reference/configuration-reference/) تأمین‌شده توسط کاربر. این _قبل_ از اجرای سایر یکپارچه‌سازی‌ها حل می‌شود. اگر پس از تکمیل به‌روزرسانی پیکربندی همهٔ یکپارچه‌سازی‌ها به کپی پیکربندی نیاز دارید، [هوک `astro:config:done`](#astroconfigdone) را ببینید.
+
+#### `command` option
+
+<p>
+
+**نوع:** `'dev' | 'build' | 'preview' | 'sync'`
+</p>
+
+- `dev` - پروژه با `astro dev` اجرا می‌شود
+- `build` - پروژه با `astro build` اجرا می‌شود
+- `preview` - پروژه با `astro preview` اجرا می‌شود
+- `sync` - پروژه با `astro sync` اجرا می‌شود
+
+#### `isRestart` option
+
+<p>
+
+**نوع:** `boolean`<br />
+<Since v="1.5.0" />
+</p>
+
+`false` وقتی سرور توسعه شروع می‌شود، `true` وقتی بارگذاری مجدد تحریک شود. برای تشخیص فراخوانی بیش از یک‌بار این تابع مفید است.
+
+#### `updateConfig()` option
+
+<p>
+
+**نوع:** `(newConfig: DeepPartial<AstroConfig>) => AstroConfig;`
+</p>
+
+یک تابع callback برای به‌روزرسانی [پیکربندی Astro](/fa/reference/configuration-reference/) تأمین‌شده توسط کاربر. هر پیکربندی که ارائه دهید **با پیکربندی کاربر + به‌روزرسانی‌های پیکربندی سایر یکپارچه‌سازی‌ها ادغام می‌شود،** بنابراین می‌توانید کلیدها را حذف کنید!
+
+برای مثال، فرض کنید نیاز دارید یک افزونهٔ [Vite](https://vite.dev/) به پروژهٔ کاربر عرضه کنید:
+
+```js
+import bananaCSS from '@vitejs/official-banana-css-plugin';
+
+export default {
+  name: 'banana-css-integration',
+  hooks: {
+    'astro:config:setup': ({ updateConfig }) => {
+      updateConfig({
+        vite: {
+          plugins: [bananaCSS()],
+        }
+      })
+    }
+  }
+}
+```
+
+#### `addRenderer()` option
+
+<p>
+
+**نوع:** <code>(renderer: <a href="/fa/reference/renderer-reference/#astrorenderer">AstroRenderer</a>) => void;</code><br />
+**مثال‌ها:** [`svelte`](https://github.com/withastro/astro/blob/main/packages/integrations/svelte/src/index.ts)، [`react`](https://github.com/withastro/astro/blob/main/packages/integrations/react/src/index.ts)، [`preact`](https://github.com/withastro/astro/blob/main/packages/integrations/preact/src/index.ts)، [`vue`](https://github.com/withastro/astro/blob/main/packages/integrations/vue/src/index.ts)، [`solid`](https://github.com/withastro/astro/blob/main/packages/integrations/solid/src/index.ts)
+</p>
+
+یک تابع callback برای [افزودن رندرکنندهٔ فریم‌ورک کامپوننت](/fa/reference/renderer-reference/) (یعنی React، Vue، Svelte و غیره).
+
+#### `addWatchFile()` option
+
+<p>
+
+**نوع:** `(path: URL | string) => void`<br />
+<Since v="1.5.0" />
+</p>
+
+اگر یکپارچه‌سازی شما به فایل پیکربندی‌ای وابسته باشد که Vite آن را نظارت نمی‌کند و/یا برای اثرگذاری به راه‌اندازی مجدد کامل سرور توسعه نیاز دارد، آن را با `addWatchFile()` اضافه کنید. هر وقت آن فایل تغییر کند، سرور توسعهٔ Astro دوباره بارگذاری می‌شود (می‌توانید زمان بارگذاری مجدد را با [`isRestart`](#isrestart-option) بررسی کنید).
+
+نمونه استفاده:
+
+```js
+// باید یک مسیر مطلق باشد!
+addWatchFile('/home/user/.../my-config.json');
+addWatchFile(new URL('./ec.config.mjs', config.root));
+```
+
+#### `addClientDirective()` option
+
+<p>
+
+**نوع:** <code>(directive: <a href="#clientdirectiveconfig">ClientDirectiveConfig</a>) => void;</code><br />
+<Since v="2.6.0" />
+</p>
+
+یک [دایرکتیو کلاینت سفارشی](/fa/reference/directives-reference/#custom-client-directives) برای استفاده در فایل‌های `.astro` اضافه می‌کند.
+
+توجه کنید که نقاط ورود دایرکتیو فقط از طریق esbuild باندل می‌شوند و باید کوچک نگه داشته شوند تا هیدراته شدن کامپوننت را کند نکنند.
+
+نمونه استفاده:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import clickDirective from './astro-click-directive/register.js'
+
+// https://astro.build/config
+export default defineConfig({
+  integrations: [
+    clickDirective()
+  ],
+});
+```
+
+```js title="astro-click-directive/register.js"
+/**
+ * @type {() => import('astro').AstroIntegration}
+ */
+export default () => ({
+  name: "client:click",
+  hooks: {
+    "astro:config:setup": ({ addClientDirective }) => {
+      addClientDirective({
+        name: "click",
+        entrypoint: "./astro-click-directive/click.js",
+      });
+    },
+  },
+});
+```
+
+```js title="astro-click-directive/click.js"
+/**
+ * Hydrate on first click on the window
+ * @type {import('astro').ClientDirective}
+ */
+export default (load, opts, el) => {
+  window.addEventListener('click', async () => {
+    const hydrate = await load()
+    await hydrate()
+  }, { once: true })
+}
+```
+
+همچنین می‌توانید نوع‌ها را برای دایرکتیوها در فایل تعریف نوع کتابخانهٔ خود اضافه کنید:
+
+```ts title="astro-click-directive/index.d.ts"
+import 'astro'
+declare module 'astro' {
+  interface AstroClientDirectives {
+    'client:click'?: boolean
+  }
+}
+```
+
+#### `addDevToolbarApp()` option
+
+<p>
+
+**نوع:** `(entrypoint: DevToolbarAppEntry) => void;`<br />
+<Since v="3.4.0" />
+</p>
+
+یک [برنامهٔ سفارشی نوار ابزار توسعه](/fa/reference/dev-toolbar-app-reference/) اضافه می‌کند.
+
+نمونه استفاده:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import devToolbarIntegration from './astro-dev-toolbar-app/integration.js'
+
+// https://astro.build/config
+export default defineConfig({
+  integrations: [
+    devToolbarIntegration()
+  ],
+});
+```
+
+```js title="astro-dev-toolbar-app/integration.js"
+/**
+ * @type {() => import('astro').AstroIntegration}
+ */
+export default () => ({
+  name: "dev-toolbar-app",
+  hooks: {
+    "astro:config:setup": ({ addDevToolbarApp }) => {
+      addDevToolbarApp({
+        entrypoint: "./astro-dev-toolbar-app/plugin.js",
+        id: "my-plugin",
+        name: "My Plugin"
+      });
+    },
+  },
+});
+```
+
+```js title="astro-dev-toolbar-app/plugin.js"
+
+/**
+ * @type {import('astro').DevToolbarApp}
+ */
+export default {
+  id: "my-plugin",
+  name: "My Plugin",
+  icon: "<svg>...</svg>",
+  init() {
+    console.log("I'm a dev toolbar app!")
+  },
+};
+```
+#### `addMiddleware()` option
+
+<p>
+
+**نوع:** <code>(middleware: <a href="#astrointegrationmiddleware">AstroIntegrationMiddleware</a>) => void;</code><br />
+<Since v="3.5.0" />
+</p>
+
+[میان‌افزار](/fa/guides/middleware/) را برای اجرا در هر درخواست اضافه می‌کند. ماژول `entrypoint` حاوی میان‌افزار و یک `order` می‌گیرد تا مشخص کند باید قبل (`pre`) از سایر میان‌افزار یا بعد (`post`) اجرا شود.
+
+```js title="@my-package/integration.js"
+/**
+ * @type {() => import('astro').AstroIntegration}
+ */
+export default () => ({
+  name: "my-middleware-package",
+  hooks: {
+    "astro:config:setup": ({ addMiddleware }) => {
+      addMiddleware({
+        entrypoint: '@my-package/middleware',
+        order: 'pre'
+      });
+    },
+  },
+});
+```
+
+میان‌افزار در یک بسته با یک [تابع `onRequest()`](/fa/reference/modules/astro-middleware/#onrequest) تعریف می‌شود، مانند میان‌افزار تعریف‌شده توسط کاربر.
+
+```js title="@my-package/middleware.js"
+import { defineMiddleware } from 'astro:middleware';
+
+export const onRequest = defineMiddleware(async (context, next) => {
+  if(context.url.pathname === '/some-test-path') {
+    return Response.json({
+      ok: true
+    });
+  }
+
+  return next();
+});
+```
+
+<p><Since v="5.0.0" /></p>
+
+تابع همچنین یک `URL` برای `entrypoint` می‌پذیرد:
+
+```js title="@my-package/integration.js" ins={9}
+/**
+ * @type {() => import('astro').AstroIntegration}
+ */
+export default () => ({
+  name: "my-middleware-package",
+  hooks: {
+    "astro:config:setup": ({ addMiddleware }) => {
+      addMiddleware({
+        entrypoint: new URL('./middleware.js', import.meta.url),
+        order: 'pre'
+      });
+    },
+  },
+});
+```
+
+#### `injectRoute()` option
+
+<p>
+
+**نوع:** `({ pattern: string; entrypoint: string | URL; prerender?: boolean }) => void;`
+</p>
+
+یک تابع callback برای تزریق مسیرها به پروژهٔ Astro. مسیرهای تزریق‌شده می‌توانند [صفحات `.astro`](/fa/basics/astro-pages/) یا [handlerهای مسیر `.js` و `.ts`](/fa/guides/endpoints/#static-file-endpoints) باشند.
+
+`injectRoute()` شیئی با `pattern` و `entrypoint` می‌گیرد.
+
+- `pattern` - مسیر باید در مرورگر کجا خروجی داده شود، مثلاً `/foo/bar`. یک `pattern` می‌تواند از نحو filepath استرو برای نشان دادن مسیرهای پویا استفاده کند، مثلاً `/foo/[bar]` یا `/foo/[...bar]`. توجه کنید که پسوند فایل در `pattern` **لازم نیست**.
+- `entrypoint` - یک مشخص‌کنندهٔ ماژول ساده که به صفحهٔ `.astro` یا handler مسیر `.js`/`.ts` که مسیر مشخص‌شده در `pattern` را مدیریت می‌کند اشاره می‌کند.
+- `prerender` - یک بولی برای تنظیم اگر Astro نتواند export مربوط به `prerender` شما را تشخیص دهد.
+
+##### مثال استفاده
+
+```js
+injectRoute({
+  // از نحو الگوی Astro برای مسیرهای پویا استفاده کنید.
+  pattern: '/subfolder/[dynamic]',
+  // از نحو مسیر نسبی برای مسیر محلی استفاده کنید.
+  entrypoint: './src/dynamic-page.astro',
+  // فقط اگر Astro نتواند export مربوط به prerender شما را تشخیص دهد استفاده کنید
+  prerender: false
+});
+```
+
+برای یکپارچه‌سازی طراحی‌شده برای نصب در پروژه‌های دیگر، از نام بسته برای ارجاع به نقطهٔ ورود مسیر استفاده کنید.
+مثال زیر بسته‌ای منتشرشده در npm به‌نام `@fancy/dashboard` را نشان می‌دهد که یک مسیر داشبورد تزریق می‌کند:
+
+```js
+injectRoute({
+  pattern: '/fancy-dashboard',
+  entrypoint: '@fancy/dashboard/dashboard.astro'
+});
+```
+
+هنگام انتشار بسته (`@fancy/dashboard` در این مورد) در npm، باید `dashboard.astro` را در `package.json` خود export کنید:
+
+```json title="package.json" "exports"
+{
+  "name": "@fancy/dashboard",
+  // ...
+  "exports": { "./dashboard.astro": "./dashboard.astro" }
+}
+```
+
+<p><Since v="5.0.0" /></p>
+
+تابع همچنین یک `URL` برای `entrypoint` می‌پذیرد: 
+
+```js "new URL('./dashboard.astro', import.meta.url)"
+injectRoute({
+  pattern: '/fancy-dashboard',
+  entrypoint: new URL('./dashboard.astro', import.meta.url)
+});
+```
+
+#### `injectScript()` option
+
+<p>
+
+**نوع:** `(stage: InjectedScriptStage, content: string) => void;`
+</p>
+
+یک تابع callback برای تزریق یک رشتهٔ محتوای JavaScript به هر صفحه.
+
+**`stage`** مشخص می‌کند این اسکریپت (`content`) چگونه درج شود. برخی مرحله‌ها اجازهٔ درج اسکریپت بدون تغییر می‌دهند، در حالی که برخی دیگر بهینه‌سازی هنگام [گام باندل Vite](https://vite.dev/guide/build.html) را ممکن می‌کنند:
+
+- `"head-inline"`: در یک تگ اسکریپت در `<head>` هر صفحه تزریق می‌شود. توسط Vite بهینه یا حل **نمی‌شود**.
+- `"before-hydration"`: سمت کلاینت، قبل از اجرای اسکریپت هیدراته import می‌شود. توسط Vite بهینه و حل می‌شود.
+- `"page"`: شبیه `head-inline`، با این تفاوت که قطعهٔ تزریق‌شده توسط Vite مدیریت می‌شود و با سایر تگ‌های `<script>` تعریف‌شده داخل کامپوننت‌های Astro در صفحه باندل می‌شود. اسکریپت با `<script type="module">` در خروجی نهایی صفحه بارگذاری می‌شود، بهینه و توسط Vite حل می‌شود.
+- `"page-ssr"`: به‌عنوان ماژول جداگانه در frontmatter هر کامپوننت صفحهٔ Astro import می‌شود. چون این مرحله اسکریپت شما را import می‌کند، سراسری `Astro` در دسترس نیست و اسکریپت فقط یک‌بار وقتی `import` اولین بار ارزیابی شود اجرا می‌شود.
+
+    کاربرد اصلی مرحلهٔ `page-ssr` تزریق یک `import` از CSS به هر صفحه برای بهینه‌سازی و حل توسط Vite است:
+    ```js
+    injectScript('page-ssr', 'import "global-styles.css";');
+    ```
+
+#### `createCodegenDir()`
+
+<p>
+
+**نوع:** `() => URL;`<br />
+<Since v="5.0.0" />
+</p>
+
+تابعی که پوشهٔ `<root>/.astro/integrations/<normalized_integration_name>` را می‌سازد و مسیرش را برمی‌گرداند.
+
+به شما امکان می‌دهد پوشهٔ اختصاصی داشته باشید و از تداخل با یکپارچه‌سازی دیگر یا خود Astro پرهیز کنید. این دایرکتوری با فراخوانی این تابع ساخته می‌شود بنابراین نوشتن مستقیم فایل در آن امن است:
+
+```ts title="my-integration.ts"
+import { writeFileSync } from 'node:fs'
+
+const integration = {
+  name: 'my-integration',
+  hooks: {
+    'astro:config:setup': ({ createCodegenDir }) => {
+      const codegenDir = createCodegenDir()
+      writeFileSync(new URL('cache.json', codegenDir), '{}', 'utf-8')
+    }
+  }
+}
+```
+
+### `astro:route:setup`
+
+<p><Since v="4.14.0" /></p>
+
+**هوک قبلی:** [`astro:config:setup`](#astroconfigsetup)
+
+**هوک بعدی:** [`astro:routes:resolved`](#astroroutesresolved)
+
+**چه زمانی:** در `astro build`، قبل از شروع باندل. در `astro dev`، هنگام ساخت گراف ماژول و در هر تغییر مسیر مبتنی بر فایل (افزوده/حذف/به‌روزشده).
+
+**چرا:** برای تنظیم گزینه‌های مسیر در زمان ساخت یا درخواست، مانند فعال‌سازی [رندر سرور درخواستی](/fa/guides/on-demand-rendering/#enabling-on-demand-rendering).
+
+```js
+'astro:route:setup'?: (options: {
+  route: RouteOptions;
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+#### `route` option
+
+<p>
+
+**نوع:** `{ readonly component: string; prerender?: boolean; }`
+</p>
+
+شیئی با ویژگی `component` برای شناسایی مسیر و مقادیر اضافی زیر برای پیکربندی مسیر تولیدشده: `prerender`.
+
+##### `route.component`
+
+<p>
+**نوع:** `string`<br />
+<Since v="4.14.0" />
+</p>
+
+ویژگی `component` نقطهٔ ورودی را نشان می‌دهد که روی مسیر رندر می‌شود. می‌توانید قبل از ساخت مسیرها به این مقدار دسترسی داشته باشید تا رندر سرور درخواستی را برای آن صفحه پیکربندی کنید.
+
+##### `route.prerender`
+
+<p>
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `undefined`<br />
+<Since v="4.14.0" />
+</p>
+
+ویژگی `prerender` برای پیکربندی [رندر سرور درخواستی](/fa/guides/on-demand-rendering/#enabling-on-demand-rendering) برای یک مسیر به‌کار می‌رود. اگر فایل مسیر مقدار صریح `export const prerender` داشته باشد، آن مقدار به‌جای `undefined` به‌عنوان پیش‌فرض به‌کار می‌رود.
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  integrations: [setPrerender()],
+});
+
+function setPrerender() {
+  return {
+    name: 'set-prerender',
+    hooks: {
+      'astro:route:setup': ({ route }) => {
+        if (route.component.endsWith('/blog/[slug].astro')) {
+          route.prerender = true;
+        }
+      },
+    },
+  };
+}
+```
+ 
+اگر مقدار نهایی پس از اجرای همهٔ هوک‌ها `undefined` باشد، مسیر به پیش‌فرض پیش‌رندر بر اساس [گزینهٔ `output`](/fa/reference/configuration-reference/#output) برمی‌گردد: پیش‌رندرشده برای حالت `static` و رندر درخواستی برای حالت `server`.
+
+### `astro:routes:resolved`
+
+<p>
+
+<Since v="5.0.0" />
+</p>
+
+**هوک قبلی:** [`astro:route:setup`](#astroroutesetup)
+
+**هوک بعدی:** [`astro:config:done`](#astroconfigdone) (فقط هنگام راه‌اندازی)
+
+**چه زمانی:** در `astro dev`، همچنین در هر تغییر مسیر مبتنی بر فایل (افزوده/حذف/به‌روزشده) اجرا می‌شود.
+
+**چرا:** برای دسترسی به مسیرها و متادیتای آن‌ها
+
+```js
+'astro:routes:resolved'?: (options: {
+  routes: IntegrationResolvedRoute[];
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+#### `routes` option
+
+<p>
+
+**نوع:** [`IntegrationResolvedRoute[]`](#integrationresolvedroute)
+</p>
+
+فهرستی از همهٔ مسیرها با متادیتای مرتبط.
+
+نمونهٔ استفاده:
+
+```js title="my-integration.mjs"
+const integration = () => {
+  return {
+    name: 'my-integration',
+    hooks: {
+      'astro:routes:resolved': ({ routes }) => {
+        const projectRoutes = routes.filter(r => r.origin === 'project').map(r => r.pattern)
+        
+        console.log(projectRoutes)
+      },
+    }
+  }
+}
+```
+
+### `astro:config:done`
+
+**هوک قبلی:** [`astro:routes:resolved`](#astroroutesresolved)
+
+**هوک بعدی:** [`astro:server:setup`](#astroserversetup) هنگام اجرا در حالت «توسعه»، یا [`astro:build:start`](#astrobuildstart) هنگام ساخت‌های production
+
+**چه زمانی:** پس از حل شدن پیکربندی Astro و اجرای هوک‌های `astro:config:setup` توسط سایر یکپارچه‌سازی‌ها.
+
+**چرا:** برای بازیابی پیکربندی نهایی برای استفاده در هوک‌های دیگر.
+
+```js
+'astro:config:done'?: (options: {
+  config: AstroConfig;
+  setAdapter: (adapter: AstroAdapter) => void;
+  injectTypes: (injectedType: InjectedType) => URL;
+  logger: AstroIntegrationLogger;
+  buildOutput: 'static' | 'server';
+}) => void | Promise<void>;
+```
+
+#### `config` option
+
+<p>
+
+**نوع:** `AstroConfig`
+</p>
+
+یک کپی فقط-خواندنی از [پیکربندی Astro](/fa/reference/configuration-reference/) تأمین‌شده توسط کاربر. این _پس از_ اجرای سایر یکپارچه‌سازی‌ها حل می‌شود.
+
+#### `setAdapter()` option
+
+<p>
+
+**نوع:** `(adapter: AstroAdapter) => void;`
+</p>
+
+یکپارچه‌سازی را به آداپتور تبدیل می‌کند. در [API آداپتور](/fa/reference/adapter-reference/) بیشتر بخوانید.
+
+#### `injectTypes()` option
+
+<p>
+
+**نوع:** `(injectedType: { filename: string; content: string }) => URL`<br />
+<Since v="4.14.0" />
+</p>
+
+با افزودن یک فایل `*.d.ts` جدید به شما امکان می‌دهد نوع‌ها را به پروژهٔ کاربر تزریق کنید.
+
+ویژگی `filename` برای تولید فایل در `/.astro/integrations/<normalized_integration_name>/<normalized_filename>.d.ts` به‌کار می‌رود و باید با `".d.ts"` تمام شود.
+
+ویژگی `content` بدنهٔ فایل را می‌سازد و باید TypeScript معتبر باشد.
+
+علاوه بر این، `injectTypes()` یک URL به مسیر نرمال‌شده برمی‌گرداند تا بعداً بتوانید محتوایش را بازنویسی کنید یا به هر شکلی دستکاری کنید.
+
+```js
+const path = injectTypes({
+  filename: "types.d.ts",
+  content: "declare module 'virtual:integration' {}"
+})
+console.log(path) // URL
+```
+
+#### `buildOutput` option
+
+<p>
+
+**نوع:** `'static' | 'server'`<br />
+<Since v="5.0.0" />
+</p>
+
+به شما امکان می‌دهد منطق یکپارچه‌سازی را بسته به خروجی پروژهٔ کاربر تطبیق دهید.
+
+### `astro:server:setup`
+
+**هوک قبلی:** [`astro:config:done`](#astroconfigdone)
+
+**هوک بعدی:** [`astro:server:start`](#astroserverstart)
+
+**چه زمانی:** درست پس از ایجاد سرور Vite در حالت «توسعه»، اما قبل از شلیک رویداد `listen()`. برای اطلاعات بیشتر [API مربوط به createServer در Vite](https://vite.dev/guide/api-javascript.html#createserver) را ببینید.
+
+**چرا:** برای به‌روزرسانی گزینه‌ها و میان‌افزار سرور Vite، یا فعال‌سازی پشتیبانی از تازه‌سازی لایهٔ محتوا.
+
+```js
+'astro:server:setup'?: (options: {
+  server: vite.ViteDevServer;
+  logger: AstroIntegrationLogger;
+  toolbar: ReturnType<typeof getToolbarServerCommunicationHelpers>;
+  refreshContent: (options: {
+    loaders?: Array<string>;
+    context?: Record<string, any>;
+  }) => Promise<void>;
+}) => void | Promise<void>;
+```
+
+#### `server` option
+
+<p>
+
+**نوع:** [`ViteDevServer`](https://vite.dev/guide/api-javascript.html#vitedevserver)
+</p>
+
+یک نمونهٔ قابل تغییر از سرور Vite استفاده‌شده در حالت «توسعه». مثلاً این [توسط یکپارچه‌سازی Partytown ما](/fa/guides/integrations-guide/partytown/) برای تزریق سرور Partytown به‌عنوان میان‌افزار به‌کار می‌رود:
+
+```js
+export default {
+  name: 'partytown',
+  hooks: {
+    'astro:server:setup': ({ server }) => {
+      server.middlewares.use(
+        function middleware(req, res, next) {
+          // درخواست‌ها را مدیریت کنید
+        }
+      );
+    }
+  }
+}
+```
+
+#### `toolbar` option
+
+<p>
+
+**نوع:** `ReturnType<typeof getToolbarServerCommunicationHelpers>`<br />
+<Since v="4.7.0" />
+</p>
+
+شیئی که توابع callback برای تعامل با [نوار ابزار توسعه](/fa/reference/dev-toolbar-app-reference/) فراهم می‌کند:
+
+##### `toolbar.on()`
+
+<p>
+
+**نوع:** `<T>(event: string, callback: (data: T) => void) => void`<br />
+</p>
+
+تابعی که نام رویداد را به‌عنوان آرگومان اول و تابع callback را به‌عنوان آرگومان دوم می‌گیرد. این به شما امکان می‌دهد پیامی از برنامهٔ نوار ابزار توسعه با دادهٔ مرتبط با آن رویداد دریافت کنید.
+
+##### `toolbar.onAppInitialized()`
+
+<p>
+
+**نوع:** `(appId: string, callback: (data: Record<string, never>) => void) => void`<br />
+</p>
+
+تابعی که وقتی برنامهٔ نوار ابزار توسعه مقداردهی اولیه شود شلیک می‌شود. آرگومان اول شناسهٔ برنامه‌ای است که مقداردهی اولیه شده. آرگومان دوم تابع callback برای اجرا هنگام مقداردهی اولیهٔ برنامه است.
+
+##### `toolbar.onAppToggled()`
+
+<p>
+
+**نوع:** `(appId: string, callback: (data: { state: boolean; }) => void) => void`<br />
+</p>
+
+تابعی که وقتی برنامهٔ نوار ابزار توسعه روشن یا خاموش شود شلیک می‌شود. آرگومان اول شناسهٔ برنامه‌ای است که تغییر وضعیت داده. آرگومان دوم تابع callback است که وضعیت را برای اجرا هنگام تغییر وضعیت برنامه فراهم می‌کند.
+
+##### `toolbar.send()`
+
+<p>
+
+**نوع:** `<T>(event: string, payload: T) => void`<br />
+</p>
+
+تابعی که پیامی به نوار ابزار توسعه می‌فرستد که برنامه می‌تواند به آن گوش دهد. نام رویداد را به‌عنوان آرگومان اول و یک payload را به‌عنوان آرگومان دوم می‌گیرد که می‌تواند هر دادهٔ قابل سریال‌سازی باشد.
+
+#### `refreshContent()` option
+
+<p>
+
+**نوع:** `(options: { loaders?: Array<string>; context?: Record<string, any>; }) => Promise<void>`<br />
+<Since v="5.0.0" />
+</p>
+
+تابعی برای یکپارچه‌سازی‌ها تا هنگام `astro dev` به‌روزرسانی لایهٔ محتوا را تحریک کنند. مثلاً می‌توان از آن برای ثبت نقطهٔ پایانی webhook هنگام توسعه، یا باز کردن سوکت به CMS برای گوش دادن به تغییرات استفاده کرد.
+
+به‌صورت پیش‌فرض، `refreshContent()` همهٔ مجموعه‌ها را تازه می‌کند. می‌توانید به‌صورت اختیاری ویژگی `loaders` را بدهید که آرایه‌ای از نام‌های بارگذار است. اگر ارائه شود، فقط مجموعه‌هایی که از آن بارگذارها استفاده می‌کنند تازه می‌شوند. مثلاً یک یکپارچه‌سازی CMS می‌تواند از این ویژگی برای تازه کردن فقط مجموعه‌های خودش استفاده کند.
+
+همچنین می‌توانید شیء `context` را به بارگذارها بدهید. می‌توان از آن برای ارسال دادهٔ دلخواه مانند بدنهٔ webhook یا رویدادی از websocket استفاده کرد. 
+
+```ts title=my-integration.ts {19-22}
+{
+  name: 'my-integration',
+  hooks: {
+    'astro:server:setup': async ({ server, refreshContent }) => {
+      // یک نقطهٔ پایانی webhook سرور توسعه ثبت کنید
+      server.middlewares.use('/_refresh', async (req, res) => {
+        if(req.method !== 'POST') {
+          res.statusCode = 405
+          res.end('Method Not Allowed');
+          return
+        }
+        let body = '';
+        req.on('data', chunk => {
+          body += chunk.toString();
+        });
+        req.on('end', async () => {
+          try {
+            const webhookBody = JSON.parse(body);
+            await refreshContent({
+              context: { webhookBody },
+              loaders: ['my-loader']
+            });
+            res.writeHead(200, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ message: 'Content refreshed successfully' }));
+          } catch (error) {
+            res.writeHead(500, { 'Content-Type': 'application/json' });
+            res.end(JSON.stringify({ error: 'Failed to refresh content: ' + error.message }));
+          }
+        });
+      });
+    }
+  }
+}
+```
+
+سپس بارگذار می‌تواند به ویژگی `refreshContextData` دسترسی داشته باشد تا بدنهٔ webhook را بگیرد. برای اطلاعات بیشتر ویژگی [`refreshContextData`](/fa/reference/content-loader-reference/#loadercontextrefreshcontextdata) را ببینید.
+
+### `astro:server:start`
+
+**هوک قبلی:** [`astro:server:setup`](#astroserversetup)
+
+**هوک بعدی:** [`astro:server:done`](#astroserverdone)
+
+**چه زمانی:** درست پس از شلیک رویداد `listen()` سرور.
+
+**چرا:** برای رهگیری درخواست‌های شبکه در آدرس مشخص‌شده. اگر قصد دارید از این آدرس برای میان‌افزار استفاده کنید، به‌جای آن استفاده از `astro:server:setup` را در نظر بگیرید.
+
+```js
+'astro:server:start'?: (options: {
+  address: AddressInfo;
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+#### `address` option
+
+<p>
+
+**نوع:** `AddressInfo`
+</p>
+
+آدرس، خانواده و شمارهٔ پورت تأمین‌شده توسط [متد `server.address()` ماژول Net در Node.js](https://nodejs.org/api/net.html#serveraddress).
+
+### `astro:server:done`
+
+**هوک قبلی:** [`astro:server:start`](#astroserverstart)
+
+**چه زمانی:** درست پس از بسته شدن سرور توسعه.
+
+**چرا:** برای اجرای هر رویداد پاکسازی که ممکن است هنگام هوک‌های `astro:server:setup` یا `astro:server:start` تحریک کنید.
+
+```js
+'astro:server:done'?: (options: {
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+### `astro:build:start`
+
+**هوک قبلی:** [`astro:config:done`](#astroconfigdone)
+
+**هوک بعدی:** [`astro:build:setup`](#astrobuildsetup)
+
+**چه زمانی:** پس از رویداد `astro:config:done`، اما قبل از شروع ساخت production.
+
+**چرا:** برای راه‌اندازی هر شیء یا کلاینت سراسری لازم هنگام ساخت production. همچنین می‌تواند گزینه‌های پیکربندی ساخت را در [API آداپتور](/fa/reference/adapter-reference/) گسترش دهد.
+
+```js
+'astro:build:start'?: (options: {
+  logger: AstroIntegrationLogger;
+  setPrerenderer: (prerenderer: AstroPrerenderer | ((defaultPrerenderer: AstroPrerenderer) => AstroPrerenderer)) => void;
+}) => void | Promise<void>;
+```
+
+
+#### `setPrerenderer()` option
+
+<p>
+
+**نوع:** <code>(prerenderer: <a href="#astroprerenderer">AstroPrerenderer</a> | ((defaultPrerenderer: AstroPrerenderer) => AstroPrerenderer)) => void</code><br />
+<Since v="6.0.0" />
+</p>
+
+یک تابع callback برای تنظیم پیش‌رندرکنندهٔ سفارشی برای ساخت. این به آداپتورها امکان می‌دهد منطق پیش‌رندر خود را فراهم کنند.
+
+تابع یا مستقیماً یک [شیء `AstroPrerenderer`](#astroprerenderer) می‌پذیرد، یا یک تابع کارخانه که پیش‌رندرکنندهٔ پیش‌فرض را دریافت می‌کند و یک سفارشی برمی‌گرداند. این وقتی می‌خواهید رفتار پیش‌فرض را بپیچید یا گسترش دهید مفید است.
+
+```js
+'astro:build:start': ({ setPrerenderer }) => {
+  setPrerenderer((defaultPrerenderer) => ({
+    name: 'my-prerenderer',
+    async setup() {
+      // اختیاری: یک‌بار قبل از شروع پیش‌رندر فراخوانی می‌شود
+    },
+    async getStaticPaths() {
+      // آرایه‌ای از { pathname: string, route: RouteData } برمی‌گرداند
+      return defaultPrerenderer.getStaticPaths();
+    },
+    async render(request, { routeData }) {
+      // request: Request, options: { routeData: RouteData }
+      // برمی‌گرداند: Response
+    },
+    async teardown() {
+      // اختیاری: پس از پیش‌رندر همهٔ صفحات فراخوانی می‌شود
+    }
+  }));
+}
+```
+
+<ReadMore>جزئیات بیشتر دربارهٔ پیاده‌سازی یک پیش‌رندرکنندهٔ سفارشی را در [مرجع آداپتور](/fa/reference/adapter-reference/#custom-prerenderer) ببینید.</ReadMore>
+
+### `astro:build:setup`
+
+**هوک قبلی:** [`astro:build:start`](#astrobuildstart)
+
+**هوک بعدی:** [`astro:build:ssr`](#astrobuildssr)
+
+**چه زمانی:** پس از هوک `astro:build:start`، بلافاصله قبل از ساخت اجرا می‌شود.
+
+**چرا:** در این نقطه پیکربندی Vite برای ساخت کاملاً ساخته شده؛ این آخرین فرصت شما برای تغییر آن است. مثلاً برای بازنویسی برخی پیش‌فرض‌ها مفید است. اگر مطمئن نیستید باید از این هوک استفاده کنید یا از `astro:build:start`، به‌جای آن از `astro:build:start` استفاده کنید.
+
+```js
+'astro:build:setup'?: (options: {
+  vite: vite.InlineConfig;
+  pages: Map<string, PageBuildData>;
+  updateConfig: (newConfig: vite.InlineConfig) => void;
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+
+```
+
+#### `vite` option
+
+<p>
+
+**نوع:** [`InlineConfig`](https://vite.dev/guide/api-javascript.html#inlineconfig)
+</p>
+
+شیئی که به شما امکان می‌دهد به پیکربندی Vite استفاده‌شده در ساخت دسترسی داشته باشید.
+
+اگر نیاز به دسترسی به گزینه‌های پیکربندی در یکپارچه‌سازی دارید این می‌تواند مفید باشد:
+
+```js
+export default {
+  name: 'my-integration',
+  hooks: {
+    'astro:build:setup': ({ vite }) => {
+      const { publicDir, root } = vite;
+    },
+  }
+}
+```
+
+#### `pages` option
+
+<p>
+
+**نوع:** <code>Map\<string, <a href="#the-pagebuilddata-object">PageBuildData</a>\></code>
+</p>
+
+یک `Map` با فهرست صفحات به‌عنوان کلید و [دادهٔ ساخت آن‌ها](#the-pagebuilddata-object) به‌عنوان مقدار.
+
+می‌توان از آن برای انجام عملی اگر مسیر با معیاری مطابقت داشته باشد استفاده کرد:
+
+```js
+export default {
+  name: 'my-integration',
+  hooks: {
+    'astro:build:setup': ({ pages }) => {
+      pages.forEach((data) => {
+        if (data.route.pattern.test("/blog")) {
+          console.log(data.route.type);
+        }
+      });
+    },
+  }
+}
+```
+
+##### The `PageBuildData` object
+
+توصیف می‌کند صفحه چگونه ساخته شود.
+
+###### `PageBuildData.key`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="4.8.0" />
+</p>
+
+یک شناسهٔ یکتا برای صفحه مشخص می‌کند.
+
+###### `PageBuildData.component`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+URL کامپوننت منبع را مشخص می‌کند.
+
+###### `PageBuildData.route`
+
+<p>
+
+**نوع:** [`RouteData`](#routedata)
+</p>
+
+اطلاعات مسیر صفحه را توصیف می‌کند.
+
+###### `PageBuildData.moduleSpecifier`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+رشته‌ای تعریف می‌کند که می‌تواند به مسیر فایل ماژول حل شود.
+
+###### `PageBuildData.styles`
+
+<p>
+
+**نوع:** `Array<{ depth: number; order: number; sheet: { type: 'inline'; content: string } | { type: 'external'; src: string } }>`<br />
+<Since v="2.4.0" />
+</p>
+
+فهرستی از سبک‌ها برای رندر روی صفحه. هر سبک شامل `depth` آن در درخت کامپوننت‌ها و `order` نمایش روی صفحه است، و همچنین نشانه‌ای از این‌که آیا باید به‌صورت سبک درون‌خط یا خارجی اعمال شود.
+
+#### `updateConfig()` option
+
+<p>
+
+**نوع:** <code>(newConfig: <a href="https://vite.dev/guide/api-javascript.html#inlineconfig">InlineConfig</a>) => void</code>
+</p>
+
+یک تابع callback برای به‌روزرسانی گزینه‌های [Vite](https://vite.dev/) استفاده‌شده در ساخت. هر پیکربندی که ارائه دهید **با پیکربندی کاربر + به‌روزرسانی‌های پیکربندی سایر یکپارچه‌سازی‌ها ادغام می‌شود**، بنابراین می‌توانید کلیدها را حذف کنید!
+
+مثلاً می‌توان از آن برای تأمین یک افزونه به پروژهٔ کاربر استفاده کرد:
+
+```js
+import awesomeCssPlugin from 'awesome-css-vite-plugin';
+
+export default {
+  name: 'my-integration',
+  hooks: {
+    'astro:build:setup': ({ updateConfig }) => {
+      updateConfig({
+        plugins: [awesomeCssPlugin()],
+      })
+    }
+  }
+}
+```
+
+### `astro:build:ssr`
+
+**هوک قبلی:** [`astro:build:setup`](#astrobuildsetup)
+
+**هوک بعدی:** [`astro:build:generated`](#astrobuildgenerated)
+
+**چه زمانی:** پس از تکمیل ساخت SSR در production.
+
+**چرا:** برای دسترسی به مانیفست SSR و نگاشت نقاط ورود منتشرشده. هنگام ساخت SSR سفارشی در افزونه‌ها یا یکپارچه‌سازی‌ها مفید است.
+- `middlewareEntryPoint` مسیر سیستم فایل فایل میان‌افزار است؛
+
+```js
+'astro:build:ssr'?: (options: {
+  manifest: SerializedSSRManifest;
+  middlewareEntryPoint: URL | undefined;
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+#### `manifest` option
+
+<p>
+
+**نوع:** `SerializedSSRManifest`
+</p>
+
+با دسترسی به نسخهٔ سریال‌شدهٔ [`SSRManifest`](#ssrmanifest) به شما امکان می‌دهد ساخت سفارشی ایجاد کنید. همان اطلاعات `SSRManifest` را دارد، با برخی ویژگی‌ها تبدیل‌شده به قالب‌های قابل سریال‌سازی.
+
+مثال زیر پیکربندی [`i18n.strategy`](#ssrmanifesti18nstrategy) ذخیره‌شده در `manifest` را بررسی می‌کند:
+
+```js
+export default {
+  name: 'my-integration',
+  hooks: {
+    'astro:build:ssr': ({ manifest }) => {
+      const { i18n } = manifest;
+      if (i18n?.strategy === "domains-prefix-always") {
+        // کاری انجام دهید
+      }
+    },
+  },
+}
+```
+
+##### `manifest.rootDir`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نسخهٔ سریال‌شدهٔ [`SSRManifest.rootDir`](#ssrmanifestrootdir) را مشخص می‌کند.
+
+##### `manifest.srcDir`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نسخهٔ سریال‌شدهٔ [`SSRManifest.srcDir`](#ssrmanifestsrcdir) را مشخص می‌کند.
+
+##### `manifest.cacheDir`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نسخهٔ سریال‌شدهٔ [`SSRManifest.cacheDir`](#ssrmanifestcachedir) را مشخص می‌کند.
+
+##### `manifest.outDir`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نسخهٔ سریال‌شدهٔ [`SSRManifest.outDir`](#ssrmanifestoutdir) را مشخص می‌کند.
+
+##### `manifest.publicDir`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نسخهٔ سریال‌شدهٔ [`SSRManifest.publicDir`](#ssrmanifestpublicdir) را مشخص می‌کند.
+
+##### `manifest.buildClientDir`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نسخهٔ سریال‌شدهٔ [`SSRManifest.buildClientDir`](#ssrmanifestbuildclientdir) را مشخص می‌کند.
+
+##### `manifest.buildServerDir`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نسخهٔ سریال‌شدهٔ [`SSRManifest.buildServerDir`](#ssrmanifestbuildserverdir) را مشخص می‌کند.
+
+##### `manifest.routes`
+
+<p>
+
+**نوع:** `SerializedRouteInfo[]`
+</p>
+
+فهرستی از اطلاعات سریال‌شدهٔ مسیر تعریف می‌کند. هر مسیر همان ویژگی‌های [`SSRManifest.routes`](#ssrmanifestroutes) را دارد، با `routeData` تبدیل‌شده به قالب قابل سریال‌سازی JSON.
+
+##### `manifest.assets`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+فهرستی از مسیرهای فایل دارایی سریال‌شده تعریف می‌کند.
+
+##### `manifest.componentMetadata`
+
+<p>
+
+**نوع:** <code>[string, <a href="#ssrcomponentmetadata">SSRComponentMetadata</a>][]</code><br />
+<Since v="2.1.7" />
+</p>
+
+آرایه‌ای از جفت‌های کلید-مقدار تعریف می‌کند که عنصر اول شناسهٔ کامپوننت و عنصر دوم شیئی توصیف‌کنندهٔ متادیتای ساخت است.
+
+##### `manifest.inlinedScripts`
+
+<p>
+
+**نوع:** `[string, string][]`
+</p>
+
+آرایه‌ای از جفت‌های کلید-مقدار تعریف می‌کند که هر ورودی یک تاپل است. عنصر اول شناسهٔ اسکریپت و عنصر دوم محتوای اسکریپت است.
+
+##### `manifest.clientDirectives`
+
+<p>
+
+**نوع:** `[string, string][]`<br />
+<Since v="2.5.0" />
+</p>
+
+آرایه‌ای از جفت‌های کلید-مقدار تعریف می‌کند که عنصر اول نام دایرکتیو (مثلاً `load`، `visible`) و عنصر دوم کد پیاده‌سازی دایرکتیو است.
+
+##### `manifest.key`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="4.13.4" />
+</p>
+
+کلید رمزنگاری سریال‌شده به‌صورت رشته را مشخص می‌کند که برای رمزگذاری propهای جزیرهٔ سرور به‌کار می‌رود.
+
+#### `middlewareEntryPoint` option
+
+<p>
+
+**نوع:** `URL | undefined`<br />
+<Since v="2.8.0" />
+</p>
+
+مسیر فایل [میان‌افزار](/fa/guides/middleware/) را در معرض قرار می‌دهد.
+
+```js
+export default {
+  name: 'my-integration',
+  hooks: {
+    'astro:build:ssr': ({ middlewareEntryPoint }) => {
+      if (middlewareEntryPoint) {
+        // اگر میان‌افزاری وجود دارد عملیاتی انجام دهید
+      }
+    },
+  },
+}
+```
+
+### `astro:build:generated`
+
+<p>
+
+<Since v="1.3.0" />
+</p>
+
+**هوک قبلی:** [`astro:build:ssr`](#astrobuildssr)
+
+**هوک بعدی:** [`astro:build:done`](#astrobuilddone)
+
+**چه زمانی:** پس از این‌که ساخت ایستای production تولید مسیرها و دارایی‌ها را تمام کرد.
+
+**چرا:** برای دسترسی به مسیرها و دارایی‌های تولیدشده **قبل از** پاکسازی آرتیفکت‌های ساخت. این مورد استفاده بسیار غیرمعمول است. توصیه می‌کنیم از [`astro:build:done`](#astrobuilddone) استفاده کنید مگر واقعاً نیاز به دسترسی به فایل‌های تولیدشده قبل از پاکسازی داشته باشید.
+
+```js
+'astro:build:generated'?: (options: {
+  dir: URL;
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+#### `dir` option
+
+<p>
+
+**نوع:** [`URL`](https://developer.mozilla.org/en-US/docs/Web/API/URL)
+</p>
+
+یک مسیر URL به دایرکتوری خروجی ساخت.
+
+مثال زیر از ابزار داخلی [`fileURLToPath()`](https://nodejs.org/api/url.html#urlfileurltopathurl-options) در Node برای محاسبهٔ یک رشتهٔ مسیر مطلق معتبر برای فایلی ارائه‌شده توسط یکپارچه‌سازی استفاده می‌کند:
+
+```js
+import { fileURLToPath } from 'node:url';
+
+export default {
+  name: 'my-integration',
+  hooks: {
+    'astro:build:generated': ({ dir }) => {
+      const outFile = fileURLToPath(new URL('./my-integration.json', dir));
+    }
+  }
+}
+```
+
+### `astro:build:done`
+
+**هوک قبلی:** [`astro:build:generated`](#astrobuildgenerated)
+
+**چه زمانی:** پس از تکمیل ساخت production (SSG یا SSR).
+
+**چرا:** برای دسترسی به مسیرها و دارایی‌های تولیدشده برای گسترش (مثلاً کپی محتوا به دایرکتوری `/assets` تولیدشده). اگر قصد تبدیل دارایی‌های تولیدشده را دارید، توصیه می‌کنیم [API افزونهٔ Vite](https://vite.dev/guide/api-plugin.html) را بررسی کنید و به‌جای آن [از طریق `astro:config:setup` پیکربندی کنید](#updateconfig-option).
+
+```js
+'astro:build:done'?: (options: {
+  pages: { pathname: string }[];
+  dir: URL;
+  assets: Map<string, URL[]>;
+  logger: AstroIntegrationLogger;
+}) => void | Promise<void>;
+```
+
+#### `dir` option
+
+<p>
+
+**نوع:** [`URL`](https://developer.mozilla.org/en-US/docs/Web/API/URL)
+</p>
+
+یک مسیر URL به دایرکتوری خروجی ساخت.
+
+مثال زیر از ابزار داخلی [`fileURLToPath()`](https://nodejs.org/api/url.html#urlfileurltopathurl-options) در Node برای محاسبهٔ یک رشتهٔ مسیر مطلق معتبر برای فایلی ارائه‌شده توسط یکپارچه‌سازی قبل از نوشتن در آن استفاده می‌کند:
+
+```js
+import { writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+
+export default function myIntegration() {
+  return {
+    hooks: {
+      'astro:build:done': async ({ dir }) => {
+        const metadata = await getIntegrationMetadata();
+        // از fileURLToPath برای گرفتن رشتهٔ مسیر مطلق معتبر و چندسکویی استفاده کنید
+        const outFile = fileURLToPath(new URL('./my-integration.json', dir));
+        await writeFile(outFile, JSON.stringify(metadata));
+      }
+    }
+  }
+}
+```
+
+#### `assets` option
+
+<p>
+
+**نوع:** `Map<string, URL[]>`<br />
+<Since v="5.0.0" />
+</p>
+
+شامل URLهایی به مسیرهای فایل خروجی است، گروه‌بندی‌شده بر اساس ویژگی `pattern` در [`IntegrationResolvedRoute`](#integrationresolvedroute).
+
+#### `pages` option
+
+<p>
+
+**نوع:** `{ pathname: string }[]`
+</p>
+
+فهرستی از همهٔ صفحات تولیدشده. هر ورودی شیئی با یک ویژگی است:
+
+- `pathname` - مسیر نهایی صفحه.
+
+<h3 id="custom-hooks">هوک‌های سفارشی</h3>
+
+هوک‌های سفارشی را می‌توان با گسترش رابط `IntegrationHooks` از طریق [تقویت سراسری](https://www.typescriptlang.org/docs/handbook/declaration-merging.html#global-augmentation) به یکپارچه‌سازی‌ها اضافه کرد.
+
+```ts
+declare global {
+  namespace Astro {
+    export interface IntegrationHook {
+      'your:hook': (params: YourHookParameters) => Promise<void>
+    }
+  }
+}
+```
+
+Astro پیشوند `astro:` را برای هوک‌های داخلی آینده رزرو می‌کند. لطفاً هنگام نام‌گذاری هوک سفارشی پیشوند دیگری انتخاب کنید.
+
+<h2 id="astro-vite-environments">محیط‌های vite در Astro</h2>
+
+Astro محیط‌هایی را که Vite به‌صورت پیش‌فرض فراهم می‌کند، `ssr` و `client`، به ارث می‌برد. 
+
+علاوه بر این دو محیط دیگر وجود دارد که Astro می‌سازد:
+- `prerender` محیطی است که هنگام `build` به‌کار می‌رود و برای ساخت صفحات ایستا استفاده می‌شود.
+- `astro` محیطی است که هنگام توسعه به‌کار می‌رود و وقتی محیط `ssr` در Vite [یک محیط توسعهٔ قابل اجرا نیست](https://vite.dev/guide/api-environment-frameworks#runnabledevenvironment) به‌عنوان محیط SSR «ثانویه» استفاده می‌شود. 
+
+[محیط‌های Vite](https://vite.dev/guide/api-environment) استرو به شما امکان می‌دهند افزونه‌های Vite یکپارچه‌سازی را برای محیط‌های مختلف بهینه کنید. یکی از کاربردهای اصلی محیط‌های Vite توانایی اجرای شرطی و پیکربندی افزونه‌های Vite یکپارچه‌سازی است:
+
+```js
+resolveId(id) {
+  if (id === '\0virtual:foo') {
+    if (this.environment.name === 'client') {
+      throw new Error('This is a server-only module');
+    }
+    return 'export const foo = "bar"';
+  }
+}
+```
+
+<h2 id="integration-types-reference">مرجع نوع‌های یکپارچه‌سازی</h2>
+
+نوع‌های زیر را می‌توان از ماژول `astro` import کرد:
+
+```ts
+import type {
+  AstroIntegrationLogger,
+  AstroIntegrationMiddleware,
+  AstroMiddlewareInstance,
+  AstroPrerenderer,
+  ClientDirectiveConfig,
+  HookParameters,
+  IntegrationResolvedRoute,
+  RedirectConfig,
+  RouteData,
+  RoutePart,
+  RouteType,
+  SSRComponentMetadata,
+  SSRManifest,
+  ValidRedirectStatus,
+} from "astro";
+```
+
+### `AstroIntegrationLogger`
+
+نمونه‌ای از ثبت‌کنندهٔ Astro، مفید برای نوشتن لاگ. این ثبت‌کننده از همان [سطح لاگ](/fa/reference/cli-reference/#--verbose)
+configured via CLI.
+
+**Methods available** to write to terminal:
+- `logger.info("Message")`;
+- `logger.warn("Message")`;
+- `logger.error("Message")`;
+- `logger.debug("Message")`;
+
+همهٔ پیام‌ها با برچسبی که همان مقدار نام یکپارچه‌سازی را دارد پیشوند می‌شوند.
+
+```ts title="integration.ts" {8}
+import type { AstroIntegration } from "astro";
+export function formatIntegration(): AstroIntegration {
+  return {
+    name: "astro-format",
+    hooks: {
+      "astro:build:done": ({ logger }) => {
+        // کاری انجام دهید
+        logger.info("Integration ready.");
+      }
+    }
+  }
+}
+```
+
+مثال بالا پیامی را لاگ می‌کند که شامل پیام `info` ارائه‌شده است:
+
+```shell
+[astro-format] Integration ready.
+```
+
+برای لاگ کردن برخی پیام‌ها با برچسب متفاوت، از متد `.fork` برای مشخص کردن جایگزینی برای `name` پیش‌فرض استفاده کنید:
+
+```ts title="integration.ts" ".fork"
+import type { AstroIntegration } from "astro";
+export function formatIntegration(): AstroIntegration {
+  return {
+    name: "astro-format",
+    hooks: {
+      "astro:config:done": ({ logger }) => {
+        // کاری انجام دهید
+        logger.info("Integration ready.");
+      },
+      "astro:build:done": ({ logger }) => {
+        const buildLogger = logger.fork("astro-format/build");
+        // کاری انجام دهید
+        buildLogger.info("Build finished.")
+      }
+    }
+  }
+}
+```
+
+مثال بالا به‌صورت پیش‌فرض لاگ‌هایی با `[astro-format]` و در صورت مشخص شدن با `[astro-format/build]` تولید می‌کند:
+
+```shell
+[astro-format] Integration ready.
+[astro-format/build] Build finished.
+```
+
+### `AstroIntegrationMiddleware`
+
+<p>
+
+**نوع:** `{ order: "pre" | "post"; entrypoint: string | URL; }`
+</p>
+
+یک [میان‌افزار اضافه‌شده توسط یکپارچه‌سازی](#addmiddleware-option) را توصیف می‌کند.
+
+#### `AstroIntegrationMiddleware.order`
+
+<p>
+
+**نوع:** `"pre" | "post"`
+</p>
+
+مشخص می‌کند میان‌افزار باید قبل (`pre`) یا بعد (`post`) از سایر میان‌افزار اجرا شود.
+
+#### `AstroIntegrationMiddleware.entrypoint`
+
+<p>
+
+**نوع:** `string | URL`
+</p>
+
+مسیر import میان‌افزار را تعریف می‌کند.
+
+### `AstroMiddlewareInstance`
+
+<p>
+
+**نوع:** <code>\{ onRequest?: <a href="/fa/reference/modules/astro-middleware/#middlewarehandler">MiddlewareHandler</a>; \}</code>
+</p>
+
+شیئی حاوی ویژگی [`onRequest()`](/fa/reference/modules/astro-middleware/#onrequest) تعریف‌شده با تابع میان‌افزار پروژه وقتی وجود داشته باشد.
+
+### `AstroPrerenderer`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="6.0.0" />
+</p>
+
+یک [پیش‌رندر سفارشی](/fa/reference/adapter-reference/#custom-prerenderer) را توصیف می‌کند که آداپتورها می‌توانند برای کنترل پیش‌رندر صفحه فراهم کنند.
+
+#### `AstroPrerenderer.name`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نام یکتایی برای پیش‌رندر مشخص می‌کند.
+
+#### `AstroPrerenderer.setup()`
+
+<p>
+
+**نوع:** `() => Promise<void>`
+</p>
+
+متد اختیاری تعریف می‌کند که یک‌بار قبل از شروع پیش‌رندر فراخوانی می‌شود. این برای راه‌اندازی سرور پیش‌نمایش مفید است.
+
+#### `AstroPrerenderer.getStaticPaths()`
+
+<p>
+
+**نوع:** <code>() => Promise\<Array\<\{ pathname: string; route: <a href="#routedata">RouteData</a>; \}\>\></code>
+</p>
+
+فهرستی از اشیاء توصیف‌کنندهٔ مسیر پیش‌رندرشده و دادهٔ مرتبط با آن برمی‌گرداند.
+
+#### `AstroPrerenderer.render()`
+
+<p>
+
+**نوع:** <code>(request: Request, options: \{ routeData: <a href="#routedata">RouteData</a> \}) => Promise\<Response\></code>
+</p>
+
+متد اختیاری تعریف می‌کند که نحوهٔ رندر صفحه را توصیف می‌کند. Astro این را برای هر مسیر برگردانده‌شده توسط [`getStaticPaths()`](/fa/reference/routing-reference/#getstaticpaths) فراخوانی می‌کند.
+
+#### `AstroPrerenderer.teardown()`
+
+<p>
+
+**نوع:** `() => Promise<void>`
+</p>
+
+متد اختیاری تعریف می‌کند که وقتی همهٔ صفحات پیش‌رندر شدند یک‌بار فراخوانی می‌شود. این برای کارهای پاکسازی مانند توقف سرور پیش‌نمایش مفید است.
+
+### `ClientDirectiveConfig`
+
+<p>
+
+**نوع:** `{ name: string; entrypoint: string | URL; }`
+</p>
+
+یک [دایرکتیو کلاینت سفارشی اضافه‌شده توسط یکپارچه‌سازی](#addclientdirective-option) را توصیف می‌کند.
+
+#### `ClientDirectiveConfig.name`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نام سفارشی برای رویداد تحریک‌شده توسط دایرکتیو.
+
+#### `ClientDirectiveConfig.entrypoint`
+
+<p>
+
+**نوع:** `string | URL`
+</p>
+
+مسیر import کدی را تعریف می‌کند که هر وقت دایرکتیو استفاده شود اجرا می‌شود.
+
+### `HookParameters`
+
+می‌توانید نوع آرگومان‌های یک هوک را با دادن نام هوک به نوع کمکی `HookParameters` بگیرید.
+
+در مثال زیر، آرگومان `options` یک تابع طوری تایپ شده که با پارامترهای [هوک `astro:config:setup`](#astroconfigsetup) مطابقت داشته باشد:
+
+```ts /HookParameters(?:<.+>)?/
+import type { HookParameters } from 'astro';
+
+function mySetup(options: HookParameters<'astro:config:setup'>) {
+  options.updateConfig({ /* ... */ });
+}
+```
+
+### `IntegrationResolvedRoute`
+
+زیرمجموعه‌ای از [`RouteData`](#routedata) با ویژگی‌های نگاشت‌شدهٔ مجدد.
+
+```ts
+interface IntegrationResolvedRoute extends Pick<
+    RouteData,
+    'params' | 'pathname' | 'segments' | 'type' | 'redirect' | 'origin'
+  > & {
+  pattern: RouteData['route'];
+  patternRegex: RouteData['pattern'];
+  entrypoint: RouteData['component'];
+  isPrerendered: RouteData['prerender'];
+  redirectRoute?: IntegrationResolvedRoute;
+  fallbackRoutes: IntegrationResolvedRoute[];
+  generate: (data?: any) => string;
+}
+```
+
+#### `IntegrationResolvedRoute.pattern`
+
+<p>
+
+**نوع:** [`RouteData['route']`](#routedataroute)
+</p>
+
+به شما امکان می‌دهد نوع مسیر را بر اساس path آن شناسایی کنید. چند مثال از pathهای مرتبط با الگویشان:
+* `src/pages/index.astro` will be `/`
+* `src/pages/blog/[...slug].astro` برابر `/blog/[...slug]` خواهد بود
+* `src/pages/site/[blog]/[...slug].astro` برابر `/site/[blog]/[...slug]` خواهد بود
+
+#### `IntegrationResolvedRoute.patternRegex`
+
+<p>
+
+**نوع:** [`RouteData['pattern']`](#routedatapattern)
+</p>
+
+به شما امکان می‌دهد به regex استفاده‌شده برای مطابقت URL ورودی با مسیر درخواستی دسترسی داشته باشید.
+
+مثلاً با path برابر `[fruit]/about.astro`، regex برابر `/^\/([^/]+?)\/about\/?$/` خواهد بود. استفاده از `pattern.test("banana/about")` مقدار `true` برمی‌گرداند.
+
+#### `IntegrationResolvedRoute.entrypoint`
+
+<p>
+
+**نوع:** [`RouteData['component']`](#routedatacomponent)
+</p>
+
+pathname مربوط به URL کامپوننت منبع.
+
+#### `IntegrationResolvedRoute.isPrerendered`
+
+<p>
+
+**نوع:** [`RouteData['prerender']`](#routedataprerender)
+</p>
+
+تعیین می‌کند آیا مسیر از [رندر درخواستی](/fa/guides/on-demand-rendering/) استفاده می‌کند. مقدار برای پروژه‌های پیکربندی‌شده با موارد زیر `true` خواهد بود:
+* `output: 'static'` وقتی مسیر `const prerender = true` را export نکند 
+* `output: 'server'` وقتی مسیر `const prerender = false` را export کند
+
+#### `IntegrationResolvedRoute.redirectRoute`
+
+<p>
+
+**نوع:** `IntegrationResolvedRoute | undefined`
+</p>
+
+وقتی مقدار `IntegrationResolvedRoute.type` برابر `redirect` باشد، مقدار `IntegrationResolvedRoute` مقصد تغییر مسیر خواهد بود. در غیر این صورت مقدار undefined است.
+
+#### `IntegrationResolvedRoute.fallbackRoutes`
+
+<p>
+
+**نوع:** `IntegrationResolvedRoute[]`<br />
+<Since v="6.1.0" />
+</p>
+
+وقتی پروژه از [i18n با مسیرهای جایگزین](/fa/guides/internationalization/#fallback) استفاده کند، مقدار فهرستی از مسیرهایی خواهد بود که این مسیر وقتی locale درخواستی در دسترس نباشد به آن‌ها برمی‌گردد. محتوای جایگزین بسته به `i18n.routing.fallbackType` ممکن است به‌صورت تغییر مسیر یا بازنویسی سرو شود. در غیر این صورت مقدار آرایهٔ خالی است.
+
+
+#### `IntegrationResolvedRoute.generate()`
+
+<p>
+
+**نوع:** `(data?: any) => string`<br />
+<Since v="6.0.0" />
+</p>
+
+تابعی که پارامترهای اختیاری مسیر را فراهم می‌کند، آن‌ها را با الگوی مسیر درون‌یابی می‌کند و نام مسیر را برمی‌گرداند.
+
+مثلاً با مسیری مانند `/blog/[...id].astro`، تابع `generate()` می‌تواند برگرداند:
+
+```js
+generate({ id: 'presentation' }) // خروجی `/blog/presentation` خواهد بود
+```
+
+### `RedirectConfig`
+
+<p>
+
+**نوع:** <code>string | \{ status: <a href="#validredirectstatus">ValidRedirectStatus</a>; destination: string; \}</code>
+</p>
+
+مقصد تغییر مسیر را توصیف می‌کند. می‌تواند رشته یا شیئی حاوی اطلاعات کد وضعیت و مقصد باشد.
+
+### `RouteData`
+
+اطلاعات یک مسیر را توصیف می‌کند.
+
+#### `RouteData.route`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+الگوی مسیر فعلی را تعریف می‌کند. چند مثال از pathهای مرتبط با الگویشان:
+* `src/pages/index.astro` will be `/`
+* `src/pages/blog/[...slug].astro` برابر `/blog/[...slug]` خواهد بود
+* `src/pages/site/[blog]/[...slug].astro` برابر `/site/[blog]/[...slug]` خواهد بود
+
+#### `RouteData.component`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+URL کامپوننت منبع را مشخص می‌کند.
+
+#### `RouteData.params`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+به شما امکان می‌دهد به `params` مسیر دسترسی داشته باشید. مثلاً وقتی پروژه از [مسیرهای پویای](/fa/guides/routing/#dynamic-routes) زیر `/pages/[lang]/[...slug].astro` استفاده کند، مقدار `['lang', '...slug']` خواهد بود.
+
+#### `RouteData.pathname`
+
+<p>
+
+**نوع:** `string | undefined`
+</p>
+
+برای مسیرهای معمولی، مقدار pathname مربوط به URL جایی است که این مسیر سرو می‌شود. وقتی پروژه از [مسیرهای پویا](/fa/guides/routing/#dynamic-routes) (یعنی `[dynamic]` یا `[...spread]`) استفاده کند، pathname برابر undefined خواهد بود.
+
+#### `RouteData.distURL`
+
+<p>
+
+**نوع:** `URL[]`<br />
+<Since v="5.0.0" />
+</p>
+
+مسیرهای فایل‌های فیزیکی منتشرشده توسط این مسیر را تعریف می‌کند. وقتی مسیر پیش‌رندر نشده باشد، مقدار آرایهٔ خالی است.
+
+#### `RouteData.pattern`
+
+<p>
+
+**نوع:** `RegExp`
+</p>
+
+regex برای مطابقت URL ورودی با مسیر درخواستی را مشخص می‌کند.
+
+مثلاً با path برابر `[fruit]/about.astro`، regex برابر `/^\/([^/]+?)\/about\/?$/` خواهد بود. استفاده از `pattern.test("banana/about")` مقدار `true` برمی‌گرداند.
+
+#### `RouteData.segments`
+
+<p>
+
+**نوع:** <code><a href="#routepart">RoutePart</a>[][]</code>
+</p>
+
+به شما امکان می‌دهد به [`params`](#routedataparams) مسیر با متادیتای اضافی دسترسی داشته باشید. هر شیء ویژگی‌های زیر را دارد:
+* `content`: the `param` name,
+* `dynamic`: این‌که آیا مسیر پویا است یا نه،
+* `spread`: این‌که آیا مسیر پویا از نحو spread استفاده می‌کند یا نه.
+
+مثلاً مسیر زیر `/pages/[blog]/[...slug].astro` این بخش‌ها را خروجی می‌دهد:
+
+```js
+[
+  [ { content: 'pages', dynamic: false, spread: false } ],
+  [ { content: 'blog', dynamic: true, spread: false } ],
+  [ { content: '...slug', dynamic: true, spread: true } ]
+]
+```
+
+#### `RouteData.type`
+
+<p>
+
+**نوع:** [`RouteType`](#routetype)
+</p>
+
+به شما امکان می‌دهد [نوع مسیر](#routetype) را شناسایی کنید.
+
+#### `RouteData.prerender`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+تعیین می‌کند آیا مسیر از [رندر درخواستی](/fa/guides/on-demand-rendering/) استفاده می‌کند یا در زمان ساخت به‌صورت ایستا پیش‌رندر می‌شود.
+
+همچنین [`prerendered`](/fa/reference/routing-reference/#prerender) را در مرجع مسیریابی ببینید.
+
+#### `RouteData.redirect`
+
+<p>
+
+**نوع:** <code><a href="#redirectconfig">RedirectConfig</a> | undefined</code>
+</p>
+
+به شما امکان می‌دهد به مسیر مقصد تغییر مسیر دسترسی داشته باشید.
+
+#### `RouteData.redirectRoute`
+
+<p>
+
+**نوع:** `RouteData | undefined`
+</p>
+
+`RouteData` مقصد تغییر مسیر را وقتی [`RouteData.type`](#routedatatype) برابر `redirect` است مشخص می‌کند.
+
+#### `RouteData.fallbackRoutes`
+
+<p>
+
+**نوع:** `RouteData[]`<br />
+<Since v="3.5.6" />
+</p>
+
+فهرستی از `RouteData` برای جایگزینی تعریف می‌کند وقتی [`i18n.fallback`](/fa/reference/configuration-reference/#i18nfallback) فهرستی از localeها دارد.
+
+#### `RouteData.isIndex`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+مشخص می‌کند آیا مسیر یک index دایرکتوری است (مثلاً `src/pages/index.astro`، `src/pages/blog/index.astro`).
+
+#### `RouteData.origin`
+
+<p>
+
+**نوع:** `'internal' | 'external' | 'project'`<br />
+<Since v="5.0.0" />
+</p>
+
+تعیین می‌کند مسیر از هستهٔ Astro (`internal`)، یک یکپارچه‌سازی (`external`) یا پروژهٔ کاربر (`project`) می‌آید.
+
+### `RoutePart`
+
+<p>
+
+**نوع:** `{ content: string; dynamic: boolean; spread: boolean; }`
+</p>
+
+یک بخش مسیر را توصیف می‌کند.
+
+#### `RoutePart.content`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نام پارامتر مسیر را مشخص می‌کند. مثلاً:
+* `about.astro` نام `about` دارد
+* `[slug].astro` نام `slug` دارد
+* `[...id].astro` has the name `id`
+
+#### `RoutePart.dynamic`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+این‌که آیا مسیر پویا است یا نه.
+
+#### `RoutePart.spread`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+این‌که آیا مسیر پویا از نحو spread استفاده می‌کند یا نه.
+
+### `RouteType`
+
+<p>
+
+**نوع:** `'page' | 'endpoint' | 'redirect' | 'fallback'`
+</p>
+
+A union of supported route types:
+
+* `page`: مسیری که در سیستم فایل زندگی می‌کند، معمولاً یک کامپوننت Astro
+* `endpoint`: مسیری که در سیستم فایل زندگی می‌کند، معمولاً یک فایل JS که متدهای نقطهٔ پایانی را در معرض قرار می‌دهد
+* `redirect`: مسیری که به مسیر دیگری که در سیستم فایل زندگی می‌کند اشاره می‌کند
+* `fallback`: مسیری که در سیستم فایل وجود ندارد و باید با روش‌های دیگر، معمولاً میان‌افزار، مدیریت شود
+
+### `SSRComponentMetadata`
+
+<p>
+
+**نوع:** `{ propagation: PropagationHint; containsHead: boolean; }`
+</p>
+
+متادیتای ساخت کامپوننت رندرشده توسط سرور را توصیف می‌کند.
+
+#### `SSRComponentMetadata.propagation`
+
+<p>
+
+**نوع:** `'none' | 'self' | 'in-tree'`
+</p>
+
+توصیفی از نحوهٔ رندر محتوای head از این کامپوننت، از جمله این‌که آیا زمان اجرای Astro باید منتظر کامپوننت بماند:
+- `none`: کامپوننت محتوای head را منتشر نمی‌کند.
+- `self`: کامپوننت محتوای head را اضافه می‌کند.
+- `in-tree`: کامپوننت دیگری داخل درخت وابستگی این کامپوننت محتوای head را اضافه می‌کند.
+
+#### `SSRComponentMetadata.containsHead`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+تعیین می‌کند آیا کامپوننت محتوای head دارد.
+
+### `SSRManifest`
+
+شیئی حاوی پیکربندی ساخت و متادیتای پروژه که آداپتورهای سرور در زمان اجرا برای سرو صفحات رندر درخواستی به‌کار می‌برند.
+
+#### `SSRManifest.adapterName`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نام [آداپتور سرور](/fa/guides/on-demand-rendering/#server-adapters) استفاده‌شده برای رندر درخواستی را تعریف می‌کند.
+
+#### `SSRManifest.routes`
+
+<p>
+
+**نوع:** `RouteInfo[]`
+</p>
+
+فهرستی از اطلاعات مسیرهای موجود در این پروژه. هر ورودی ویژگی‌های زیر را دارد.
+
+##### `RouteInfo.routeData`
+
+<p>
+
+**نوع:** [`RouteData`](#routedata)
+</p>
+
+شیئی که اطلاعات شناخته‌شده دربارهٔ یک مسیر را توصیف می‌کند.
+
+##### `RouteInfo.file`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+مسیر فایل نقطهٔ ورود مسیر ساخته‌شده را مشخص می‌کند.
+
+##### `RouteInfo.links`
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+فهرستی از [عنصر HTML `link`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/link) مورد نیاز این مسیر تعریف می‌کند.
+
+##### `RouteInfo.scripts`
+
+<p>
+
+**نوع:** `Array<{ children: string; stage: string } | { type: 'inline' | 'external'; value: string }>`
+</p>
+
+فهرستی از اسکریپت‌های مرتبط با این مسیر تعریف می‌کند. شامل اسکریپت‌های تزریق‌شده توسط یکپارچه‌سازی با ویژگی‌های `children` و `stage` و اسکریپت‌های hoistشده با ویژگی‌های `type` و `value` است.
+
+##### `RouteInfo.styles`
+
+<p>
+
+**نوع:** `Array<{ type: "inline"; content: string; } | { type: "external"; src: string; }>`<br />
+<Since v="2.4.0" />
+</p>
+
+فهرست شیوه‌نامه‌های مرتبط با این مسیر را تعریف می‌کند. شامل سبک‌های درون‌خط و URLهای شیوه‌نامه است.
+
+#### `SSRManifest.site`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+[`site` پیکربندی‌شده](/fa/reference/configuration-reference/#site) را مشخص می‌کند.
+
+#### `SSRManifest.base`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+[مسیر `base` پیکربندی‌شده](/fa/reference/configuration-reference/#base) برای استقرار را مشخص می‌کند.
+
+#### `SSRManifest.userAssetsBase`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="5.3.1" />
+</p>
+
+مسیر پایه برای استفاده در حالت توسعه برای دارایی‌های تولیدشده توسط کاربر، مانند اسکریپت‌ها و سبک‌ها، را مشخص می‌کند.
+
+#### `SSRManifest.trailingSlash`
+
+<p>
+
+**نوع:** [`AstroConfig['trailingSlash']`](/fa/reference/configuration-reference/#trailingslash)<br />
+<Since v="3.5.4" />
+</p>
+
+[رفتار پیکربندی‌شده برای اسلش انتهایی](/fa/reference/configuration-reference/#trailingslash) را در حالت توسعه و برای صفحات رندر درخواستی مشخص می‌کند.
+
+#### `SSRManifest.buildFormat`
+
+<p>
+
+**نوع:** [`NonNullable<AstroConfig['build']>['format']`](/fa/reference/configuration-reference/#buildformat)<br />
+<Since v="4.2.2" />
+</p>
+
+[قالب فایل خروجی پیکربندی‌شده](/fa/reference/configuration-reference/#buildformat) را مشخص می‌کند.
+
+#### `SSRManifest.compressHTML`
+
+<p>
+
+**نوع:** `boolean | "jsx"`<br />
+<Since v="2.7.2" />
+</p>
+
+تعیین می‌کند آیا [کوچک‌سازی HTML در پیکربندی پروژه فعال است](/fa/reference/configuration-reference/#compresshtml).
+
+#### `SSRManifest.assetsPrefix`
+
+<p>
+
+**نوع:** `string | ({ fallback: string; } & Record<string, string>) | undefined`<br />
+<Since v="2.3.1" />
+</p>
+
+[پیشوند پیکربندی‌شده برای پیوندهای دارایی تولیدشده توسط Astro](/fa/reference/configuration-reference/#buildassetsprefix) را مشخص می‌کند.
+
+#### `SSRManifest.renderers`
+
+<p>
+
+**نوع:** <code><a href="/fa/reference/renderer-reference/#ssrloadedrenderer">SSRLoadedRenderer</a>[]</code>
+</p>
+
+فهرستی از رندرکننده‌ها (مثلاً React، Vue، Svelte، MDX) در دسترس برای استفادهٔ سرور.
+
+#### `SSRManifest.serverLike`
+
+<p>
+
+**نوع:** `boolean`<br />
+<Since v="6.0.0" />
+</p>
+
+تعیین می‌کند آیا این برنامه از مسیرهای رندر درخواستی استفاده می‌کند.
+
+#### `SSRManifest.clientDirectives`
+
+<p>
+
+**نوع:** `Map<string, string>`<br />
+<Since v="2.5.0" />
+</p>
+
+نگاشتی از نام‌های دایرکتیو کلاینت (مثلاً `load`، `visible`) به کد پیاده‌سازی آن‌ها تعریف می‌کند. شامل هم [دایرکتیوهای کلاینت داخلی](/fa/reference/directives-reference/#client-directives) و هم [دایرکتیوهای کلاینت سفارشی](/fa/reference/directives-reference/#custom-client-directives) است.
+
+#### `SSRManifest.entryModules`
+
+<p>
+
+**نوع:** `Record<string, string>`
+</p>
+
+نگاشتی از نقاط ورود به مسیرهای فایل خروجی آن‌ها تعریف می‌کند.
+
+#### `SSRManifest.inlinedScripts`
+
+<p>
+
+**نوع:** `Map<string, string>`<br />
+<Since v="4.5.0" />
+</p>
+
+نگاشتی از شناسه‌های اسکریپت به محتوایشان برای اسکریپت‌هایی که در خروجی HTML درون‌خط می‌شوند تعریف می‌کند.
+
+#### `SSRManifest.assets`
+
+<p>
+
+**نوع:** `Set<string>`
+</p>
+
+مجموعه‌ای از مسیرهای فایل برای همهٔ دارایی‌های بخشی از ساخت تعریف می‌کند.
+
+#### `SSRManifest.componentMetadata`
+
+<p>
+
+**نوع:** <code>Map\<string, <a href="#ssrcomponentmetadata">SSRComponentMetadata</a>\></code><br />
+<Since v="2.1.7" />
+</p>
+
+نگاشتی از شناسه‌های کامپوننت به متادیتای ساخت آن‌ها تعریف می‌کند. هر ورودی اطلاعاتی دربارهٔ رفتار [`propagation`](#ssrcomponentmetadatapropagation) و این‌که آیا عناصر head دارد دارد.
+
+#### `SSRManifest.pageModule`
+
+<p>
+
+**نوع:** `{ page: ImportComponentInstance; onRequest?: MiddlewareHandler; }`<br />
+<Since v="2.7.0" />
+</p>
+
+اطلاعاتی دربارهٔ یک ماژول صفحه مشخص می‌کند.
+
+##### `SSRManifest.pageModule.page()`
+
+<p>
+
+**نوع:** `() => Promise<ComponentInstance>`
+</p>
+
+تابعی برای بازیابی نمونه‌ای از کامپوننت صفحه.
+
+##### `SSRManifest.pageModule.onRequest()`
+
+<p>
+
+**نوع:** [`MiddlewareHandler`](/fa/reference/modules/astro-middleware/#middlewarehandler)<br />
+<Since v="3.0.3" />
+</p>
+
+یک [تابع میان‌افزار Astro](/fa/reference/modules/astro-middleware/#onrequest) وقتی در پروژهٔ کاربر تعریف شده باشد.
+
+#### `SSRManifest.pageMap`
+
+<p>
+
+**نوع:** <code>Map\<string, () => Promise\<<a href="#ssrmanifestpagemodule">typeof pageModule</a>\>\></code>
+</p>
+
+نگاشتی از مسیرهای کامپوننت به نمونه‌های قابل import آن‌ها تعریف می‌کند.
+
+#### `SSRManifest.serverIslandMappings`
+
+<p>
+
+**نوع:** `() => Promise<ServerIslandMappings> | ServerIslandMappings`<br />
+<Since v="6.0.0" />
+</p>
+
+شیء، یا تابعی که شیء برمی‌گرداند، توصیف‌کنندهٔ نگاشت جزایر سرور موجود.
+
+##### `SSRManifest.serverIslandMappings.serverIslandMap`
+
+<p>
+
+**نوع:** `Map<string, () => Promise<ComponentInstance>>`<br />
+<Since v="4.12.0" />
+</p>
+
+نگاشتی از شناسه‌های جزیرهٔ سرور به نمونه‌های کامپوننت آن‌ها تعریف می‌کند.
+
+##### `SSRManifest.serverIslandMappings.serverIslandNameMap`
+
+<p>
+
+**نوع:** `Map<string, string>`<br />
+<Since v="4.12.0" />
+</p>
+
+نگاشتی از مسیرهای کامپوننت جزیرهٔ سرور به نام‌های اختصاص‌یافته تعریف می‌کند.
+
+#### `SSRManifest.key`
+
+<p>
+
+**نوع:** `Promise<CryptoKey>`<br />
+<Since v="4.13.4" />
+</p>
+
+[کلید رمزنگاری](https://developer.mozilla.org/en-US/docs/Web/API/CryptoKey) استفاده‌شده برای رمزگذاری propهای جزیرهٔ سرور را تعیین می‌کند.
+
+#### `SSRManifest.i18n`
+
+<p>
+
+**نوع:** `SSRManifestI18n | undefined`<br />
+<Since v="3.5.0" />
+</p>
+
+[پیکربندی `i18n` حل‌شده](/fa/reference/configuration-reference/#i18n) را وقتی در پروژه فعال باشد مشخص می‌کند.
+
+##### `SSRManifest.i18n.strategy`
+
+<p>
+
+**نوع:** `"manual" | "pathname-prefix-always" | "pathname-prefix-other-locales" | "pathname-prefix-always-no-redirect" | "domains-prefix-always" | "domains-prefix-other-locales" | "domains-prefix-always-no-redirect"`
+</p>
+
+[استراتژی مسیریابی i18n](/fa/reference/configuration-reference/#i18nrouting) پیکربندی‌شده را تعریف می‌کند. این نحوهٔ مدیریت localeها در URLها و رخ دادن تغییر مسیر را تعیین می‌کند.
+
+##### `SSRManifest.i18n.locales`
+
+<p>
+
+**نوع:** `Locales`
+</p>
+
+فهرستی از [localeهای پشتیبانی‌شدهٔ پیکربندی‌شده در پروژه](/fa/reference/configuration-reference/#i18nlocales) مشخص می‌کند.
+
+##### `SSRManifest.i18n.defaultLocale`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+[locale پیش‌فرض پیکربندی‌شده در پروژه](/fa/reference/configuration-reference/#i18ndefaultlocale) را تعیین می‌کند.
+
+##### `SSRManifest.i18n.fallback`
+
+<p>
+
+**نوع:** `Record<string, string> | undefined`
+</p>
+
+نگاشتی از localeها به localeهای جایگزین طبق [پیکربندی در `i18n.fallback`](/fa/reference/configuration-reference/#i18nfallback) مشخص می‌کند.
+
+##### `SSRManifest.i18n.fallbackType`
+
+<p>
+
+**نوع:** `"redirect" | "rewrite"`
+</p>
+
+[استراتژی جایگزین پیکربندی‌شده برای پروژه](/fa/reference/configuration-reference/#i18nroutingfallbacktype) را تعیین می‌کند.
+
+##### `SSRManifest.i18n.domainLookupTable`
+
+<p>
+
+**نوع:** `Record<string, string>`
+</p>
+
+نگاشتی از [دامنه‌های پیکربندی‌شده](/fa/reference/configuration-reference/#i18ndomains) به localeهای مرتبط.
+
+#### `SSRManifest.middleware`
+
+<p>
+
+**نوع:** <code>() => Promise\<<a href="#astromiddlewareinstance">AstroMiddlewareInstance</a>\> | <a href="#astromiddlewareinstance">AstroMiddlewareInstance</a></code><br />
+<Since v="4.2.5" />
+</p>
+
+نمونه‌ای برای بارگذاری میان‌افزار تعریف می‌کند.
+
+#### `SSRManifest.actions`
+
+<p>
+
+**نوع:** <code>() => Promise\<\{ server: Record\<string, <a href="/fa/reference/modules/astro-actions/#actionclient">ActionClient</a>\>; \}\> | \{ server: Record\<string, <a href="/fa/reference/modules/astro-actions/#actionclient">ActionClient</a>\>; \}</code><br />
+<Since v="5.4.2" />
+</p>
+
+شیء، یا تابعی که شیء برمی‌گرداند، با ویژگی `server` که نام actionها را به توابع قابل فراخوانی نگاشت می‌کند.
+
+#### `SSRManifest.sessionDriver()`
+
+<p>
+
+**نوع:** `() => Promise<{ default: SessionDriverFactory | null }>`<br />
+<Since v="6.0.0" />
+</p>
+
+[درایور جلسهٔ پیکربندی‌شده](/fa/reference/configuration-reference/#sessiondriver) را وقتی فعال باشد بازیابی می‌کند.
+
+#### `SSRManifest.checkOrigin`
+
+<p>
+
+**نوع:** `boolean`<br />
+<Since v="4.6.0" />
+</p>
+
+تعیین می‌کند آیا [بررسی origin در پیکربندی امنیت فعال است](/fa/reference/configuration-reference/#securitycheckorigin).
+
+#### `SSRManifest.allowedDomains`
+
+<p>
+
+**نوع:** <code>Partial\<<a href="/fa/reference/modules/astro-assets/#remotepattern">RemotePattern</a>\>[]</code>
+</p>
+
+[فهرست پیکربندی‌شدهٔ الگوهای میزبان مجاز](/fa/reference/configuration-reference/#securityalloweddomains) را برای درخواست‌های ورودی هنگام استفاده از رندر درخواستی مشخص می‌کند.
+
+#### `SSRManifest.sessionConfig`
+
+<p>
+
+**نوع:** <code><a href="/fa/reference/configuration-reference/#session-options">SessionConfig\<TDriver\></a> & \{ driverModule?: () => Promise\<\{ default: () => unstorage.Driver \}\>; }</code><br />
+<Since v="5.1.0" />
+</p>
+
+شیئی حاوی [پیکربندی جلسهٔ حل‌شده](/fa/reference/configuration-reference/#session-options) و ویژگی اضافی تعریف‌کنندهٔ درایور در حال استفاده.
+
+#### `SSRManifest.cacheDir`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="5.2.0" />
+</p>
+
+[دایرکتوری پیکربندی‌شده برای کش آرتیفکت‌های ساخت](/fa/reference/configuration-reference/#cachedir) را مشخص می‌کند.
+
+#### `SSRManifest.srcDir`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="5.2.0" />
+</p>
+
+[دایرکتوری پیکربندی‌شده‌ای که Astro سایت را از آن می‌خواند](/fa/reference/configuration-reference/#srcdir) را مشخص می‌کند.
+
+#### `SSRManifest.outDir`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="5.2.0" />
+</p>
+
+[دایرکتوری پیکربندی‌شده برای نوشتن ساخت نهایی](/fa/reference/configuration-reference/#outdir) را مشخص می‌کند.
+
+#### `SSRManifest.rootDir`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="6.0.0" />
+</p>
+
+URL حل‌شده برای [دایرکتوری پیکربندی‌شده به‌عنوان ریشهٔ پروژه](/fa/reference/configuration-reference/#root) را مشخص می‌کند.
+
+#### `SSRManifest.publicDir`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="5.2.0" />
+</p>
+
+[دایرکتوری پیکربندی‌شده برای دارایی‌های ایستا](/fa/reference/configuration-reference/#publicdir) را مشخص می‌کند.
+
+#### `SSRManifest.assetsDir`
+
+<p>
+
+**نوع:** `string`<br />
+<Since v="6.0.0" />
+</p>
+
+[دایرکتوری پیکربندی‌شده برای دارایی‌های تولیدشده](/fa/reference/configuration-reference/#buildassets) در خروجی ساخت را مشخص می‌کند.
+
+#### `SSRManifest.buildClientDir`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="5.2.0" />
+</p>
+
+مسیری را تعیین می‌کند که آرتیفکت‌های ساخت سمت کلاینت (مثلاً JavaScript، CSS) داخل دایرکتوری ساخت خروجی داده می‌شوند.
+
+#### `SSRManifest.buildServerDir`
+
+<p>
+
+**نوع:** `URL`<br />
+<Since v="5.2.0" />
+</p>
+
+مسیری را تعیین می‌کند که آرتیفکت‌های ساخت سمت سرور داخل دایرکتوری ساخت خروجی داده می‌شوند.
+
+#### `SSRManifest.csp`
+
+<p>
+
+**نوع:** `SSRManifestCSP | undefined`<br />
+<Since v="5.9.0" />
+</p>
+
+[پیکربندی سیاست امنیت محتوا](/fa/reference/configuration-reference/#securitycsp) را توصیف می‌کند.
+
+##### `SSRManifest.csp.cspDestination`
+
+<p>
+
+**نوع:** `'adapter' | 'meta' | 'header' | undefined`
+</p>
+
+مشخص می‌کند آیا دایرکتیوهای CSP باید به‌صورت عنصر `meta`، به‌صورت `header` پاسخ، یا توسط [آداپتور وقتی تنظیم هدرهای پاسخ را پشتیبانی کند](/fa/reference/adapter-reference/#staticheaders) تزریق شوند.
+
+##### `SSRManifest.csp.algorithm`
+
+<p>
+
+**نوع:** `'SHA-256' | 'SHA-384' | 'SHA-512'`
+</p>
+
+[تابع hash پیکربندی‌شده](/fa/reference/configuration-reference/#securitycspalgorithm) را مشخص می‌کند.
+
+##### `SSRManifest.csp.scriptHashes`
+
+:::caution[Deprecated]
+به‌جای آن از [`scriptDirective`](#ssrmanifestcspscriptdirective) استفاده کنید. این ویژگی فقط hashهای محدود به دایرکتیو عمومی `script-src` را فهرست می‌کند. در نسخهٔ اصلی آینده حذف خواهد شد.
+:::
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+فهرستی از hashهای تولیدشده برای اسکریپت‌های پروژه و [hashهای تأمین‌شده توسط کاربر](/fa/reference/configuration-reference/#securitycspscriptdirectivehashes) برای اسکریپت‌های خارجی مشخص می‌کند.
+
+##### `SSRManifest.csp.scriptResources`
+
+:::caution[Deprecated]
+به‌جای آن از [`scriptDirective`](#ssrmanifestcspscriptdirective) استفاده کنید. این ویژگی فقط منابع محدود به دایرکتیو عمومی `script-src` را فهرست می‌کند. در نسخهٔ اصلی آینده حذف خواهد شد.
+:::
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+فهرستی از منابع معتبر مشخص می‌کند که [منابع اسکریپت پیکربندی‌شده](/fa/reference/configuration-reference/#securitycspscriptdirectiveresources) و [منابع اسکریپت تزریق‌شده](/fa/reference/api-reference/#cspinsertscriptresource) را ترکیب می‌کند.
+
+##### `SSRManifest.csp.isStrictDynamic`
+
+:::caution[Deprecated]
+به‌جای آن از [`scriptDirective.strictDynamic`](#ssrmanifestcspscriptdirective) استفاده کنید. در نسخهٔ اصلی آینده حذف خواهد شد.
+:::
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+تعیین می‌کند آیا پشتیبانی از [تزریق پویای اسکریپت در پیکربندی فعال است](/fa/reference/configuration-reference/#securitycspscriptdirectivestrictdynamic).
+
+##### `SSRManifest.csp.scriptDirective`
+
+<p>
+
+**نوع:** `{ resources: Array<string | { resource: string; kind: 'element' | 'attribute' | 'default' }>; hashes: Array<string | { hash: string; kind: 'element' | 'attribute' | 'default' }>; strictDynamic: boolean }`<br />
+<Since v="7.1.0" />
+</p>
+
+منابع، hashها و پشتیبانی [`'strict-dynamic'`](/fa/reference/configuration-reference/#securitycspscriptdirectivestrictdynamic) را برای خانوادهٔ دایرکتیوهای `script-src` توصیف می‌کند. هر منبع یا hash می‌تواند از طریق ویژگی `kind` دایرکتیو خاص‌تری را هدف بگیرد. برای `script-src-elem` از `'element'`، برای `script-src-attr` از `'attribute'`، یا برای `script-src` از `'default'` (همان رشتهٔ ساده) استفاده کنید.
+
+##### `SSRManifest.csp.styleHashes`
+
+:::caution[Deprecated]
+به‌جای آن از [`styleDirective`](#ssrmanifestcspstyledirective) استفاده کنید. این ویژگی فقط hashهای محدود به دایرکتیو عمومی `style-src` را فهرست می‌کند. در نسخهٔ اصلی آینده حذف خواهد شد.
+:::
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+فهرستی از hashهای تولیدشده برای سبک‌های پروژه و [hashهای تأمین‌شده توسط کاربر](/fa/reference/configuration-reference/#securitycspstyledirectivehashes) برای سبک‌های خارجی مشخص می‌کند.
+
+##### `SSRManifest.csp.styleResources`
+
+:::caution[Deprecated]
+به‌جای آن از [`styleDirective`](#ssrmanifestcspstyledirective) استفاده کنید. این ویژگی فقط منابع محدود به دایرکتیو عمومی `style-src` را فهرست می‌کند. در نسخهٔ اصلی آینده حذف خواهد شد.
+:::
+
+<p>
+
+**نوع:** `string[]`
+</p>
+
+فهرستی از منابع معتبر مشخص می‌کند که [منابع سبک پیکربندی‌شده](/fa/reference/configuration-reference/#securitycspstyledirectiveresources) و [منابع سبک تزریق‌شده](/fa/reference/api-reference/#cspinsertstyleresource) را ترکیب می‌کند.
+
+##### `SSRManifest.csp.styleDirective`
+
+<p>
+
+**نوع:** `{ resources: Array<string | { resource: string; kind: 'element' | 'attribute' | 'default' }>; hashes: Array<string | { hash: string; kind: 'element' | 'attribute' | 'default' }> }`<br />
+<Since v="7.1.0" />
+</p>
+
+منابع و hashها را برای خانوادهٔ دایرکتیوهای `style-src` توصیف می‌کند. هر منبع یا hash می‌تواند از طریق ویژگی `kind` دایرکتیو خاص‌تری را هدف بگیرد. برای `style-src-elem` از `'element'`، برای `style-src-attr` از `'attribute'`، یا برای `style-src` از `'default'` (همان رشتهٔ ساده) استفاده کنید.
+
+##### `SSRManifest.csp.directives`
+
+<p>
+
+**نوع:** `CspDirective[]`
+</p>
+
+[فهرست پیکربندی‌شدهٔ منابع معتبر](/fa/reference/configuration-reference/#securitycspdirectives) را برای انواع محتوای خاص مشخص می‌کند.
+
+#### `SSRManifest.devToolbar`
+
+<p>
+
+**نوع:** `{ enabled: boolean; latestAstroVersion: string | undefined; debugInfoOutput: string | undefined; }`<br />
+<Since v="6.0.0" />
+</p>
+
+تنظیمات حل‌شدهٔ نوار ابزار توسعه را توصیف می‌کند.
+
+##### `SSRManifest.devToolbar.enabled`
+
+<p>
+
+**نوع:** `boolean`<br />
+<Since v="6.0.0" />
+</p>
+
+تعیین می‌کند [آیا نوار ابزار توسعه فعال است](/fa/reference/configuration-reference/#devtoolbarenabled).
+
+##### `SSRManifest.devToolbar.latestAstroVersion`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+آخرین نسخهٔ موجود Astro را مشخص می‌کند. برای اطلاع‌رسانی به کاربر در نوار ابزار توسعه وقتی به‌روزرسانی در دسترس است به‌کار می‌رود. وقتی یکی از شرایط زیر برقرار باشد `undefined` خواهد بود:
+- بررسی شکست بخورد یا هنوز تکمیل نشده باشد
+- کاربر بررسی را غیرفعال کرده باشد
+- کاربر از قبل از آخرین نسخه استفاده می‌کند
+
+##### `SSRManifest.devToolbar.debugInfoOutput`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="6.0.0" />
+</p>
+
+[اطلاعات اشکال‌زدایی](/fa/reference/cli-reference/#astro-info) سریال‌شدهٔ داده‌شده به نوار ابزار توسعه برای نمایش را تعریف می‌کند.
+
+#### `SSRManifest.internalFetchHeaders`
+
+<p>
+
+**نوع:** `Record<string, string>`<br />
+<Since v="5.15.0" />
+</p>
+
+هدرهایی را مشخص می‌کند که به‌صورت خودکار به درخواست‌های fetch داخلی هنگام رندر اضافه می‌شوند.
+
+#### `SSRManifest.logLevel`
+
+<p>
+
+**نوع:** `"error" | "warn" | "debug" | "info" | "silent"`<br />
+<Since v="6.0.0" />
+</p>
+
+[سطح لاگ Vite](https://vite.dev/config/shared-options#loglevel) را مشخص می‌کند.
+
+### `ValidRedirectStatus`
+
+<p>
+
+**نوع:** `301 | 302 | 303 | 307 | 308 | 300 | 304`
+</p>
+
+A union of supported redirect status code.
+
+<h2 id="allow-installation-with-astro-add">اجازهٔ نصب با `astro add`</h2>
+
+[دستور `astro add`](/fa/reference/cli-reference/#astro-add) به کاربران امکان می‌دهد به‌راحتی یکپارچه‌سازی‌ها و آداپتورها را به پروژه اضافه کنند. اگر می‌خواهید یکپارچه‌سازی _شما_ با این ابزار قابل نصب باشد، **`astro-integration` را به فیلد `keywords` در `package.json` خود اضافه کنید**:
+
+```json
+{
+  "name": "example",
+  "keywords": ["astro-integration"],
+}
+```
+
+وقتی [یکپارچه‌سازی را در npm منتشر کنید](https://docs.npmjs.com/cli/v8/commands/npm-publish)، اجرای `astro add example` بستهٔ شما را با هر peer dependency مشخص‌شده در `package.json` نصب می‌کند. همچنین یکپارچه‌سازی را به `astro.config.*` کاربر این‌گونه اعمال می‌کند:
+
+```js ins={3,6}
+// astro.config.mjs
+import { defineConfig } from 'astro/config';
+import example from 'example';
+
+export default defineConfig({
+  integrations: [example()],
+})
+```
+
+:::caution
+این فرض می‌کند تعریف یکپارچه‌سازی شما ۱) یک export از نوع `default` و ۲) یک تابع است. قبل از افزودن کلیدواژهٔ `astro-integration` از این مطمئن شوید!
+:::
+
+<h2 id="integration-ordering">ترتیب یکپارچه‌سازی‌ها</h2>
+
+همهٔ یکپارچه‌سازی‌ها به ترتیبی که پیکربندی شده‌اند اجرا می‌شوند. مثلاً برای آرایهٔ `[react(), svelte()]` در `astro.config.*` کاربر، `react` قبل از `svelte` اجرا می‌شود.
+
+یکپارچه‌سازی شما بهتر است در هر ترتیبی اجرا شود. اگر ممکن نیست، توصیه می‌کنیم مستند کنید که یکپارچه‌سازی باید اول یا آخر آرایهٔ پیکربندی `integrations` کاربر باشد.
+
+<h2 id="combine-integrations-into-presets">ترکیب یکپارچه‌سازی‌ها در پیش‌تنظیم‌ها</h2>
+
+یک یکپارچه‌سازی را می‌توان به‌صورت مجموعه‌ای از چند یکپارچه‌سازی کوچک‌تر هم نوشت. این مجموعه‌ها را **پیش‌تنظیم** می‌نامیم. به‌جای ساخت تابع کارخانه‌ای که یک شیء یکپارچه‌سازی واحد برمی‌گرداند، پیش‌تنظیم یک _آرایه_ از اشیاء یکپارچه‌سازی برمی‌گرداند. این برای ساخت ویژگی‌های پیچیده از چند یکپارچه‌سازی مفید است.
+
+```js
+integrations: [
+  // مثال: جایی که examplePreset() برمی‌گرداند: [integrationOne, integrationTwo, ...etc]
+  examplePreset()
+]
+```
+
+<h2 id="community-resources">منابع جامعه</h2>
+
+- [Build your own Astro Integrations](https://www.freecodecamp.org/news/how-to-use-the-astro-ui-framework/#chapter-8-build-your-own-astro-integrations-1) — نوشتهٔ Emmanuel Ohans در FreeCodeCamp
+- [Astro Integration Template](https://github.com/florian-lefebvre/astro-integration-template) — نوشتهٔ Florian Lefebvre در GitHub

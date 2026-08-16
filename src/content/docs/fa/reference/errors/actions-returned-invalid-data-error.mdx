@@ -1,0 +1,13 @@
+---
+title: Action handler returned invalid data.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **ActionsReturnedInvalidDataError**: Action handler returned invalid data. Handlers should return serializable data types like objects, arrays, strings, and numbers. Parse error: ERROR
+
+## چه مشکلی رخ داده است؟
+تابع `handler` اکشن دادهٔ نامعتبر برگرداند. این توابع باید انواع دادهٔ قابل سریال‌سازی برگردانند و نمی‌توانند یک شیء `Response` برگردانند.
+
+**مطالعه بیشتر:**
+-  [مرجع handler اکشن‌ها](/fa/reference/modules/astro-actions/#handler-property)

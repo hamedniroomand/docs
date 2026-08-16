@@ -1,0 +1,1705 @@
+---
+title: مرجع API تصویر و دارایی‌ها
+sidebar:
+  label: 'astro:assets'
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 3
+---
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+<p><Since v="3.0.0" /></p>
+
+Astro کامپوننت‌ها و توابع کمک‌کنندهٔ داخلی برای بهینه‌سازی و نمایش تصاویر شما فراهم می‌کند. برای قابلیت‌ها و مثال‌های استفاده، [راهنمای تصویر ما را ببینید](/fa/guides/images/).
+
+## درون‌بردها از `astro:assets`
+
+کمک‌کننده‌های زیر از ماژول مجازی دارایی‌ها درون‌برد می‌شوند:
+
+```js
+import {
+  Image,
+  Picture,
+  Font,
+  getImage,
+  inferRemoteSize,
+  getConfiguredImageService,
+  imageConfig,
+  fontData,
+  experimental_getFontFileURL,
+} from 'astro:assets';
+```
+
+### `<Image />`
+
+کامپوننت `<Image />` تصاویر را بهینه‌سازی و تبدیل می‌کند.
+
+
+```astro title="src/components/MyComponent.astro"
+---
+// import the Image component and the image
+import { Image } from 'astro:assets';
+import myImage from "../assets/my_image.png"; // Image is 1600x900
+---
+
+<!-- `alt` is mandatory on the Image component -->
+<Image src={myImage} alt="A description of my image." />
+```
+
+```html
+<!-- Output -->
+<!-- Image is optimized, proper attributes are enforced -->
+<img
+  src="/_astro/my_image.hash.webp"
+  width="1600"
+  height="900"
+  decoding="async"
+  loading="lazy"
+  alt="A description of my image."
+/>
+```
+
+کامپوننت `<Image />` ویژگی‌های فهرست‌شدهٔ زیر را علاوه بر همهٔ ویژگی‌های پذیرفته‌شده توسط تگ HTML مربوط به `<img>` می‌پذیرد.
+
+#### `src` (اجباری)
+
+<p>
+
+**نوع:** <code><a href="#imagemetadata-1">ImageMetadata</a> | string | Promise\<\{ default: ImageMetadata \}\></code>
+</p>
+
+قالب مقدار `src` فایل تصویر شما به محل فایل تصویر بستگی دارد:
+
+- **تصاویر محلی در `src/`** - باید **تصویر را نیز درون‌برد کنید** با استفاده از یک مسیر فایل نسبی یا پیکربندی و استفاده از یک [نام مستعار درون‌برد](/fa/guides/imports/#aliases). سپس از نام درون‌برد به‌عنوان مقدار `src` استفاده کنید:
+
+  ```astro title="src/pages/index.astro" "myImportedImage" "{myImportedImage}"
+  ---
+  import { Image } from 'astro:assets';
+  import myImportedImage from '../assets/my-local-image.png';
+  ---
+  <Image src={myImportedImage} alt="descriptive text" />
+  ```
+
+- **تصاویر در پوشهٔ `public/`** - از **مسیر فایل تصویر نسبت به پوشهٔ public** استفاده کنید:
+
+  ```astro title="src/pages/index.astro" '"/images/my-public-image.png"'
+  ---
+  import { Image } from 'astro:assets';
+  ---
+  <Image
+    src="/images/my-public-image.png"
+    alt="descriptive text"
+    width="200"
+    height="150"
+  />
+  ```
+
+- **تصاویر راه دور** - از **URL کامل** تصویر به‌عنوان مقدار ویژگی استفاده کنید:
+
+  ```astro title="src/pages/index.astro" '"https://example.com/remote-image.jpg"'
+  ---
+  import { Image } from 'astro:assets';
+  ---
+  <Image
+    src="https://example.com/remote-image.jpg"
+    alt="descriptive text"
+    width="200"
+    height="150"
+  />
+  ```
+
+#### `alt` (اجباری)
+
+<p>
+
+**نوع:** `string`
+</p>
+
+از ویژگی اجباری `alt` برای فراهم کردن رشته‌ای از [متن جایگزین توصیفی](https://www.w3.org/WAI/tutorials/images/) برای تصاویر استفاده کنید.
+
+اگر یک تصویر صرفاً تزئینی است (یعنی به درک صفحه کمک نمی‌کند)، `alt=""` تنظیم کنید تا صفحه‌خوان‌ها و سایر فناوری‌های کمکی بدانند تصویر را نادیده بگیرند.
+
+#### `width` و `height` (برای تصاویر در `public/` اجباری)
+
+<p>
+
+**نوع:** ``number | `${number}` | undefined``
+</p>
+
+این ویژگی‌ها ابعاد استفاده‌شده برای تصویر را تعریف می‌کنند.
+
+وقتی یک نوع `layout` تنظیم شده باشد، این‌ها به‌صورت خودکار بر اساس ابعاد تصویر تولید می‌شوند و در بیشتر موارد نباید به‌صورت دستی تنظیم شوند.
+
+هنگام استفاده از تصاویر در نسبت تصویر اصلی‌شان، `width` و `height` اختیاری هستند. این ابعاد را می‌توان به‌صورت خودکار از فایل‌های تصویر واقع در `src/` استنتاج کرد. برای تصاویر راه دور، [ویژگی `inferSize` را روی `true` تنظیم کنید](#infersize) روی کامپوننت `<Image />` یا `<Picture />` یا از [تابع `inferRemoteSize()`](#inferremotesize) استفاده کنید.
+
+با این حال، هر دو این ویژگی‌ها برای تصاویر ذخیره‌شده در پوشهٔ `public/` شما اجباری هستند چون Astro نمی‌تواند این فایل‌ها را تحلیل کند.
+
+#### `densities`
+
+<p>
+
+**نوع:** ``(number | `${number}x`)[] | undefined``<br />
+<Since v="3.3.0" />
+</p>
+
+فهرستی از تراکم‌های پیکسل برای تولید برای تصویر.
+
+ویژگی `densities` با داشتن prop مربوط به `layout` یا پیکربندی `image.layout` سازگار نیست و اگر تنظیم شود نادیده گرفته خواهد شد.
+
+اگر فراهم شود، این مقدار برای تولید یک ویژگی `srcset` روی تگ `<img>` استفاده خواهد شد. هنگام استفاده از این مقدار، مقداری برای `widths` فراهم نکنید.
+
+تراکم‌هایی که برابر با عرض‌های بزرگ‌تر از تصویر اصلی هستند برای جلوگیری از بزرگ‌نمایی تصویر نادیده گرفته می‌شوند.
+
+```astro title="src/components/MyComponent.astro"
+---
+import { Image } from 'astro:assets';
+import myImage from '../assets/my_image.png';
+---
+<Image
+  src={myImage}
+  width={myImage.width / 2}
+  densities={[1.5, 2]}
+  alt="A description of my image."
+/>
+```
+
+```html
+<!-- Output -->
+<img
+  src="/_astro/my_image.hash.webp"
+  srcset="
+    /_astro/my_image.hash.webp 1.5x
+    /_astro/my_image.hash.webp 2x
+  "
+  alt="A description of my image."
+  width="800"
+  height="450"
+  loading="lazy"
+  decoding="async"
+/>
+```
+
+#### `widths`
+
+<p>
+
+**نوع:** `number[] | undefined`<br />
+<Since v="3.3.0" />
+</p>
+
+فهرستی از عرض‌ها برای تولید برای تصویر.
+
+اگر فراهم شود، این مقدار برای تولید یک ویژگی `srcset` روی تگ `<img>` استفاده خواهد شد. یک [ویژگی `sizes`](https://developer.mozilla.org/en-US/docs/Web/API/HTMLImageElement/sizes) نیز باید فراهم شود.
+
+ویژگی‌های `widths` و `sizes` برای تصاویری که از ویژگی `layout` استفاده می‌کنند به‌صورت خودکار تولید خواهند شد. فراهم کردن این مقادیر معمولاً لازم نیست، اما می‌توان از آن‌ها برای بازنویسی هر مقدار تولیدشدهٔ خودکار استفاده کرد.
+
+هنگام استفاده از این مقدار، مقداری برای `densities` فراهم نکنید. فقط یکی از این دو مقدار می‌تواند برای تولید یک `srcset` استفاده شود.
+
+عرض‌هایی که بزرگ‌تر از تصویر اصلی هستند برای جلوگیری از بزرگ‌نمایی تصویر نادیده گرفته می‌شوند.
+
+```astro title="src/components/MyComponent.astro"
+---
+import { Image } from 'astro:assets';
+import myImage from '../assets/my_image.png'; // Image is 1600x900
+---
+<Image
+  src={myImage}
+  widths={[240, 540, 720, myImage.width]}
+  sizes={`(max-width: 360px) 240px, (max-width: 720px) 540px, (max-width: 1600px) 720px, ${myImage.width}px`}
+  alt="A description of my image."
+/>
+```
+
+```html
+<!-- Output -->
+<img
+  src="/_astro/my_image.hash.webp"
+  srcset="
+    /_astro/my_image.hash.webp 240w,
+    /_astro/my_image.hash.webp 540w,
+    /_astro/my_image.hash.webp 720w,
+		/_astro/my_image.hash.webp 1600w
+  "
+  sizes="
+    (max-width: 360px) 240px,
+    (max-width: 720px) 540px,
+    (max-width: 1600px) 720px,
+    1600px
+  "
+  alt="A description of my image."
+  width="1600"
+  height="900"
+  loading="lazy"
+  decoding="async"
+/>
+```
+
+#### `sizes`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="3.3.0" />
+</p>
+
+عرض لایهٔ تصویر را برای هر یک از فهرستی از شرایط رسانه مشخص می‌کند. هنگام مشخص کردن `widths` باید فراهم شود.
+
+ویژگی‌های `widths` و `sizes` برای تصاویری که از ویژگی `layout` استفاده می‌کنند به‌صورت خودکار تولید خواهند شد. فراهم کردن این مقادیر معمولاً لازم نیست، اما می‌توان از آن‌ها برای بازنویسی هر مقدار تولیدشدهٔ خودکار استفاده کرد.
+
+ویژگی `sizes` تولیدشده برای تصاویر `constrained` و `full-width` بر این فرض استوار است که تصویر وقتی viewport کوچک‌تر از عرض تصویر است نزدیک به عرض کامل صفحه نمایش داده می‌شود. اگر به‌طور قابل توجهی متفاوت باشد (مثلاً اگر در یک لایهٔ چندستونه روی صفحه‌های کوچک باشد)، ممکن است نیاز باشد ویژگی `sizes` را برای بهترین نتایج به‌صورت دستی تنظیم کنید.
+
+
+#### `format`
+
+<p>
+
+**نوع:** <code><a href="#imageoutputformat">ImageOutputFormat</a> | undefined</code>
+</p>
+
+می‌توانید به‌صورت اختیاری [نوع فایل تصویر](https://developer.mozilla.org/en-US/docs/Web/Media/Formats/Image_types#common_image_file_types) خروجی را که باید استفاده شود بیان کنید.
+
+به‌طور پیش‌فرض، کامپوننت `<Image />` یک فایل `.webp` تولید خواهد کرد.
+
+#### `quality`
+
+<p>
+
+**نوع:** <code><a href="#imagequality">ImageQuality</a> | undefined</code>
+</p>
+
+`quality` یک ویژگی اختیاری است که می‌تواند یکی از این‌ها باشد:
+- یک پیش‌تنظیم (`low`، `mid`، `high`، `max`) که به‌صورت خودکار بین قالب‌ها نرمال می‌شود.
+- یک عدد از `0` تا `100` (که بین قالب‌ها متفاوت تفسیر می‌شود).
+
+#### `inferSize`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="4.4.0" />
+</p>
+
+به شما اجازه می‌دهد `width` و `height` اصلی یک تصویر راه دور را به‌صورت خودکار تنظیم کنید.
+
+به‌طور پیش‌فرض، این مقدار روی `false` تنظیم شده و باید هر دو بعد را برای تصویر راه دور خود به‌صورت دستی مشخص کنید.
+
+`inferSize` را به کامپوننت `<Image />` اضافه کنید (یا `inferSize: true` را به `getImage()`) تا این مقادیر را هنگام واکشی از محتوای تصویر استنتاج کنید. این اگر ابعاد تصویر راه دور را نمی‌دانید، یا اگر ممکن است تغییر کنند مفید است:
+
+```astro title="src/components/MyComponent.astro" "inferSize"
+---
+import { Image } from 'astro:assets';
+---
+<Image src="https://example.com/cat.png" inferSize alt="A cat sleeping in the sun." />
+```
+
+از Astro نسخهٔ ۵.۱۷.۳، `inferSize` فقط ابعاد را برای [دامنه‌های تصویر راه دور مجاز](/fa/guides/images/#authorizing-remote-images) واکشی می‌کند. تصاویر راه دور خارج از فهرست مجاز واکشی نمی‌شوند.
+
+#### `priority`
+
+<p>
+
+**نوع:** `boolean`<br />
+**پیش‌فرض:** `false`<br />
+<Since v="5.10.0" />
+</p>
+
+به شما اجازه می‌دهد ویژگی‌های `loading`، `decoding` و `fetchpriority` را به‌صورت خودکار روی مقادیر بهینه برای تصاویر بالای صفحه تنظیم کنید.
+
+```astro title="src/components/MyComponent.astro" "priority"
+---
+import { Image } from 'astro:assets';
+import myImage from '../assets/my_image.png';
+---
+<Image src={myImage} priority alt="A description of my image" />
+```
+
+وقتی `priority="true"` (یا نحو کوتاه `priority`) به کامپوننت `<Image />` یا `<Picture />` اضافه شود، ویژگی‌های زیر را اضافه خواهد کرد تا به مرورگر دستور دهد تصویر را فوراً بارگذاری کند:
+
+```html
+loading="eager"
+decoding="sync"
+fetchpriority="high"
+```
+
+این ویژگی‌های فردی را همچنان می‌توان در صورت نیاز به سفارشی‌سازی بیشتر به‌صورت دستی تنظیم کرد.
+
+#### `layout`
+
+<p>
+
+**نوع:** `'constrained' | 'full-width' | 'fixed' | 'none'` <br />
+**پیش‌فرض:** `image.layout | 'none'` <br />
+<Since v="5.10.0" />
+</p>
+
+تعیین می‌کند تصویر هنگام تغییر اندازهٔ ظرفش چگونه باید تغییر اندازه دهد. می‌توان از آن برای بازنویسی مقدار پیکربندی‌شدهٔ پیش‌فرض برای [`image.layout`](/fa/reference/configuration-reference/#imagelayout) استفاده کرد.
+
+```astro title=MyComponent.astro
+---
+import { Image } from 'astro:assets';
+import myImage from '../assets/my_image.png';
+---
+<Image src={myImage} alt="A description of my image." layout='constrained' width={800} height={600} />
+```
+
+وقتی یک لایه تنظیم شود، ویژگی‌های `srcset` و `sizes` به‌صورت خودکار بر اساس ابعاد تصویر و نوع لایه تولید می‌شوند. کامپوننت `<Image />` قبلی خروجی HTML زیر را تولید خواهد کرد:
+
+```html
+<img
+  src="/_astro/my_image.hash3.webp"
+  srcset="/_astro/my_image.hash1.webp 640w,
+      /_astro/my_image.hash2.webp 750w,
+      /_astro/my_image.hash3.webp 800w,
+      /_astro/my_image.hash4.webp 828w,
+      /_astro/my_image.hash5.webp 1080w,
+      /_astro/my_image.hash6.webp 1280w,
+      /_astro/my_image.hash7.webp 1600w"
+  alt="A description of my image"
+  sizes="(min-width: 800px) 800px, 100vw"
+  loading="lazy"
+  decoding="async"
+  fetchpriority="auto"
+  width="800"
+  height="600"
+  style="--fit: cover; --pos: center;"
+  data-astro-image="constrained"
+>
+```
+
+`layout` از مقادیر زیر پشتیبانی می‌کند:
+
+- `constrained` - تصویر برای جا شدن در ظرف کوچک می‌شود، نسبت تصویر خود را حفظ می‌کند، اما فراتر از `width` و `height` مشخص‌شده، یا ابعاد اصلی تصویر بزرگ نخواهد شد.
+
+  اگر می‌خواهید تصویر در صورت امکان در اندازهٔ درخواست‌شده نمایش داده شود، اما برای جا شدن در صفحه‌های کوچک‌تر جمع شود از این استفاده کنید. این با رفتار پیش‌فرض تصاویر هنگام استفاده از Tailwind مطابقت دارد. اگر مطمئن نیستید، احتمالاً این لایه‌ای است که باید انتخاب کنید.
+
+- `full-width` - تصویر برای جا شدن در عرض ظرف مقیاس می‌شود و نسبت تصویر خود را حفظ می‌کند.
+
+  از این برای تصاویر قهرمان یا سایر تصاویری که باید عرض کامل صفحه را بگیرند استفاده کنید.
+
+- `fixed` - تصویر ابعاد درخواست‌شده را حفظ می‌کند و تغییر اندازه نمی‌دهد. یک `srcset` برای پشتیبانی از نمایشگرهای با تراکم بالا تولید خواهد کرد، اما نه برای اندازه‌های متفاوت صفحه.
+
+  اگر تصویر تغییر اندازه نخواهد داد از این استفاده کنید؛ برای مثال آیکون‌ها یا لوگوهای کوچک‌تر از هر عرض صفحه، یا سایر تصاویر در یک ظرف با عرض ثابت.
+
+- `none` - تصویر واکنش‌گرا نخواهد بود. هیچ `srcset` یا `sizes` به‌صورت خودکار تولید نخواهد شد و هیچ استایلی اعمال نخواهد شد.
+
+  این اگر یک لایهٔ پیش‌فرض فعال کرده‌اید اما می‌خواهید آن را برای یک تصویر خاص غیرفعال کنید مفید است.
+
+برای مثال، با `constrained` به‌عنوان لایهٔ پیش‌فرض، می‌توانید ویژگی `layout` هر تصویر فردی را بازنویسی کنید:
+
+```astro title="src/components/MyComponent.astro"
+---
+import { Image } from 'astro:assets';
+import myImage from '../assets/my_image.png';
+---
+<Image src={myImage} alt="This will use constrained layout" width={800} height={600} />
+<Image src={myImage} alt="This will use full-width layout" layout="full-width" />
+<Image src={myImage} alt="This will disable responsive images" layout="none" />
+```
+
+مقدار `layout` همچنین استایل‌های پیش‌فرض اعمال‌شده به تگ `<img>` را تعریف می‌کند تا تعیین کند تصویر چگونه باید طبق ظرفش تغییر اندازه دهد:
+
+```css title="Responsive Image Styles"
+:where([data-astro-image]) {
+	object-fit: var(--fit);
+	object-position: var(--pos);
+}
+:where([data-astro-image='full-width']) {
+	width: 100%;
+}
+:where([data-astro-image='constrained']) {
+	max-width: 100%;
+}
+```
+
+#### `fit`
+
+<p>
+
+**نوع:** `'contain' | 'cover' | 'fill' | 'none' | 'scale-down'` <br />
+**پیش‌فرض:** `image.objectFit | 'cover'` <br />
+<Since v="5.10.0" />
+</p>
+
+تعریف می‌کند اگر نسبت تصویر تغییر کند تصویر چگونه باید برش داده شود.
+
+مقادیر با `object-fit` مربوط به CSS مطابقت دارند. پیش‌فرض `cover` است، یا مقدار [`image.objectFit`](/fa/reference/configuration-reference/#imageobjectfit) اگر تنظیم شده باشد. می‌توان از آن برای بازنویسی استایل‌های پیش‌فرض `object-fit` استفاده کرد.
+
+#### `position`
+
+<p>
+
+**نوع:** `string` <br />
+**پیش‌فرض:** `image.objectPosition | 'center'` <br />
+<Since v="5.10.0" />
+</p>
+
+موقعیت برش تصویر را اگر نسبت تصویر تغییر کند تعریف می‌کند.
+
+مقادیر با `object-position` مربوط به CSS مطابقت دارند. پیش‌فرض `center` است، یا مقدار [`image.objectPosition`](/fa/reference/configuration-reference/#imageobjectposition) اگر تنظیم شده باشد. می‌توان از آن برای بازنویسی استایل‌های پیش‌فرض `object-position` استفاده کرد.
+
+#### `background`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="5.17.0" />
+</p>
+
+رنگ پس‌زمینه برای استفاده هنگام تخت کردن یک تصویر برای تبدیل آن به `format` خروجی درخواست‌شده.
+
+به‌طور پیش‌فرض، Sharp هنگام تخت کردن یک تصویر از پس‌زمینهٔ سیاه استفاده می‌کند. مشخص کردن یک رنگ پس‌زمینهٔ متفاوت به‌ویژه هنگام تبدیل تصاویر با پس‌زمینهٔ شفاف به قالبی که شفافیت را پشتیبانی نمی‌کند (مثلاً `.jpeg`) مفید است:
+
+```astro title="src/components/MyComponent.astro" "background"
+<Image
+  src={myImage}
+  alt="A description of my image"
+  format="jpeg"
+  background="#ffffff"
+/>
+```
+
+مقادیر مستقیماً به سرویس تصویر پاس داده می‌شوند. Sharp [هر مقداری را که بستهٔ `color-string` بتواند پارس کند](https://github.com/Qix-/color-string/blob/master/README.md#parsing) می‌پذیرد.
+
+### `<Picture />`
+
+<p><Since v="3.3.0" /></p>
+
+کامپوننت `<Picture />` یک تصویر بهینه‌سازی‌شده با چندین قالب و/یا اندازه تولید می‌کند.
+
+
+```astro title="src/pages/index.astro"
+---
+import { Picture } from 'astro:assets';
+import myImage from "../assets/my_image.png"; // Image is 1600x900
+---
+
+<!-- `alt` is mandatory on the Picture component -->
+<Picture src={myImage} formats={['avif', 'webp']} alt="A description of my image." />
+```
+
+```html
+<!-- Output -->
+<picture>
+  <source srcset="/_astro/my_image.hash.avif" type="image/avif" />
+  <source srcset="/_astro/my_image.hash.webp" type="image/webp" />
+  <img
+    src="/_astro/my_image.hash.png"
+    width="1600"
+    height="900"
+    decoding="async"
+    loading="lazy"
+    alt="A description of my image."
+  />
+</picture>
+```
+
+`<Picture />` همهٔ ویژگی‌های [کامپوننت `<Image />`](#image-) به‌علاوهٔ موارد زیر را می‌پذیرد:
+
+#### `formats`
+
+<p>
+
+**نوع:** <code><a href="#imageoutputformat">ImageOutputFormat</a>[]</code>
+</p>
+
+آرایه‌ای از قالب‌های تصویر برای استفاده در تگ‌های `<source>`. ورودی‌ها به‌ترتیب فهرست به‌عنوان عناصر `<source>` اضافه می‌شوند و این ترتیب تعیین می‌کند کدام قالب نمایش داده شود. برای بهترین عملکرد، مدرن‌ترین قالب را اول فهرست کنید (مثلاً `webp` یا `avif`). به‌طور پیش‌فرض، این روی `['webp']` تنظیم شده است.
+
+#### `fallbackFormat`
+
+<p>
+
+**نوع:** [`ImageOutputFormat`](#imageoutputformat)
+</p>
+
+قالب استفاده‌شده به‌عنوان مقدار جایگزین برای تگ `<img>`. پیش‌فرض `.png` برای تصاویر ایستا است (یا `.jpg` اگر تصویر یک JPG باشد)، `.gif` برای تصاویر متحرک و `.svg` برای فایل‌های SVG.
+
+#### `pictureAttributes`
+
+<p>
+
+**نوع:** `HTMLAttributes<'picture'>`
+</p>
+
+یک آبجکت از ویژگی‌هایی که باید به تگ `<picture>` اضافه شوند.
+
+از این ویژگی برای اعمال ویژگی‌ها به خود عنصر بیرونی `<picture>` استفاده کنید. ویژگی‌های اعمال‌شده مستقیماً به کامپوننت `<Picture />` به عنصر داخلی `<img>` اعمال می‌شوند، به‌جز آن‌هایی که برای تبدیل تصویر استفاده می‌شوند.
+
+```astro title="src/components/MyComponent.astro"
+---
+import { Picture } from "astro:assets";
+import myImage from "../my_image.png"; // Image is 1600x900
+---
+
+<Picture
+  src={myImage}
+  alt="A description of my image."
+  pictureAttributes={{ style: "background-color: red;" }}
+/>
+```
+
+```html
+<!-- Output -->
+<picture style="background-color: red;">
+  <source srcset="/_astro/my_image.hash.webp" type="image/webp" />
+  <img
+    src="/_astro/my_image.hash.png"
+    alt="A description of my image."
+    width="1600"
+    height="900"
+    loading="lazy"
+    decoding="async"
+  />
+</picture>
+```
+
+### `<Font />`
+
+<p><Since v="6.0.0" /></p>
+
+کامپوننت `<Font />` تگ‌های استایل را خروجی می‌دهد و می‌تواند به‌صورت اختیاری لینک‌های preload را برای یک خانوادهٔ فونت داده‌شده خروجی دهد.
+
+باید درون‌برد شود و به `<head>` صفحهٔ شما اضافه شود. این معمولاً در کامپوننتی مانند `Head.astro` انجام می‌شود که در یک لایهٔ مشترک سایت برای استفادهٔ سراسری استفاده می‌شود اما می‌تواند در صورت نیاز به صفحات فردی نیز اضافه شود.
+
+با این کامپوننت، کنترل دارید که کدام خانوادهٔ فونت در کدام صفحه استفاده شود و کدام فونت‌ها preload شوند.
+
+```astro title="src/components/Head.astro"
+---
+import { Font } from "astro:assets";
+---
+
+<Font cssVariable="--font-roboto" />
+```
+
+کامپوننت `<Font />` ویژگی‌های زیر را می‌پذیرد:
+
+#### `cssVariable` (اجباری)
+
+<p>
+
+**نوع:** `CssVariable`<br />
+**نوع نمونه:** `"--font-roboto" | "--font-comic-sans" | ...`
+</p>
+
+[`cssVariable`](/fa/reference/configuration-reference/#fontcssvariable) ثبت‌شده در پیکربندی Astro شما:
+
+```astro title="src/components/Head.astro" "cssVariable"
+---
+import { Font } from "astro:assets";
+---
+
+<Font cssVariable="--font-roboto" />
+```
+
+#### `preload`
+
+<p>
+
+**نوع:** `boolean | { weight?: string | number; style?: string; subset?: string }[]`<br />
+**پیش‌فرض:** `false`
+</p>
+
+اینکه آیا [لینک‌های preload](https://web.dev/learn/performance/optimize-web-fonts#preload) خروجی داده شوند یا نه. با دایرکتیو `preload`، مرورگر فوراً شروع به دانلود همهٔ لینک‌های فونت ممکن هنگام بارگذاری صفحه می‌کند:
+
+```astro title="src/components/Head.astro" "preload"
+---
+import { Font } from "astro:assets";
+---
+
+<Font cssVariable="--font-roboto" preload />
+```
+
+دربارهٔ اینکه کدام فونت‌ها را preload می‌کنید بسیار عمدی باشید. Preload کردن فونت‌های بیش از حد می‌تواند روی عملکرد اثر بگذارد، چون این می‌تواند بارگذاری سایر منابع مهم را مسدود کند یا ممکن است فونت‌هایی را دانلود کند که برای صفحهٔ فعلی نیاز نیستند.
+
+برای کنترل انتخابی اینکه کدام فایل‌های فونت preload شوند، می‌توانید آرایه‌ای از آبجکت‌ها فراهم کنید که هر ترکیبی از `weight`، `style` یا `subset` فونت را برای preload توصیف می‌کنند:
+
+```astro title="src/components/Head.astro" {7-10}
+---
+import { Font } from "astro:assets";
+---
+
+<Font
+  cssVariable="--font-roboto"
+  preload={[
+    { subset: "latin", style: "normal" },
+    { weight: "400" },
+  ]}
+/>
+```
+
+فایل‌های فونت با وزن متغیر اگر هر وزنی در محدوده‌شان درخواست شود preload خواهند شد. برای مثال، یک فایل فونت برای وزن فونت `100 900` وقتی `400` در یک آبجکت `preload` مشخص شود گنجانده خواهد شد.
+
+### `getImage()`
+
+<p>
+
+**نوع:** <code>(options: <a href="#unresolvedimagetransform">UnresolvedImageTransform</a>) => Promise\<<a href="#getimageresult">GetImageResult</a>\></code>
+</p>
+
+:::caution
+`getImage()` به APIهای فقط-سرور متکی است و روی کلاینت یک خطا پرتاب خواهد کرد.
+
+اگر به URL تصویر حاصل در سمت کلاینت نیاز دارید، می‌توانید [`src` را از یک فراخوانی `getImage()` رندرشده روی سرور به کلاینت پاس دهید](/fa/guides/images/#generating-images-with-getimage).
+:::
+
+تابع `getImage()` برای تولید تصاویری در نظر گرفته شده که قرار است جایی غیر از مستقیماً در HTML استفاده شوند؛ برای مثال در یک [مسیر API](/fa/guides/endpoints/#server-endpoints-api-routes). همچنین به شما اجازه می‌دهد کامپوننت `<Image />` سفارشی خود را بسازید.
+
+این یک آبجکت گزینه‌ها با [همان ویژگی‌های کامپوننت Image](#image-) (به‌جز `alt`) می‌گیرد و یک [آبجکت `GetImageResult`](#getimageresult) برمی‌گرداند.
+
+مثال زیر یک `background-image` از نوع AVIF برای یک `<div />` تولید می‌کند:
+
+```astro title="src/components/Background.astro"
+---
+import { getImage } from "astro:assets";
+import myBackground from "../background.png"
+
+const optimizedBackground = await getImage({src: myBackground, format: 'avif'})
+---
+
+<div style={`background-image: url(${optimizedBackground.src});`}><slot /></div>
+```
+
+### `inferRemoteSize()`
+
+<p>
+
+**نوع:** <code>(url: string) => Promise\<Omit\<<a href="#imagemetadata-1">ImageMetadata</a>, 'src' | 'fsPath'\>\></code><br />
+<Since v="4.12.0" />
+</p>
+
+تابعی برای تنظیم خودکار `width` و `height` اصلی یک تصویر راه دور. این می‌تواند به‌عنوان جایگزینی برای پاس دادن ویژگی [`inferSize`](#infersize) استفاده شود.
+
+```ts
+import { inferRemoteSize } from 'astro:assets';
+const { width, height } = await inferRemoteSize("https://example.com/cat.png");
+```
+
+### `getConfiguredImageService()`
+
+<p>
+
+**نوع:** <code>() => Promise\<<a href="#imageservice">ImageService</a>\></code><br />
+<Since v="2.1.3" />
+</p>
+
+[سرویس تصویر](/fa/reference/configuration-reference/#imageservice) حل‌شده را بازیابی می‌کند.
+
+### `imageConfig`
+
+<p>
+
+**نوع:** [`AstroConfig["image"]`](/fa/reference/configuration-reference/#image-options)<br />
+<Since v="3.0.9" />
+</p>
+
+[گزینه‌های پیکربندی برای تصاویر](/fa/reference/configuration-reference/#image-options) تنظیم‌شده توسط کاربر و ادغام‌شده با همهٔ پیش‌فرض‌ها.
+
+### `fontData`
+
+<p>
+
+**نوع:** <code>Record\<CssVariable, Array\<<a href="#fontdata-1">FontData</a>\>\></code><br />
+<Since v="6.0.0" />
+</p>
+
+یک آبجکت که هر کلید آن یک [`cssVariable`](/fa/reference/configuration-reference/#fontcssvariable) است و مقدار آن آرایه‌ای توصیف‌کنندهٔ فونت‌های مرتبط است. هر فونت یک آبجکت حاوی آرایه‌ای از `src` موجود برای آن فونت و ویژگی‌های اختیاری زیر است: `weight` و `style`:
+
+```ts
+import { fontData } from "astro:assets"
+
+const data = fontData["--font-roboto"]
+```
+
+### `experimental_getFontFileURL()`
+
+<p>
+
+**نوع:** `(url: string, requestUrl?: URL) => Promise<string>`
+<Since v="6.2.0" />
+</p>
+
+یک URL فایل فونت به‌دست‌آمده از [`fontData`](#fontdata) را حل می‌کند:
+
+```ts " experimental_getFontFileURL " {9}
+import { fontData, experimental_getFontFileURL } from "astro:assets";
+
+const fontPath = fontData["--font-roboto"][0]?.src[0]?.url;
+
+if (fontPath === undefined) {
+  throw new Error("Cannot find the font path.");
+}
+
+const url = experimental_getFontFileURL(fontPath);
+const buffer = await fetch(url).then((res) => res.arrayBuffer());
+```
+
+وقتی روی مسیری که [به‌صورت درخواستی رندر می‌شود](/fa/guides/on-demand-rendering/) فراخوانی شود، URL درخواست باید فراهم شود:
+
+```ts "context.url"
+import type { APIRoute } from "astro";
+import { fontData, experimental_getFontFileURL } from "astro:assets"
+
+export const prerender = false; // Not needed in 'server' mode
+
+export const GET: APIRoute = async (context) => {
+  // ...
+  const url = experimental_getFontFileURL(fontPath, context.url);
+  // ...
+};
+```
+
+## نوع‌های `astro:assets`
+
+نوع‌های زیر از ماژول مجازی دارایی‌ها درون‌برد می‌شوند:
+
+```ts
+import type {
+  LocalImageProps,
+  RemoteImageProps,
+  FontData
+} from "astro/assets";
+```
+
+### `LocalImageProps`
+
+<p>
+
+**نوع:** <code>ImageSharedProps\<T\> & \{ src: <a href="#imagemetadata-1">ImageMetadata</a> | Promise\<\{ default: ImageMetadata; \}\> }</code>
+</p>
+
+[ویژگی‌های یک تصویر محلی](#image-) را توصیف می‌کند. این تضمین می‌کند که [`src`](#src-اجباری) با شکل یک تصویر درون‌بردشده مطابقت دارد.
+
+<ReadMore>دربارهٔ [تصاویر درون‌بردشده در `src/`](/fa/guides/images/#images-in-src) با یک مثال استفاده بیشتر بدانید.</ReadMore>
+
+### `RemoteImageProps`
+
+<p>
+
+**نوع‌ها:**
+* `ImageSharedProps<T> & { src: string; inferSize: true; }`
+* `ImageSharedProps<T> & { src: string; inferSize?: false | undefined; }`
+</p>
+
+[ویژگی‌های یک تصویر راه دور](#image-) را توصیف می‌کند. این تضمین می‌کند که وقتی [`inferSize`](#infersize) فراهم نشده یا روی `false` تنظیم شده، هم [`width` و `height`](#width-و-height-برای-تصاویر-در-public-اجباری) اجباری هستند.
+
+### `FontData`
+
+<p>
+
+**نوع:** `{ src: Array<{ url: string; format?: string; tech?: string }>; weight?: string; style?: string; subset?: string; }`<br />
+<Since v="6.0.0" />
+</p>
+
+دادهٔ فونت مرتبط با یک خانوادهٔ فونت داده‌شده را توصیف می‌کند.
+
+#### `FontData.src`
+
+<p>
+
+**نوع:** `Array<{ url: string; format?: string; tech?: string }>`
+</p>
+
+آرایه‌ای از آبجکت‌ها که فایل‌های فونت موجود برای یک خانوادهٔ فونت داده‌شده را توصیف می‌کنند. هر آبجکت حاوی یک `url` و به‌صورت اختیاری [`format`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/src#font_formats) و [`tech`](https://developer.mozilla.org/en-US/docs/Web/CSS/Reference/At-rules/@font-face/src#font_technologies) مرتبط است.
+
+#### `FontData.weight`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+وزن فونت را مشخص می‌کند (مثلاً `400`، `600`).
+
+#### `FontData.style`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+استایل فونت را مشخص می‌کند (مثلاً `normal`، `italic`).
+
+#### `FontData.subset`
+
+<p>
+
+**نوع:** `string`
+<Since v="7.0.0" />
+</p>
+
+زیرمجموعهٔ فونت را مشخص می‌کند (مثلاً `latin`، `cyrillic`).
+
+## درون‌بردها از `astro/assets`
+
+کمک‌کننده‌های زیر از ماژول معمولی دارایی‌ها درون‌برد می‌شوند:
+
+```ts
+import {
+  baseService,
+  getConfiguredImageService,
+  getImage,
+  isLocalService,
+} from "astro/assets";
+```
+
+### `baseService`
+
+<p>
+
+**نوع:** <code>Omit\<<a href="#localimageservice">LocalImageService</a>, 'transform'\></code>
+</p>
+
+سرویس تصویر محلی داخلی که می‌توان آن را گسترش داد تا [یک سرویس تصویر سفارشی بسازید](/fa/reference/image-service-reference/).
+
+مثال زیر از `baseService` دوباره استفاده می‌کند تا یک سرویس تصویر جدید بسازد:
+
+```ts title="src/image-service.ts"
+import { baseService } from "astro/assets";
+
+const newImageService = {
+ getURL: baseService.getURL,
+ parseURL: baseService.parseURL,
+ getHTMLAttributes: baseService.getHTMLAttributes,
+ async transform(inputBuffer, transformOptions) {...}
+}
+```
+
+### `getConfiguredImageService()`
+
+[`getConfiguredImageService()`](#getconfiguredimageservice) از `astro:assets` را ببینید.
+
+### `getImage()`
+
+<p>
+
+**نوع:** <code>(options: <a href="#unresolvedimagetransform">UnresolvedImageTransform</a>, imageConfig: <a href="/fa/reference/configuration-reference/#image-options">AstroConfig['image']</a>) => Promise\<<a href="#getimageresult">GetImageResult</a>\></code>
+</p>
+
+تابعی مشابه [`getImage()`](#getimage) از `astro:assets` با دو آرگومان اجباری: یک آبجکت `options` با [همان ویژگی‌های کامپوننت Image](#image-) و یک آبجکت دوم برای [پیکربندی تصویر](/fa/reference/configuration-reference/#image-options).
+
+### `isLocalService()`
+
+<p>
+
+**نوع:** <code>(service: <a href="#imageservice">ImageService</a> | undefined) => boolean</code>
+</p>
+
+نوع یک سرویس تصویر را بررسی می‌کند و وقتی این یک [سرویس محلی](#localimageservice) باشد `true` برمی‌گرداند.
+
+## نوع‌های `astro/assets`
+
+نوع‌های زیر از ماژول معمولی دارایی‌ها درون‌برد می‌شوند:
+
+```ts
+import type {
+  LocalImageProps,
+  RemoteImageProps,
+} from "astro/assets";
+```
+
+### `LocalImageProps`
+
+[`LocalImageProps`](#localimageprops) از `astro:assets` را ببینید.
+
+### `RemoteImageProps`
+
+[`RemoteImageProps`](#remoteimageprops) از `astro:assets` را ببینید.
+
+## درون‌بردها از `astro/assets/utils`
+
+کمک‌کننده‌های زیر از پوشهٔ `utils` در ماژول معمولی دارایی‌ها درون‌برد می‌شوند و می‌توان از آن‌ها برای [ساخت یک سرویس تصویر](/fa/reference/image-service-reference/) استفاده کرد:
+
+```ts
+import { 
+  isRemoteAllowed,
+  matchHostname,
+  matchPathname,
+  matchPattern,
+  matchPort,
+  matchProtocol,
+  isESMImportedImage,
+  isRemoteImage,
+  resolveSrc,
+  imageMetadata,
+  emitImageMetadata,
+  emitClientAsset,
+  getOrigQueryParams,
+  inferRemoteSize,
+  propsToFilename,
+  hashTransform,
+} from "astro/assets/utils";
+```
+
+### `isRemoteAllowed()`
+
+<p>
+
+**نوع:** <code>(src: string, \{ domains, remotePatterns \}: \{ domains: string[], remotePatterns: <a href="#remotepattern">RemotePattern</a>[] \}) => boolean</code><br />
+<Since v="4.0.0" />
+</p>
+
+تعیین می‌کند آیا یک منبع راه دور داده‌شده، شناسایی‌شده با URL منبع آن، بر اساس دامنه‌ها و الگوهای راه دور مشخص‌شده مجاز است.
+
+
+```ts
+import { isRemoteAllowed } from 'astro/assets/utils';
+
+const url = new URL('https://example.com/images/test.jpg');
+const domains = ['example.com', 'anotherdomain.com'];
+const remotePatterns = [
+  {
+    protocol: 'https',
+    hostname: 'images.example.com',
+    pathname: '/**', // Allow any path under this hostname
+  }
+];
+
+isRemoteAllowed(url.href, { domains, remotePatterns }); // Output: `true`
+```
+
+### `matchHostname()`
+
+<p>
+
+**نوع:** `(url: URL, hostname?: string, allowWildcard = false) => boolean`<br />
+<Since v="4.0.0" />
+</p>
+
+hostname یک URL داده‌شده را در برابر یک hostname مشخص‌شده مطابقت می‌دهد، با پشتیبانی اختیاری از الگوهای وایلدکارد.
+
+```ts
+import { matchHostname } from 'astro/assets/utils';
+
+const url = new URL('https://sub.example.com/path/to/resource');
+
+matchHostname(url, 'example.com'); // Output: `false`
+matchHostname(url, 'example.com', true); // Output: `true`
+```
+
+### `matchPathname()`
+
+<p>
+
+**نوع:** `(url: URL, pathname?: string, allowWildcard = false) => boolean`<br />
+<Since v="4.0.0" />
+</p>
+
+pathname یک URL داده‌شده را در برابر یک الگوی مشخص‌شده مطابقت می‌دهد، با پشتیبانی اختیاری از وایلدکاردها.
+
+```ts
+import { matchPathname } from 'astro/assets/utils';
+
+const testURL = new URL('https://example.com/images/photo.jpg');
+
+matchPathname(testURL, '/images/photo.jpg'); // Output: `true`
+matchPathname(testURL, '/images/'); // Output: `false`
+matchPathname(testURL, '/images/*', true); // Output: `true`
+```
+
+### `matchPattern()`
+
+<p>
+
+**نوع:** <code>(url: URL, remotePattern: <a href="#remotepattern">RemotePattern</a>) => boolean</code><br />
+<Since v="4.0.0" />
+</p>
+
+ارزیابی می‌کند آیا یک URL داده‌شده با الگوی راه دور مشخص‌شده بر اساس پروتکل، hostname، پورت و pathname مطابقت دارد.
+
+```ts
+import { matchPattern } from 'astro/assets/utils';
+
+const url = new URL('https://images.example.com/photos/test.jpg');
+const remotePattern = {
+  protocol: 'https',
+  hostname: 'images.example.com',
+  pathname: '/photos/**', // Allow all files under /photos/
+};
+
+matchPattern(url, remotePattern); // Output: `true`
+```
+
+### `matchPort()`
+
+<p>
+
+**نوع:** `(url: URL, port?: string) => boolean`<br />
+**پیش‌فرض:** `true`<br />
+<Since v="4.0.0" />
+</p>
+
+بررسی می‌کند آیا پورت URL داده‌شده با پورت مشخص‌شده مطابقت دارد. اگر پورتی فراهم نشود، `true` برمی‌گرداند.
+
+```ts
+import { matchPort } from 'astro/assets/utils';
+
+const urlWithPort = new URL('https://example.com:8080/resource');
+const urlWithoutPort = new URL('https://example.com/resource');
+
+matchPort(urlWithPort, '8080'); // Output: `true`
+matchPort(urlWithoutPort, '8080'); // Output: `false`
+```
+
+### `matchProtocol()`
+
+<p>
+
+**نوع:** `(url: URL, protocol?: string) => boolean`<br />
+**پیش‌فرض:** `true`<br />
+<Since v="4.0.0" />
+</p>
+
+پروتکل URL فراهم‌شده را با یک پروتکل مشخص‌شده مقایسه می‌کند. اگر پروتکل مطابقت داشته باشد یا پروتکلی فراهم نشده باشد `true` برمی‌گرداند.
+
+```ts
+import { matchProtocol } from 'astro/assets/utils';
+
+const secureUrl = new URL('https://example.com/resource');
+const regularUrl = new URL('http://example.com/resource');
+
+matchProtocol(secureUrl, 'https'); // Output: `true`
+matchProtocol(regularUrl, 'https'); // Output: `false`
+```
+
+### `isESMImportedImage()`
+
+<p>
+
+**نوع:** <code>(src: <a href="#imagemetadata-1">ImageMetadata</a> | string) => boolean</code><br />
+<Since v="4.0.0" />
+</p>
+
+تعیین می‌کند آیا منبع داده‌شده یک تصویر درون‌بردشدهٔ ECMAScript Module (ESM) است.
+
+```ts
+import { isESMImportedImage } from 'astro/assets/utils';
+
+const imageMetadata = {
+  src: '/images/photo.jpg',
+  width: 800,
+  height: 600,
+  format: 'jpg',
+};
+const filePath = '/images/photo.jpg';
+
+isESMImportedImage(imageMetadata); // Output: `true`
+isESMImportedImage(filePath); // Output: `false`
+```
+
+### `isRemoteImage()`
+
+<p>
+
+**نوع:** <code>(src: <a href="#imagemetadata-1">ImageMetadata</a> | string) => boolean</code><br />
+<Since v="4.0.0" />
+</p>
+
+تعیین می‌کند آیا منبع فراهم‌شده یک URL تصویر راه دور به‌صورت رشته است.
+
+```ts
+import { isRemoteImage } from 'astro/assets/utils';
+
+const imageUrl = 'https://example.com/images/photo.jpg';
+const localImage = {
+  src: '/images/photo.jpg',
+  width: 800,
+  height: 600,
+  format: 'jpg',
+};
+
+isRemoteImage(imageUrl); // Output: `true`
+isRemoteImage(localImage); // Output: `false`
+```
+
+### `resolveSrc()`
+
+<p>
+
+**نوع:** <code>(src: <a href="#unresolvedimagetransformsrc">UnresolvedImageTransform['src']</a>) => Promise\<string | <a href="#imagemetadata-1">ImageMetadata</a>\></code><br />
+<Since v="4.0.0" />
+</p>
+
+منبع تصویر را برمی‌گرداند. این تابع تضمین می‌کند که اگر `src` یک Promise باشد (مثلاً یک `import()` پویا)، منتظر آن می‌ماند و `src` صحیح استخراج می‌شود. اگر `src` از قبل یک مقدار حل‌شده باشد، همان‌طور که هست برگردانده می‌شود.
+
+```ts
+import { resolveSrc } from 'astro/assets/utils';
+import localImage from "./images/photo.jpg";
+
+const resolvedLocal = await resolveSrc(localImage);
+// Example value: `{ src: '/@fs/home/username/dev/astro-project/src/images/photo.jpg', width: 800, height: 600, format: 'jpg' }`
+
+const resolvedRemote = await resolveSrc("https://example.com/remote-img.jpg");
+// Value: `"https://example.com/remote-img.jpg"`
+
+const resolvedDynamic = await resolveSrc(import("./images/dynamic-image.jpg"))
+// Example value: `{ src: '/@fs/home/username/dev/astro-project/src/images/dynamic-image.jpg', width: 800, height: 600, format: 'jpg' }`
+```
+
+### `imageMetadata()`
+
+<p>
+
+**نوع:** <code>(data: Uint8Array, src?: string) => Promise\<Omit\<<a href="#imagemetadata-1">ImageMetadata</a>, 'src' | 'fsPath'\>\></code><br />
+<Since v="4.0.0" />
+</p>
+
+فرادادهٔ تصویر مانند ابعاد، قالب و جهت‌گیری را از دادهٔ تصویر فراهم‌شده استخراج می‌کند.
+
+```ts
+import { imageMetadata } from 'astro/assets/utils';
+
+const binaryImage = new Uint8Array([/* ...binary image data... */]);
+const sourcePath = '/images/photo.jpg';
+
+const metadata = await imageMetadata(binaryImage, sourcePath);
+// Example value:
+// {
+//    width: 800,
+//    height: 600,
+//    format: 'jpg',
+//    orientation: undefined
+// }
+```
+
+### `emitImageMetadata()`
+
+<p>
+
+**نوع:** <code>(id: string | undefined, fileEmitter?: Rollup.EmitFile) => Promise\<(<a href="#imagemetadata-1">ImageMetadata</a> & \{ contents?: Buffer \}) | undefined\></code><br />
+<Since v="5.7.0" />
+</p>
+
+یک فایل تصویر را پردازش می‌کند و فرادادهٔ آن و به‌صورت اختیاری محتوای آن را منتشر می‌کند. در حالت بیلد، تابع از `fileEmitter` برای تولید یک ارجاع دارایی استفاده می‌کند. در حالت توسعه، به یک URL فایل محلی با پارامترهای کوئری برای فراداده حل می‌شود.
+
+```ts
+import { emitImageMetadata } from 'astro/assets/utils';
+
+const imageId = '/images/photo.jpg';
+const metadata = await emitImageMetadata(imageId);
+// Example value:
+// {
+//    src: '/@fs/home/username/dev/astro-project/src/images/photo.jpg?origWidth=800&origHeight=600&origFormat=jpg',
+//    width: 800,
+//    height: 600,
+//    format: 'jpg',
+//    contents: Uint8Array([...])
+// }
+```
+
+
+### `emitClientAsset()`
+
+<p>
+
+**نوع:** <code>(pluginContext: <a href="https://rollupjs.org/plugin-development/#plugin-context">Rollup.PluginContext</a>, options: Rollup.EmitFile) => string</code><br />
+
+<Since v="6.0.0" />
+</p>
+
+یک دارایی کلاینت منتشر می‌کند که هنگام بیلدهای SSR به پوشهٔ کلاینت برای دارایی‌ها (مثلاً `dist/client/_astro/`) منتقل خواهد شد. این تابع برای نویسندگان یکپارچه‌سازی در نظر گرفته شده که نیاز دارند دارایی‌هایی (مانند تصاویر) را از محتوای رندرشده روی سرور منتشر کنند که باید روی کلاینت در دسترس باشند.
+
+وقتی در یک context افزونهٔ Vite کار می‌کنید و نیاز دارید دارایی منتشرشده به پوشهٔ خروجی کلاینت منتقل شود، به‌جای [Rollup `pluginContext.emitFile()`](https://rollupjs.org/plugin-development/#this-emitfile) مستقیماً از این استفاده کنید.
+
+```ts
+import { emitClientAsset } from 'astro/assets/utils';
+
+function myVitePlugin() {
+  return {
+    name: 'my-plugin',
+    transform(code, id) {
+      const handle = emitClientAsset(this, {
+        type: 'asset',
+        name: 'my-image.png',
+        source: imageBuffer,
+      });
+      // Returns the asset handle similar to `emitFile()`
+    }
+  }
+}
+```
+
+### `getOrigQueryParams()`
+
+<p>
+
+**نوع:** <code>(params: URLSearchParams) => Pick\<<a href="#imagemetadata-1">ImageMetadata</a>, 'width' | 'height' | 'format'\> | undefined</code><br />
+<Since v="4.0.0" />
+</p>
+
+`width`، `height` و `format` یک تصویر را از یک [آبجکت `URLSearchParams`](https://developer.mozilla.org/en-US/docs/Web/API/URLSearchParams) بازیابی می‌کند. اگر هر یک از این پارامترها گم یا نامعتبر باشد، تابع `undefined` برمی‌گرداند.
+
+```ts
+import { getOrigQueryParams } from 'astro/assets/utils';
+
+const url = new URL('https://example.com/image.jpg?width=800&height=600&format=jpg');
+const origParams = getOrigQueryParams(url.searchParams);
+// Example value:
+// {
+//    width: 800,
+//    height: 600,
+//    format: 'jpg'
+// }
+```
+
+### `inferRemoteSize()`
+
+<p>
+
+**نوع:** <code>(url: string) => Promise\<Omit\<<a href="#imagemetadata-1">ImageMetadata</a>, 'src' | 'fsPath'\>\></code><br />
+<Since v="4.0.0" />
+</p>
+
+ابعاد یک تصویر راه دور را با استریم دادهٔ آن و تحلیل تدریجی آن تا زمانی که فرادادهٔ کافی در دسترس باشد استنتاج می‌کند.
+
+```ts
+import { inferRemoteSize } from 'astro/assets/utils';
+
+const remoteImageUrl = 'https://example.com/image.jpg';
+const imageSize = await inferRemoteSize(remoteImageUrl);
+// Example value:
+// {
+//    width: 1920,
+//    height: 1080,
+//    format: 'jpg'
+// }
+```
+
+### `propsToFilename()`
+
+<p>
+
+**نوع:** <code>(filePath: string, transform: <a href="#imagetransform">ImageTransform</a>, hash: string) => string</code><br />
+<Since v="4.0.0" />
+</p>
+
+یک نام فایل قالب‌بندی‌شده برای یک تصویر بر اساس مسیر منبع، ویژگی‌های تبدیل و یک هش یکتا تولید می‌کند.
+
+نام فایل قالب‌بندی‌شده از این ساختار پیروی می‌کند:
+
+`<prefixDirname>/<baseFilename>_<hash><outputExtension>`
+
+- `prefixDirname`: اگر تصویر یک تصویر درون‌بردشدهٔ ESM باشد، این نام پوشهٔ مسیر فایل اصلی است؛ در غیر این صورت یک رشتهٔ خالی خواهد بود.
+- `baseFilename`: نام پایهٔ فایل یا یک نام کوتاه هش‌شده اگر فایل یک URI از نوع `data:` باشد.
+- `hash`: یک رشتهٔ هش یکتا که برای تمایز فایل تبدیل‌شده تولید شده است.
+- `outputExtension`: پسوند فایل خروجی مطلوب مشتق‌شده از `transform.format` یا پسوند فایل اصلی.
+
+```ts
+import { propsToFilename } from 'astro/assets/utils';
+
+const filePath = '/images/photo.jpg';
+const transform = { format: 'png', src: filePath };
+const hash = 'abcd1234';
+
+const filename = propsToFilename(filePath, transform, hash);
+// Example value: '/images/photo_abcd1234.png'
+```
+
+### `hashTransform()`
+
+<p>
+
+**نوع:** <code>(transform: <a href="#imagetransform">ImageTransform</a>, imageService: string, propertiesToHash: string[]) => string</code><br />
+<Since v="4.0.0" />
+</p>
+
+آبجکت `transform` فراهم‌شده را بر اساس ویژگی‌های انتخاب‌شده و `imageService` مشخص‌شده به یک رشتهٔ هش تبدیل می‌کند.
+
+```ts
+import { hashTransform } from 'astro/assets/utils';
+
+const transform = {
+  src: '/images/photo.jpg',
+  width: 800,
+  height: 600,
+  format: 'jpg',
+};
+const imageService = 'astro/assets/services/sharp';
+const propertiesToHash = ['width', 'height', 'format'];
+
+const hash = hashTransform(transform, imageService, propertiesToHash);
+// Example value: 'd41d8cd98f00b204e9800998ecf8427e'
+```
+
+## نوع‌های `astro`
+
+```ts
+import type {
+  GetImageResult,
+  ImageTransform,
+  UnresolvedImageTransform,
+  ImageMetadata,
+  ImageInputFormat,
+  ImageOutputFormat,
+  ImageQuality,
+  ImageQualityPreset,
+  RemotePattern,
+  ImageService,
+  ExternalImageService,
+  LocalImageService,
+  ImageServiceConfig,
+} from "astro";
+```
+
+### `GetImageResult`
+
+<p>
+
+**نوع:** `object`<br />
+<Since v="2.2.0" />
+</p>
+
+نتیجهٔ تبدیل پس از فراخوانی [`getImage()`](/fa/reference/modules/astro-assets/#getimage) را توصیف می‌کند.
+
+#### `GetImageResult.attributes`
+
+<p>
+
+**نوع:** `Record<string, any>`
+</p>
+
+ویژگی‌های HTML اضافی لازم برای رندر تصویر را تعریف می‌کند (مثلاً width، height، style).
+
+#### `GetImageResult.options`
+
+<p>
+
+**نوع:** [`ImageTransform`](#imagetransform)
+</p>
+
+تنظیمات تبدیل را پس از اعتبارسنجی توصیف می‌کند.
+
+#### `GetImageResult.rawOptions`
+
+<p>
+
+**نوع:** [`ImageTransform`](#imagetransform)
+</p>
+
+تنظیمات تبدیل اصلی را توصیف می‌کند.
+
+#### `GetImageResult.src`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+مسیر تصویر تولیدشده.
+
+#### `GetImageResult.srcSet`
+
+<p>
+
+**نوع:** <code>\{ values: \{ transform: <a href="#imagetransform">ImageTransform</a>; descriptor?: string; attributes?: Record\<string, any\>; url: string; \}[]; attribute: string; \}</code><br />
+<Since v="3.3.0" />
+</p>
+
+یک آبجکت که نحوهٔ رندر [ویژگی `srcset`](https://developer.mozilla.org/en-US/docs/Web/HTML/Reference/Elements/img#srcset) را توصیف می‌کند.
+
+##### `GetImageResult.srcSet.values`
+
+<p>
+
+**نوع:** <code>\{ transform: <a href="#imagetransform">ImageTransform</a>; descriptor?: string; attributes?: Record\<string, any\>; url: string; \}[]</code>
+</p>
+
+آرایه‌ای از مقادیر تولیدشده که هر ورودی شامل یک URL و یک توصیف‌کنندهٔ اندازه است. این می‌تواند برای تولید دستی مقدار ویژگی `srcset` استفاده شود.
+
+##### `GetImageResult.srcSet.attribute`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+مقداری آماده برای استفاده در ویژگی `srcset`.
+
+### `ImageTransform`
+
+<p>
+
+**نوع:** `object`
+</p>
+
+گزینه‌های پذیرفته‌شده توسط سرویس تبدیل تصویر را تعریف می‌کند. این حاوی یک ویژگی اجباری `src`، ویژگی‌های از پیش تعریف‌شدهٔ اختیاری و هر ویژگی اضافی مورد نیاز سرویس تصویر است:
+
+#### `ImageTransform.src`
+
+<p>
+
+**نوع:** <code><a href="#imagemetadata-1">ImageMetadata</a> | string</code>
+</p>
+
+مسیر یک تصویر محلی در پوشهٔ `public`، URL یک تصویر راه دور، یا داده از یک تصویر درون‌بردشده را تعریف می‌کند.
+
+#### `ImageTransform.width`
+
+<p>
+
+**نوع:** `number | undefined`
+</p>
+
+عرض تصویر.
+
+#### `ImageTransform.height`
+
+<p>
+
+**نوع:** `number | undefined`
+</p>
+
+ارتفاع تصویر.
+
+#### `ImageTransform.widths`
+
+<p>
+
+**نوع:** `number[] | undefined`<br />
+<Since v="3.3.0" />
+</p>
+
+فهرستی از عرض‌ها برای تولید برای تصویر.
+
+#### `ImageTransform.densities`
+
+<p>
+
+**نوع:** ``(number | `${number}x`)[] | undefined``<br />
+<Since v="3.3.0" />
+</p>
+
+فهرستی از تراکم‌های پیکسل برای تولید برای تصویر.
+
+#### `ImageTransform.quality`
+
+<p>
+
+**نوع:** <code><a href="#imagequality">ImageQuality</a> | undefined</code>
+</p>
+
+کیفیت مطلوب برای تصویر خروجی.
+
+#### `ImageTransform.format`
+
+<p>
+
+**نوع:** <code><a href="#imageoutputformat">ImageOutputFormat</a> | undefined</code>
+</p>
+
+قالب مطلوب برای تصویر خروجی.
+
+#### `ImageTransform.fit`
+
+<p>
+
+**نوع:** `'fill' | 'contain' | 'cover' | 'none' | 'scale-down' | string | undefined`<br />
+<Since v="5.0.0" />
+</p>
+
+فهرستی از مقادیر مجاز برای ویژگی CSS مربوط به `object-fit` را تعریف می‌کند که با هر رشته‌ای قابل گسترش است.
+
+#### `ImageTransform.position`
+
+<p>
+
+**نوع:** `string | undefined`<br />
+<Since v="5.0.0" />
+</p>
+
+مقدار ویژگی CSS مربوط به `object-position` را کنترل می‌کند.
+
+### `UnresolvedImageTransform`
+
+<p>
+
+**نوع:** <code>Omit\<<a href="#imagetransform">ImageTransform</a>, "src"\> & \{ src: <a href="#imagemetadata-1">ImageMetadata</a> | string | Promise\<\{ default: ImageMetadata \}\>; inferSize?: boolean; \}</code>
+</p>
+
+یک تصویر با گزینه‌های تبدیل را نشان می‌دهد. این حاوی همان ویژگی‌های [نوع `ImageTransform`](#imagetransform) با یک نوع `src` متفاوت و یک ویژگی اضافی `inferSize` است.
+
+#### `UnresolvedImageTransform.src`
+
+<p>
+
+**نوع:** <code><a href="#imagemetadata-1">ImageMetadata</a> | string | Promise\<\{ default: ImageMetadata \}\></code>
+</p>
+
+مسیر یک تصویر درون‌بردشده یا واقع در پوشهٔ `public`، یا URL یک تصویر راه دور.
+
+#### `UnresolvedImageTransform.inferSize`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+تعیین می‌کند آیا عرض و ارتفاع تصویر باید استنتاج شود.
+
+<ReadMore>همچنین [ویژگی `inferSize`](/fa/reference/modules/astro-assets/#infersize) موجود روی `<Image />` را ببینید.</ReadMore>
+
+### `ImageMetadata`
+
+<p>
+
+**نوع:** <code>\{ src: string; width: number; height: number; format: <a href="#imageinputformat">ImageInputFormat</a>; orientation?: number; \}</code><br />
+<Since v="2.1.3" />
+</p>
+
+دادهٔ جمع‌آوری‌شده هنگام درون‌برد تصویر را توصیف می‌کند. این حاوی ویژگی‌های زیر است:
+
+#### `ImageMetadata.src`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+مسیر مطلق تصویر روی سیستم فایل.
+
+#### `ImageMetadata.width`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+عرض تصویر.
+
+#### `ImageMetadata.height`
+
+<p>
+
+**نوع:** `number`
+</p>
+
+ارتفاع تصویر.
+
+#### `ImageMetadata.format`
+
+<p>
+
+**نوع:** [`ImageInputFormat`](#imageinputformat)
+</p>
+
+قالب تصویر.
+
+#### `ImageMetadata.orientation`
+
+<p>
+
+**نوع:** `number`<br />
+<Since v="2.8.3" />
+</p>
+
+جهت‌گیری تصویر وقتی فرادادهٔ آن این اطلاعات را داشته باشد.
+
+### `ImageInputFormat`
+
+<p>
+
+**نوع:** `"jpeg" | "jpg" | "png" | "tiff" | "webp" | "gif" | "svg" | "avif"`<br />
+<Since v="2.2.0" />
+</p>
+
+یک اتحاد از قالب‌های پشتیبانی‌شده برای تصاویر درون‌بردشده را توصیف می‌کند.
+
+### `ImageOutputFormat`
+
+<p>
+
+**نوع:** `string | "jpeg" | "jpg" | "png" | "webp" | "svg" | "avif"`<br />
+<Since v="2.2.0" />
+</p>
+
+قالب تصاویر خروجی را مشخص می‌کند. این می‌تواند یک لفظ از پیش تعریف‌شده یا هر رشته‌ای باشد.
+
+### `ImageQuality`
+
+<p>
+
+**نوع:** <code><a href="#imagequalitypreset">ImageQualityPreset</a> | number</code><br />
+<Since v="2.2.0" />
+</p>
+
+کیفیت ادراکی تصویر خروجی را به‌عنوان یک اتحاد از لفظ‌های از پیش تعریف‌شده، یک رشته یا یک عدد نشان می‌دهد.
+
+### `ImageQualityPreset`
+
+<p>
+
+**نوع:** `string | "low" | "mid" | "high" | "max"`<br />
+<Since v="2.2.0" />
+</p>
+
+پیش‌تنظیم‌های موجود برای کنترل کیفیت تصویر را تعریف می‌کند که با هر رشته‌ای قابل گسترش است.
+
+### `RemotePattern`
+
+<p>
+
+**نوع:** `{ hostname?: string; pathname?: string; protocol?: string; port?: string; }`<br />
+<Since v="5.14.2" />
+</p>
+
+یک میزبان راه دور را از طریق چهار ویژگی اختیاری توصیف می‌کند: `hostname`، `pathname`، `protocol` و `port`.
+
+### `ImageService`
+
+<p>
+
+**نوع:** <code><a href="#externalimageservice">ExternalImageService</a> | <a href="#localimageservice">LocalImageService</a></code>
+</p>
+
+هوک‌هایی را تعریف می‌کند که یک سرویس تصویر محلی یا خارجی باید فراهم کند.
+
+### `ExternalImageService`
+
+<p>
+
+**نوع:** `object`
+</p>
+
+هوک‌هایی را تعریف می‌کند که یک سرویس تبدیل تصویر خارجی باید فراهم کند. این به یک [هوک `getUrl()`](/fa/reference/image-service-reference/#geturl) نیاز دارد و از [سه هوک اضافی](/fa/reference/image-service-reference/#هوکها) پشتیبانی می‌کند.
+
+<ReadMore>بیاموزید چگونه [سرویس‌های خارجی](/fa/reference/image-service-reference/#سرویسهای-خارجی) را در مرجع API سرویس تصویر با مثال استفاده بسازید.</ReadMore>
+
+### `LocalImageService`
+
+<p>
+
+**نوع:** `object`
+</p>
+
+هوک‌هایی را تعریف می‌کند که یک سرویس تبدیل تصویر محلی باید فراهم کند. این به هوک‌های [`getUrl()`](/fa/reference/image-service-reference/#geturl)، [`parseUrl()`](/fa/reference/image-service-reference/#parseurl) و [`transform()`](/fa/reference/image-service-reference/#transform) نیاز دارد و از [هوک‌های اضافی](/fa/reference/image-service-reference/#هوکها) پشتیبانی می‌کند.
+
+<ReadMore>بیاموزید چگونه [سرویس‌های محلی](/fa/reference/image-service-reference/#سرویسهای-محلی) را در مرجع API سرویس تصویر با مثال استفاده بسازید.</ReadMore>
+
+### `ImageServiceConfig`
+
+<p>
+
+**نوع:** `{ entrypoint: 'astro/assets/services/sharp' | string; config?: T; }`<br />
+<Since v="2.3.3" />
+</p>
+
+آبجکت پیکربندی برای یک سرویس تصویر را توصیف می‌کند. این حاوی ویژگی‌های زیر است:
+
+#### `ImageServiceConfig.entrypoint`
+
+<p>
+
+**نوع:** `'astro/assets/services/sharp' | string`
+</p>
+
+یک بسته یا مسیر به ماژول سرویس تصویر. این می‌تواند سرویس داخلی Sharp مربوط به Astro یا یک سرویس شخص ثالث باشد.
+
+#### `ImageServiceConfig.config`
+
+<p>
+
+**نوع:** `Record<string, any>`
+</p>
+
+یک آبجکت پیکربندی پاس‌داده‌شده به سرویس تصویر. شکل آن به سرویس خاص استفاده‌شده بستگی دارد.

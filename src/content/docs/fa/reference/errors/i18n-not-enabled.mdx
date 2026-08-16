@@ -1,0 +1,25 @@
+---
+title: Internationalization routing is not enabled.
+i18nReady: true
+githubURL: https://github.com/withastro/astro/blob/main/packages/astro/src/core/errors/errors-data.ts
+---
+
+> **i18nNotEnabled**: The `astro:i18n` module cannot be used without enabling `i18n` in your Astro config.
+
+## چه مشکلی رخ داده است؟
+نمی‌توان از ماژول `astro:i18n` بدون فعال‌سازی i18n در پیکربندی Astro استفاده کرد. برای فعال‌سازی i18n، یک زبان پیش‌فرض و فهرستی از زبان‌های پشتیبانی‌شده را به پیکربندی Astro اضافه کنید:
+```js
+import { defineConfig } from 'astro'
+export default defineConfig({
+ i18n: {
+	 locales: ['en', 'fr'],
+	 defaultLocale: 'en',
+	},
+})
+```
+
+برای اطلاعات بیشتر دربارهٔ پشتیبانی بین‌المللی‌سازی در Astro، [راهنمای بین‌المللی‌سازی](/fa/guides/internationalization/) را ببینید.
+
+**مطالعه بیشتر:**
+-  [بین‌المللی‌سازی](/fa/guides/internationalization/)
+-  [مرجع پیکربندی `i18n`](/fa/reference/configuration-reference/#i18n)

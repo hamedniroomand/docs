@@ -1,0 +1,389 @@
+---
+title: ساخت سایت‌های Astro با ابزارهای هوش مصنوعی
+sidebar:
+  label: ساخت با هوش مصنوعی
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 4
+i18nReady: true
+description: منابع و نکته‌هایی برای ساخت سایت‌های Astro با کمک هوش مصنوعی
+---
+
+import Since from '~/components/Since.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps, LinkButton, Card, Tabs, TabItem } from '@astrojs/starlight/components';
+
+ویرایشگرهای مبتنی بر هوش مصنوعی و ابزارهای کدنویسی عاملی معمولاً دانش خوبی از APIها و مفاهیم اصلی Astro دارند. با این حال بعضی ممکن است از APIهای قدیمی استفاده کنند و از قابلیت‌های جدیدتر یا تغییرات اخیر فریم‌ورک آگاه نباشند.
+
+این راهنما پوشش می‌دهد چگونه ابزارهای هوش مصنوعی را با دانش به‌روز Astro تقویت کنید و بهترین شیوه‌ها را برای ساخت سایت‌های Astro با کمک هوش مصنوعی فراهم می‌کند.
+
+## سرور MCP مستندات Astro (Astro Docs MCP Server)
+
+می‌توانید تضمین کنید ابزارهای هوش مصنوعی دانش فعلی Astro را دارند از طریق سرور MCP (Model Context Protocol) مستندات Astro. این دسترسی لحظه‌ای به آخرین مستندات فراهم می‌کند و به ابزارهای هوش مصنوعی کمک می‌کند از توصیه‌های منسوخ اجتناب کنند و شیوه‌های فعلی را بفهمند.
+
+:::tip[MCP چیست؟]
+[Model Context Protocol](https://modelcontextprotocol.io/) (MCP) راهی استاندارد برای ابزارهای هوش مصنوعی است تا به ابزارها و منابع دادهٔ خارجی دسترسی داشته باشند.
+:::
+
+برخلاف مدل‌های هوش مصنوعی آموزش‌دیده روی دادهٔ ایستا، سرور MCP دسترسی به آخرین مستندات Astro را فراهم می‌کند. سرور رایگان، متن‌باز است و از راه دور اجرا می‌شود بدون اینکه چیزی به‌صورت محلی نصب شود.
+
+سرور MCP مستندات Astro از API [kapa.ai](https://www.kapa.ai/) برای نگهداری یک ایندکس به‌روز از مستندات Astro استفاده می‌کند.
+
+### جزئیات سرور (Server Details)
+
+- **Name**: Astro Docs
+- **URL**: `https://mcp.docs.astro.build/mcp`
+- **Transport**: Streamable HTTP
+
+### نصب (Installation)
+
+فرآیند راه‌اندازی بسته به ابزار توسعهٔ هوش مصنوعی شما فرق می‌کند. ممکن است بعضی ابزارها به سرورهای MCP به‌عنوان connector، آداپتور، افزونه یا plugin اشاره کنند.
+
+#### راه‌اندازی دستی (Manual setup)
+
+بسیاری از ابزارها از قالب پیکربندی JSON مشترک برای سرورهای MCP پشتیبانی می‌کنند. اگر دستورالعمل خاصی برای ابزار انتخابی نیست، ممکن است بتوانید سرور MCP مستندات Astro را با گنجاندن پیکربندی زیر در تنظیمات MCP ابزار اضافه کنید:
+
+<Tabs>
+  <TabItem label="Streamable HTTP">
+    ```json title="MCP Configuration" {3-6}
+    {
+      "mcpServers": {
+        "Astro docs": {
+          "type": "http",
+          "url": "https://mcp.docs.astro.build/mcp"
+        }
+      }
+    }
+    ```
+  </TabItem>
+  <TabItem label="Local Proxy">
+    ```json title="MCP Configuration" {3-7}
+    {
+      "mcpServers": {
+        "Astro docs": {
+          "type": "stdio",
+          "command": "npx",
+          "args": ["-y", "mcp-remote", "https://mcp.docs.astro.build/mcp"]
+        }
+      }
+    }
+    ```
+  </TabItem>
+</Tabs>
+#### Claude Code CLI
+
+[Claude Code](https://docs.anthropic.com/en/docs/claude-code/overview) یک ابزار کدنویسی عاملی است که روی خط فرمان اجرا می‌شود. فعال کردن سرور MCP مستندات Astro به آن امکان می‌دهد هنگام تولید کد Astro به آخرین مستندات دسترسی داشته باشد.
+
+با دستور ترمینال نصب کنید:
+
+```shell
+claude mcp add --transport http astro-docs https://mcp.docs.astro.build/mcp
+```
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Claude Code](https://docs.anthropic.com/en/docs/claude-code/mcp)
+
+#### Claude Code GitHub Action
+
+Claude Code همچنین یک GitHub Action فراهم می‌کند که می‌تواند برای اجرای دستورها در پاسخ به رویدادهای GitHub استفاده شود. فعال کردن سرور MCP مستندات Astro به آن امکان می‌دهد هنگام پاسخ به سؤال‌ها در کامنت‌ها یا تولید کد Astro به آخرین مستندات دسترسی داشته باشد.
+
+می‌توانید آن را برای استفاده از سرور MCP مستندات Astro برای دسترسی به مستندات با افزودن موارد زیر به فایل workflow پیکربندی کنید:
+
+```yaml title=".github/workflows/claude.yml" {5-14}
+# ...بقیهٔ پیکربندی workflow شما
+- uses: anthropics/claude-code-action@beta
+  with:
+    anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+    mcp_config: |
+      {
+        "mcpServers": {
+          "astro-docs": {
+            "type": "http",
+            "url": "https://mcp.docs.astro.build/mcp"
+          }
+        }
+      }
+    allowed_tools: "mcp__astro-docs__search_astro_docs" 
+```
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Claude Code GitHub Action](https://github.com/anthropics/claude-code-action?tab=readme-ov-file#using-custom-mcp-configuration)
+
+#### Codex CLI
+
+Codex CLI یک ابزار کدنویسی هوش مصنوعی خط فرمان است که می‌تواند از سرور MCP مستندات Astro برای دسترسی به مستندات هنگام تولید کد Astro استفاده کند.
+
+می‌توانید سرورهای MCP را در سطح سراسری در فایل `~/.codex/config.toml` یا در فایل `.codex/config.toml` در ریشهٔ پروژه پیکربندی کنید.
+
+```toml title="~/.codex/config.toml"
+[mcp_servers.astro-docs]
+command = "npx"
+args = ["-y", "mcp-remote", "https://mcp.docs.astro.build/mcp"]
+```
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Codex CLI](https://developers.openai.com/codex/mcp)
+
+#### Cursor
+
+[Cursor](https://cursor.com) یک ویرایشگر کد هوش مصنوعی است. افزودن سرور MCP مستندات Astro به Cursor امکان می‌دهد هنگام انجام وظایف توسعه به آخرین مستندات Astro دسترسی داشته باشد.
+
+با کلیک روی دکمهٔ زیر نصب کنید:
+
+<LinkButton href="cursor://anysphere.cursor-deeplink/mcp/install?name=Astro%20docs&config=eyJ1cmwiOiJodHRwczovL21jcC5kb2NzLmFzdHJvLmJ1aWxkL21jcCJ9">Add to Cursor</LinkButton>
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Cursor](https://docs.cursor.com/context/mcp)
+
+#### Visual Studio Code
+
+[Visual Studio Code](https://code.visualstudio.com) هنگام استفاده از Copilot Chat از سرورهای MCP پشتیبانی می‌کند. افزودن سرور MCP مستندات Astro به VS Code امکان می‌دهد هنگام پاسخ به سؤال‌ها یا انجام وظایف کدنویسی به آخرین مستندات Astro دسترسی داشته باشد.
+
+با کلیک روی دکمهٔ زیر نصب کنید:
+
+<LinkButton href="vscode:mcp/install?%7B%22name%22%3A%22Astro%20docs%22%2C%22url%22%3A%22https%3A%2F%2Fmcp.docs.astro.build%2Fmcp%22%7D">Add to VS Code</LinkButton>
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با VS Code](https://code.visualstudio.com/docs/copilot/chat/mcp-servers#_add-an-mcp-server)
+
+#### Warp
+
+[Warp](https://warp.dev) (قبلاً Warp Terminal) یک محیط توسعهٔ عاملی است که برای کدنویسی با چند عامل هوش مصنوعی ساخته شده. افزودن سرور MCP مستندات Astro به Warp امکان می‌دهد هنگام پاسخ به سؤال‌ها یا انجام وظایف کدنویسی به آخرین مستندات Astro دسترسی داشته باشد.
+
+<Steps>
+
+1. تنظیمات Warp را باز کنید و به AI > MCP Servers > Manage MCP Servers بروید.
+2. روی «Add» کلیک کنید.
+3. پیکربندی زیر را وارد کنید. می‌توانید به‌صورت اختیاری سرور MCP آسترو را پیکربندی کنید تا هنگام راه‌اندازی با فلگ `start_on_launch` فعال شود:
+   ```json title="MCP Configuration" {3-9}
+   {
+     "mcpServers": {
+       "Astro docs": {
+         "command": "npx",
+         "args": ["-y", "mcp-remote", "https://mcp.docs.astro.build/mcp"],
+         "env": {},
+         "working_directory": null,
+         "start_on_launch": true
+       }
+     }
+   }
+   ```
+4. روی «Save» کلیک کنید.
+
+</Steps>
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Warp](https://docs.warp.dev/knowledge-and-collaboration/mcp)
+
+#### Claude.ai / Claude Desktop
+
+[Claude.ai](https://claude.ai) یک دستیار هوش مصنوعی همه‌منظوره است. افزودن سرور MCP مستندات Astro به آن امکان می‌دهد هنگام پاسخ به سؤال‌های Astro یا تولید کد Astro به آخرین مستندات دسترسی داشته باشد.
+
+<Steps>
+
+1. به [تنظیمات connector کلود.ai](https://claude.ai/settings/connectors) بروید.
+2. روی «Add custom connector» کلیک کنید. ممکن است لازم باشد به پایین اسکرول کنید تا این گزینه را پیدا کنید.
+3. URL سرور را وارد کنید: `https://mcp.docs.astro.build/mcp`.
+4. نام را روی «Astro docs» تنظیم کنید.
+
+</Steps>
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Claude.ai](https://support.anthropic.com/en/articles/10168395-setting-up-integrations-on-claude-ai#h_cda40ecb32)
+
+#### Windsurf
+
+[Windsurf](https://windsurf.com/) یک ابزار کدنویسی عاملی مبتنی بر هوش مصنوعی است، به‌صورت افزونهٔ ویرایشگر یا ویرایشگر مستقل. می‌تواند از سرور MCP مستندات Astro برای دسترسی به مستندات هنگام انجام وظایف کدنویسی استفاده کند.
+
+Windsurf از streaming HTTP پشتیبانی نمی‌کند، بنابراین به پیکربندی پروکسی محلی نیاز دارد:
+
+<Steps>
+
+1. فایل `~/.codeium/windsurf/mcp_config.json` را در ویرایشگر باز کنید.
+2. پیکربندی زیر را به تنظیمات MCP ویندسرف اضافه کنید:
+
+   ```json title="MCP Configuration" {3-6}
+   {
+     "mcpServers": {
+       "Astro docs": {
+         "command": "npx",
+         "args": ["-y", "mcp-remote", "https://mcp.docs.astro.build/mcp"]
+       }
+     }
+   }
+   ```
+3. پیکربندی را ذخیره کنید و Windsurf را راه‌اندازی مجدد کنید.
+
+</Steps>
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Windsurf](https://docs.windsurf.com/windsurf/cascade/mcp#mcp-config-json)
+
+#### Gemini CLI
+
+Gemini CLI یک ابزار کدنویسی هوش مصنوعی خط فرمان است که می‌تواند از سرور MCP مستندات Astro برای دسترسی به مستندات هنگام تولید کد Astro استفاده کند.
+
+می‌توانید سرورهای MCP را در سطح سراسری در فایل `~/.gemini/settings.json` یا در فایل `.gemini/settings.json` در ریشهٔ پروژه پیکربندی کنید.
+
+```json title=".gemini/settings.json" {3-5}
+{
+  "mcpServers": {
+    "Astro docs": {
+      "httpUrl": "https://mcp.docs.astro.build/mcp",
+    }
+  }
+}
+``` 
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Gemini CLI](https://github.com/google-gemini/gemini-cli/blob/main/docs/tools/mcp-server.md)
+
+#### Google Antigravity
+
+[Google Antigravity](https://antigravity.google/) یک پلتفرم توسعهٔ عاملی است.
+
+<Steps>
+
+1. فایل `~/.gemini/antigravity/mcp_config.json` را با دنبال کردن [راهنمای Connecting Custom MCP Servers](https://antigravity.google/docs/mcp#connecting-custom-mcp-servers) باز کنید.
+2. پیکربندی زیر را به `mcp_config.json` اضافه کنید:
+   ```json title="mcp_config.json" {3-5}
+   {
+     "mcpServers": {
+       "astro-docs": {
+         "serverUrl": "https://mcp.docs.astro.build/mcp"
+       }
+     }
+   }
+   ``` 
+3. فایل را ذخیره کنید و در زبانهٔ «Manage MCPs» روی «Refresh» کلیک کنید.
+
+</Steps>
+
+#### Zed
+
+[Zed](https://zed.dev) هنگام استفاده از قابلیت‌های هوش مصنوعی از سرورهای MCP پشتیبانی می‌کند. می‌تواند از سرور MCP مستندات Astro برای دسترسی به مستندات هنگام انجام وظایف کدنویسی استفاده کند.
+
+<Steps>
+
+1. فایل `~/.config/zed/settings.json` را در ویرایشگر باز کنید.
+2. پیکربندی زیر را به تنظیمات MCP زد اضافه کنید:
+
+   ```json title="MCP Configuration" {3-7}
+   {
+      "context_servers": {
+        "Astro docs": {
+          "settings": {},
+          "enabled": true,
+          "url": "https://mcp.docs.astro.build/mcp"
+        }
+      }
+   }
+   ```
+3. پیکربندی را ذخیره کنید.
+
+</Steps>
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Zed](https://zed.dev/docs/ai/mcp)
+
+#### ChatGPT
+
+برای دستورالعمل‌های راه‌اندازی خاص به [مستندات MCP اوپن‌ای‌آی](https://platform.openai.com/docs/mcp#test-and-connect-your-mcp-server) مراجعه کنید.
+
+#### Raycast
+
+[Raycast](https://www.raycast.com/) می‌تواند به سرورهای MCP متصل شود تا قابلیت‌های هوش مصنوعی‌اش را تقویت کند. افزودن سرور MCP مستندات Astro به Raycast امکان می‌دهد هنگام پاسخ به سؤال‌ها به آخرین مستندات Astro دسترسی داشته باشد.
+
+با کلیک روی دکمهٔ زیر نصب کنید:
+
+<LinkButton href="raycast://mcp/install?%7B%22name%22%3A%22Astro%20docs%22%2C%22type%22%3A%22stdio%22%2C%22command%22%3A%22npx%22%2C%22args%22%3A%5B%22-y%22%2C%20%22mcp-remote%22%2C%20%22https%3A%2F%2Fmcp.docs.astro.build%2Fmcp%22%5D%7D">Add to Raycast</LinkButton>
+
+[اطلاعات بیشتر دربارهٔ استفاده از سرورهای MCP با Raycast](https://manual.raycast.com/model-context-protocol)
+
+
+#### Opencode AI
+
+[Opencode AI](https://opencode.ai/) یک ابزار کدنویسی هوش مصنوعی متن‌باز مبتنی بر ترمینال است که می‌تواند از سرور MCP مستندات Astro برای دسترسی به مستندات هنگام تولید کد Astro استفاده کند.
+
+می‌توانید سرورهای MCP را در فایل پیکربندی Opencode، معمولاً به‌نام `opencode.json`، واقع در ریشهٔ پروژه یا دایرکتوری پیکربندی سراسری (مثلاً `~/.config/opencode/opencode.json`) پیکربندی کنید.
+
+```json title="MCP Configuration"
+{
+  "$schema": "https://opencode.ai/config.json",
+  "mcp": {
+    "Astro docs": {
+      "type": "remote",
+      "url": "https://mcp.docs.astro.build/mcp",
+      "enabled": true
+    }
+  }
+}
+
+```
+
+[اطلاعات بیشتر دربارهٔ استفاده از Opencode AI](https://opencode.ai/)
+
+#### GitHub Copilot Coding Agent
+
+[GitHub Copilot](https://docs.github.com/en/copilot/concepts/agents/coding-agent/about-coding-agent) می‌تواند به‌عنوان یک عامل کدنویسی با قدرت GitHub Actions استفاده شود. فعال کردن سرور MCP مستندات Astro به آن امکان می‌دهد هنگام پاسخ به سؤال‌ها یا انجام وظایف کدنویسی به آخرین مستندات Astro دسترسی داشته باشد.
+
+می‌توانید آن را برای استفاده از سرور MCP مستندات Astro برای دسترسی به مستندات با افزودن موارد زیر به تنظیمات Copilot coding agent مخزن در `https://github.com/<your-org>/<your-repo>/settings/copilot/coding_agent` پیکربندی کنید:
+```json title="MCP Configuration"
+{
+  "mcpServers": {
+    "astro-docs": {
+      "type": "http",
+      "url": "https://mcp.docs.astro.build/mcp",
+      "tools": ["mcp__astro-docs__search_astro_docs"]
+    }
+  }
+}
+```
+
+دربارهٔ [گسترش GitHub Copilot coding agent با سرورهای MCP](https://docs.github.com/en/copilot/how-tos/use-copilot-agents/coding-agent/extend-coding-agent-with-mcp) بیشتر بیاموزید.
+
+### استفاده (Usage)
+
+پس از پیکربندی، می‌توانید از ابزار هوش مصنوعی دربارهٔ Astro سؤال بپرسید و اطلاعات را مستقیماً از آخرین مستندات می‌گیرد. عوامل کدنویسی می‌توانند هنگام انجام وظایف کدنویسی به آخرین مستندات مراجعه کنند و chatbotها می‌توانند به‌دقت به سؤال‌ها دربارهٔ قابلیت‌ها، APIها و بهترین شیوه‌های Astro پاسخ دهند.
+
+:::note[به یاد داشته باشید]
+سرور MCP مستندات Astro دسترسی به مستندات فعلی را فراهم می‌کند، اما ابزارهای هوش مصنوعی شما همچنان مسئول تفسیر و تولید کد هستند. هوش مصنوعی اشتباه می‌کند، پس همیشه کد تولیدشده را با دقت بررسی کنید و کامل آزمون کنید.
+:::
+
+### عیب‌یابی (Troubleshooting)
+
+اگر با مسئله مواجه شدید:
+
+- تأیید کنید ابزار شما از transport استریم‌پذیر HTTP پشتیبانی می‌کند.
+- بررسی کنید URL سرور صحیح است: `https://mcp.docs.astro.build/mcp`.
+- مطمئن شوید ابزار دسترسی اینترنت مناسب دارد.
+- به مستندات یکپارچه‌سازی MCP ابزار خاص خود مراجعه کنید.
+
+اگر هنوز مشکل دارید، یک issue در [مخزن سرور MCP مستندات Astro](https://github.com/withastro/docs-mcp/issues) باز کنید.
+
+
+## پشتیبانی هوش مصنوعی در Discord (Discord AI Support)
+
+همان فناوری که سرور MCP آسترو را قدرت می‌دهد به‌عنوان یک chatbot در [دیسکورد Astro](https://astro.build/chat) برای پشتیبانی خودخدمت نیز در دسترس است. از کانال `#support-ai` بازدید کنید تا دربارهٔ Astro یا کد پروژه به زبان طبیعی سؤال بپرسید. گفتگوی شما به‌صورت خودکار رشته می‌شود و می‌توانید تعداد نامحدودی سؤال پیگیری بپرسید.
+
+**گفتگو با chatbot عمومی است و مشمول همان قوانین سرور برای زبان و رفتار مثل بقیهٔ کانال‌های ما است**، اما به‌طور فعال توسط اعضای داوطلب پشتیبانی بازدید نمی‌شود. برای کمک از جامعه، لطفاً یک رشته در کانال عادی `#support` ما بسازید.
+
+## حالت پس‌زمینه (Background mode)
+
+<p><Since v="7.0.0" /></p>
+
+وقتی یک عامل کدنویسی هوش مصنوعی تشخیص داده شود، `astro dev` و از نسخهٔ v7.2.0، `astro preview` به‌صورت خودکار سرور را به‌عنوان یک فرآیند پس‌زمینهٔ جداشده شروع می‌کنند. این از مسدود شدن ترمینال عامل توسط سرور جلوگیری می‌کند و به آن امکان می‌دهد در حالی که سرور اجرا می‌شود به کار ادامه دهد.
+
+یک فایل قفل (`.astro/dev.json` یا `.astro/preview.json`) وقتی سرور شروع می‌شود نوشته می‌شود و URL، پورت و PID سرور را ثبت می‌کند. این از شروع سرورهای تکراری برای همان پروژه جلوگیری می‌کند.
+
+اگر از عامل کدنویسی هوش مصنوعی استفاده نمی‌کنید، سرور در فرآیند پیش‌زمینه شروع می‌شود و در ترمینال لاگ می‌کند.
+
+برای انصراف از حالت پس‌زمینهٔ خودکار، متغیر محیطی `ASTRO_DEV_BACKGROUND` یا `ASTRO_PREVIEW_BACKGROUND` را قبل از اجرای دستور تنظیم کنید:
+
+```shell
+ASTRO_DEV_BACKGROUND=0 astro dev
+ASTRO_PREVIEW_BACKGROUND=0 astro preview
+```
+
+<ReadMore>مرجع رابط خط فرمان (CLI) را برای فهرست کامل فلگ‌ها و زیردستورهای [`astro dev`](/fa/reference/cli-reference/#astro-dev) و [`astro preview`](/fa/reference/cli-reference/#astro-preview) ببینید.</ReadMore>
+
+### نقطهٔ پایانی سلامت (Health endpoint)
+
+سرور توسعه یک نقطهٔ پایانی `/_astro/status` در معرض می‌گذارد که `{"ok": true}` را به‌صورت JSON برمی‌گرداند. این به عوامل و سایر ابزارها امکان می‌دهد به‌صورت برنامه‌ای بررسی کنند آیا سرور توسعه آمادهٔ پذیرش درخواست است. این نقطهٔ پایانی فقط در سرور توسعه در دسترس است و در ساخت‌های production وجود ندارد.
+
+## نکته‌هایی برای توسعهٔ Astro با هوش مصنوعی (Tips for AI-Powered Astro Development)
+
+- **با قالب‌ها شروع کنید**: به‌جای ساخت از صفر، از ابزارهای هوش مصنوعی بخواهید با یک [قالب Astro](https://astro.build/themes/) موجود شروع کنند یا از `npm create astro@latest` با گزینهٔ قالب استفاده کنند.
+- **از `astro add` برای یکپارچه‌سازی‌ها استفاده کنید**: از ابزارهای هوش مصنوعی بخواهید از `astro add` برای یکپارچه‌سازی‌های رسمی استفاده کنند (مثلاً `astro add tailwind`، `astro add react`). برای سایر بسته‌ها، با دستور مدیر بستهٔ مورد علاقه‌تان نصب کنید نه اینکه مستقیماً `package.json` را ویرایش کنید.
+- **APIهای فعلی را تأیید کنید**: ابزارهای هوش مصنوعی ممکن است از الگوهای منسوخ استفاده کنند. از آن‌ها بخواهید آخرین مستندات را بررسی کنند، به‌خصوص برای قابلیت‌های جدیدتر مثل نشست‌ها و actionها. این همچنین برای قابلیت‌هایی که از زمان راه‌اندازی اولیه تغییرات قابل توجهی دیده‌اند مثل مجموعه‌های محتوا، یا قابلیت‌های قبلاً آزمایشی که ممکن است دیگر آزمایشی نباشند مهم است.
+- **از قوانین پروژه استفاده کنید**: اگر ابزار هوش مصنوعی پشتیبانی می‌کند، قوانین پروژه را تنظیم کنید تا بهترین شیوه‌ها و استانداردهای کدنویسی، مثل موارد بالا، را اجبار کنید.

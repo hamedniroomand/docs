@@ -1,0 +1,932 @@
+---
+title: Firebase و Astro
+description: افزودن بک‌اند به پروژه با Firebase
+sidebar:
+  label: Firebase
+type: backend
+logo: firebase
+stub: false
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+import { FileTree } from '@astrojs/starlight/components';
+
+
+[Firebase](https://firebase.google.com/) یک پلتفرم توسعه برنامه است که یک پایگاه داده NoSQL، احراز هویت، اشتراک‌های بلادرنگ، توابع و ذخیره‌سازی فراهم می‌کند.
+
+راهنمای جداگانه ما را برای [استقرار در میزبانی Firebase](/fa/guides/deploy/firebase/) ببینید.
+
+<h2 id="initializing-firebase-in-astro">راه‌اندازی Firebase در Astro</h2>
+
+### پیش‌نیازها
+
+- یک [پروژه Firebase با یک وب‌اپ پیکربندی‌شده](https://firebase.google.com/docs/web/setup).
+- یک پروژه Astro با [`output: 'server'` برای رندر درخواستی](/fa/guides/on-demand-rendering/) فعال.
+- اعتبارنامه‌های Firebase: برای اتصال Astro به Firebase به دو مجموعه اعتبارنامه نیاز دارید:
+  - اعتبارنامه‌های وب‌اپ: این اعتبارنامه‌ها توسط سمت کلاینت برنامه شما استفاده می‌شوند. آن‌ها را در کنسول Firebase در بخش *Project settings > General* پیدا می‌کنید. به بخش **Your apps** پایین بروید و روی آیکون **Web app** کلیک کنید.
+  - اعتبارنامه‌های پروژه: این اعتبارنامه‌ها توسط سمت سرور برنامه شما استفاده می‌شوند. می‌توانید آن‌ها را در کنسول Firebase در بخش *Project settings > Service accounts > Firebase Admin SDK > Generate new private key* تولید کنید.
+
+### افزودن اعتبارنامه‌های Firebase
+
+برای افزودن اعتبارنامه‌های Firebase به Astro، یک فایل `.env` در ریشه پروژه با متغیرهای زیر بسازید:
+
+```ini title=".env"
+FIREBASE_PRIVATE_KEY_ID=YOUR_PRIVATE_KEY_ID
+FIREBASE_PRIVATE_KEY=YOUR_PRIVATE_KEY
+FIREBASE_PROJECT_ID=YOUR_PROJECT_ID
+FIREBASE_CLIENT_EMAIL=YOUR_CLIENT_EMAIL
+FIREBASE_CLIENT_ID=YOUR_CLIENT_ID
+FIREBASE_AUTH_URI=YOUR_AUTH_URI
+FIREBASE_TOKEN_URI=YOUR_TOKEN_URI
+FIREBASE_AUTH_CERT_URL=YOUR_AUTH_CERT_URL
+FIREBASE_CLIENT_CERT_URL=YOUR_CLIENT_CERT_URL
+```
+
+اکنون این متغیرهای محیطی برای استفاده در پروژه شما در دسترس هستند.
+
+اگر می‌خواهید برای متغیرهای محیطی Firebase خود IntelliSense داشته باشید، فایل `env.d.ts` را در پوشه `src/` ویرایش یا ایجاد کنید و انواع خود را پیکربندی کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly FIREBASE_PRIVATE_KEY_ID: string;
+  readonly FIREBASE_PRIVATE_KEY: string;
+  readonly FIREBASE_PROJECT_ID: string;
+  readonly FIREBASE_CLIENT_EMAIL: string;
+  readonly FIREBASE_CLIENT_ID: string;
+  readonly FIREBASE_AUTH_URI: string;
+  readonly FIREBASE_TOKEN_URI: string;
+  readonly FIREBASE_AUTH_CERT_URL: string
+  readonly FIREBASE_CLIENT_CERT_URL: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
+```
+
+:::tip
+دربارهٔ [متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بخوانید.
+:::
+
+پروژه شما اکنون باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+
+### نصب وابستگی‌ها
+
+برای اتصال Astro به Firebase، بسته‌های زیر را با دستور واحد زیر برای مدیر بستهٔ دلخواه خود نصب کنید:
+
+- `firebase` - SDK مربوط به Firebase برای سمت کلاینت
+- `firebase-admin` - SDK مربوط به Firebase Admin برای سمت سرور
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install firebase firebase-admin
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add firebase firebase-admin
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add firebase firebase-admin
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس پوشه‌ای به نام `firebase` در پوشه `src/` بسازید و دو فایل جدید به این پوشه اضافه کنید: `client.ts` و `server.ts`.
+
+در `client.ts`، کد زیر را برای راه‌اندازی Firebase در کلاینت با استفاده از اعتبارنامه‌های وب‌اپ و بستهٔ `firebase` اضافه کنید:
+
+```ts title="src/firebase/client.ts"
+import { initializeApp } from "firebase/app";
+
+const firebaseConfig = {
+  apiKey: "my-public-api-key",
+  authDomain: "my-auth-domain",
+  projectId: "my-project-id",
+  storageBucket: "my-storage-bucket",
+  messagingSenderId: "my-sender-id",
+  appId: "my-app-id",
+};
+
+export const app = initializeApp(firebaseConfig);
+```
+
+:::note
+به یاد داشته باشید شیء `firebaseConfig` را با اعتبارنامه‌های وب‌اپ خود جایگزین کنید.
+:::
+
+در `server.ts`، کد زیر را برای راه‌اندازی Firebase در سرور با استفاده از اعتبارنامه‌های پروژه و بستهٔ `firebase-admin` اضافه کنید:
+
+```ts title="src/firebase/server.ts"
+import type { ServiceAccount } from "firebase-admin";
+import { initializeApp, cert, getApps } from "firebase-admin/app";
+
+const activeApps = getApps();
+const serviceAccount = {
+  type: "service_account",
+  project_id: import.meta.env.FIREBASE_PROJECT_ID,
+  private_key_id: import.meta.env.FIREBASE_PRIVATE_KEY_ID,
+  private_key: import.meta.env.FIREBASE_PRIVATE_KEY,
+  client_email: import.meta.env.FIREBASE_CLIENT_EMAIL,
+  client_id: import.meta.env.FIREBASE_CLIENT_ID,
+  auth_uri: import.meta.env.FIREBASE_AUTH_URI,
+  token_uri: import.meta.env.FIREBASE_TOKEN_URI,
+  auth_provider_x509_cert_url: import.meta.env.FIREBASE_AUTH_CERT_URL,
+  client_x509_cert_url: import.meta.env.FIREBASE_CLIENT_CERT_URL,
+};
+
+const initApp = () => {
+  if (import.meta.env.PROD) {
+    console.info('PROD env detected. Using default service account.')
+    // از پیکربندی پیش‌فرض در firebase functions استفاده کنید. باید از قبل توسط Firebase در سرور تزریق شده باشد.
+    return initializeApp()
+  }
+  console.info('Loading service account from env.')
+  return initializeApp({
+    credential: cert(serviceAccount as ServiceAccount)
+  })
+}
+
+export const app = activeApps.length === 0 ? initApp() : activeApps[0];
+```
+
+:::note
+به یاد داشته باشید شیء `serviceAccount` را با اعتبارنامه‌های پروژه خود جایگزین کنید.
+:::
+
+در نهایت، پروژه شما اکنون باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="ساختار پروژه">
+- src
+  - env.d.ts
+  - firebase
+    - **client.ts**
+    - **server.ts**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+<h2 id="adding-authentication-with-firebase">افزودن احراز هویت با Firebase</h2>
+
+### پیش‌نیازها
+
+- یک پروژه Astro [راه‌اندازی‌شده با Firebase](#initializing-firebase-in-astro).
+- یک پروژه Firebase با احراز هویت ایمیل/رمز عبور فعال در کنسول Firebase در بخش *Authentication > Sign-in* method.
+
+### ایجاد نقاط پایانی سرور احراز هویت
+
+احراز هویت Firebase در Astro به سه [نقطهٔ پایانی سرور Astro](/fa/guides/endpoints/) زیر نیاز دارد:
+
+- `GET /api/auth/signin` - برای ورود یک کاربر
+- `GET /api/auth/signout` - برای خروج یک کاربر
+- `POST /api/auth/register` - برای ثبت‌نام یک کاربر
+
+سه نقطهٔ پایانی مرتبط با احراز هویت را در یک پوشه جدید `src/pages/api/auth/` بسازید: `signin.ts`، `signout.ts` و `register.ts`.
+
+`signin.ts` شامل کد ورود یک کاربر با استفاده از Firebase است:
+
+```ts title="src/pages/api/auth/signin.ts"
+import type { APIRoute } from "astro";
+import { app } from "../../../firebase/server";
+import { getAuth } from "firebase-admin/auth";
+
+export const GET: APIRoute = async ({ request, cookies, redirect }) => {
+  const auth = getAuth(app);
+
+  /* دریافت توکن از هدرهای درخواست */
+  const idToken = request.headers.get("Authorization")?.split("Bearer ")[1];
+  if (!idToken) {
+    return new Response(
+      "No token found",
+      { status: 401 }
+    );
+  }
+
+  /* تأیید توکن شناسه */
+  try {
+    await auth.verifyIdToken(idToken);
+  } catch (error) {
+    return new Response(
+      "Invalid token",
+      { status: 401 }
+    );
+  }
+
+  /* ایجاد و تنظیم کوکی نشست */
+  const fiveDays = 60 * 60 * 24 * 5 * 1000;
+  const sessionCookie = await auth.createSessionCookie(idToken, {
+    expiresIn: fiveDays,
+  });
+
+  cookies.set("__session", sessionCookie, {
+    path: "/",
+  });
+
+  return redirect("/dashboard");
+};
+```
+
+:::caution
+Firebase فقط اجازه استفاده از [یک کوکی را می‌دهد و باید `__session` نامیده شود](https://firebase.google.com/docs/hosting/manage-cache#using_cookies). هر کوکی دیگری که کلاینت می‌فرستد برای برنامه شما قابل مشاهده نخواهد بود.
+:::
+
+:::note
+این یک پیاده‌سازی پایه از نقطهٔ پایانی ورود است. می‌توانید منطق بیشتری به این نقطهٔ پایانی اضافه کنید تا با نیازهای شما سازگار شود.
+:::
+
+`signout.ts` شامل کد خروج یک کاربر با حذف کوکی نشست است:
+
+```ts title="src/pages/api/auth/signout.ts"
+import type { APIRoute } from "astro";
+
+export const GET: APIRoute = async ({ redirect, cookies }) => {
+  cookies.delete("__session", {
+    path: "/",
+  });
+  return redirect("/signin");
+};
+```
+
+:::note
+این یک پیاده‌سازی پایه از نقطهٔ پایانی خروج است. می‌توانید منطق بیشتری به این نقطهٔ پایانی اضافه کنید تا با نیازهای شما سازگار شود.
+:::
+
+`register.ts` شامل کد ثبت‌نام یک کاربر با استفاده از Firebase است:
+
+```ts title="src/pages/api/auth/register.ts"
+import type { APIRoute } from "astro";
+import { getAuth } from "firebase-admin/auth";
+import { app } from "../../../firebase/server";
+
+export const POST: APIRoute = async ({ request, redirect }) => {
+  const auth = getAuth(app);
+
+  /* دریافت داده فرم */
+  const formData = await request.formData();
+  const email = formData.get("email")?.toString();
+  const password = formData.get("password")?.toString();
+  const name = formData.get("name")?.toString();
+
+  if (!email || !password || !name) {
+    return new Response(
+      "Missing form data",
+      { status: 400 }
+    );
+  }
+
+  /* ایجاد کاربر */
+  try {
+    await auth.createUser({
+      email,
+      password,
+      displayName: name,
+    });
+  } catch (error: any) {
+    return new Response(
+      "Something went wrong",
+      { status: 400 }
+    );
+  }
+  return redirect("/signin");
+};
+```
+
+:::note
+این یک پیاده‌سازی پایه از نقطهٔ پایانی ثبت‌نام است. می‌توانید منطق بیشتری به این نقطهٔ پایانی اضافه کنید تا با نیازهای شما سازگار شود.
+:::
+
+پس از ایجاد نقاط پایانی سرور برای احراز هویت، پوشه پروژه شما اکنون باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="ساختار پروژه">
+- src
+  - env.d.ts
+  - firebase
+    - client.ts
+    - server.ts
+  - pages
+    - api
+      - auth
+        - **signin.ts**
+        - **signout.ts**
+        - **register.ts**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### ایجاد صفحات
+
+صفحاتی را بسازید که از نقاط پایانی Firebase استفاده می‌کنند:
+
+- `src/pages/register` - شامل فرمی برای ثبت‌نام یک کاربر خواهد بود
+- `src/pages/signin` - شامل فرمی برای ورود یک کاربر خواهد بود
+- `src/pages/dashboard` - شامل داشبوردی خواهد بود که فقط توسط کاربران احراز هویت‌شده قابل دسترسی است
+
+مثال `src/pages/register.astro` زیر شامل فرمی است که یک درخواست `POST` به نقطهٔ پایانی `/api/auth/register` می‌فرستد. این نقطهٔ پایانی یک کاربر جدید با داده فرم می‌سازد و سپس کاربر را به صفحه `/signin` هدایت می‌کند.
+
+```astro title="src/pages/register.astro"
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Register">
+  <h1>Register</h1>
+  <p>Already have an account? <a href="/signin">Sign in</a></p>
+  <form action="/api/auth/register" method="post">
+    <label for="name">Name</label>
+    <input type="text" name="name" id="name" />
+    <label for="email" for="email">Email</label>
+    <input type="email" name="email" id="email" />
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" />
+    <button type="submit">Login</button>
+  </form>
+</Layout>
+```
+
+`src/pages/signin.astro` از برنامه سرور Firebase برای تأیید کوکی نشست کاربر استفاده می‌کند. اگر کاربر احراز هویت شده باشد، صفحه کاربر را به صفحه `/dashboard` هدایت می‌کند.
+
+صفحه مثال زیر شامل فرمی است که یک درخواست `POST` به نقطهٔ پایانی `/api/auth/signin` با توکن شناسه تولیدشده توسط برنامه کلاینت Firebase می‌فرستد.
+
+نقطهٔ پایانی توکن شناسه را تأیید می‌کند و یک کوکی نشست جدید برای کاربر می‌سازد. سپس نقطهٔ پایانی کاربر را به صفحه `/dashboard` هدایت می‌کند.
+
+```astro title="src/pages/signin.astro"
+---
+import { app } from "../firebase/server";
+import { getAuth } from "firebase-admin/auth";
+import Layout from "../layouts/Layout.astro";
+
+/* بررسی احراز هویت کاربر */
+const auth = getAuth(app);
+if (Astro.cookies.has("__session")) {
+  const sessionCookie = Astro.cookies.get("__session")!.value;
+  const decodedCookie = await auth.verifySessionCookie(sessionCookie);
+  if (decodedCookie) {
+    return Astro.redirect("/dashboard");
+  }
+}
+---
+
+<Layout title="Sign in">
+  <h1>Sign in</h1>
+  <p>New here? <a href="/register">Create an account</a></p>
+  <form action="/api/auth/signin" method="post">
+    <label for="email" for="email">Email</label>
+    <input type="email" name="email" id="email" />
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" />
+    <button type="submit">Login</button>
+  </form>
+</Layout>
+<script>
+  import {
+    getAuth,
+    inMemoryPersistence,
+    signInWithEmailAndPassword,
+  } from "firebase/auth";
+  import { app } from "../firebase/client";
+
+  const auth = getAuth(app);
+  // این کار از ذخیره داده نشست توسط مرورگر جلوگیری می‌کند
+  auth.setPersistence(inMemoryPersistence);
+
+  const form = document.querySelector("form") as HTMLFormElement;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const email = formData.get("email")?.toString();
+    const password = formData.get("password")?.toString();
+
+    if (!email || !password) {
+      return;
+    }
+    const userCredential = await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+    const idToken = await userCredential.user.getIdToken();
+    const response = await fetch("/api/auth/signin", {
+      method: "GET",
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+
+    if (response.redirected) {
+      window.location.assign(response.url);
+    }
+  });
+</script>
+```
+
+`src/pages/dashboard.astro` کوکی نشست کاربر را با استفاده از برنامه سرور Firebase تأیید می‌کند. اگر کاربر احراز هویت نشده باشد، صفحه کاربر را به صفحه `/signin` هدایت می‌کند.
+
+صفحه مثال زیر نام کاربر و دکمه‌ای برای خروج را نمایش می‌دهد. کلیک روی دکمه یک درخواست `GET` به نقطهٔ پایانی `/api/auth/signout` می‌فرستد.
+
+نقطهٔ پایانی کوکی نشست کاربر را حذف می‌کند و کاربر را به صفحه `/signin` هدایت می‌کند.
+
+```astro title="src/pages/dashboard.astro"
+---
+import { app } from "../firebase/server";
+import { getAuth } from "firebase-admin/auth";
+import Layout from "../layouts/Layout.astro";
+
+const auth = getAuth(app);
+
+/* بررسی نشست فعلی */
+if (!Astro.cookies.has("__session")) {
+  return Astro.redirect("/signin");
+}
+const sessionCookie = Astro.cookies.get("__session")!.value;
+const decodedCookie = await auth.verifySessionCookie(sessionCookie);
+const user = await auth.getUser(decodedCookie.uid);
+
+if (!user) {
+  return Astro.redirect("/signin");
+}
+---
+
+<Layout title="dashboard">
+  <h1>Welcome {user.displayName}</h1>
+  <p>We are happy to see you here</p>
+  <form action="/api/auth/signout">
+    <button type="submit">Sign out</button>
+  </form>
+</Layout>
+```
+
+### افزودن ارائه‌دهندگان OAuth
+
+برای افزودن ارائه‌دهندگان OAuth به برنامه، باید آن‌ها را در کنسول Firebase فعال کنید.
+
+در کنسول Firebase، به بخش **Authentication** بروید و روی زبانه **Sign-in method** کلیک کنید. سپس روی دکمه **Add a new provider** کلیک کنید و ارائه‌دهندگانی را که می‌خواهید استفاده کنید فعال کنید.
+
+مثال زیر از ارائه‌دهنده **Google** استفاده می‌کند.
+
+صفحه `signin.astro` را ویرایش کنید تا موارد زیر اضافه شود:
+- یک دکمه برای ورود با Google زیر فرم موجود
+- یک شنونده رویداد روی دکمه برای مدیریت فرآیند ورود در `<script>` موجود.
+
+```astro title="src/pages/signin.astro" ins={27, 34, 35, 69-83}
+---
+import { app } from "../firebase/server";
+import { getAuth } from "firebase-admin/auth";
+import Layout from "../layouts/Layout.astro";
+
+/* بررسی احراز هویت کاربر */
+const auth = getAuth(app);
+if (Astro.cookies.has("__session")) {
+  const sessionCookie = Astro.cookies.get("__session")!.value;
+  const decodedCookie = await auth.verifySessionCookie(sessionCookie);
+  if (decodedCookie) {
+    return Astro.redirect("/dashboard");
+  }
+}
+---
+
+<Layout title="Sign in">
+  <h1>Sign in</h1>
+  <p>New here? <a href="/register">Create an account</a></p>
+  <form action="/api/auth/signin" method="post">
+    <label for="email" for="email">Email</label>
+    <input type="email" name="email" id="email" />
+    <label for="password">Password</label>
+    <input type="password" name="password" id="password" />
+    <button type="submit">Login</button>
+  </form>
+  <button id="google">Sign in with Google</button>
+</Layout>
+<script>
+  import {
+    getAuth,
+    inMemoryPersistence,
+    signInWithEmailAndPassword,
+    GoogleAuthProvider,
+    signInWithPopup,
+  } from "firebase/auth";
+  import { app } from "../firebase/client";
+
+  const auth = getAuth(app);
+  auth.setPersistence(inMemoryPersistence);
+
+  const form = document.querySelector("form") as HTMLFormElement;
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const formData = new FormData(form);
+    const email = formData.get("email")?.toString();
+    const password = formData.get("password")?.toString();
+
+    if (!email || !password) {
+      return;
+    }
+    const userCredential = await signInWithEmailAndPassword(
+      auth,
+      email,
+      password
+    );
+    const idToken = await userCredential.user.getIdToken();
+    const response = await fetch("/api/auth/signin", {
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+
+    if (response.redirected) {
+      window.location.assign(response.url);
+    }
+  });
+
+  const googleSignin = document.querySelector("#google") as HTMLButtonElement;
+  googleSignin.addEventListener("click", async () => {
+    const provider = new GoogleAuthProvider();
+    const userCredential = await signInWithPopup(auth, provider);
+    const idToken = await userCredential.user.getIdToken();
+    const res = await fetch("/api/auth/signin", {
+      headers: {
+        Authorization: `Bearer ${idToken}`,
+      },
+    });
+
+    if (res.redirected) {
+      window.location.assign(res.url);
+    }
+  });
+</script>
+```
+
+هنگام کلیک، دکمه ورود Google یک پنجره popup برای ورود با Google باز می‌کند. پس از ورود کاربر، یک درخواست `POST` به نقطهٔ پایانی `/api/auth/signin` با توکن شناسه تولیدشده توسط ارائه‌دهنده OAuth می‌فرستد.
+
+نقطهٔ پایانی توکن شناسه را تأیید می‌کند و یک کوکی نشست جدید برای کاربر می‌سازد. سپس نقطهٔ پایانی کاربر را به صفحه `/dashboard` هدایت می‌کند.
+
+## اتصال به پایگاه داده Firestore
+
+### پیش‌نیازها
+
+- یک پروژه Astro راه‌اندازی‌شده با Firebase طبق بخش [راه‌اندازی Firebase در Astro](#initializing-firebase-in-astro).
+
+- یک پروژه Firebase با یک پایگاه داده Firestore. می‌توانید [مستندات Firebase را برای ایجاد یک پروژه جدید و راه‌اندازی یک پایگاه داده Firestore](https://firebase.google.com/docs/firestore/quickstart) دنبال کنید.
+
+در این دستورالعمل، مجموعه Firestore **friends** نامیده می‌شود و شامل اسنادی با فیلدهای زیر خواهد بود:
+
+- `id`: به‌طور خودکار توسط Firestore تولید می‌شود
+- `name`: یک فیلد رشته
+- `age`: یک فیلد عدد
+- `isBestFriend`: یک فیلد بولی
+
+### ایجاد نقاط پایانی سرور
+
+دو فایل جدید در یک پوشه جدید `src/pages/api/friends/` بسازید: `index.ts` و `[id].ts`. این‌ها دو نقطهٔ پایانی سرور برای تعامل با پایگاه داده Firestore به روش‌های زیر می‌سازند:
+
+- `POST /api/friends`: برای ایجاد یک سند جدید در مجموعه friends.
+- `POST /api/friends/:id`: برای به‌روزرسانی یک سند در مجموعه friends.
+- `DELETE /api/friends/:id`: برای حذف یک سند در مجموعه friends.
+
+`index.ts` شامل کد ایجاد یک سند جدید در مجموعه friends خواهد بود:
+
+```ts title="src/pages/api/friends/index.ts"
+import type { APIRoute } from "astro";
+import { app } from "../../../firebase/server";
+import { getFirestore } from "firebase-admin/firestore";
+
+export const POST: APIRoute = async ({ request, redirect }) => {
+  const formData = await request.formData();
+  const name = formData.get("name")?.toString();
+  const age = formData.get("age")?.toString();
+  const isBestFriend = formData.get("isBestFriend") === "on";
+
+  if (!name || !age) {
+    return new Response("Missing required fields", {
+      status: 400,
+    });
+  }
+  try {
+    const db = getFirestore(app);
+    const friendsRef = db.collection("friends");
+    await friendsRef.add({
+      name,
+      age: parseInt(age),
+      isBestFriend,
+    });
+  } catch (error) {
+    return new Response("Something went wrong", {
+      status: 500,
+    });
+  }
+  return redirect("/dashboard");
+};
+```
+
+:::note
+این یک پیاده‌سازی پایه از نقطهٔ پایانی `friends` است. می‌توانید منطق بیشتری به این نقطهٔ پایانی اضافه کنید تا با نیازهای شما سازگار شود.
+:::
+
+`[id].ts` شامل کد به‌روزرسانی و حذف یک سند در مجموعه friends خواهد بود:
+
+```ts title="src/pages/api/friends/[id].ts"
+import type { APIRoute } from "astro";
+import { app } from "../../../firebase/server";
+import { getFirestore } from "firebase-admin/firestore";
+
+const db = getFirestore(app);
+const friendsRef = db.collection("friends");
+
+export const POST: APIRoute = async ({ params, redirect, request }) => {
+  const formData = await request.formData();
+  const name = formData.get("name")?.toString();
+  const age = formData.get("age")?.toString();
+  const isBestFriend = formData.get("isBestFriend") === "on";
+
+  if (!name || !age) {
+    return new Response("Missing required fields", {
+      status: 400,
+    });
+  }
+
+  if (!params.id) {
+    return new Response("Cannot find friend", {
+      status: 404,
+    });
+  }
+
+  try {
+    await friendsRef.doc(params.id).update({
+      name,
+      age: parseInt(age),
+      isBestFriend,
+    });
+  } catch (error) {
+    return new Response("Something went wrong", {
+      status: 500,
+    });
+  }
+  return redirect("/dashboard");
+};
+
+export const DELETE: APIRoute = async ({ params, redirect }) => {
+  if (!params.id) {
+    return new Response("Cannot find friend", {
+      status: 404,
+    });
+  }
+
+  try {
+    await friendsRef.doc(params.id).delete();
+  } catch (error) {
+    return new Response("Something went wrong", {
+      status: 500,
+    });
+  }
+  return redirect("/dashboard");
+};
+```
+
+:::note
+این یک پیاده‌سازی پایه از نقطهٔ پایانی `friends/:id` است. می‌توانید منطق بیشتری به این نقطهٔ پایانی اضافه کنید تا با نیازهای شما سازگار شود.
+:::
+
+پس از ایجاد نقاط پایانی سرور برای Firestore، پوشه پروژه شما اکنون باید این فایل‌های جدید را شامل شود:
+
+<FileTree title="ساختار پروژه">
+- src
+  - env.d.ts
+  - firebase
+    - client.ts
+    - server.ts
+  - pages
+    - api
+      - friends
+        - **index.ts**
+        - **[id].ts**
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### ایجاد صفحات
+
+صفحاتی را بسازید که از نقاط پایانی Firestore استفاده می‌کنند:
+
+- `src/pages/add.astro` - شامل فرمی برای افزودن یک دوست جدید خواهد بود.
+- `src/pages/edit/[id].astro` - شامل فرمی برای ویرایش یک دوست و دکمه‌ای برای حذف یک دوست خواهد بود.
+- `src/pages/friend/[id].astro` - شامل جزئیات یک دوست خواهد بود.
+- `src/pages/dashboard.astro` - فهرستی از دوستان را نمایش خواهد داد.
+
+#### افزودن یک رکورد جدید
+
+مثال `src/pages/add.astro` زیر شامل فرمی است که یک درخواست `POST` به نقطهٔ پایانی `/api/friends` می‌فرستد. این نقطهٔ پایانی یک دوست جدید با داده فرم می‌سازد و سپس کاربر را به صفحه `/dashboard` هدایت می‌کند.
+
+```astro title="src/pages/add.astro"
+---
+import Layout from "../layouts/Layout.astro";
+---
+
+<Layout title="Add a new friend">
+  <h1>Add a new friend</h1>
+  <form method="post" action="/api/friends">
+    <label for="name">Name</label>
+    <input type="text" id="name" name="name" />
+    <label for="age">Age</label>
+    <input type="number" id="age" name="age" />
+    <label for="isBestFriend">Is best friend?</label>
+    <input type="checkbox" id="isBestFriend" name="isBestFriend" />
+    <button type="submit">Add friend</button>
+  </form>
+</Layout>
+```
+
+#### ویرایش یا حذف یک رکورد
+
+`src/pages/edit/[id].astro` شامل فرمی برای ویرایش داده یک دوست و دکمه‌ای برای حذف یک دوست خواهد بود. هنگام ارسال، این صفحه یک درخواست `POST` به نقطهٔ پایانی `/api/friends/:id` می‌فرستد تا داده یک دوست را به‌روز کند.
+
+اگر کاربر روی دکمه حذف کلیک کند، این صفحه یک درخواست `DELETE` به نقطهٔ پایانی `/api/friends/:id` می‌فرستد تا یک دوست را حذف کند.
+
+```astro title="src/pages/edit/[id].astro"
+---
+import Layout from "../../layouts/Layout.astro";
+import { app } from "../../firebase/server";
+import { getFirestore } from "firebase-admin/firestore";
+
+interface Friend {
+  name: string;
+  age: number;
+  isBestFriend: boolean;
+}
+
+const { id } = Astro.params;
+
+if (!id) {
+  return Astro.redirect("/404");
+}
+
+const db = getFirestore(app);
+const friendsRef = db.collection("friends");
+const friendSnapshot = await friendsRef.doc(id).get();
+
+if (!friendSnapshot.exists) {
+  return Astro.redirect("/404");
+}
+
+const friend = friendSnapshot.data() as Friend;
+---
+
+<Layout title="Edit {friend.name}">
+  <h1>Edit {friend.name}</h1>
+  <p>Here you can edit or delete your friend's data.</p>
+  <form method="post" action={`/api/friends/${id}`}>
+    <label for="name">Name</label>
+    <input type="text" id="name" name="name" value={friend.name} />
+    <label for="age">Age</label>
+    <input type="number" id="age" name="age" value={friend.age} />
+    <label for="isBestFriend">Is best friend?</label>
+    <input
+      type="checkbox"
+      id="isBestFriend"
+      name="isBestFriend"
+      checked={friend.isBestFriend}
+    />
+    <button type="submit">Edit friend</button>
+  </form>
+  <button type="button" id="delete-document">Delete</button>
+</Layout>
+<script>
+  const deleteButton = document.getElementById(
+    "delete-document"
+  ) as HTMLButtonElement;
+  const url = document.querySelector("form")?.getAttribute("action") as string;
+  deleteButton.addEventListener("click", async () => {
+    const response = await fetch(url, {
+      method: "DELETE",
+    });
+    if (response.redirected) {
+      window.location.assign(response.url);
+    }
+  });
+</script>
+```
+
+#### نمایش یک رکورد تکی
+
+`src/pages/friend/[id].astro` جزئیات یک دوست را نمایش خواهد داد.
+
+```astro title="src/pages/friend/[id].astro"
+---
+import Layout from "../../layouts/Layout.astro";
+import { app } from "../../firebase/server";
+import { getFirestore } from "firebase-admin/firestore";
+
+interface Friend {
+  name: string;
+  age: number;
+  isBestFriend: boolean;
+}
+
+const { id } = Astro.params;
+
+if (!id) {
+  return Astro.redirect("/404");
+}
+
+const db = getFirestore(app);
+const friendsRef = db.collection("friends");
+const friendSnapshot = await friendsRef.doc(id).get();
+
+if (!friendSnapshot.exists) {
+  return Astro.redirect("/404");
+}
+
+const friend = friendSnapshot.data() as Friend;
+---
+
+<Layout title={friend.name}>
+  <h1>{friend.name}</h1>
+  <p>Age: {friend.age}</p>
+  <p>Is best friend: {friend.isBestFriend ? "Yes" : "No"}</p>
+</Layout>
+```
+
+#### نمایش فهرستی از رکوردها با دکمه ویرایش
+
+در نهایت، `src/pages/dashboard.astro` فهرستی از دوستان را نمایش خواهد داد. هر دوست یک لینک به صفحه جزئیات خود و یک دکمه ویرایش خواهد داشت که کاربر را به صفحه ویرایش هدایت می‌کند.
+
+```astro title="src/pages/dashboard.astro"
+---
+import { app } from "../firebase/server";
+import { getFirestore } from "firebase-admin/firestore";
+import Layout from "../layouts/Layout.astro";
+
+interface Friend {
+  id: string;
+  name: string;
+  age: number;
+  isBestFriend: boolean;
+}
+
+const db = getFirestore(app);
+const friendsRef = db.collection("friends");
+const friendsSnapshot = await friendsRef.get();
+const friends = friendsSnapshot.docs.map((doc) => ({
+  id: doc.id,
+  ...doc.data(),
+})) as Friend[];
+---
+
+<Layout title="My friends">
+  <h1>Friends</h1>
+  <ul>
+    {
+      friends.map((friend) => (
+        <li>
+          <a href={`/friend/${friend.id}`}>{friend.name}</a>
+          <span>({friend.age})</span>
+          <strong>{friend.isBestFriend ? "Bestie" : "Friend"}</strong>
+          <a href={`/edit/${friend.id}`}>Edit</a>
+        </li>
+      ))
+    }
+  </ul>
+</Layout>
+
+```
+
+پس از ایجاد همهٔ صفحات، باید ساختار فایل زیر را داشته باشید:
+
+<FileTree title="ساختار پروژه">
+- src
+  - env.d.ts
+  - firebase
+    - client.ts
+    - server.ts
+  - pages
+    - dashboard.astro
+    - add.astro
+    - edit
+      - [id].astro
+    - friend
+      - [id].astro
+    - api
+      - friends
+        - index.ts
+        - [id].ts
+- .env
+- astro.config.mjs
+- package.json
+</FileTree>
+
+## منابع جامعه
+
+- [نمونه برنامه SSR مربوط به Astro و Firebase](https://github.com/kevinzunigacuellar/astro-firebase)
+- [استفاده از Firebase Realtime Database در Astro با Vue: یک راهنمای گام‌به‌گام](https://www.launchfa.st/blog/vue-astro-firebase-realtime-database)

@@ -1,0 +1,119 @@
+---
+title: افزودن زمان مطالعه (Add Reading Time)
+description: ساخت یک پلاگین remark برای محاسبه و افزودن زمان مطالعه به فایل‌های Markdown یا MDX در Astro.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+با ساخت یک [پلاگین remark](https://github.com/remarkjs/remark) می‌توانید به طور خودکار ویژگی زمان مطالعه (مانند «۳ دقیقه زمان مطالعه») را به متاداده‌های فرانت‌متر مقالات Markdown یا MDX اضافه کرده و آن را در قالب صفحات وبلاگ نمایش دهید.
+
+## دستورالعمل گام‌به‌گام
+
+<Steps>
+1. نصب پکیج‌های مورد نیاز:
+    - [`reading-time`](https://www.npmjs.com/package/reading-time) برای محاسبه مدت زمان خواندن بر اساس تعداد واژه‌ها
+    - [`mdast-util-to-string`](https://www.npmjs.com/package/mdast-util-to-string) برای استخراج متن خالص از درخت AST
+    - [`@astrojs/markdown-remark`](https://www.npmjs.com/package/@astrojs/markdown-remark) جهت استفاده از پردازشگر `unified()`:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install reading-time mdast-util-to-string @astrojs/markdown-remark
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add reading-time mdast-util-to-string @astrojs/markdown-remark
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add reading-time mdast-util-to-string @astrojs/markdown-remark
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. ایجاد فایل پلاگین remark:
+
+    این پلاگین با استفاده از `mdast-util-to-string` متن مقاله را استخراج کرده و مقدار زمان محاسبه‌شده را به `frontmatter.minutesRead` تزریق می‌کند:
+
+    ```js title="remark-reading-time.mjs"
+    import getReadingTime from 'reading-time';
+    import { toString } from 'mdast-util-to-string';
+
+    export function remarkReadingTime() {
+      return function (tree, { data }) {
+        const textOnPage = toString(tree);
+        const readingTime = getReadingTime(textOnPage);
+        // readingTime.text به عنوان مثال "3 min read" را برمی‌گرداند
+        data.astro.frontmatter.minutesRead = readingTime.text;
+      };
+    }
+    ```
+
+3. افزودن پلاگین به تنظیمات `astro.config.mjs`:
+
+    ```js title="astro.config.mjs" {1,3,7-9}
+    import { unified } from '@astrojs/markdown-remark';
+    import { defineConfig } from 'astro/config';
+    import { remarkReadingTime } from './remark-reading-time.mjs';
+
+    export default defineConfig({
+      markdown: {
+        processor: unified({
+          remarkPlugins: [remarkReadingTime],
+        }),
+      },
+    });
+    ```
+
+    اکنون تمامی اسناد Markdown و MDX مقدار محاسبه‌شده `minutesRead` را در فرانت‌متر خود دریافت خواهند کرد.
+
+4. نمایش زمان مطالعه در کامپوننت یا لایه:
+
+    اگر مقالات درون یک [مجموعه محتوا (Content Collection)](/fa/guides/content-collections/) نگهداری می‌شوند، با فراخوانی تابع `render(entry)` به شیء `remarkPluginFrontmatter` دسترسی خواهید داشت:
+
+    ```astro title="src/pages/posts/[slug].astro" "const { Content, remarkPluginFrontmatter } = await render(entry);" "<p>{remarkPluginFrontmatter.minutesRead}</p>"
+    ---
+    import { getCollection, render } from 'astro:content';
+
+    export async function getStaticPaths() {
+      const blog = await getCollection('blog');
+      return blog.map(entry => ({
+        params: { slug: entry.id },
+        props: { entry },
+      }));
+    }
+
+    const { entry } = Astro.props;
+    const { Content, remarkPluginFrontmatter } = await render(entry);
+    ---
+
+    <html>
+      <head><title>{entry.data.title}</title></head>
+      <body>
+        <h1>{entry.data.title}</h1>
+        <p class="reading-time">{remarkPluginFrontmatter.minutesRead}</p>
+        <Content />
+      </body>
+    </html>
+    ```
+
+    در صورت استفاده از [لایه‌های اختصاصی Markdown](/fa/basics/layouts/#لایه‌های-markdown)، مشخصه `minutesRead` مستقیماً از طریق `Astro.props.frontmatter` در دسترس خواهد بود:
+
+    ```astro title="src/layouts/BlogLayout.astro"
+    ---
+    const { minutesRead } = Astro.props.frontmatter;
+    ---
+
+    <html>
+      <head><title>پست وبلاگ</title></head>
+      <body>
+        <p>{minutesRead}</p>
+        <slot />
+      </body>
+    </html>
+    ```
+</Steps>

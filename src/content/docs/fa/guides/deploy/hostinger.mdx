@@ -1,0 +1,154 @@
+---
+title: استقرار سایت Astro در Hostinger
+description: نحوه استقرار سایت Astro روی وب با Hostinger.
+type: deploy
+logo: hostinger
+i18nReady: true
+sidebar:
+  label: Hostinger
+supports: ['ssr', 'static']
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import ReadMore from '~/components/ReadMore.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+[Hostinger](https://www.hostinger.com/) یک ارائه‌دهندهٔ میزبانی وب است که از سایت‌های ایستا و اپلیکیشن‌های Node.js پشتیبانی می‌کند.
+
+این راهنما استقرار پروژه‌های ایستا و رندرشده در سرور Astro را در Hostinger با [hPanel](https://www.hostinger.com/support/1583483-comprehensive-guide-to-hpanel-at-hostinger/) پوشش می‌دهد.
+
+## پیش‌نیازها
+
+- یک [حساب Hostinger](https://www.hostinger.com/) با طرح میزبانی فعال.
+  - استقرار سایت ایستا در همهٔ طرح‌هایی که شامل hPanel هستند پشتیبانی می‌شود.
+  - استقرار رندرشده در سرور نیازمند طرحی است که از اپلیکیشن‌های Node.js پشتیبانی کند، مانند Business Web Hosting یا میزبانی ابری.
+- یک پروژه Astro آماده برای استقرار.
+
+## استقرار سایت ایستا
+
+پروژه‌های Astro به‌طور پیش‌فرض از `output: 'static'` استفاده می‌کنند، بنابراین برای استقرار سایت ایستا به پیکربندی اضافی نیاز نیست.
+
+می‌توانید محتوای پوشهٔ `dist/` را با **File Manager** در hPanel یا یک کلاینت FTP در Hostinger آپلود کنید.
+
+### آپلود با File Manager
+
+<Steps>
+1. پروژه Astro را به‌صورت محلی بیلد کنید:
+
+   <PackageManagerTabs>
+     <Fragment slot="npm">
+     ```shell
+     npm run build
+     ```
+     </Fragment>
+     <Fragment slot="pnpm">
+     ```shell
+     pnpm build
+     ```
+     </Fragment>
+     <Fragment slot="yarn">
+     ```shell
+     yarn build
+     ```
+     </Fragment>
+   </PackageManagerTabs>
+
+2. وارد [hPanel](https://hpanel.hostinger.com/) شوید و وب‌سایت را باز کنید.
+
+3. **Files** > **File Manager** را باز کنید و به پوشهٔ `public_html` بروید.
+
+4. محتوای پوشهٔ محلی `dist/` را در `public_html` آپلود کنید. می‌توانید فایل‌ها را بکشید و رها کنید، یا یک آرشیو آپلود کنید و همان‌جا استخراج کنید.
+
+5. دامنه را باز کنید تا مطمئن شوید سایت زنده است.
+</Steps>
+
+### آپلود با FTP
+
+<Steps>
+1. در hPanel به **Files** > **FTP Accounts** بروید تا اعتبارنامهٔ FTP را پیدا یا ایجاد کنید.
+
+2. با یک کلاینت FTP مانند [FileZilla](https://filezilla-project.org/) به حساب میزبانی وصل شوید.
+
+3. محتوای پوشهٔ محلی `dist/` را در پوشهٔ `public_html` روی سرور آپلود کنید.
+
+4. دامنه را باز کنید تا مطمئن شوید سایت زنده است.
+</Steps>
+
+## استقرار رندرشده در سرور با Node.js
+
+برای [رندر درخواستی](/fa/guides/on-demand-rendering/)، پروژه Astro را به‌عنوان یک اپلیکیشن Node.js روی طرح Hostinger که از Node.js پشتیبانی می‌کند مستقر کنید.
+
+### افزودن آداپتور Node.js
+
+با دستور `astro add` زیر [آداپتور Node.js](/fa/guides/integrations-guide/node/) را اضافه کنید تا رندر درخواستی فعال شود:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add node
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add node
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add node
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+<ReadMore>گزینه‌های پیکربندی بیشتر را در [راهنمای آداپتور Node.js](/fa/guides/integrations-guide/node/) ببینید.</ReadMore>
+
+مطمئن شوید `package.json` یک اسکریپت `start` دارد که سرور بیلدشده را اجرا می‌کند:
+
+```json title="package.json"
+{
+  "scripts": {
+    "start": "node ./dist/server/entry.mjs"
+  }
+}
+```
+
+### استقرار از مخزن Git
+
+<Steps>
+1. پروژه Astro را به یک مخزن GitHub، GitLab یا Bitbucket پوش کنید.
+
+2. وارد [hPanel](https://hpanel.hostinger.com/) شوید و به **Websites** بروید.
+
+3. یک وب‌سایت جدید اضافه کنید و گزینهٔ اپلیکیشن **Node.js** را انتخاب کنید.
+
+4. ارائه‌دهندهٔ Git را وصل کنید و مخزن و شاخه را انتخاب کنید.
+
+5. تنظیمات بیلد را پیکربندی کنید:
+
+   - **دستور بیلد:** `npm run build`
+   - **دستور start:** `npm run start`
+
+6. نسخه‌ای از Node.js را انتخاب کنید که [حداقل نیازمندی](/fa/install-and-setup/#prerequisites) Astro را برآورده کند (Node.js 22 یا بالاتر).
+
+7. استقرار را شروع کنید. Hostinger وابستگی‌ها را نصب می‌کند، دستور بیلد را اجرا می‌کند و اپلیکیشن را شروع می‌کند.
+</Steps>
+
+### استقرار با آپلود فایل‌های پروژه
+
+<Steps>
+1. پروژه Astro را به‌صورت محلی بیلد کنید، سپس پوشهٔ تولیدشدهٔ `dist/` را همراه با `package.json` و فایل lock (مثلاً `package-lock.json`) آپلود کنید.
+
+2. در hPanel یک وب‌سایت جدید اضافه کنید و گزینهٔ اپلیکیشن **Node.js** را انتخاب کنید.
+
+3. فایل‌های پروژه (یا یک آرشیو `.zip`) را با File Manager آپلود کنید.
+
+4. اپلیکیشن را پیکربندی کنید:
+
+   - **Application root:** پوشه‌ای که `package.json` در آن است.
+   - **دستور start:** `npm run start`
+
+5. یک نسخهٔ پشتیبانی‌شده از Node.js را انتخاب کنید و اپلیکیشن را شروع کنید.
+</Steps>
+
+## منابع رسمی
+
+- [مستندات Hostinger](https://support.hostinger.com/) — مرکز راهنمایی رسمی برای hPanel، طرح‌های میزبانی و اپلیکیشن‌های Node.js.

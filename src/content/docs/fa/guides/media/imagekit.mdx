@@ -1,0 +1,487 @@
+---
+title: ImageKit و Astro
+description: افزودن تصاویر و ویدیوها به پروژه Astro با استفاده از ImageKit
+sidebar:
+  label: ImageKit
+type: media
+stub: false
+logo: imagekit
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+[ImageKit](https://imagekit.io) یک پلتفرم بهینه‌سازی و تحویل رسانه به‌صورت بلادرنگ با یک CDN سراسری، یک مدیر دارایی دیجیتال داخلی (DAM)، و یک API تبدیل مبتنی بر URL برای تصاویر و ویدیوها است.
+
+هنگام ارائه از طریق ImageKit، تبدیل خودکار قالب (AVIF، WebP)، کیفیت خودکار، تصاویر واکنش‌گرا، تبدیل‌های مبتنی بر هوش مصنوعی (حذف پس‌زمینه، پر کردن مولد، افزایش وضوح) و پخش جریانی تطبیقی ویدیو را دریافت می‌کنید.
+
+## استفاده از ImageKit در Astro
+
+[SDK مربوط به Astro از ImageKit](https://github.com/imagekit-developer/imagekit-astro) یک [سرویس تصویر](/fa/reference/image-service-reference/) سفارشی ثبت می‌کند که کامپوننت‌های داخلی `<Image />` و `<Picture />` مربوط به Astro، به‌علاوه تصاویر Markdown و MDX را از طریق ImageKit هدایت می‌کند. درون‌بردهای محلی همچنان توسط سرویس Sharp داخلی Astro پردازش می‌شوند. این یعنی یک پروژه موجود می‌تواند یکپارچه‌سازی را بدون شکستن دارایی‌های موجود اضافه کند.
+
+SDK همچنین یک کامپوننت `<Video />`، یک کامپوننت `<OgImage />` برای کارت‌های اجتماعی، و یک تابع کمکی سمت سرور برای صدور توکن‌های آپلود سمت کلاینت فراهم می‌کند.
+
+برای ساخت خالص URL یا آپلودهای مرورگر در هر فریم‌ورک، می‌توانید از [SDK مربوط به JavaScript از ImageKit](https://github.com/imagekit-developer/imagekit-javascript) سطح پایین‌تر نیز استفاده کنید. برای مدیریت دارایی سمت سرور (آپلود، فهرست‌گیری، حذف، فراداده)، از [SDK مربوط به Node.js از ImageKit](https://github.com/imagekit-developer/imagekit-nodejs) استفاده کنید.
+
+## پیش‌نیازها
+
+- یک پروژه موجود Astro
+- یک [حساب ImageKit](https://imagekit.io/registration/)
+
+## نصب SDK مربوط به Astro از ImageKit
+
+SDK را با اجرای دستور مناسب برای مدیر بسته خود نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @imagekit/astro
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @imagekit/astro
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @imagekit/astro
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+## پیکربندی حساب شما
+
+یک فایل `.env` جدید در ریشه پروژه خود بسازید و اعتبارنامه‌های ImageKit را اضافه کنید:
+
+```shell title=".env"
+IMAGEKIT_URL_ENDPOINT="https://ik.imagekit.io/<your_imagekit_id>"
+
+# فقط در صورت تولید توکن‌های احراز هویت آپلود در سرور لازم است
+PUBLIC_IMAGEKIT_PUBLIC_KEY="<Your Public Key>"
+IMAGEKIT_PRIVATE_KEY="<Your Private Key>"
+```
+
+سپس یکپارچه‌سازی را در `astro.config.mjs` ثبت کنید:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+import imagekit from '@imagekit/astro/integration';
+
+export default defineConfig({
+  integrations: [imagekit()],
+});
+```
+
+همچنین می‌توانید به‌جای استفاده از متغیر محیطی، `urlEndpoint` را مستقیماً به یکپارچه‌سازی بدهید:
+
+```js title="astro.config.mjs"
+imagekit({
+  urlEndpoint: 'https://ik.imagekit.io/<your_imagekit_id>',
+}),
+```
+
+## استفاده از تصاویر ImageKit
+
+با نصب یکپارچه‌سازی، کامپوننت‌های داخلی `<Image />` و `<Picture />` مربوط به Astro درخواست‌ها را از طریق ImageKit هدایت می‌کنند و بهینه‌سازی خودکار قالب و کیفیت، `srcset` واکنش‌گرا و بارگذاری تنبل را اعمال می‌کنند.
+
+```astro title="Component.astro"
+---
+import { Image } from 'astro:assets';
+---
+<Image
+  src="/sample.jpg"
+  width={800}
+  height={600}
+  alt="A sample image"
+/>
+```
+
+یکپارچه‌سازی یک ویژگی اضافی `transformation` روی `<Image />`، `<Picture />` و `getImage()` اضافه می‌کند برای اعمال هر [تبدیل ImageKit](https://imagekit.io/docs/transformations) (مثلاً برش، فوکوس، افکت‌های هوش مصنوعی، پوشش‌ها):
+
+```astro title="Component.astro"
+---
+import { Image } from 'astro:assets';
+---
+<Image
+  src="/portrait.jpg"
+  width={500}
+  height={500}
+  alt="Cropped portrait"
+  transformation={[{ width: 500, height: 500, focus: 'face' }]}
+/>
+```
+
+مقادیر سطح کامپوننت `width` و `height` ابعاد HTML رندرشده را تنظیم می‌کنند. مقادیر داخل `transformation` تغییر اندازه سمت سرور ImageKit را کنترل می‌کنند.
+
+### تبدیل‌های مبتنی بر هوش مصنوعی
+
+تبدیل‌های ImageKit شامل افکت‌های هوش مصنوعی هستند که می‌توانند از طریق همان ویژگی `transformation` اعمال شوند:
+
+```astro title="Component.astro"
+---
+import { Image } from 'astro:assets';
+---
+<!-- حذف پس‌زمینه -->
+<Image
+  src="/product.jpg"
+  width={500}
+  height={500}
+  alt="Product with background removed"
+  transformation={[{ aiRemoveBackground: true }]}
+/>
+
+<!-- افزایش وضوح یک تصویر با وضوح پایین -->
+<Image
+  src="/thumbnail.jpg"
+  width={1024}
+  height={1024}
+  alt="Upscaled image"
+  transformation={[{ aiUpscale: true }]}
+/>
+
+<!-- پر کردن مولد برای گسترش تصویر به نسبت تصویر جدید -->
+<Image
+  src="/portrait.jpg"
+  width={1600}
+  height={900}
+  alt="Image extended with generative fill"
+  transformation={[
+    { width: 1600, height: 900, cropMode: 'pad_resize', background: 'genfill' },
+  ]}
+/>
+
+<!-- سایه افتاده با هوش مصنوعی -->
+<Image
+  src="/product.png"
+  width={500}
+  height={500}
+  alt="Product with AI drop shadow"
+  transformation={[{ aiDropShadow: true }]}
+/>
+```
+
+برای فهرست کامل، از جمله پوشش‌ها، برش هوشمند (`focus: 'auto'`، `focus: 'face'`) و سایر افکت‌ها، [مرجع تبدیل‌های پشتیبانی‌شده در مستندات ImageKit](https://imagekit.io/docs/integration/astro#supported-transformations) را ببینید.
+
+## استفاده از ویدیوهای ImageKit
+
+ویدیوها را با کامپوننت `<Video />` به کامپوننت‌های `.astro` خود اضافه کنید. این کامپوننت ویژگی‌های استاندارد ویدیوی HTML را در کنار [ویژگی‌های اختصاصی ImageKit](https://imagekit.io/docs/integration/astro#video-component) مانند `transformation` و `urlEndpoint` می‌پذیرد.
+
+```astro title="Component.astro"
+---
+import { Video } from '@imagekit/astro';
+---
+<Video
+  src="/sample.mp4"
+  width={1280}
+  height={720}
+  controls
+/>
+```
+
+برای تغییر اندازه ویدیو در سمت ImageKit، ابعاد را داخل `transformation` بدهید:
+
+```astro title="Component.astro"
+<Video
+  src="/sample.mp4"
+  width={640}
+  height={360}
+  transformation={[{ width: 640, height: 360 }]}
+  controls
+/>
+```
+
+## پخش‌کننده ویدیوی ImageKit
+
+بستهٔ [`@imagekit/video-player`](https://github.com/imagekit-developer/imagekit-video-player) یک یکپارچه‌سازی اختصاصی Astro را از طریق زیرمسیر `@imagekit/video-player/astro` برون‌برد می‌کند. یک کامپوننت بومی Astro با نام `IKVideoPlayer` با انواع کامل TypeScript ([`IKPlayerOptions`](https://imagekit.io/docs/video-player/overview#ikplayer-options)، [`SourceOptions`](https://imagekit.io/docs/video-player/overview#source-options)) فراهم می‌کند. می‌توانید آن را مستقیماً در فایل‌های `.astro` بدون هیچ آداپتور فریم‌ورک استفاده کنید.
+
+پخش‌کننده بر پایه [Video.js](https://videojs.com/) ساخته شده و شامل زیرنویس‌ها و فصل‌های تولیدشده با هوش مصنوعی، ترجمه خودکار به بیش از ۵۰ زبان، برجسته‌سازی سطح کلمه به سبک کارائوکه، بندانگشتی‌های جستجو، یک پخش‌کننده شناور چسبنده، و پخش جریانی نرخ بیت تطبیقی (HLS/DASH) است. هیچ کار رونویسی دستی لازم نیست.
+
+بسته را نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @imagekit/video-player
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @imagekit/video-player
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @imagekit/video-player
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس کامپوننت `IKVideoPlayer` را در هر فایل `.astro` استفاده کنید:
+
+```astro title="VideoPlayer.astro"
+---
+import { IKVideoPlayer } from '@imagekit/video-player/astro';
+import '@imagekit/video-player/styles.css';
+
+const ikOptions = {
+  imagekitId: 'YOUR_IMAGEKIT_ID',
+  seekThumbnails: true,
+};
+
+const source = {
+  src: 'https://ik.imagekit.io/your_imagekit_id/video.mp4',
+  chapters: true,          // نشانگرهای فصل تولیدشده با هوش مصنوعی
+  textTracks: [{
+    autoGenerate: true,    // زیرنویس گفتار-به-متن با هوش مصنوعی
+    default: true,
+    highlightWords: true,  // برجسته‌سازی سطح کلمه
+    translations: [
+      { langCode: 'es', label: 'Spanish' },
+      { langCode: 'fr', label: 'French' },
+    ],
+  }],
+};
+---
+
+<IKVideoPlayer ikOptions={ikOptions} source={source} />
+```
+
+با `chapters: true`، پخش‌کننده نشانگرهای فصل را به‌طور خودکار از محتوای ویدیو تولید می‌کند. تنظیم `autoGenerate: true` در `textTracks` بدون هیچ فایل `.srt` زیرنویس گفتار-به-متن با هوش مصنوعی می‌سازد. هر ورودی در `translations` یک مسیر زیرنویس تولیدشده خودکار به آن زبان اضافه می‌کند.
+
+:::note
+SDK پخش‌کننده ویدیو در حال حاضر در نسخه بتا است. قبل از استفاده در تولید به‌طور کامل بیازمایید. برای فهرست کامل گزینه‌ها، از جمله فهرست پخش، ویدیوهای قابل خرید، و پشتیبانی از URL امضاشده، [نمای کلی پخش‌کننده ویدیو در مستندات ImageKit](https://imagekit.io/docs/video-player/overview) را ببینید.
+:::
+
+## تولید URLهای تصویر Open Graph
+
+از کامپوننت `<OgImage />` برای رندر تگ‌های `<meta>` مربوط به OpenGraph و Twitter Card که به یک تصویر بهینه‌شده ImageKit اشاره می‌کنند استفاده کنید. آن را داخل `<head>` لایه خود قرار دهید.
+
+```astro title="Layout.astro"
+---
+import { OgImage } from '@imagekit/astro';
+---
+<html>
+  <head>
+    <OgImage
+      src="/og-banner.jpg"
+      title="My page title"
+      description="Preview description for social cards"
+      alt="OG image description"
+    />
+  </head>
+  <body><slot /></body>
+</html>
+```
+
+اگر فقط به یک URL به‌جای تگ‌های رندرشده نیاز دارید، از تابع کمکی `getOgImageUrl()` استفاده کنید:
+
+```astro title="Layout.astro"
+---
+import { getOgImageUrl } from '@imagekit/astro';
+
+const ogImage = getOgImageUrl({
+  src: '/og-banner.jpg',
+  transformation: [{ width: 1200, height: 630 }],
+});
+---
+<meta property="og:image" content={ogImage} />
+```
+
+برای فهرست کامل ویژگی‌های پشتیبانی‌شده [مستندات کامپوننت OG مربوط به ImageKit](https://imagekit.io/docs/integration/astro#og-image-component) را ببینید.
+
+## فعال‌سازی آپلودهای سمت کلاینت
+
+برای آپلود فایل‌ها مستقیماً از مرورگر، یک توکن احراز هویت کوتاه‌عمر را در سرور با استفاده از تابع کمکی `getUploadAuthParams()` از `@imagekit/astro/server` تولید کنید. کلید خصوصی سمت سرور می‌ماند و هرگز به مرورگر ارسال نمی‌شود.
+
+این به یک [آداپتور](/fa/guides/on-demand-rendering/) نیاز دارد تا نقطهٔ پایانی به‌صورت درخواستی اجرا شود:
+
+```ts title="src/pages/api/upload-auth.ts"
+import type { APIRoute } from 'astro';
+import { getUploadAuthParams } from '@imagekit/astro/server';
+
+export const prerender = false; // در حالت 'server' لازم نیست
+
+export const GET: APIRoute = () => {
+  const authParams = getUploadAuthParams({
+    privateKey: import.meta.env.IMAGEKIT_PRIVATE_KEY,
+    publicKey: import.meta.env.PUBLIC_IMAGEKIT_PUBLIC_KEY,
+  });
+
+  return new Response(JSON.stringify(authParams), {
+    headers: { 'Content-Type': 'application/json' },
+  });
+};
+```
+
+سپس مرورگر این نقطهٔ پایانی را واکشی می‌کند و مقادیر بازگشتی `signature`، `token`، `expire` و `publicKey` را به تابع `upload()` از [`@imagekit/javascript`](https://github.com/imagekit-developer/imagekit-javascript) می‌دهد. آن را به‌عنوان وابستگی مستقیم نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @imagekit/javascript
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @imagekit/javascript
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @imagekit/javascript
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+یک فرم آپلود حداقلی در یک صفحه `.astro`:
+
+```astro title="src/pages/upload.astro"
+<input type="file" id="file-input" />
+<button id="upload-btn">Upload</button>
+<progress id="upload-progress" value="0" max="100"></progress>
+
+<script>
+  import { upload } from '@imagekit/javascript';
+
+  const fileInput = document.getElementById('file-input') as HTMLInputElement;
+  const uploadBtn = document.getElementById('upload-btn') as HTMLButtonElement;
+  const progress = document.getElementById('upload-progress') as HTMLProgressElement;
+
+  uploadBtn.addEventListener('click', async () => {
+    const file = fileInput.files?.[0];
+    if (!file) return;
+
+    const auth = await fetch('/api/upload-auth').then((r) => r.json());
+
+    const result = await upload({
+      ...auth,
+      file,
+      fileName: file.name,
+      onProgress: (e) => {
+        progress.value = (e.loaded / e.total) * 100;
+      },
+    });
+
+    console.log('Uploaded:', result);
+  });
+</script>
+```
+
+برای مدیریت کامل خطا و سیگنال‌های abort [راهنمای ImageKit](https://imagekit.io/docs/integration/astro#uploading-files) را ببینید.
+
+## بارگذاری از کتابخانه رسانه ImageKit
+
+می‌توانید از [مجموعه‌های محتوای Astro](/fa/guides/content-collections/) همراه با SDK مربوط به [`@imagekit/nodejs`](https://www.npmjs.com/package/@imagekit/nodejs) استفاده کنید تا صفحات گالری و فهرست را مستقیماً از کتابخانه رسانه ImageKit تغذیه کنید.
+
+SDK مربوط به Node را به‌عنوان وابستگی توسعه نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install -D @imagekit/nodejs
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add -D @imagekit/nodejs
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add -D @imagekit/nodejs
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+سپس یک مجموعه مبتنی بر `client.assets.list()` تعریف کنید. SDK مربوط به Node آرایه‌ای از اشیاء `File | Folder` برمی‌گرداند. برای محدود کردن نتایج به تصاویر، `type: 'file'` را برای حذف پوشه‌ها و `fileType: 'image'` را پاس دهید. از نگهبان نوع `Files.File` استفاده کنید تا هر ورودی قبل از نگاشت به طرحواره مجموعه به‌درستی نوع‌بندی شود:
+
+```ts title="src/content.config.ts"
+import { defineCollection } from 'astro:content';
+import { z } from 'astro/zod';
+import ImageKit from '@imagekit/nodejs';
+import type { Files } from '@imagekit/nodejs/resources/files/files';
+
+const client = new ImageKit({
+  privateKey: import.meta.env.IMAGEKIT_PRIVATE_KEY,
+});
+
+const gallery = defineCollection({
+  loader: async () => {
+    const assets = await client.assets.list({
+      type: 'file',       // حذف پوشه‌ها
+      fileType: 'image',  // فقط فایل‌های تصویر
+      skip: 0,
+      limit: 50,
+    });
+
+    return assets
+      .filter((asset): asset is Files.File =>
+        asset.type === 'file' && !!asset.fileId && !!asset.url
+      )
+      .map((asset) => ({
+        id: asset.fileId ?? '',
+        url: asset.url ?? '',
+        width: asset.width ?? 0,
+        height: asset.height ?? 0,
+        name: asset.name ?? '',
+        tags: asset.tags ?? [],
+      }));
+  },
+  schema: z.object({
+    url: z.string().url(),
+    width: z.number(),
+    height: z.number(),
+    name: z.string(),
+    tags: z.array(z.string()),
+  }),
+});
+
+export const collections = { gallery };
+```
+
+پس از افزودن مجموعه، [`astro sync`](/fa/reference/cli-reference/#astro-sync) را اجرا کنید (یا سرور توسعه را شروع کنید) تا انواع مجموعه مورد استفاده توسط `getCollection()` تولید شوند.
+
+مجموعه را با `<Image>` از `astro:assets` رندر کنید. یکپارچه‌سازی URL مربوط به CDN از ImageKit را با تبدیل‌های درخواستی تولید می‌کند:
+
+```astro title="src/pages/gallery.astro"
+---
+import { Image } from 'astro:assets';
+import { getCollection } from 'astro:content';
+
+const photos = await getCollection('gallery');
+---
+{photos.map(({ data }) => (
+  <Image
+    src={data.url}
+    width={data.width}
+    height={data.height}
+    alt={data.name}
+    transformation={[{ width: 400, height: 300, focus: 'auto' }]}
+  />
+))}
+```
+
+## استفاده از ImageKit در Node.js
+
+برای گردش‌کارهای سمت سرور مانند آپلودهای انبوه، فهرست‌گیری دارایی‌ها، یا حذف فایل‌ها، از SDK رسمی [`@imagekit/nodejs`](https://www.npmjs.com/package/@imagekit/nodejs) مستقیماً استفاده کنید:
+
+```ts title="src/pages/api/upload.ts"
+import ImageKit from '@imagekit/nodejs';
+
+const client = new ImageKit({
+  privateKey: import.meta.env.IMAGEKIT_PRIVATE_KEY,
+});
+
+await client.files.upload({
+  file: '<file path, buffer, or URL>',
+  fileName: 'sample.jpg',
+});
+```
+
+## منابع رسمی
+
+- [SDK مربوط به Astro از ImageKit](https://github.com/imagekit-developer/imagekit-astro)
+- [مستندات یکپارچه‌سازی Astro از ImageKit](https://imagekit.io/docs/integration/astro)
+- [SDK مربوط به JavaScript از ImageKit](https://github.com/imagekit-developer/imagekit-javascript)
+- [SDK مربوط به Node.js از ImageKit](https://github.com/imagekit-developer/imagekit-nodejs)
+- [مرجع تبدیل ImageKit](https://imagekit.io/docs/transformations)

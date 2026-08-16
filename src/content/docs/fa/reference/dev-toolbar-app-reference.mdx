@@ -1,0 +1,908 @@
+---
+title: مرجع API برنامهٔ نوار ابزار توسعه
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+import RecipeLinks from "~/components/RecipeLinks.astro";
+
+API برنامهٔ نوار ابزار توسعهٔ Astro به شما امکان می‌دهد [یکپارچه‌سازی‌های Astro](/fa/reference/integrations-reference/) بسازید که برنامه‌هایی به نوار ابزار توسعهٔ Astro اضافه می‌کنند. این به شما امکان می‌دهد قابلیت‌ها و یکپارچه‌سازی‌های جدید با سرویس‌های شخص ثالث اضافه کنید.
+
+<RecipeLinks slugs={["fa/recipes/making-toolbar-apps"]} />
+
+<h2 id="toolbar-app-integration-setup">راه‌اندازی یکپارچه‌سازی برنامهٔ نوار ابزار</h2>
+
+ یکپارچه‌سازی‌ها می‌توانند برنامه‌هایی را در [هوک `astro:config:setup`](/fa/reference/integrations-reference/#astroconfigsetup) به نوار ابزار توسعه اضافه کنند. 
+
+```ts title="my-integration.js" {8-13}
+/**
+ * @type {() => import('astro').AstroIntegration}
+ */
+export default () => ({
+  name: "my-integration",
+  hooks: {
+    "astro:config:setup": ({ addDevToolbarApp }) => {
+      addDevToolbarApp({
+        id: "my-app",
+        name: "My App",
+        icon: "<svg>...</svg>",
+        entrypoint: "./my-app.js",
+      });
+    },
+  },
+});
+```
+
+### `addDevToolbarApp()`
+
+<p>
+
+**نوع:** `(entrypoint: DevToolbarAppEntry) => void`<br />
+<Since v="4.0.0" />
+</p>
+
+تابعی در دسترس [هوک `astro:config:setup`](/fa/reference/integrations-reference/#astroconfigsetup) که برنامه‌های نوار ابزار توسعه را اضافه می‌کند. شیئی با ویژگی‌های الزامی زیر برای تعریف برنامهٔ نوار ابزار می‌گیرد: [`id`](#id)، [`name`](#name) و [`entrypoint`](#entrypoint). به‌صورت اختیاری، می‌توانید یک [`icon`](#icon) نیز برای برنامهٔ خود تعریف کنید.
+
+### `id`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+یک شناسهٔ یکتا برای برنامه. این برای شناسایی یکتای برنامه در هوک‌ها و رویدادها به‌کار می‌رود.
+
+```ts title="my-integration.js" {2}
+{
+  id: 'my-app',
+  // ...
+}
+```
+
+### `name`
+
+<p>
+
+**نوع:** `string`
+</p>
+
+نام برنامه. این هر وقت برنامه نیاز به ارجاع با نام خوانا برای انسان داشته باشد به کاربران نشان داده می‌شود.
+
+```ts title="my-integration.js" {3}
+{
+  // ...
+  name: 'My App',
+  // ...
+}
+```
+
+### `icon`
+
+<p>
+
+**نوع:** <code><a href="#icons">Icon</a> | string</code><br />
+**پیش‌فرض**: `"?"`
+</p>
+
+آیکون مورد استفاده برای نمایش برنامه در نوار ابزار. این می‌تواند آیکونی از [فهرست آیکون‌ها](#icons) یا رشته‌ای حاوی نشانه‌گذاری SVG آیکون باشد.
+
+```ts title="my-integration.js" {3}
+{
+  // ...
+  icon: '<svg>...</svg>', // or, e.g. 'astro:logo'
+  // ...
+}
+```
+
+### `entrypoint`
+
+<p>
+
+**نوع:** `string | URL`
+</p>
+
+مسیر فایلی که برنامهٔ نوار ابزار توسعه را export می‌کند.
+
+```ts title="my-integration.js" {3}
+{
+  // ...
+  entrypoint: './my-app.js',
+}
+```
+
+<p><Since v="5.0.0" /></p>
+
+این تابع همچنین یک `URL` را به‌عنوان `entrypoint` می‌پذیرد:
+
+
+```ts title="my-integration.js" "new URL("./my-app.js", import.meta.url)"
+/**
+ * @type {() => import('astro').AstroIntegration}
+ */
+export default () => ({
+  name: "my-integration",
+  hooks: {
+    "astro:config:setup": ({ addDevToolbarApp }) => {
+      addDevToolbarApp({
+        id: "my-app",
+        name: "My App",
+        icon: "<svg>...</svg>",
+        entrypoint: new URL("./my-app.js", import.meta.url),
+      });
+    },
+  },
+});
+```
+
+<h2 id="structure-of-a-dev-toolbar-app">ساختار یک برنامهٔ نوار ابزار توسعه</h2>
+
+یک برنامهٔ نوار ابزار توسعه فایل `.js` یا `.ts` است که به‌صورت پیش‌فرض شیئی را با استفاده از [تابع `defineToolbarApp()`](#definetoolbarapp) موجود در ماژول `astro/toolbar` برون‌برد می‌کند. 
+
+```ts title="src/my-app.js"
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas) {
+    const text = document.createTextNode('Hello World!');
+    canvas.appendChild(text);
+  },
+  beforeTogglingOff() {
+    const confirmation = window.confirm('Really exit?');
+    return confirmation;
+  } 
+});
+```
+### `defineToolbarApp()`
+
+<p>
+
+**نوع:** `(app: DevToolbarApp) => DevToolbarApp`
+<Since v="4.7.0" />
+</p>
+
+تابعی که منطق برنامهٔ نوار ابزار شما را هنگام بارگذاری و خاموش شدن تعریف می‌کند. 
+
+این تابع شیئی با تابع [`init()`](#init) می‌گیرد که وقتی برنامهٔ نوار ابزار توسعه بارگذاری شود فراخوانی می‌شود. همچنین می‌تواند تابع [`beforeTogglingOff()`](#beforetogglingoff) بگیرد که وقتی روی برنامهٔ نوار ابزار کلیک شود تا وضعیت فعال آن خاموش شود اجرا می‌شود.
+
+### `init()`
+
+<p>
+
+**نوع:** `(canvas: ShadowRoot, app: ToolbarAppEventTarget, server: ToolbarServerHelpers) => void | Promise<void>`
+</p>
+
+هرچند الزامی نیست، بیشتر برنامه‌ها از این تابع برای تعریف رفتار اصلی برنامه استفاده می‌کنند. این تابع فقط یک‌بار وقتی برنامه بارگذاری شود فراخوانی می‌شود، که یا وقتی مرورگر بیکار است یا وقتی کاربر روی برنامه در UI کلیک می‌کند، بسته به این‌که کدام زودتر رخ دهد.
+
+این تابع سه آرگومان برای تعریف منطق برنامهٔ شما دریافت می‌کند: [`canvas`](#canvas) (برای رندر عناصر روی صفحه)، [`app`](#app) (برای ارسال و دریافت رویدادهای سمت کلاینت از نوار ابزار توسعه) و [`server`](#server) (برای ارتباط با سرور).
+
+#### `canvas`
+
+<p>
+
+**نوع:** `ShadowRoot`
+</p>
+
+یک [ShadowRoot](https://developer.mozilla.org/en-US/docs/Web/API/ShadowRoot) استاندارد که برنامه می‌تواند برای رندر UI خود از آن استفاده کند. عناصر را می‌توان با APIهای استاندارد DOM ساخت و به ShadowRoot اضافه کرد.
+
+هر برنامه ShadowRoot اختصاصی خود را برای رندر UI دریافت می‌کند. علاوه بر این، عنصر والد با `position: absolute;` موقعیت‌دهی می‌شود تا UI برنامه روی چیدمان صفحهٔ Astro اثر نگذارد.
+
+```ts title="src/my-app.js" {5}
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas) {
+    canvas.appendChild(document.createTextNode("Hello World!"));
+  },
+});
+```
+
+#### `app`
+
+<p>
+
+**نوع:** `ToolbarAppEventTarget`<br />
+<Since v="4.7.0" />
+</p>
+
+یک [`EventTarget`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget) استاندارد با چند [کمکی اضافی برای رویدادهای سمت کلاینت](#client-side-events) که می‌توان برای ارسال و دریافت رویدادها از نوار ابزار توسعه به‌کار برد.
+
+```ts title="src/my-app.js" {5-10}
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app) {
+    app.onToggled(({ state }) => {
+      const text = document.createTextNode(
+        `The app is now ${state ? "enabled" : "disabled"}!`,
+      );
+      canvas.appendChild(text);
+    });
+  },
+});
+```
+
+#### `server`
+
+<p>
+
+**نوع:** `ToolbarServerHelpers`<br />
+<Since v="4.7.0" />
+</p>
+
+شیئی که می‌توان برای [ارتباط با سرور](#client-server-communication) به‌کار برد.
+
+```ts title="src/my-app.js" {5-9}
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app, server) {
+    server.send("my-message", { message: "Hello!" });
+
+    server.on("server-message", (data) => {
+      console.log(data.message);
+    });
+  },
+});
+```
+
+### `beforeTogglingOff()`
+
+<p>
+
+**نوع:** `(canvas: ShadowRoot) => boolean | Promise<boolean>`<br />
+<Since v="4.7.0" />
+</p>
+
+این تابع اختیاری وقتی کاربر روی آیکون برنامه در UI کلیک کند تا برنامه را خاموش کند فراخوانی می‌شود. این تابع را می‌توان مثلاً برای انجام عملیات پاک‌سازی، یا پرسیدن تأیید از کاربر قبل از خاموش کردن برنامه به‌کار برد.
+
+اگر مقدار falsy برگردانده شود، خاموش شدن لغو می‌شود و برنامه فعال می‌ماند.
+
+```ts title="src/my-app.js" {5-10}
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  // ...
+  beforeTogglingOff() {
+    const confirmation = window.confirm(
+      "Are you sure you want to disable this app?",
+    );
+    return confirmation;
+  },
+});
+```
+
+#### canvas
+
+<p>
+
+**نوع:** `ShadowRoot`
+</p>
+
+ShadowRoot برنامه، می‌تواند برای رندر هر UI لازم قبل از بستن به‌کار رود. همان [`آرگومان canvas تابع init`](#canvas).
+
+<h2 id="client-side-events">رویدادهای سمت کلاینت</h2>
+
+علاوه بر متدهای استاندارد یک `EventTarget` ([`addEventListener`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget)، [`dispatchEvent`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/dispatchEvent)، [`removeEventListener`](https://developer.mozilla.org/en-US/docs/Web/API/EventTarget/removeEventListener) و غیره)، شیء [`app`](#app) متدهای زیر را نیز دارد:
+
+### `onToggled()`
+
+<p>
+
+**نوع:** `(callback: (options: {state: boolean})) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+یک callback ثبت می‌کند که وقتی کاربر روی آیکون برنامه در UI کلیک کند تا برنامه را روشن یا خاموش کند فراخوانی شود.
+
+```ts title="src/my-app.js" {5-7}
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app) {
+    app.onToggled((options) => {
+      console.log(`The app is now ${options.state ? "enabled" : "disabled"}!`);
+    });
+  },
+});
+```
+
+### `onToolbarPlacementUpdated()`
+
+<p>
+
+**نوع:** `(callback: (options: {placement: 'bottom-left' | 'bottom-center' | 'bottom-right'})) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+این رویداد وقتی کاربر محل قرارگیری نوار ابزار توسعه را تغییر دهد شلیک می‌شود. این را می‌توان مثلاً برای جابه‌جا کردن UI برنامه وقتی نوار ابزار حرکت می‌کند به‌کار برد.
+
+```ts title="src/my-app.js" {5-7}
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app) {
+    app.onToolbarPlacementUpdated((options) => {
+      console.log(`The toolbar is now placed at ${options.placement}!`);
+    });
+  },
+});
+```
+
+### `toggleState()`
+
+<p>
+
+**نوع:** `(options: {state: boolean}) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+وضعیت برنامه را تغییر می‌دهد. این را می‌توان برای فعال یا غیرفعال کردن برنامه‌ای برنامه به‌کار برد، مثلاً وقتی کاربر روی دکمه‌ای در UI برنامه کلیک می‌کند.
+
+```ts title="src/my-app.js" {5}
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app) {
+    app.toggleState({ state: false });
+  },
+});
+```
+
+### `toggleNotification()`
+
+<p>
+
+**نوع:** `(options: {state?: boolean, level?: 'error' | 'warning' | 'info'}) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+یک اعلان را روی آیکون برنامه روشن/خاموش می‌کند. این را می‌توان برای اطلاع به کاربر که برنامه نیاز به توجه دارد، یا حذف اعلان فعلی به‌کار برد.
+
+```ts title="src/my-app.js" {5-8}
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app) {
+    app.toggleNotification({
+      state: true,
+      level: "warning",
+    });
+  },
+});
+```
+
+#### `state`
+
+<p>
+
+**نوع:** `boolean`
+</p>
+
+نشان می‌دهد آیا برنامه اعلانی برای کاربر دارد یا نه. وقتی `true` باشد، آیکون برنامه برجسته می‌شود. برعکس، وقتی `false` باشد، برجستگی حذف می‌شود. اگر این ویژگی مشخص نشده باشد، `true` فرض می‌شود.
+
+#### `level`
+
+<p>
+
+**نوع:** `'error' | 'warning' | 'info'`<br />
+**پیش‌فرض:** `'error'`
+</p>
+
+سطح اعلان را نشان می‌دهد. این برای تعیین رنگ و شکل (دایرهٔ صورتی تیره، مثلث طلایی، یا مربع آبی) برجستگی روی آیکون برنامه به‌کار می‌رود. اگر این ویژگی مشخص نشده باشد، `'error'` فرض می‌شود.
+
+<h2 id="client-server-communication">ارتباط کلاینت-سرور</h2>
+
+با استفاده از [متدهای Vite برای ارتباط کلاینت-سرور](https://vite.dev/guide/api-plugin.html#client-server-communication)، برنامه‌های نوار ابزار توسعه و سرور می‌توانند با یکدیگر ارتباط برقرار کنند. برای تسهیل ارسال و دریافت پیام‌های سفارشی، متدهای کمکی برای استفاده هم در برنامهٔ نوار ابزار شما (روی کلاینت) و هم در یکپارچه‌سازی شما (روی سرور) ارائه شده‌اند.
+
+<h3 id="on-the-client">روی کلاینت</h3>
+
+در برنامهٔ خود، از [شیء `server` در هوک `init()`](#server) برای ارسال و دریافت پیام به/از سرور استفاده کنید.
+
+```ts title="src/my-app.js" {5-9} "server"
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app, server) {
+    server.send("my-message", { message: "Hello!" });
+
+    server.on("server-message", (data) => {
+      console.log(data.message);
+    });
+  },
+});
+```
+
+#### `send()`
+
+<p>
+
+**نوع:** `<T>(event: string, payload: T) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+داده را از منطق تعریف‌شده در برنامهٔ نوار ابزار شما به سرور می‌فرستد.
+
+```ts title="src/my-app.js"
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app, server) {
+    server.send("my-app:my-message", { message: "Hello!" });
+  },
+});
+```
+
+هنگام ارسال پیام از کلاینت به سرور، بهتر است نام رویداد را با شناسهٔ برنامه یا فضای نام دیگری پیشوند دهید تا از تداخل با برنامه‌ها یا یکپارچه‌سازی‌های دیگری که ممکن است به پیام‌ها گوش دهند جلوگیری شود.
+
+#### `on()`
+
+<p>
+
+**نوع:** `<T>(event: string, callback: (data: T) => void) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+یک callback ثبت می‌کند که وقتی سرور پیامی با رویداد مشخص بفرستد فراخوانی شود.
+
+```ts title="src/my-app.js"
+import { defineToolbarApp } from "astro/toolbar";
+
+export default defineToolbarApp({
+  init(canvas, app, server) {
+    server.on("server-message", (data) => {
+      console.log(data.message);
+    });
+  },
+});
+```
+
+<h3 id="on-the-server">روی سرور</h3>
+
+در یک یکپارچه‌سازی، مثل [یکپارچه‌سازی‌ای که برنامهٔ نوار ابزار شما را اضافه می‌کند](#toolbar-app-integration-setup)، از [هوک `astro:server:setup`](/fa/reference/integrations-reference/#astroserversetup) برای دسترسی به شیء `toolbar` جهت ارسال و دریافت پیام به/از برنامه‌های خود استفاده کنید.
+
+```ts title="my-integration.js" {5}
+export default () => ({
+  name: "my-integration",
+  hooks: {
+    "astro:config:setup": ({ addDevToolbarApp }) => {},
+    "astro:server:setup": ({ toolbar }) => {},
+  },
+});
+```
+
+#### `send()`
+
+<p>
+
+**نوع:** `<T>(event: string, payload: T) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+داده را به کلاینت می‌فرستد.
+
+```ts title="my-integration.js"
+'astro:server:setup': ({ toolbar }) => {
+  toolbar.send('server-message', { message: 'Hello!' });
+},
+```
+
+#### `on()`
+
+<p>
+
+**نوع:** `<T>(event: string, callback: (data: T) => void) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+یک callback ثبت می‌کند که وقتی کلاینت پیامی با رویداد مشخص بفرستد فراخوانی شود.
+
+```ts title="my-integration.js"
+'astro:server:setup': ({ toolbar }) => {
+  toolbar.on('my-app:my-message', (data) => {
+    console.log(data.message);
+  });
+},
+```
+
+#### `onAppInitialized()`
+
+<p>
+
+**نوع:** `(appId: string, callback: () => void) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+یک callback ثبت می‌کند که وقتی برنامه راه‌اندازی شود فراخوانی شود.
+
+```ts title="my-integration.js"
+'astro:server:setup': ({ toolbar }) => {
+  toolbar.onAppInitialized('my-app', () => {
+    console.log('The app is now initialized!');
+  });
+},
+```
+
+:::note
+رویداد داخلی `connection` از Vite **قبل از** راه‌اندازی برنامه‌های نوار ابزار توسعه شلیک می‌شود و بنابراین نمی‌تواند مستقیماً توسط برنامه‌ها استفاده شود. از متد `onAppInitialized` استفاده کنید تا مطمئن شوید برنامه کاملاً راه‌اندازی شده قبل از ارسال پیام به آن.
+:::
+
+#### `onAppToggled()`
+
+<p>
+
+**نوع:** `(appId: string, callback: (options: {state: boolean}) => void) => void`<br />
+<Since v="4.7.0" />
+</p>
+
+یک callback ثبت می‌کند که وقتی کاربر روی آیکون برنامه در UI کلیک کند تا برنامه را روشن یا خاموش کند فراخوانی شود.
+
+```ts title="my-integration.js"
+'astro:server:setup': ({ toolbar }) => {
+  toolbar.onAppToggled('my-app', ({ state }) => {
+    console.log(`The app is now ${state ? 'enabled' : 'disabled'}!`);
+  });
+},
+```
+
+<h2 id="component-library">کتابخانهٔ کامپوننت</h2>
+
+نوار ابزار توسعه مجموعه‌ای از web componentها را شامل می‌شود که می‌توان برای ساخت برنامه‌هایی با ظاهر و حس سازگار به‌کار برد.
+
+### `astro-dev-toolbar-window`
+
+یک پنجره نمایش می‌دهد.
+
+اسلات کامپوننت به‌عنوان محتوای پنجره به‌کار می‌رود.
+
+```html
+<astro-dev-toolbar-window>
+  <p>My content</p>
+</astro-dev-toolbar-window>
+```
+
+هنگام ساخت پنجره با JavaScript، محتوای اسلات‌شده باید داخل light DOM کامپوننت قرار گیرد.
+
+```js
+const myWindow = document.createElement('astro-dev-toolbar-window');
+const myContent = document.createElement('p');
+myContent.textContent = 'My content';
+
+// از appendChild مستقیماً روی `window` استفاده کنید، نه `myWindow.shadowRoot`
+myWindow.appendChild(myContent);
+```
+
+### `astro-dev-toolbar-button`
+
+یک دکمه نمایش می‌دهد.
+
+اسلات کامپوننت به‌عنوان محتوای دکمه به‌کار می‌رود.
+
+```js
+const myButton = document.createElement('astro-dev-toolbar-button');
+myButton.textContent = 'Click me!';
+myButton.buttonStyle = "purple";
+myButton.size = "medium";
+
+myButton.addEventListener('click', () => {
+  console.log('Clicked!');
+});
+```
+
+#### `size`
+
+<p>
+
+**نوع:** `"small" | "medium" | "large"`<br />
+**پیش‌فرض:** `"small"`
+</p>
+
+اندازهٔ دکمه.
+
+#### `button-style`
+
+<p>
+
+**نوع:** `"ghost" | "outline" | "purple" | "gray" | "red" | "green" | "yellow" | "blue"`<br />
+**پیش‌فرض:** `"purple"`
+</p>
+
+سبک دکمه. هنگام استفاده از `ghost`، خود دکمه نامرئی است و فقط محتوای دکمه نمایش داده می‌شود.
+
+در JavaScript، این ویژگی را با ویژگی `buttonStyle` تنظیم کنید تا از تداخل با ویژگی بومی `style` جلوگیری شود.
+
+#### `button-border-radius`
+
+<p>
+
+**نوع:** `"normal" | "rounded"`<br />
+**پیش‌فرض:** `"normal"`<br />
+<Since v="4.8.0" />
+</p>
+
+شعاع گوشهٔ دکمه. هنگام استفاده از `rounded`، دکمه گوشه‌های گرد و padding یکنواخت در همهٔ طرف‌ها خواهد داشت.
+
+در JavaScript، این ویژگی را با ویژگی `buttonBorderRadius` تنظیم کنید.
+
+### `astro-dev-toolbar-badge`
+
+یک نشان نمایش می‌دهد.
+
+اسلات کامپوننت به‌عنوان محتوای نشان به‌کار می‌رود.
+
+```html
+<astro-dev-toolbar-badge>My badge</astro-dev-toolbar-badge>
+```
+
+#### `size`
+
+<p>
+
+**نوع:** `"small" | "large"`<br />
+**پیش‌فرض:** `"small"`
+</p>
+
+اندازهٔ نشان.
+
+#### `badge-style`
+
+<p>
+
+**نوع:** `"purple" | "gray" | "red" | "green" | "yellow" | "blue"`<br />
+**پیش‌فرض:** `"purple"`
+</p>
+
+سبک (رنگ) نشان.
+
+در JavaScript، این ویژگی را با ویژگی `badgeStyle` تنظیم کنید تا از تداخل با ویژگی بومی `style` جلوگیری شود.
+
+### `astro-dev-toolbar-card`
+
+یک کارت نمایش می‌دهد. یک مشخصهٔ اختیاری `link` مشخص کنید تا کارت مثل یک عنصر `<a>` عمل کند.
+
+هنگام ساخت کارت با JavaScript، می‌توان ویژگی `clickAction` را مشخص کرد تا کارت مثل یک عنصر `<button>` عمل کند.
+
+اسلات کامپوننت به‌عنوان محتوای کارت به‌کار می‌رود.
+
+```html
+<astro-dev-toolbar-card icon="astro:logo" link="https://github.com/withastro/astro/issues/new/choose">Report an issue</astro-dev-toolbar-card>
+```
+
+#### `card-style`
+
+<p>
+
+**نوع:** `"purple" | "gray" | "red" | "green" | "yellow" | "blue"`<br />
+**پیش‌فرض:** `"purple"`
+</p>
+
+سبک کارت. رنگ فقط هنگام hover به حاشیهٔ کارت اعمال می‌شود.
+
+در JavaScript، این ویژگی را با `cardStyle` تنظیم کنید.
+
+### `astro-dev-toolbar-toggle`
+
+یک عنصر کلید نمایش می‌دهد که به‌عنوان checkbox عمل می‌کند. این عنصر در داخل یک پوشش ساده اطراف یک عنصر بومی `<input type="checkbox">` است. عنصر checkbox را می‌توان با ویژگی `input` دسترسی داشت.
+
+```ts
+const toggle = document.createElement('astro-dev-toolbar-toggle');
+
+toggle.input.addEventListener('change', (evt) => {
+  console.log(`The toggle is now ${evt.currentTarget.checked ? 'enabled' : 'disabled'}!`);
+});
+```
+
+#### `toggle-style`
+
+<p>
+
+**نوع:** `"purple" | "gray" | "red" | "green" | "yellow" | "blue"`<br />
+**پیش‌فرض:** `"gray"`
+</p>
+
+سبک کلید.
+
+در JavaScript، این ویژگی را با ویژگی `toggleStyle` تنظیم کنید.
+
+### `astro-dev-toolbar-radio-checkbox`
+
+<p><Since v="4.8.0" /></p>
+
+یک radio checkbox نمایش می‌دهد. شبیه کامپوننت `astro-dev-toolbar-toggle`، این عنصر یک پوشش ساده اطراف یک عنصر بومی `<input type="radio">` است. عنصر radio را می‌توان با ویژگی `input` دسترسی داشت.
+
+```ts
+const radio = document.createElement('astro-dev-toolbar-radio-checkbox');
+
+radio.input.addEventListener('change', (evt) => {
+  console.log(`The radio is now ${evt.currentTarget.checked ? 'enabled' : 'disabled'}!`);
+});
+```
+
+#### `radio-style`
+
+<p>
+
+**نوع:** `"purple" | "gray" | "red" | "green" | "yellow" | "blue"`<br />
+**پیش‌فرض:** `"purple"`
+</p>
+
+سبک radio.
+
+در JavaScript، این ویژگی را با ویژگی `radioStyle` تنظیم کنید.
+
+### `astro-dev-toolbar-highlight`
+
+می‌توان برای برجسته کردن یک عنصر روی صفحه به‌کار برد. در بیشتر موارد، می‌خواهید این عنصر را با ویژگی‌های CSS از نوع `top`، `left`، `width` و `height` موقعیت‌دهی و اندازه دهید تا با عنصری که می‌خواهید برجسته کنید مطابقت داشته باشد.
+
+```html
+<!-- کل صفحه را برجسته کنید -->
+<astro-dev-toolbar-highlight style="top: 0; left: 0; width: 100%; height: 100%;"></astro-dev-toolbar-highlight>
+```
+
+```ts
+const elementToHighlight = document.querySelector('h1');
+const rect = elementToHighlight.getBoundingClientRect();
+
+const highlight = document.createElement('astro-dev-toolbar-highlight');
+
+highlight.style.top = `${Math.max(rect.top + window.scrollY - 10, 0)}px`;
+highlight.style.left = `${Math.max(rect.left + window.scrollX - 10, 0)}px`;
+highlight.style.width = `${rect.width + 15}px`;
+highlight.style.height = `${rect.height + 15}px`;
+highlight.icon = 'astro:logo';
+```
+
+#### `highlight-style`
+
+<p>
+
+**نوع:** `"purple" | "gray" | "red" | "green" | "yellow" | "blue"`<br />
+**پیش‌فرض:** `"purple"`
+</p>
+
+سبک برجستگی.
+
+#### `icon`
+
+یک [آیکون](#icons) برای نمایش در گوشهٔ بالا راست برجستگی.
+
+### `astro-dev-toolbar-tooltip`
+
+یک راهنمای ابزار با بخش‌های مختلف نمایش می‌دهد. این کامپوننت به‌صورت پیش‌فرض روی `display: none;` تنظیم شده و می‌توان با مشخصهٔ `data-show="true"` آن را نمایان کرد.
+
+بخش‌ها با ویژگی `sections` تعریف می‌شوند. این ویژگی آرایه‌ای از اشیاء با شکل زیر است:
+
+```ts
+{
+	title?: string; // عنوان بخش
+	inlineTitle?: string; // عنوان بخش، نمایش درون‌خطی کنار عنوان
+	icon?: Icon; // آیکون بخش
+	content?: string; // محتوای بخش
+	clickAction?: () => void | Promise<void>; // عمل هنگام کلیک روی بخش
+	clickDescription?: string; // توضیح عمل هنگام کلیک روی بخش
+}
+```
+
+```ts
+const tooltip = document.createElement('astro-dev-toolbar-tooltip');
+
+tooltip.sections = [{
+  title: 'My section',
+  icon: 'astro:logo',
+  content: 'My content',
+  clickAction: () => {
+    console.log('Clicked!')
+  },
+  clickDescription: 'Click me!'
+}]
+```
+
+این کامپوننت اغلب با کامپوننت `astro-dev-toolbar-highlight` ترکیب می‌شود تا هنگام hover روی عنصر برجسته‌شده یک راهنمای ابزار نشان دهد:
+
+```ts
+const highlight = document.createElement('astro-dev-toolbar-highlight');
+
+// برجستگی را موقعیت‌دهی کنید...
+
+const tooltip = document.createElement('astro-dev-toolbar-tooltip');
+
+// بخش‌ها را به راهنمای ابزار اضافه کنید...
+
+highlight.addEventListener('mouseover', () => {
+  tooltip.dataset.show = 'true';
+});
+
+highlight.addEventListener('mouseout', () => {
+  tooltip.dataset.show = 'false';
+});
+```
+
+### `astro-dev-toolbar-icon`
+
+یک آیکون نمایش می‌دهد. آیکونی از [فهرست آیکون‌ها](#icons) را می‌توان با مشخصهٔ `icon` مشخص کرد، یا نشانه‌گذاری SVG یک آیکون را به‌عنوان اسلات ارسال کرد.
+
+```html
+<astro-dev-toolbar-icon icon="astro:logo" />
+```
+
+```html
+<astro-dev-toolbar-icon>
+  <svg>...</svg>
+</astro-dev-toolbar-icon>
+```
+
+### `astro-dev-toolbar-select`
+
+<p>
+
+<Since v="4.6.0" />
+</p>
+
+یک عنصر select نمایش می‌دهد. شبیه کامپوننت `astro-dev-toolbar-toggle`، این عنصر یک پوشش ساده اطراف یک عنصر بومی `<select>` است. از ویژگی `element` برای دسترسی به عنصر select استفاده کنید.
+
+```ts
+const mySelect = document.createElement("astro-dev-toolbar-select");
+const options = [
+  { label: "First option", value: "first" },
+  { label: "Second option", value: "second", isDefault: true },
+];
+const myOptions = options.map((option) => {
+  const optionEl = document.createElement("option");
+  optionEl.textContent = option.label;
+  optionEl.setAttribute("value", option.value);
+  optionEl.selected = option.isDefault || false;
+  return optionEl;
+});
+
+mySelect.selectStyle = "green";
+mySelect.append(...myOptions);
+
+mySelect.element.addEventListener("change", (evt) => {
+  if (evt.currentTarget instanceof HTMLSelectElement) {
+    console.log(`The select value is now ${evt.currentTarget.value}!`);
+  }
+});
+```
+
+#### `select-style`
+
+<p>
+
+**نوع:** `"purple" | "gray" | "red" | "green" | "yellow" | "blue"`<br />
+**پیش‌فرض:** `"gray"`
+</p>
+
+سبک select.
+
+در JavaScript، این ویژگی را با ویژگی `selectStyle` تنظیم کنید.
+
+<h4 id="icons">آیکون‌ها</h4>
+
+در حال حاضر، آیکون‌های زیر در دسترس هستند و می‌توان آن‌ها را در هر کامپوننتی که آیکون می‌پذیرد به‌کار برد:
+
+- `astro:logo`
+- `warning`
+- `arrow-down`
+- `bug`
+- `check-circle`
+- `gear`
+- `lightbulb`
+- `file-search`
+- `star`
+- `checkmark`
+- `dots-three`
+- `copy`
+- `compress`
+- `grid`
+- `puzzle`
+- `approveUser`
+- `checkCircle`
+- `resizeImage`
+- `searchFile`
+- `image`
+- `robot`
+- `sitemap`
+- `gauge`
+- `person-arms-spread`
+- `arrow-left`
+- `houston-detective`
+
+همهٔ آیکون‌های بالا به‌صورت پیش‌فرض `fill="currentColor"` دارند و رنگ خود را از عنصر والد به ارث می‌برند.

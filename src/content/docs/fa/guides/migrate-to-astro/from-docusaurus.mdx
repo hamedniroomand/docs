@@ -1,0 +1,83 @@
+---
+title: مهاجرت از Docusaurus
+description: نکاتی برای مهاجرت یک پروژهٔ موجود Docusaurus به Astro
+sidebar:
+  label: Docusaurus
+type: migration
+stub: true
+framework: Docusaurus
+i18nReady: true
+---
+
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { CardGrid, LinkCard } from '@astrojs/starlight/components';
+
+[Docusaurus](https://Docusaurus.io) یک سازندهٔ محبوب وب‌سایت مستندات است که روی React ساخته شده.
+
+## شباهت‌های کلیدی بین Docusaurus و Astro
+
+Docusaurus و Astro شباهت‌هایی دارند که به مهاجرت پروژهٔ شما کمک می‌کند:
+
+- هم Astro و هم Docusaurus سازنده‌های سایت مدرن مبتنی بر JavaScript (Jamstack) هستند که برای [وب‌سایت‌های محتوا‌محور](/fa/concepts/why-astro/#content-driven) مثل سایت‌های مستندات طراحی شده‌اند.
+
+- هم Astro و هم Docusaurus از [صفحات MDX](/fa/guides/markdown-content/) پشتیبانی می‌کنند. باید بتوانید فایل‌های `.mdx` موجود خود را با Astro استفاده کنید.
+
+- هم Astro و هم Docusaurus از [مسیریابی مبتنی بر فایل](/fa/guides/routing/) استفاده می‌کنند تا مسیر صفحات را به‌طور خودکار برای هر فایل MDX واقع در `src/pages` تولید کنند. استفاده از ساختار فایل Astro برای محتوای موجود و هنگام افزودن صفحات جدید باید آشنا به نظر برسد.
+
+- Astro یک [یکپارچه‌سازی رسمی برای استفاده از کامپوننت‌های React](/fa/guides/integrations-guide/react/) دارد. توجه کنید که در Astro، فایل‌های React **باید** پسوند `.jsx` یا `.tsx` داشته باشند.
+
+- Astro از [نصب بسته‌های NPM](/fa/guides/imports/#npm-packages) پشتیبانی می‌کند، از جمله چندین بسته برای React. ممکن است بتوانید بعضی یا همهٔ کامپوننت‌ها و وابستگی‌های React موجود خود را نگه دارید.
+
+- [نحو شبیه JSX در Astro](/fa/basics/astro-components/#the-component-template) اگر به نوشتن React عادت دارید باید آشنا به نظر برسد.
+
+
+## تفاوت‌های کلیدی بین Docusaurus و Astro
+
+وقتی سایت Docusaurus خود را در Astro بازسازی می‌کنید، چند تفاوت مهم را متوجه می‌شوید:
+
+- Docusaurus یک برنامهٔ تک‌صفحه‌ای (SPA) مبتنی بر React است. سایت‌های Astro برنامه‌های چندصفحه‌ای هستند که با [کامپوننت‌های `.astro`](/fa/basics/astro-components/) ساخته می‌شوند، اما می‌توانند از [React، Preact، Vue.js، Svelte، SolidJS، AlpineJS](/fa/guides/framework-components/) و قالب‌بندی HTML خام هم پشتیبانی کنند.
+
+- Docusaurus برای ساخت وب‌سایت‌های مستندات طراحی شده و بعضی قابلیت‌های داخلی مخصوص مستندات دارد که در Astro باید خودتان بسازید. در عوض، Astro بعضی از این قابلیت‌ها را از طریق [Starlight: تم رسمی مستندات](https://starlight.astro.build) ارائه می‌دهد. این وب‌سایت الهام‌بخش Starlight بود و حالا روی آن اجرا می‌شود! همچنین می‌توانید [تم‌های مستندات جامعه](https://astro.build/themes?search=&categories%5B%5D=docs) بیشتری با قابلیت‌های داخلی در ویترین قالب‌های ما پیدا کنید.
+
+- سایت‌های Docusaurus از صفحات MDX برای محتوا استفاده می‌کنند. تم مستندات Astro به‌طور پیش‌فرض از فایل‌های Markdown (`.md`) استفاده می‌کند و شما را ملزم به استفاده از MDX نمی‌کند. می‌توانید به‌صورت اختیاری [یکپارچه‌سازی MDX استرو را نصب کنید](/fa/guides/integrations-guide/mdx/) (که به‌طور پیش‌فرض در تم Starlight ما گنجانده شده) و علاوه بر فایل‌های Markdown استاندارد از فایل‌های `.mdx` استفاده کنید.
+
+
+## مهاجرت از Docusaurus به Astro
+
+برای تبدیل یک سایت مستندات Docusaurus به Astro، با [قالب شروع تم مستندات Starlight](https://starlight.astro.build) رسمی ما شروع کنید، یا تم‌های مستندات جامعهٔ بیشتری را در [ویترین قالب‌ها](https://astro.build/themes?search=&categories%5B%5D=docs) ما ببینید.
+
+می‌توانید آرگومان `--template` را به دستور `create astro` بدهید تا یک پروژهٔ جدید Astro با یکی از قالب‌های شروع رسمی ما آغاز شود. یا می‌توانید [یک پروژهٔ جدید از هر مخزن موجود Astro در GitHub شروع کنید](/fa/install-and-setup/#install-from-the-cli-wizard).
+
+  <PackageManagerTabs>
+    <Fragment slot="npm">
+    ```shell
+    npm create astro@latest -- --template starlight
+    ```
+    </Fragment>
+    <Fragment slot="pnpm">
+    ```shell
+    pnpm create astro@latest --template starlight
+    ```
+    </Fragment>
+    <Fragment slot="yarn">
+    ```shell
+    yarn create astro --template starlight
+    ```
+    </Fragment>
+  </PackageManagerTabs>
+
+یکپارچه‌سازی MDX استرو به‌طور پیش‌فرض گنجانده شده، بنابراین می‌توانید [فایل‌های محتوای موجود خود را فوراً به Starlight بیاورید](https://starlight.astro.build/getting-started/#add-content).
+
+قالب شروع مستندات Astro و سایر قالب‌های رسمی را در [astro.new](https://astro.new) پیدا می‌کنید. لینک مخزن GitHub هر پروژه، و همچنین لینک‌های یک‌کلیکی برای باز کردن یک پروژهٔ آماده در محیط‌های توسعهٔ آنلاین StackBlitz و CodeSandbox را خواهید دید.
+
+## منابع جامعه
+
+<CardGrid>
+
+  <LinkCard title="Speeding up documentation by 10 times (Russian)" href="https://habr.com/ru/articles/880220/"/>
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ تبدیل یک سایت Docusaurus به Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/migrate-to-astro/from-docusaurus.mdx)!
+:::

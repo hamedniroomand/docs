@@ -1,0 +1,289 @@
+---
+title: رندر درخواستی
+description: صفحات و مسیرهای رندرشده روی سرور را به‌صورت درخواستی با یک آداپتور تولید کنید.
+i18nReady: true
+---
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+import RecipeLinks from '~/components/RecipeLinks.astro';
+import IntegrationsNav from '~/components/IntegrationsNav.astro';
+import ReadMore from '~/components/ReadMore.astro';
+
+کد پروژهٔ Astro شما باید به HTML **رندر** شود تا در وب نمایش داده شود.
+
+به‌صورت پیش‌فرض، صفحات، مسیرها و نقطه‌های پایانی API آسترو در زمان ساخت به‌صورت صفحات ایستا پیش‌رندر می‌شوند. با این حال می‌توانید انتخاب کنید بعضی یا همهٔ مسیرها را به‌صورت درخواستی توسط یک سرور وقتی مسیر درخواست می‌شود رندر کنید.
+
+صفحات و مسیرهای رندرشده به‌صورت درخواستی در هر بازدید تولید می‌شوند و می‌توانند برای هر بیننده سفارشی شوند. مثلاً صفحه‌ای که به‌صورت درخواستی رندر می‌شود می‌تواند به کاربر واردشده اطلاعات حسابش را نشان دهد یا دادهٔ تازه‌به‌روزشده را بدون نیاز به بازسازی کل سایت نمایش دهد.
+
+رندر درخواستی روی سرور در زمان درخواست به **رندر سمت سرور (SSR)** نیز معروف است.
+
+## آداپتورهای سرور (Server adapters)
+
+برای رندر هر صفحه به‌صورت درخواستی، باید یک **آداپتور** اضافه کنید. هر آداپتور به Astro امکان می‌دهد اسکریپتی خروجی دهد که پروژهٔ شما را روی یک **زمان اجرای** خاص اجرا کند: محیطی که کد را روی سرور اجرا می‌کند تا صفحات را وقتی درخواست می‌شوند تولید کند (مثلاً Netlify، Cloudflare).
+
+حتی اگر سایت شما کاملاً ایستا باشد و هیچ صفحه‌ای را به‌صورت درخواستی رندر نکنید ممکن است بخواهید آداپتور اضافه کنید. مثلاً [آداپتور Netlify](/fa/guides/integrations-guide/netlify/) قابلیت Image CDN نتلی‌فای را فعال می‌کند و [جزایر سرور](/fa/guides/server-islands/) برای استفاده از `server:defer` روی یک کامپوننت به آداپتور نصب‌شده نیاز دارند.
+
+<IntegrationsNav category="adapter"/>
+
+Astro آداپتورهای رسمی برای [Node.js](https://nodejs.org/)، [Netlify](https://www.netlify.com/)، [Vercel](https://vercel.com/) و [Cloudflare](https://www.cloudflare.com/) نگهداری می‌کند. می‌توانید [آداپتورهای رسمی و جامعه را در فهرست یکپارچه‌سازی‌ها](https://astro.build/integrations/?search=&categories%5B%5D=adapters) پیدا کنید. موردی را انتخاب کنید که با [محیط استقرار](/fa/guides/deploy/) شما مطابقت دارد.
+
+### افزودن یک آداپتور (Add an Adapter)
+
+می‌توانید هر یک از [یکپارچه‌سازی‌های آداپتور رسمی نگهداری‌شده توسط Astro](/fa/guides/integrations/#official-integrations) را با دستور `astro add` زیر اضافه کنید. این آداپتور را نصب می‌کند و تغییرات مناسب را در فایل `astro.config.mjs` شما در یک گام اعمال می‌کند.
+
+مثلاً برای نصب آداپتور Netlify اجرا کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npx astro add netlify
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm astro add netlify
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn astro add netlify
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+همچنین می‌توانید [آداپتور را به‌صورت دستی با نصب بستهٔ NPM](/fa/guides/integrations/#installing-an-npm-package) (مثلاً `@astrojs/netlify`) اضافه کنید و خودتان `astro.config.mjs` را به‌روز کنید.
+
+توجه کنید که آداپتورهای مختلف ممکن است تنظیمات پیکربندی متفاوتی داشته باشند. مستندات هر آداپتور را بخوانید و هر گزینهٔ پیکربندی لازم را برای آداپتور انتخابی در `astro.config.mjs` اعمال کنید.
+
+## فعال‌سازی رندر درخواستی (Enabling on-demand rendering)
+
+**به‌صورت پیش‌فرض کل سایت Astro شما پیش‌رندر می‌شود** و صفحات HTML ایستا به مرورگر ارسال می‌شوند. با این حال می‌توانید از پیش‌رندر در هر مسیری که به رندر سرور نیاز دارد انصراف دهید، مثلاً صفحه‌ای که کوکی‌ها را بررسی می‌کند و محتوای شخصی‌سازی‌شده نمایش می‌دهد.
+
+اول، [یک یکپارچه‌سازی آداپتور](#add-an-adapter) برای زمان اجرای سرور اضافه کنید تا رندر درخواستی سرور را در پروژهٔ Astro فعال کنید.
+
+سپس `export const prerender = false` را در بالای صفحه یا نقطهٔ پایانی منفردی که می‌خواهید به‌صورت درخواستی رندر شود اضافه کنید. بقیهٔ سایت شما یک سایت ایستا باقی می‌ماند:
+
+```astro title="src/pages/page-rendered-on-demand.astro" ins={2}
+---
+export const prerender = false
+---
+<html>
+<!--
+این محتوا به‌صورت درخواستی روی سرور رندر می‌شود!
+فقط یک یکپارچه‌سازی آداپتور برای زمان اجرای سرور اضافه کنید!
+بقیهٔ صفحات در زمان ساخت به‌صورت ایستا تولید می‌شوند!
+-->
+</html>
+```
+
+مثال زیر انصراف از پیش‌رندر را نشان می‌دهد تا هر بار که نقطهٔ پایانی زده می‌شود یک عدد تصادفی نمایش داده شود:
+
+```js title="src/pages/randomnumber.js" ins={1}
+export const prerender = false;
+
+export async function GET() {
+  let number = Math.random();
+  return new Response(
+    JSON.stringify({
+      number,
+      message: `Here's a random number: ${number}`,
+    }),
+  );
+}
+```
+### حالت `'server'` (`'server'` mode)
+
+برای یک **برنامهٔ بسیار پویا**، پس از افزودن آداپتور می‌توانید [پیکربندی خروجی ساخت را روی `output: 'server'` تنظیم کنید](/fa/reference/configuration-reference/#output) تا **همهٔ صفحات به‌صورت پیش‌فرض روی سرور رندر شوند**. این معادل انصراف از پیش‌رندر در هر صفحه است.
+
+سپس در صورت نیاز می‌توانید صفحات منفردی که نیاز به اجرای سرور ندارند، مثل سیاست حفظ حریم خصوصی یا صفحهٔ درباره، را پیش‌رندر کنید.
+
+```astro title="src/pages/about-my-app.astro" ins={2}
+---
+export const prerender = true
+---
+<html>
+<!--
+`output: 'server'` پیکربندی شده، اما این صفحه ایستا است!
+بقیهٔ سایت به‌صورت درخواستی رندر می‌شود!
+-->
+</html>
+```
+
+`export const prerender = true` را به هر صفحه یا مسیر اضافه کنید تا یک صفحه یا نقطهٔ پایانی ایستا پیش‌رندر شود:
+
+```js title="src/pages/myendpoint.js" ins={1}
+export const prerender = true;
+
+export async function GET() {
+  return new Response(
+    JSON.stringify({
+      message: `This is my static endpoint`,
+    }),
+  );
+}
+```
+
+:::tip
+با حالت پیش‌فرض `'static'` شروع کنید تا وقتی مطمئن شوید که **بیشتر یا همهٔ** صفحات به‌صورت درخواستی رندر می‌شوند! این تضمین می‌کند سایت تا حد ممکن سریع باشد و برای رندر محتوای ایستا به تابع سرور وابسته نباشد.
+
+حالت خروجی `'server'` قابلیت اضافی نمی‌آورد. فقط رفتار رندر پیش‌فرض را عوض می‌کند.
+:::
+
+<ReadMore>دربارهٔ [تنظیم `output`](/fa/reference/configuration-reference/#output) در مرجع پیکربندی بیشتر ببینید.</ReadMore>
+
+
+## قابلیت‌های رندر درخواستی (On-demand rendering features)
+
+### استریم HTML (HTML streaming)
+
+با استریم HTML، یک سند به تکه‌هایی تقسیم می‌شود، به‌ترتیب روی شبکه ارسال می‌شود و به‌همان ترتیب در صفحه رندر می‌شود. Astro از استریم HTML در رندر درخواستی استفاده می‌کند تا هر کامپوننت را هم‌زمان با رندر به مرورگر بفرستد. این تضمین می‌کند کاربر HTML شما را هرچه سریع‌تر ببیند، هرچند شرایط شبکه می‌تواند باعث دانلود آهستهٔ اسناد بزرگ شود و انتظار برای واکشی داده می‌تواند رندر صفحه را مسدود کند.
+
+<RecipeLinks slugs={["fa/recipes/streaming-improve-page-performance"]}/>
+
+:::caution
+قابلیت‌هایی که [هدرهای Response](https://developer.mozilla.org/en-US/docs/Glossary/Response_header) را تغییر می‌دهند فقط در **سطح صفحه** در دسترس هستند. (نمی‌توانید آن‌ها را داخل کامپوننت‌ها، از جمله کامپوننت‌های لایه، استفاده کنید.) وقتی Astro کد کامپوننت شما را اجرا می‌کند، قبلاً هدرهای Response را فرستاده و نمی‌توان آن‌ها را تغییر داد.
+
+:::
+
+### کوکی‌ها (Cookies)
+
+یک صفحه یا نقطهٔ پایانی API رندرشده به‌صورت درخواستی می‌تواند کوکی‌ها را بررسی، تنظیم، دریافت و حذف کند.
+
+مثال زیر مقدار یک کوکی را برای شمارندهٔ بازدید صفحه به‌روز می‌کند:
+
+```astro title="src/pages/index.astro" {6,7,12}
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+let counter = 0
+
+if (Astro.cookies.has('counter')) {
+  const cookie = Astro.cookies.get('counter')
+  const value = cookie?.number()
+  if (value !== undefined && !isNaN(value)) counter = value + 1
+}
+
+Astro.cookies.set('counter', String(counter))
+---
+<html>
+  <h1>Counter = {counter}</h1>
+</html>
+```
+
+جزئیات بیشتر دربارهٔ [`Astro.cookies` و نوع `AstroCookie`](/fa/reference/api-reference/#cookies) را در مرجع API ببینید.
+
+### `Response`
+
+[`Astro.response`](/fa/reference/api-reference/#response) یک شیء استاندارد [`ResponseInit`](https://developer.mozilla.org/en-US/docs/Web/API/Response/Response#options) است. می‌توان از آن برای تنظیم وضعیت و هدرهای پاسخ استفاده کرد.
+
+مثال زیر وضعیت پاسخ و متن وضعیت را برای صفحهٔ محصول وقتی محصول وجود ندارد تنظیم می‌کند:
+
+```astro title="src/pages/product/[id].astro" {10,11}
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { getProduct } from '../api';
+
+const product = await getProduct(Astro.params.id);
+
+// محصولی پیدا نشد
+if (!product) {
+  Astro.response.status = 404;
+  Astro.response.statusText = 'Not found';
+}
+---
+<html>
+  <!-- صفحه اینجا... -->
+</html>
+```
+
+#### `Astro.response.headers`
+
+می‌توانید هدرها را با شیء `Astro.response.headers` تنظیم کنید:
+
+```astro title="src/pages/index.astro" {4}
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+Astro.response.headers.set('Cache-Control', 'public, max-age=3600');
+---
+<html>
+  <!-- صفحه اینجا... -->
+</html>
+```
+
+#### برگرداندن یک شیء `Response` (Return a `Response` object)
+
+همچنین می‌توانید یک شیء [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) را مستقیماً از هر صفحه با رندر درخواستی، به‌صورت دستی یا با [`Astro.redirect`](/fa/reference/api-reference/#redirect) برگردانید.
+
+مثال زیر یک شناسه را در پایگاه داده در یک صفحهٔ پویا جستجو می‌کند و اگر محصول وجود نداشته باشد 404 برمی‌گرداند، یا اگر محصول دیگر در دسترس نباشد کاربر را به صفحهٔ دیگری هدایت می‌کند، یا محصول را نمایش می‌دهد:
+
+```astro title="src/pages/product/[id].astro" {10-13, 18}
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+import { getProduct } from '../api';
+
+const product = await getProduct(Astro.params.id);
+
+// محصولی پیدا نشد
+if (!product) {
+  return new Response(null, {
+    status: 404,
+    statusText: 'Not found'
+  });
+}
+
+// محصول دیگر در دسترس نیست
+if (!product.isAvailable) {
+  return Astro.redirect("/products", 301);
+}
+---
+<html>
+  <!-- صفحه اینجا... -->
+</html>
+```
+
+### `Request`
+
+`Astro.request` یک شیء استاندارد [Request](https://developer.mozilla.org/en-US/docs/Web/API/Request) است. می‌توان از آن برای گرفتن `url`، `headers`، `method` و حتی بدنهٔ درخواست استفاده کرد.
+
+می‌توانید اطلاعات اضافی از این شیء برای صفحاتی که به‌صورت ایستا تولید نشده‌اند بگیرید.
+
+#### `Astro.request.headers`
+
+هدرهای درخواست روی `Astro.request.headers` در دسترس هستند. این مثل [`Request.headers`](https://developer.mozilla.org/en-US/docs/Web/API/Request/headers) مرورگر کار می‌کند. یک شیء [Headers](https://developer.mozilla.org/en-US/docs/Web/API/Headers) است که می‌توانید هدرهایی مثل کوکی را از آن بگیرید.
+
+```astro title="src/pages/index.astro" {4}
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+const cookie = Astro.request.headers.get('cookie');
+// ...
+---
+<html>
+  <!-- صفحه اینجا... -->
+</html>
+```
+
+#### `Astro.request.method`
+
+متد HTTP استفاده‌شده در درخواست به‌صورت `Astro.request.method` در دسترس است. این مثل [`Request.method`](https://developer.mozilla.org/en-US/docs/Web/API/Request/method) مرورگر کار می‌کند. نمایش رشته‌ای متد HTTP استفاده‌شده در درخواست را برمی‌گرداند.
+
+```astro title="src/pages/index.astro" {4}
+---
+export const prerender = false; // در حالت 'server' لازم نیست
+
+console.log(Astro.request.method) // GET (وقتی در مرورگر به آن می‌روید)
+---
+```
+
+جزئیات بیشتر دربارهٔ [`Astro.request`](/fa/reference/api-reference/#request) را در مرجع API ببینید.
+
+### نقطه‌های پایانی سرور (Server Endpoints)
+
+یک نقطهٔ پایانی سرور که به **مسیر API** نیز معروف است، تابع خاصی است که از یک فایل `.js` یا `.ts` داخل پوشهٔ `src/pages/` برون‌برد می‌شود. قابلیتی قدرتمند از رندر سمت سرور به‌صورت درخواستی، مسیرهای API می‌توانند کد را به‌صورت امن روی سرور اجرا کنند.
+
+تابع یک [context نقطهٔ پایانی](/fa/reference/api-reference/) می‌گیرد و یک [Response](https://developer.mozilla.org/en-US/docs/Web/API/Response) برمی‌گرداند.
+
+برای یادگیری بیشتر [راهنمای نقطه‌های پایانی](/fa/guides/endpoints/#server-endpoints-api-routes) را ببینید.

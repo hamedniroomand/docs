@@ -1,0 +1,59 @@
+---
+title: افزودن آیکون به لینک‌های خارجی در Markdown
+description: نحوه اضافه کردن آیکون یا متن به لینک‌های خارجی با استفاده از پلاگین rehype-external-links در Astro.
+i18nReady: true
+type: recipe
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+
+با استفاده از پلاگین‌های Rehype، می‌توانید لینک‌های خارجی موجود در مقالات Markdown را شناسایی کرده و یک آیکون یا نماد در انتهای آن‌ها اضافه کنید تا کاربران بدانند به سایتی خارج از سایت شما هدایت می‌شوند.
+
+## دستورالعمل گام‌به‌گام
+
+<Steps>
+1. نصب پلاگین‌های مورد نیاز:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+        ```shell
+        npm install rehype-external-links @astrojs/markdown-remark
+        ```
+      </Fragment>
+      <Fragment slot="pnpm">
+        ```shell
+        pnpm add rehype-external-links @astrojs/markdown-remark
+        ```
+      </Fragment>
+      <Fragment slot="yarn">
+        ```shell
+        yarn add rehype-external-links @astrojs/markdown-remark
+        ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. پیکربندی پلاگین در `astro.config.mjs`:
+
+    ```js title="astro.config.mjs"
+    import { unified } from '@astrojs/markdown-remark';
+    import { defineConfig } from 'astro/config';
+    import rehypeExternalLinks from 'rehype-external-links';
+
+    export default defineConfig({
+      markdown: {
+        processor: unified({
+          rehypePlugins: [
+            [
+              rehypeExternalLinks,
+              {
+                content: { type: 'text', value: ' 🔗' },
+                target: '_blank',
+                rel: ['noopener', 'noreferrer'],
+              }
+            ],
+          ]
+        }),
+      },
+    });
+    ```
+</Steps>

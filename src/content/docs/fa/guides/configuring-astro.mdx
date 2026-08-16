@@ -1,0 +1,122 @@
+---
+title: نمای کلی پیکربندی
+description: با روش‌های مختلف پیکربندی و سفارشی‌سازی پروژه جدید و تجربه توسعه خود آشنا شوید.
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro'
+
+Astro فریم‌ورکی منعطف و غیرتحمیلی (unopinionated) است که به شما امکان می‌دهد پروژه خود را به روش‌های مختلفی پیکربندی کنید. این موضوع به این معنی است که شروع یک پروژه جدید ممکن است کمی گیج‌کننده به نظر برسد: هیچ «بهترین روش یکتایی» برای راه‌اندازی پروژه Astro شما وجود ندارد!
+
+راهنماهای موجود در این بخش «پیکربندی» به شما کمک می‌کنند با فایل‌های گوناگونی که امکان پیکربندی و سفارشی‌سازی جنبه‌های مختلف پروژه و محیط توسعه را می‌دهند آشنا شوید.
+
+اگر این اولین پروژه Astro شماست، یا مدت زیادی از راه‌اندازی پروژه قبلی شما می‌گذرد، از راهنماها و مراجع زیر در مستندات کمک بگیرید.
+
+## فایل پیکربندی Astro
+
+[فایل پیکربندی Astro](/fa/reference/configuration-reference/) یک فایل JavaScript است که در ریشه هر پروژه اولیه قرار دارد:
+
+```js
+// astro.config.mjs
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  // گزینه‌های پیکربندی شما در اینجا...
+});
+```
+
+این فایل تنها در صورتی لازم است که موردی برای پیکربندی داشته باشید، اما بیشتر پروژه‌ها از این فایل استفاده می‌کنند. تابع کمکی `defineConfig()` قابلیت IntelliSense خودکار را در محیط کدنویسی شما فراهم می‌کند و مکانی است که تمام گزینه‌های پیکربندی خود را در آن اضافه می‌کنید تا به Astro بگویید چگونه پروژه شما را بسازد و به HTML رندر کند.
+
+ما استفاده از فرمت پیش‌فرض `mjs.` را در بیشتر موارد، یا `ts.` را در صورت تمایل به نوشتن TypeScript در فایل پیکربندی توصیه می‌کنیم. با این حال، فایل `astro.config.js` نیز پشتیبانی می‌شود.
+
+<ReadMore>برای یک نمای کلی کامل از تمام گزینه‌های پیکربندی پشتیبانی‌شده، [مرجع پیکربندی](/fa/reference/configuration-reference/) Astro را بخوانید.</ReadMore>
+
+## فایل پیکربندی TypeScript
+
+هر پروژه اولیه Astro شامل یک فایل `tsconfig.json` در پروژه شماست. [اسکریپت کامپوننت](/fa/basics/astro-components/#اسکریپت-کامپوننت) Astro از جنس TypeScript است که ابزارهای ویرایشگر Astro را فراهم می‌کند و به شما امکان می‌دهد برای بررسی نوع‌داده (type checking) کدهای پروژه خود، اختیاری نحوی به JavaScript بیفزایید.
+
+از فایل `tsconfig.json` برای پیکربندی قالب TypeScript جهت بررسی نوع‌داده در کدهای خود، پیکربندی افزونه‌های TypeScript، تنظیم نام‌های مستعار برای درون‌بردها (import aliases) و موارد دیگر استفاده کنید.
+
+<ReadMore>برای مشاهده کامل گزینه‌های TypeScript و انواع کمکی داخلی Astro، [راهنمای TypeScript](/fa/guides/typescript/) در Astro را بخوانید.</ReadMore>
+
+## تجربه توسعه
+
+هنگامی که در حالت توسعه کار می‌کنید، می‌توانید از ویرایشگر کد و ابزارهای دیگر برای بهبود تجربه توسعه‌دهندگی Astro بهره ببرید.
+
+Astro افزونه رسمی خود را برای VS Code ارائه می‌دهد و با چندین ابزار محبوب دیگر ویرایشگر نیز سازگار است. Astro همچنین یک نوار ابزار قابل سفارشی‌سازی ارائه می‌دهد که هنگام اجرای سرور توسعه در پیش‌نمایش مرورگر شما نمایش داده می‌شود. شما می‌توانید برنامه‌های نوار ابزار را نصب کنید و حتی برنامه‌های اختصاصی خود را برای افزودن قابلیت‌های بیشتر بسازید.
+
+<ReadMore>راهنماهای [گزینه‌های راه‌اندازی ویرایشگر](/fa/editor-setup/) و [استفاده از نوار ابزار توسعه](/fa/guides/dev-toolbar/) در Astro را بخوانید تا با نحوه سفارشی‌سازی تجربه توسعه خود آشنا شوید.</ReadMore>
+
+## وظایف متداول در پروژه‌های جدید
+
+در اینجا چند مرحله اول که ممکن است بخواهید در یک پروژه جدید Astro انجام دهید آورده شده است.
+
+### افزودن دامنه استقرار
+
+برای تولید نقشه سایت (sitemap) و ایجاد نشانی‌های استاندارد (canonical URLs)، نشانی استقرار خود را در گزینه [`site`](/fa/reference/configuration-reference/#site) پیکربندی کنید. اگر پروژه خود را در یک زیرمسیر استقرار می‌دهید (مثلاً `www.example.com/docs`)، می‌توانید یک [`base`](/fa/reference/configuration-reference/#base) را نیز برای ریشه پروژه خود تعیین نمایید.
+
+علاوه بر این، میزبان‌های مختلف استقرار ممکن است رفتارهای متفاوتی در مورد اسلش پایانی (trailing slash) در انتهای آدرس‌ها داشته باشند (برای مثال `example.com/about` در برابر `example.com/about/`). پس از استقرار سایت، ممکن است نیاز باشد اولویت [`trailingSlash`](/fa/reference/configuration-reference/#trailingslash) خود را پیکربندی کنید.
+
+```js title="astro.config.mjs"
+import { defineConfig } from "astro/config";
+
+export default defineConfig({
+  site: "https://www.example.com",
+  base: "/docs",
+  trailingSlash: "always",
+});
+```
+
+### افزودن متادیتای سایت
+
+Astro از فایل پیکربندی خود برای داده‌های متداول SEO یا متادیتا استفاده نمی‌کند؛ این فایل تنها برای اطلاعات مورد نیاز جهت ساخت کد پروژه و رندر آن به HTML به کار می‌رود.
+
+در عوض، این اطلاعات با استفاده از تگ‌های استاندارد `<link>` و `<meta>` در HTML به بخش `<head>` صفحه شما اضافه می‌شوند، دقیقاً مثل اینکه صفحات HTML ساده می‌نویسید.
+
+یک الگوی رایج برای سایت‌های Astro این است که یک [کامپوننت astro.](/fa/basics/astro-components/) به نام `<Head />` بسازید که به یک [کامپوننت لایه](/fa/basics/layouts/) مشترک اضافه شود تا به همه صفحات شما اعمال گردد.
+
+```astro title="src/components/MainLayout.astro"
+---
+import Head from "./Head.astro";
+
+const { ...props } = Astro.props;
+---
+<html>
+  <head>
+    <meta charset="utf-8">
+    <Head />
+    <!-- سایر عناصر head -->
+  </head>
+  <body>
+    <!-- محتوای صفحه در اینجا قرار می‌گیرد -->
+  </body>
+</html>
+```
+
+از آنجا که `Head.astro` فقط یک کامپوننت معمولی Astro است، می‌توانید فایل‌ها را درون‌برد (import) کنید و مشخصه‌های ارسال‌شده از سایر کامپوننت‌ها مانند عنوان خاص صفحه را دریافت نمایید.
+
+```astro title="src/components/Head.astro"
+---
+import Favicon from "../assets/Favicon.astro";
+import SomeOtherTags from "./SomeOtherTags.astro";
+
+const { title = "وب‌سایت Astro من", ...props } = Astro.props;
+---
+<link rel="sitemap" href="/sitemap-index.xml">
+<title>{title}</title>
+<meta name="description" content="به سایت جدید Astro من خوش آمدید!">
+
+<!-- ابزار تحلیل وب -->
+<script data-goatcounter="https://my-account.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
+
+<!-- تگ‌های Open Graph -->
+<meta property="og:title" content="وب‌سایت جدید Astro من" />
+<meta property="og:type" content="website" />
+<meta property="og:url" content="http://www.example.com/" />
+<meta property="og:description" content="به سایت جدید Astro من خوش آمدید!" />
+<meta property="og:image" content="https://www.example.com/_astro/seo-banner.BZD7kegZ.webp">
+<meta property="og:image:alt" content="">
+
+<SomeOtherTags />
+
+<Favicon />
+```

@@ -1,0 +1,124 @@
+---
+type: tutorial
+title: افزودن یک فید RSS
+description: >-
+  آموزش: اولین وبلاگ Astro خود را بسازید —
+
+  بسته رسمی Astro را برای ایجاد فیدی که خوانندگان بتوانند در آن مشترک شوند نصب
+  کنید
+i18nReady: true
+---
+import Box from '~/components/tutorial/Box.astro';
+import Checklist from '~/components/Checklist.astro';
+import PreCheck from '~/components/tutorial/PreCheck.astro';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import { Steps } from '@astrojs/starlight/components';
+
+<PreCheck>
+  - یک بسته Astro برای ایجاد فید RSS برای وب‌سایت خود نصب کنید
+  - فیدی بسازید که توسط خوانندگان و برنامه‌های فیدخوان RSS قابل اشتراک و خواندن باشد
+</PreCheck>
+
+## نصب بسته RSS در Astro
+
+Astro بسته‌ای اختصاصی ارائه می‌دهد تا به سرعت یک فید RSS به وب‌سایت خود اضافه کنید.
+
+این بسته رسمی یک سند غیر HTML حاوی اطلاعات مربوط به تمام پست‌های وبلاگ شما تولید می‌کند که می‌تواند توسط **فیدخوان‌ها (feed readers)** مانند Feedly، The Old Reader و موارد دیگر خوانده شود. این سند هر بار که سایت شما بازسازی می‌شود به‌روزرسانی خواهد شد.
+
+کاربران می‌توانند در یک فیدخوان عضو فید شما شوند و هنگام انتشار یک پست جدید در سایت، اعلانی دریافت نمایند.
+
+<Steps>
+1. در ترمینال خود، سرور توسعه Astro را متوقف کنید (<kbd>Ctrl + C</kbd>) و دستور زیر را برای نصب بسته RSS در Astro اجرا کنید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm install @astrojs/rss
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm add @astrojs/rss
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn add @astrojs/rss
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+
+2. سرور توسعه را مجدداً راه‌اندازی کنید تا دوباره کار روی پروژه Astro را شروع نمایید:
+
+    <PackageManagerTabs>
+      <Fragment slot="npm">
+      ```shell
+      npm run dev
+      ```
+      </Fragment>
+      <Fragment slot="pnpm">
+      ```shell
+      pnpm run dev
+      ```
+      </Fragment>
+      <Fragment slot="yarn">
+      ```shell
+      yarn run dev
+      ```
+      </Fragment>
+    </PackageManagerTabs>
+</Steps>
+
+## ایجاد سند فید `xml.`
+
+<Steps>
+1. یک فایل جدید در `src/pages/` به نام `rss.xml.js` ایجاد کنید.
+
+2. کد زیر را در این سند جدید کپی کنید. مشخصه‌های `title` و `description` را سفارشی‌سازی کرده و در صورت لزوم، زبان متفاوتی را در `customData` تعیین نمایید:
+
+    ```js title="src/pages/rss.xml.js"
+
+    import rss, { pagesGlobToRssItems } from '@astrojs/rss';
+
+    export async function GET(context) {
+      return rss({
+        title: 'یادگیرنده Astro | وبلاگ',
+        description: 'سفر من در یادگیری Astro',
+        site: context.site,
+        items: await pagesGlobToRssItems(import.meta.glob('./**/*.md')),
+        customData: `<language>fa</language>`,
+      });
+    }
+    ```
+
+3. مشخصه `site` را با نشانی منحصربه‌فرد Netlify سایت خود به فایل پیکربندی Astro اضافه کنید:
+
+    ```js title="astro.config.mjs" ins={4}
+    import { defineConfig } from "astro/config";
+
+    export default defineConfig({
+      site: "https://example.com"
+    });
+    ```
+    
+4. به آدرس `http://localhost:4321/rss.xml` سر بزنید و بررسی کنید که آیا متن (بدون قالب) را در صفحه همراه با یک عنصر `item` برای هر یک از فایل‌های `md.` خود مشاهده می‌کنید یا خیر. هر آیتم باید حاوی اطلاعات پست وبلاگ مانند `title`، `url` و `description` باشد.
+
+    :::tip[مشاهده فید RSS در یک فیدخوان]
+    یک برنامه فیدخوان دانلود کنید یا در یک سرویس آنلاین فیدخوان ثبت‌نام نمایید و با افزودن نشانی Netlify خود در سایتتان مشترک شوید. همچنین می‌توانید این پیوند را با دیگران به اشتراک بگذارید تا بتوانند مشترک پست‌های شما شوند.
+    :::
+
+</Steps>
+
+<Box icon="check-list">
+
+## چک‌لیست
+
+<Checklist>
+- [ ] می‌توانم یک بسته Astro را با استفاده از خط فرمان نصب کنم.
+- [ ] می‌توانم یک فید RSS برای وب‌سایت خود بسازم.
+</Checklist>
+</Box>
+
+### منابع
+
+- [تولید آیتم‌های RSS در Astro](/fa/recipes/rss/#استفاده-از-درون‌بردهای-glob)

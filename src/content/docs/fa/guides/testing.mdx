@@ -1,0 +1,412 @@
+---
+title: آزمون
+description: مقدمه‌ای بر آزمون در Astro
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro';
+import Since from '~/components/Since.astro'
+
+آزمون به شما کمک می‌کند کد Astro کارآمد بنویسید و نگهداری کنید. Astro از بسیاری از ابزارهای محبوب برای آزمون‌های واحد، آزمون‌های کامپوننت و آزمون‌های سرتاسری از جمله Jest، Mocha، Jasmine، [Cypress](https://cypress.io) و [Playwright](https://playwright.dev) پشتیبانی می‌کند. حتی می‌توانید کتابخانه‌های آزمون اختصاصی فریم‌ورک مانند React Testing Library را برای آزمون کامپوننت‌های فریم‌ورک رابط کاربری خود نصب کنید.
+
+فریم‌ورک‌های آزمون به شما امکان می‌دهند **ادعاها** یا **انتظارات** را دربارهٔ نحوه رفتار کد در موقعیت‌های خاص بیان کنید، سپس آن‌ها را با رفتار واقعی کد فعلی خود مقایسه کنید.
+
+## آزمون‌های واحد و یکپارچه‌سازی
+
+### Vitest
+
+یک فریم‌ورک آزمون واحد بومی Vite با پشتیبانی از ESM، TypeScript و JSX که با قدرت esbuild کار می‌کند.
+
+از تابع کمکی `getViteConfig()` مربوط به Astro در [فایل پیکربندی `vitest.config.ts`](https://vitest.dev/config/) خود استفاده کنید تا Vitest را با تنظیمات پروژه Astro راه‌اندازی کنید:
+
+```js
+// vitest.config.ts
+/// <reference types="vitest/config" />
+import { getViteConfig } from 'astro/config';
+
+export default getViteConfig({
+  test: {
+    // گزینه‌های پیکربندی Vitest
+  },
+});
+```
+
+به‌طور پیش‌فرض، `getViteConfig()` تلاش می‌کند یک فایل پیکربندی Astro را در پروژه شما بارگذاری کند و آن را به محیط آزمون اعمال کند.
+از Astro 4.8 به بعد، اگر نیاز دارید پیکربندی Astro اعمال‌شده در آزمون‌های خود را سفارشی کنید، آرگومان دوم را به `getViteConfig()` پاس دهید:
+
+```js
+export default getViteConfig(
+  { test: { /* گزینه‌های پیکربندی Vitest */ } },
+  {
+    site: 'https://example.com/',
+    trailingSlash: 'always',
+  },
+);
+```
+
+[قالب شروع Astro + Vitest](https://github.com/withastro/astro/tree/latest/examples/with-vitest) را در GitHub ببینید.
+
+#### Vitest و Container API
+
+<p><Since v="4.9.0" /></p>
+
+می‌توانید کامپوننت‌های Astro را به‌صورت بومی با استفاده از [Container API](/fa/reference/container-reference/) بیازمایید. ابتدا [`vitest` را طبق توضیح بالا](#vitest) راه‌اندازی کنید، سپس یک فایل `.test.js` برای آزمون کامپوننت خود بسازید:
+
+```js title="example.test.js"
+import { experimental_AstroContainer as AstroContainer } from 'astro/container';
+import { expect, test } from 'vitest';
+import Card from '../src/components/Card.astro';
+
+test('Card with slots', async () => {
+	const container = await AstroContainer.create();
+	const result = await container.renderToString(Card, {
+		slots: {
+			default: 'Card content',
+		},
+	});
+
+	expect(result).toContain('This is a card');
+	expect(result).toContain('Card content');
+});
+```
+
+## آزمون‌های سرتاسری
+
+### Playwright
+
+Playwright یک فریم‌ورک آزمون سرتاسری برای وب‌اپ‌های مدرن است. از Playwright API در JavaScript یا TypeScript برای آزمون کد Astro خود روی همهٔ موتورهای رندر مدرن از جمله Chromium، WebKit و Firefox استفاده کنید.
+
+#### نصب
+
+می‌توانید با [افزونه VS Code](https://playwright.dev/docs/getting-started-vscode) شروع کنید و آزمون‌های خود را اجرا کنید.
+
+به‌عنوان جایگزین، می‌توانید Playwright را در پروژه Astro خود با مدیر بستهٔ دلخواه نصب کنید. مراحل رابط خط فرمان (CLI) را دنبال کنید تا JavaScript/TypeScript را انتخاب کنید، پوشه آزمون را نام‌گذاری کنید، و یک گردش‌کار اختیاری GitHub Actions اضافه کنید.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm init playwright@latest
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm create playwright
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn create playwright
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+#### ایجاد اولین آزمون Playwright
+
+<Steps>
+1. صفحه‌ای برای آزمون انتخاب کنید. این مثال صفحه نمونه `index.astro` زیر را می‌آزماید.
+
+    ```html title="src/pages/index.astro"
+    ---
+    ---
+    <html lang="en">
+      <head>
+        <title>Astro is awesome!</title>
+        <meta name="description" content="Pull content from anywhere and serve it fast with Astro's next-gen islands architecture." />
+      </head>
+      <body></body>
+    </html>
+    ```
+
+2. یک پوشه جدید بسازید و فایل آزمون زیر را در `src/test` اضافه کنید. آزمون زیر را در فایل کپی کنید تا صحت اطلاعات meta صفحه را بررسی کنید. مقدار `<title>` صفحه را به‌روز کنید تا با صفحه‌ای که می‌آزمایید مطابقت داشته باشد.
+
+    ```jsx title="src/test/index.spec.ts" "Astro is awesome!"
+    import { test, expect } from '@playwright/test';
+
+    test('meta is correct', async ({ page }) => {
+      await page.goto("http://localhost:4321/");
+
+      await expect(page).toHaveTitle('Astro is awesome!');
+    });
+    ```
+
+    :::tip[تنظیم یک `baseUrl`]
+    می‌توانید [`"baseURL": "http://localhost:4321"`](https://playwright.dev/docs/api/class-testoptions#test-options-base-url) را در فایل پیکربندی `playwright.config.ts` تنظیم کنید تا به‌جای `page.goto("http://localhost:4321/")` از `page.goto("/")` برای یک URL راحت‌تر استفاده کنید.
+    :::
+</Steps>
+
+#### اجرای آزمون‌های Playwright
+
+می‌توانید یک آزمون تکی یا چندین آزمون را هم‌زمان اجرا کنید و یک یا چند مرورگر را بیازمایید. به‌طور پیش‌فرض، نتایج آزمون شما در ترمینال نشان داده می‌شود. به‌صورت اختیاری، می‌توانید HTML Test Reporter را باز کنید تا گزارش کامل را نشان دهد و نتایج آزمون را فیلتر کنید.
+
+<Steps>
+1. برای اجرای آزمون مثال قبلی از خط فرمان، از دستور `test` استفاده کنید. به‌صورت اختیاری، نام فایل را اضافه کنید تا فقط همان آزمون تکی اجرا شود:
+
+    ```sh
+    npx playwright test index.spec.ts
+    ```
+
+2. برای دیدن گزارش کامل HTML Test Report، آن را با دستور زیر باز کنید:
+
+    ```sh
+    npx playwright show-report
+    ```
+</Steps>
+
+:::tip
+آزمون‌های خود را روی کد تولید اجرا کنید تا شباهت بیشتری به سایت زنده و استقرار یافته شما داشته باشد.
+:::
+
+##### پیشرفته: راه‌اندازی یک سرور وب توسعه در طول آزمون‌ها
+
+همچنین می‌توانید با استفاده از گزینه [`webServer`](https://playwright.dev/docs/test-advanced#launching-a-development-web-server-during-the-tests) در فایل پیکربندی Playwright، هنگام اجرای اسکریپت آزمون، سرور شما را راه‌اندازی کنید.
+
+در اینجا مثالی از پیکربندی و دستورهای لازم هنگام استفاده از npm آمده است:
+
+<Steps>
+1. یک اسکریپت آزمون به فایل `package.json` در ریشه پروژه اضافه کنید، مانند `"test:e2e": "playwright test"`.
+
+2. در `playwright.config.ts`، شیء `webServer` را اضافه کنید و مقدار command را به `npm run preview` به‌روز کنید.
+
+    ```js title="playwright.config.ts" ins={4-9} "npm run preview"
+    import { defineConfig } from '@playwright/test';
+    
+    export default defineConfig({
+      webServer: {
+        command: 'npm run preview',
+        url: 'http://localhost:4321/',
+        timeout: 120 * 1000,
+        reuseExistingServer: !process.env.CI,
+      },
+      use: {
+        baseURL: 'http://localhost:4321/',
+      },
+    });
+    ```
+
+3. دستور `npm run build` را اجرا کنید، سپس `npm run test:e2e` را اجرا کنید تا آزمون‌های Playwright اجرا شوند.
+</Steps>
+
+اطلاعات بیشتر دربارهٔ Playwright را در لینک‌های زیر می‌یابید:
+
+- [شروع کار با Playwright](https://playwright.dev/docs/intro)
+- [استفاده از یک سرور توسعه](https://playwright.dev/docs/test-webserver#configuring-a-web-server)
+
+### Cypress
+
+Cypress یک ابزار آزمون فرانت‌اند ساخته‌شده برای وب مدرن است. Cypress به شما امکان می‌دهد آزمون‌های سرتاسری برای سایت Astro خود بنویسید.
+
+#### نصب
+
+می‌توانید Cypress را با مدیر بستهٔ دلخواه خود نصب کنید. این Cypress را به‌صورت محلی به‌عنوان وابستگی توسعه پروژه شما نصب می‌کند.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install cypress --save-dev
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add --save-dev cypress
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add cypress --dev
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+#### پیکربندی
+
+در ریشه پروژه، یک فایل `cypress.config.js` با محتوای زیر بسازید:
+
+```js title="cypress.config.js"
+import { defineConfig } from 'cypress'
+
+export default defineConfig({
+  e2e: {
+    supportFile: false
+  }
+})
+```
+
+#### ایجاد اولین آزمون Cypress
+
+<Steps>
+1. صفحه‌ای برای آزمون انتخاب کنید. این مثال صفحه نمونه `index.astro` زیر را می‌آزماید.
+
+    ```html title="src/pages/index.astro"
+    ---
+    ---
+    <html lang="en">
+      <head>
+        <title>Astro is awesome!</title>
+        <meta name="description" content="Pull content from anywhere and serve it fast with Astro's next-gen islands architecture." />
+      </head>
+      <body>
+      <h1>Hello world from Astro</h1>
+      </body>
+    </html>
+    ```
+
+2. یک فایل `index.cy.js` در پوشه `cypress/e2e` بسازید. از آزمون زیر در فایل استفاده کنید تا صحت عنوان صفحه و سربرگ را بررسی کنید.
+
+    ```js title="cypress/e2e/index.cy.js"
+    it('titles are correct', () => {
+      const page = cy.visit('http://localhost:4321');
+
+      page.get('title').should('have.text', 'Astro is awesome!')
+      page.get('h1').should('have.text', 'Hello world from Astro');
+    });
+    ```
+
+    :::tip[تنظیم یک `baseUrl`]
+    می‌توانید [`"baseUrl": "http://localhost:4321"`](https://docs.cypress.io/guides/end-to-end-testing/testing-your-app#Step-3-Configure-Cypress) را در فایل پیکربندی `cypress.config.js` تنظیم کنید تا به‌جای `cy.visit("http://localhost:4321/")` از `cy.visit("/")` برای یک URL راحت‌تر استفاده کنید.
+    :::
+</Steps>
+
+#### اجرای آزمون‌های Cypress
+
+Cypress می‌تواند از خط فرمان یا از Cypress App اجرا شود. App یک رابط بصری برای اجرا و اشکال‌زدایی آزمون‌های شما فراهم می‌کند.
+
+ابتدا سرور توسعه را شروع کنید تا Cypress بتواند به سایت زنده شما دسترسی پیدا کند.
+
+برای اجرای آزمون مثال قبلی از خط فرمان، دستور زیر را اجرا کنید:
+
+```shell
+npx cypress run
+```
+
+به‌عنوان جایگزین، برای اجرای آزمون با Cypress App، دستور زیر را اجرا کنید:
+
+```shell
+npx cypress open
+```
+
+پس از راه‌اندازی Cypress App، **E2E Testing** را انتخاب کنید، سپس مرورگری را که برای اجرای آزمون‌ها استفاده می‌شود انتخاب کنید.
+
+پس از اتمام اجرای آزمون، باید علامت‌های سبز تأیید را در خروجی ببینید که نشان می‌دهد آزمون شما قبول شده است:
+
+```shell title="Output from npx cypress run"
+Running:  index.cy.js                                                                     (1 of 1)
+
+✓ titles are correct (107ms)
+
+1 passing (1s)
+```
+
+:::note[شکست آزمون]
+برای بررسی اینکه آزمون شما واقعاً کار می‌کند، می‌توانید خط زیر را در فایل `index.astro` تغییر دهید:
+
+ ```astro title="src/pages/index.astro" del={2} ins={3}
+  <body>
+    <h1>Hello world from Astro</h1>
+    <h1>Hello from Astro</h1>
+  </body>
+```
+
+سپس آزمون را دوباره اجرا کنید. باید یک «x» قرمز در خروجی ببینید که تأیید می‌کند آزمون شما شکست خورده است.
+:::
+
+#### گام‌های بعدی
+
+اطلاعات بیشتر دربارهٔ Cypress را در لینک‌های زیر می‌یابید:
+
+- [مقدمه‌ای بر Cypress](https://docs.cypress.io/guides/core-concepts/introduction-to-cypress)
+- [آزمون برنامه شما](https://docs.cypress.io/guides/end-to-end-testing/testing-your-app)
+
+### NightwatchJS
+
+Nightwatch.js یک فریم‌ورک اتوماسیون آزمون با مجموعه‌ای قدرتمند از ابزارها برای نوشتن، اجرا و اشکال‌زدایی آزمون‌های شما در سراسر وب با پشتیبانی داخلی از همهٔ مرورگرهای اصلی و معادل‌های موبایل آن‌ها، و همچنین برنامه‌های بومی موبایل است.
+
+#### نصب
+
+می‌توانید NightwatchJS را در پروژه Astro خود با مدیر بستهٔ دلخواه نصب کنید. مراحل رابط خط فرمان (CLI) را دنبال کنید تا JavaScript/TypeScript را انتخاب کنید، پوشه آزمون را نام‌گذاری کنید، و انتخاب کنید که آیا آزمون کامپوننت و آزمون روی مرورگرهای موبایل را شامل شود یا نه.
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm init nightwatch@latest
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm create nightwatch
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn create nightwatch
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+#### ایجاد اولین آزمون Nightwatch
+
+<Steps>
+1. صفحه‌ای برای آزمون انتخاب کنید. این مثال صفحه نمونه `index.astro` زیر را می‌آزماید.
+
+    ```html title="src/pages/index.astro"
+    ---
+    ---
+    <html lang="en">
+      <head>
+        <title>Astro is awesome!</title>
+        <meta name="description" content="Pull content from anywhere and serve it fast with Astro's next-gen islands architecture." />
+      </head>
+      <body></body>
+    </html>
+    ```
+
+2. یک پوشه جدید `src/test/` بسازید و فایل آزمون زیر را اضافه کنید:
+
+		```js title="src/test/index.js"
+		describe('Astro testing with Nightwatch', function () {
+		    before(browser => browser.navigateTo('http://localhost:4321/'));
+		
+		    it("check that the title is correct", function (browser) {
+		        browser.assert.titleEquals('Astro is awesome!')
+		    });
+		
+		    after(browser => browser.end());
+		});
+		```
+
+    :::tip[تنظیم یک `baseUrl`]
+    می‌توانید [`"baseURL": "http://localhost:4321"`](https://nightwatchjs.org/guide/reference/settings.html#setting-the-baseurl-property) را در فایل پیکربندی `nightwatch.conf.js` تنظیم کنید تا به‌جای `browser.navigateTo("http://localhost:4321/")` از `browser.navigateTo("/")` برای یک URL راحت‌تر استفاده کنید.
+    :::
+</Steps>
+
+#### اجرای آزمون‌های NightwatchJS
+
+می‌توانید یک آزمون تکی یا چندین آزمون را هم‌زمان اجرا کنید و یک یا چند مرورگر را بیازمایید. به‌طور پیش‌فرض، نتایج آزمون شما در ترمینال نشان داده می‌شود. به‌صورت اختیاری، می‌توانید HTML Test Reporter را باز کنید تا گزارش کامل را نشان دهد و نتایج آزمون را فیلتر کنید.
+
+می‌توانید آزمون‌ها را با [افزونه VSCode مربوط به NightwatchJS](https://marketplace.visualstudio.com/items?itemName=browserstackcom.nightwatch) یا با استفاده از مراحل رابط خط فرمان (CLI) زیر اجرا کنید:
+
+<Steps>
+1. برای اجرای همهٔ آزمون‌ها، دستور زیر را در ترمینال وارد کنید. به‌صورت اختیاری، نام فایل را اضافه کنید تا فقط همان آزمون تکی اجرا شود:
+
+    ```sh
+    npx nightwatch test/index.js
+    ```
+    علاوه بر این، می‌توانید آزمون‌ها را روی یک مرورگر خاص با آرگومان رابط خط فرمان (CLI) یعنی `--environment` یا `-e` اجرا کنید. اگر مرورگر مرتبط را نصب نکرده باشید، Nightwatch تلاش می‌کند آن را با استفاده از [Selenium Manager](https://www.selenium.dev/blog/2022/introducing-selenium-manager/) برای شما راه‌اندازی کند:
+
+    ```sh
+    npx nightwatch test/index.ts -e firefox
+    ```
+2. برای دیدن گزارش کامل HTML Test Report، آن را با دستور زیر باز کنید:
+
+    ```sh
+    npx nightwatch test/index.ts --open
+    ```
+</Steps>
+
+:::tip
+آزمون‌های خود را روی کد تولید اجرا کنید تا شباهت بیشتری به سایت زنده و استقرار یافته شما داشته باشد.
+:::
+
+اطلاعات بیشتر دربارهٔ NightwatchJS را در لینک‌های زیر می‌یابید:
+
+  - [مقدمه‌ای بر Nightwatch](https://nightwatchjs.org/guide/overview/what-is-nightwatch.html)
+  - [آزمون با Nightwatch](https://nightwatchjs.org/guide/writing-tests/introduction.html)

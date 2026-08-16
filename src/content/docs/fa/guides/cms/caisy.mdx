@@ -1,0 +1,64 @@
+---
+title: Caisy و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Caisy به‌عنوان CMS
+sidebar:
+  label: Caisy
+type: cms
+logo: caisy
+i18nReady: true
+stub: true
+---
+
+[Caisy](https://caisy.io/) یک سیستم مدیریت محتوای بدون رابط (headless) است که یک GraphQL API برای دسترسی به محتوا در اختیار می‌گذارد.
+
+## استفاده از Caisy CMS با Astro
+
+از `graphql-request` و رندرر متن غنی Caisy برای Astro استفاده کنید تا داده‌های CMS را واکشی کنید و محتوا را در یک صفحه Astro نمایش دهید:
+
+```astro title="src/pages/blog/[...slug].astro"
+---
+import RichTextRenderer from '@caisy/rich-text-astro-renderer';
+import { gql, GraphQLClient } from 'graphql-request';
+
+const params = Astro.params;
+
+const client = new GraphQLClient(
+	`https://cloud.caisy.io/api/v3/e/${import.meta.env.CAISY_PROJECT_ID}/graphql`,
+	{
+		headers: {
+			'x-caisy-apikey': import.meta.env.CAISY_API_KEY
+		}
+	}
+);
+const gqlResponse = await client.request(
+	gql`
+		query allBlogArticle($slug: String) {
+			allBlogArticle(where: { slug: { eq: $slug } }) {
+				edges {
+					node {
+						text {
+							json
+						}
+						title
+						slug
+						id
+					}
+				}
+			}
+		}
+	`,
+	{ slug: params.slug }
+);
+
+const post = gqlResponse?.allBlogArticle?.edges?.[0]?.node;
+---
+<h1>{post.title}</h1>
+<RichTextRenderer node={post.text.json} />
+```
+
+## منابع رسمی
+
+- نمونه Caisy + Astro را در [GitHub](https://github.com/caisy-io/caisy-example-astro) یا [StackBlitz](https://stackblitz.com/github/caisy-io/caisy-example-astro?file=src%2Fpages%2Fblog%2F%5B...slug%5D.astro) ببینید
+- اسناد خود را در [حالت پیش‌نویس](https://caisy.io/developer/docs/external-api/localization-and-preview#preview-mode-15) و چندین [locale](https://caisy.io/developer/docs/external-api/localization-and-preview#localization-in-a-graphql-query-8) کوئری کنید.
+- از [صفحه‌بندی](https://caisy.io/developer/docs/external-api/queries-pagination) برای کوئری تعداد زیادی سند استفاده کنید.
+- در کوئری‌های خود از [فیلتر](https://caisy.io/developer/docs/external-api/external-filter-and-sorting) استفاده کنید و نتایج را [مرتب](https://caisy.io/developer/docs/external-api/external-filter-and-sorting#sorting-8) کنید

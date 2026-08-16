@@ -1,0 +1,70 @@
+---
+title: مرجع ماژول مسیرهای ایستا (astro:static-paths)
+sidebar:
+  label: 'astro:static-paths'
+description: مستندات ماژول astro:static-paths برای جمع‌آوری مسیرهای پیش‌رندرشده در ران‌تایم‌های اختصاصی آداپتورها.
+i18nReady: true
+tableOfContents:
+  minHeadingLevel: 2
+  maxHeadingLevel: 6
+---
+import ReadMore from '~/components/ReadMore.astro';
+import Since from '~/components/Since.astro';
+
+<p><Since v="6.0.0" /></p>
+
+این ماژول ابزارهایی را برای کمک به توسعه‌دهندگان آداپتورها فراهم می‌آورد تا بتوانند مسیرهای ایستا را مستقیماً از درون محیط ران‌تایم هدف خود (مانند `workerd` در Cloudflare) جمع‌آوری کنند. این ماژول تنها در محیط Vite مربوط به `prerender` پیاده‌سازی واقعی دارد و در سایر محیط‌ها پیاده‌سازی No-op را برمی‌گرداند.
+
+## درون‌برد از `astro:static-paths`
+
+```js
+import { 
+  StaticPaths,
+} from 'astro:static-paths';
+```
+
+### کلاس `StaticPaths`
+
+به آداپتورها اجازه می‌دهد تا تمام مسیرهایی که باید پیش‌رندر شوند را از ران‌تایم مقصد دریافت کنند. این قابلیت زمان [پیاده‌سازی یک Prerenderer سفارشی](/fa/reference/adapter-reference/#custom-prerenderer) در محیط‌های غیر از Node.js ضروری است.
+
+سازنده `StaticPaths` مانیفست سرور ([SSR manifest](/fa/reference/integrations-reference/#ssrmanifest)) و شیء کش مسیرها را می‌پذیرد. روش پیشنهادی مقداردهی اولیه، ارسال نمونه اپلیکیشن ([app instance](/fa/reference/modules/astro-app/#the-app-instance)) است:
+
+```js title="my-adapter/server.js"
+import { createApp } from 'astro/app/entrypoint';
+import { StaticPaths } from 'astro:static-paths';
+
+const app = createApp();
+const staticPaths = new StaticPaths(app);
+
+export const handler = (event, context) => {
+  // استفاده از staticPaths
+};
+```
+
+#### `StaticPaths.getAll()`
+
+<p>
+**نوع داده:** <code>() => Promise\<Array\<\{ pathname: string, route: <a href="/fa/reference/integrations-reference/#routedata">RouteData</a> \}\>\></code>
+</p>
+
+تمام مسیرهایی که باید پیش‌رندر شوند را استخراج می‌کند و یک پرامیس شامل آرایه‌ای از مسیرها و متاداده‌های RouteData بازمی‌گرداند:
+
+```js title="my-adapter/handler.js"
+import { StaticPaths } from 'astro:static-paths';
+
+export function createHandler(app) {
+  return async (request) => {
+    const { pathname } = new URL(request.url);
+    
+    // اندپوینت جمع‌آوری مسیرهای ایستا
+    if (pathname === '/__astro_static_paths') {
+      const staticPaths = new StaticPaths(app);
+      const paths = await staticPaths.getAll();
+      // بازگرداندن آرایه مسیرها
+      return new Response(JSON.stringify({ paths }));
+    }
+    
+    // مدیریت سایر درخواست‌ها
+  };
+}
+```

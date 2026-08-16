@@ -1,0 +1,28 @@
+---
+title: پرچم‌های سازگاری قدیمی (Legacy Flags)
+description: پرچم‌های موقت برای حفظ سازگاری کدهای قدیمی در نسخه‌های جدیدتر Astro.
+i18nReady: true
+---
+import Since from '~/components/Since.astro';
+
+برای تسهیل مهاجرت میان نسخه‌های مختلف، فریم‌ورک Astro پرچم‌های `legacy` را برای فعال‌سازی موقت رفتارهای نسخه‌های قبلی ارائه می‌دهد.
+
+## `collectionsBackwardsCompat`
+
+<p>
+**نوع داده:** `boolean` | **پیش‌فرض:** `false` <Since v="6.0.0" />
+</p>
+
+پرچم `legacy.collectionsBackwardsCompat` سازگاری موقت برای پروژه‌هایی که هنوز به Content Layer API نسخه ۵ مهاجرت نکرده‌اند فراهم می‌کند:
+
+```js title="astro.config.mjs"
+import { defineConfig } from 'astro/config';
+
+export default defineConfig({
+  legacy: {
+    collectionsBackwardsCompat: true,
+  },
+});
+```
+
+این پرچم امکان استفاده موقت از `type: 'content'`، ویژگی `entry.slug` و تابع `entry.render()` قدیمی را ممکن می‌سازد.

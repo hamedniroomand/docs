@@ -1,0 +1,66 @@
+---
+title: استقرار سایت Astro در Heroku
+description: نحوه استقرار سایت Astro روی وب با Heroku.
+sidebar:
+  label: Heroku
+type: deploy
+logo: heroku
+supports: ['static']
+i18nReady: true
+---
+import { Steps } from '@astrojs/starlight/components';
+
+[Heroku](https://www.heroku.com/) یک پلتفرم به‌عنوان سرویس برای ساخت، اجرا و مدیریت اپلیکیشن‌های مدرن در ابر است. می‌توانید با این راهنما سایت Astro را در Heroku مستقر کنید.
+
+:::caution
+دستورالعمل‌های زیر از [`heroku-static-buildpack` منسوخ‌شده](https://github.com/heroku/heroku-buildpack-static#warning-heroku-buildpack-static-is-deprecated) استفاده می‌کنند. به‌جای آن [مستندات Heroku برای استفاده از `heroku-buildpack-nginx`](https://github.com/dokku/heroku-buildpack-nginx) را ببینید.
+:::
+
+## نحوه استقرار
+
+<Steps>
+1. [رابط خط فرمان Heroku (CLI)](https://devcenter.heroku.com/articles/heroku-cli) را نصب کنید.
+
+2. با [ثبت‌نام](https://signup.heroku.com/) یک حساب Heroku بسازید.
+
+3. دستور `heroku login` را اجرا کنید و اعتبارنامهٔ Heroku را وارد کنید:
+
+   ```bash
+   $ heroku login
+   ```
+
+4. فایلی به نام `static.json` در ریشهٔ پروژه با محتوای زیر بسازید:
+
+   ```json title="static.json"
+   {
+     "root": "./dist"
+   }
+   ```
+
+   این پیکربندی سایت شماست؛ جزئیات بیشتر را در [heroku-buildpack-static](https://github.com/heroku/heroku-buildpack-static) بخوانید.
+
+5. remote مربوط به git در Heroku را راه‌اندازی کنید:
+
+   ```bash
+   # تغییر نسخه
+   $ git init
+   $ git add .
+   $ git commit -m "My site ready for deployment."
+
+   # یک اپلیکیشن جدید با نام مشخص می‌سازد
+   $ heroku apps:create example
+
+   # buildpack را برای سایت‌های ایستا تنظیم می‌کند
+   $ heroku buildpacks:set https://github.com/heroku/heroku-buildpack-static.git
+   ```
+
+6. سایت را مستقر کنید:
+
+   ```bash
+   # سایت را منتشر کنید
+   $ git push heroku master
+
+   # مرورگر را باز می‌کند تا نسخهٔ داشبورد Heroku CI را ببینید
+   $ heroku open
+   ```
+</Steps>

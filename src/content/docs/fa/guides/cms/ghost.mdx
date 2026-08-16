@@ -1,0 +1,303 @@
+---
+title: Ghost و Astro
+description: افزودن محتوا به پروژه Astro با استفاده از Ghost به‌عنوان CMS
+sidebar:
+  label: Ghost
+type: cms
+stub: false
+logo: ghost
+i18nReady: true
+---
+
+import { FileTree, CardGrid, LinkCard } from '@astrojs/starlight/components';
+import PackageManagerTabs from '~/components/tabs/PackageManagerTabs.astro'
+
+[Ghost](https://github.com/TryGhost/Ghost) یک سیستم مدیریت محتوای متن‌باز و بدون رابط (headless) مبتنی بر Node.js است.
+
+<h2 id="integrating-with-astro">یکپارچه‌سازی با Astro</h2>
+در این بخش، از [Ghost content API](https://ghost.org/docs/content-api/) برای آوردن داده‌ها به پروژه Astro استفاده می‌کنیم.
+
+### پیش‌نیازها
+برای شروع به موارد زیر نیاز دارید: 
+
+1. **یک پروژه Astro** - اگر هنوز پروژه Astro ندارید، [راهنمای نصب](/fa/install-and-setup/) ما خیلی سریع شما را راه می‌اندازد.
+
+2. **یک سایت Ghost** - فرض بر این است که سایتی با Ghost راه‌اندازی کرده‌اید. اگر ندارید می‌توانید یکی را در [محیط محلی](https://ghost.org/docs/install/local/) راه‌اندازی کنید.
+
+3. **کلید Content API** - می‌توانید یک یکپارچه‌سازی زیر `Settings > Integrations` سایت بسازید. از آنجا `Content API key` را پیدا می‌کنید
+
+
+### راه‌اندازی اعتبارنامه‌ها
+
+برای افزودن اعتبارنامه‌های سایت به Astro، یک فایل `.env` در ریشهٔ پروژه با متغیر زیر بسازید:
+
+```ini title=".env"
+CONTENT_API_KEY=YOUR_API_KEY
+```
+
+حالا باید بتوانید از این متغیر محیطی در پروژه استفاده کنید.
+
+اگر می‌خواهید برای متغیر محیطی IntelliSense داشته باشید، می‌توانید یک فایل `env.d.ts` در پوشهٔ `src/` بسازید و `ImportMetaEnv` را این‌طور پیکربندی کنید:
+
+```ts title="src/env.d.ts"
+interface ImportMetaEnv {
+  readonly CONTENT_API_KEY: string;
+}
+```
+:::tip
+دربارهٔ [استفاده از متغیرهای محیطی](/fa/guides/environment-variables/) و فایل‌های `.env` در Astro بیشتر بخوانید.
+:::
+
+حالا ریشهٔ پروژه باید این فایل‌های جدید را داشته باشد:
+
+<FileTree title="ساختار پروژه">
+- src/
+  - **env.d.ts**
+- **.env**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+### نصب وابستگی‌ها
+
+برای اتصال به Ghost، کلاینت رسمی content API یعنی [`@tryghost/content-api`](https://www.npmjs.com/package/@tryghost/content-api) را با دستور زیر برای مدیر بستهٔ مورد نظرتان نصب کنید و در صورت استفاده از TypeScript، به‌صورت اختیاری بسته‌ای مفید شامل تعاریف نوع را هم نصب کنید:
+
+<PackageManagerTabs>
+  <Fragment slot="npm">
+  ```shell
+  npm install @tryghost/content-api
+  npm install --save @types/tryghost__content-api
+  ```
+  </Fragment>
+  <Fragment slot="pnpm">
+  ```shell
+  pnpm add @tryghost/content-api
+  pnpm add --save-dev @types/tryghost__content-api
+  ```
+  </Fragment>
+  <Fragment slot="yarn">
+  ```shell
+  yarn add @tryghost/content-api
+  yarn add --dev @types/tryghost__content-api
+  ```
+  </Fragment>
+</PackageManagerTabs>
+
+## ساخت وبلاگ با Astro و Ghost
+
+با راه‌اندازی بالا، حالا می‌توانید وبلاگی بسازید که از Ghost به‌عنوان CMS استفاده می‌کند.
+
+### پیش‌نیازها
+
+1. یک وبلاگ Ghost 
+2. یک پروژه Astro یکپارچه‌شده با [Ghost content API](https://www.npmjs.com/package/@tryghost/content-api) - برای جزئیات بیشتر دربارهٔ راه‌اندازی پروژه Astro با Ghost، [یکپارچه‌سازی با Astro](#integrating-with-astro) را ببینید.
+
+این مثال یک صفحهٔ فهرست می‌سازد که پست‌ها را با لینک به صفحات منفرد پویای هر پست فهرست می‌کند.
+
+### واکشی داده
+
+می‌توانید دادهٔ سایت را با بستهٔ Ghost content API واکشی کنید.
+
+ابتدا یک فایل `ghost.ts` زیر پوشهٔ `lib` بسازید.
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - **ghost.ts**
+  - pages/
+    - index.astro
+- astro.config.mjs
+- package.json
+</FileTree>
+
+یک نمونه API را با Ghost API و با استفاده از کلید API از صفحهٔ Integrations داشبورد Ghost راه‌اندازی کنید.
+
+```ts title="src/lib/ghost.ts"
+
+import GhostContentAPI from '@tryghost/content-api';
+
+// نمونه API را با اعتبارنامه‌های سایت بسازید
+export const ghostClient = new GhostContentAPI({
+    url: 'http://127.0.0.1:2368', // این URL پیش‌فرض است اگر سایت در محیط محلی اجرا می‌شود
+    key: import.meta.env.CONTENT_API_KEY,
+    version: 'v5.0',
+});
+
+```
+
+
+### نمایش فهرستی از پست‌ها
+
+صفحهٔ `src/pages/index.astro` فهرستی از پست‌ها را نمایش می‌دهد؛ هر کدام با توضیح و لینک به صفحهٔ خودش.
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    - ghost.ts
+  - pages/
+    - **index.astro**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+`ghostClient()` را در frontmatter مربوط به Astro درون‌برد کنید تا از متد `posts.browse()` برای دسترسی به پست‌های وبلاگ از Ghost استفاده کنید. `limit: all` را تنظیم کنید تا همهٔ پست‌ها دریافت شوند.
+
+```astro title="src/pages/index.astro"
+---
+import { ghostClient } from '../lib/ghost';
+const posts = await ghostClient.posts
+    .browse({
+        limit: 'all',
+    })
+    .catch((err) => {
+        console.error(err);
+    });
+---
+```
+
+واکشی از طریق content API آرایه‌ای از اشیاء برمی‌گرداند که [ویژگی‌های هر پست](https://ghost.org/docs/content-api/#posts) را دارد مانند:
+- `title` - عنوان پست
+- `html` - رندر HTML محتوای پست
+- `feature_image` - URL منبع تصویر شاخص پست
+- `slug` - اسلاگ پست
+
+از آرایهٔ `posts` برگشتی از واکشی برای نمایش فهرستی از پست‌های وبلاگ در صفحه استفاده کنید.
+
+```astro title="src/pages/index.astro"
+---
+import { ghostClient } from '../lib/ghost';
+const posts = await ghostClient.posts
+    .browse({
+        limit: 'all',
+    })
+    .catch((err) => {
+        console.error(err);
+    });
+---
+
+<html lang="en">
+    <head>
+        <title>Astro + Ghost 👻</title>
+    </head>
+    <body>
+
+        {
+            posts.map((post) => (
+                <a href={`/post/${post.slug}`}>
+                    <h1> {post.title} </h1>
+                </a>
+            ))
+        }
+    </body>
+</html>
+```
+
+### تولید صفحات
+
+صفحهٔ `src/pages/post/[slug].astro` [به‌صورت پویا یک صفحه تولید می‌کند](/fa/guides/routing/#dynamic-routes) برای هر پست.
+
+<FileTree title="ساختار پروژه">
+- src/
+  - lib/
+    -  ghost.ts
+  - pages/
+    - index.astro
+    - post/
+      - **[slug].astro**
+- astro.config.mjs
+- package.json
+</FileTree>
+
+`ghostClient()` را درون‌برد کنید تا با `posts.browse()` به پست‌های وبلاگ دسترسی پیدا کنید و یک پست را به‌عنوان props به هر کدام از مسیرهای پویا برگردانید. 
+
+```astro title="src/pages/post/[slug].astro"
+---
+import { ghostClient } from '../../lib/ghost';
+
+export async function getStaticPaths() {
+    const posts = await ghostClient.posts
+        .browse({
+            limit: 'all',
+        })
+        .catch((err) => {
+            console.error(err);
+        });
+
+    return posts.map((post) => {
+        return {
+            params: {
+                slug: post.slug,
+            },
+            props: {
+                post: post,
+            },
+        };
+    });
+}
+
+const { post } = Astro.props;
+---
+```
+
+قالب هر صفحه را با استفاده از ویژگی‌های هر شیء `post` بسازید.
+
+```astro title="src/pages/post/[slug].astro" ins={24-37}
+---
+import { ghostClient } from '../../lib/ghost';
+export async function getStaticPaths() {
+    const posts = await ghostClient.posts
+        .browse({
+            limit: 'all',
+        })
+        .catch((err) => {
+            console.error(err);
+        });
+    return posts.map((post) => {
+        return {
+            params: {
+                slug: post.slug,
+            },
+            props: {
+                post: post,
+            },
+        };
+    });
+}
+const { post } = Astro.props;
+---
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <title>{post.title}</title>
+    </head>
+    <body>
+        <img src={post.feature_image} alt={post.title} />
+
+        <h1>{post.title}</h1>
+        <p>{post.reading_time} min read</p>
+
+        <Fragment set:html={post.html} />
+    </body>
+</html>
+```
+:::note
+`<Fragment />` یک کامپوننت داخلی Astro است که به شما امکان می‌دهد از یک عنصر پوششی غیرضروری اجتناب کنید. این به‌ویژه هنگام واکشی HTML از یک CMS (مثلاً Ghost یا [WordPress](/fa/guides/cms/wordpress/)) مفید است.
+:::
+
+### انتشار سایت
+برای استقرار سایت، [راهنمای استقرار](/fa/guides/deploy/) را ببینید و دستورالعمل‌های ارائه‌دهندهٔ میزبانی مورد نظر خود را دنبال کنید.
+
+## منابع جامعه 
+
+<CardGrid>
+
+  <LinkCard title="آموزش Ghost CMS و Astro" href="https://matthiesen.xyz/blog/astro-ghostcms" />
+  <LinkCard title="Astro + Ghost + Tailwind CSS" href="https://andr.ec/posts/astro-ghost-blog/" />
+  <LinkCard title="ساخت سایت شرکتی با Astro و Ghost" href="https://artabric.com/post/building-a-corporate-site-with-astro-and-ghost/" />
+  <LinkCard title="`astro-starter-ghost`" href="https://github.com/PhilDL/astro-starter-ghost" />
+
+</CardGrid>
+
+:::note[منبعی برای اشتراک دارید؟]
+اگر ویدیو یا پست وبلاگ مفیدی دربارهٔ استفاده از Ghost با Astro پیدا کردید (یا ساختید!)، [آن را به این فهرست اضافه کنید](https://github.com/withastro/docs/edit/main/src/content/docs/en/guides/cms/ghost.mdx)!
+:::

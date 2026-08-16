@@ -1,0 +1,792 @@
+---
+title: گذارهای نما
+description: ناوبری یکپارچه بین صفحات را در Astro با گذارهای نما فعال کنید.
+i18nReady: true
+---
+import ReadMore from '~/components/ReadMore.astro'
+import Since from '~/components/Since.astro'
+import { Steps } from '@astrojs/starlight/components'
+
+[گذارهای نما (View transitions)](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) گذارهای انیمیشنی بین نماهای مختلف وب‌سایت هستند. آن‌ها انتخاب طراحی محبوبی برای حفظ تداوم بصری وقتی بازدیدکنندگان بین حالت‌ها یا نماهای یک برنامه جابه‌جا می‌شوند هستند.
+
+پشتیبانی گذار نما و مسیریابی سمت کلاینت آسترو توسط [API مرورگر View Transitions](https://developer.chrome.com/docs/web-platform/view-transitions/) قدرت می‌گیرد و همچنین شامل این‌هاست:
+
+- چند [گزینهٔ انیمیشن داخلی](#built-in-animation-directives)، مثل `fade`، `slide` و `none`.
+- پشتیبانی از انیمیشن‌های ناوبری هم جلو و هم عقب.
+- توانایی [سفارشی کردن کامل همهٔ جنبه‌های انیمیشن گذار](#customizing-animations)، و ساخت انیمیشن‌های خودتان.
+- راهی برای حمل عناصر HTML از صفحهٔ فعلی به بعدی در طول ناوبری.
+- گزینهٔ [جلوگیری از ناوبری سمت کلاینت برای لینک‌های غیرصفحه‌ای](#preventing-client-side-navigation).
+- [کنترل روی رفتار جایگزین](#fallback-control) برای مرورگرهایی که هنوز از APIهای View Transition پشتیبانی نمی‌کنند.
+- پشتیبانی خودکار از [`prefers-reduced-motion`](#prefers-reduced-motion).
+
+:::note
+به‌صورت پیش‌فرض، هر صفحه از ناوبری معمولی، تمام‌صفحه و مرورگر استفاده می‌کند. باید به گذارهای نما opt-in کنید و می‌توانید آن‌ها را به‌ازای هر صفحه یا در کل سایت استفاده کنید.
+:::
+
+## تفاوت‌های بین گذارهای نمای بومی مرورگر و `<ClientRouter />` آسترو (Differences between browser-native view transitions and Astro's `<ClientRouter />`)
+
+[گذارهای نمای بین‌سندی بومی مرورگر](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API/Using#basic_mpa_view_transition) می‌توانند در Astro برای انیمیشن ناوبری بین اسناد در برنامهٔ چندصفحه‌ای (MPA) استفاده شوند، که اغلب تجربهٔ مسیریابی سمت کلاینت برنامه‌های تک‌صفحه‌ای را فراهم می‌کنند. آن‌ها عملکرد اصلی برنامهٔ چندصفحه‌ای را تغییر نمی‌دهند، و روی اسکریپت‌های موجود تأثیر نمی‌گذارند یا JavaScript اضافی به بارگذاری صفحه اضافه نمی‌کنند. فقط انیمیشن اضافه می‌کنند.
+
+برای مسیریابی سمت کلاینت بهبودیافته و قابلیت‌های گذار نما که هنوز کاملاً توسط View Transition API پشتیبانی نمی‌شوند، Astro کامپوننت داخلی و سبک‌وزنی فراهم می‌کند تا مسیریابی سمت کلاینت را فعال کند و برنامهٔ چندصفحه‌ای را به [برنامهٔ تک‌صفحه‌ای](#enabling-view-transitions-spa-mode) با انیمیشن‌های روان هنگام ناوبری تبدیل کند.
+
+این با مزایایی مثل وضعیت اشتراک‌گذاشته‌شده در صفحات و عناصر ماندگار، و معایبی مثل نیاز به راه‌اندازی مجدد دستی اسکریپت‌ها یا وضعیت پس از ناوبری همراه است.
+
+افزودن کامپوننت داخلی `<ClientRouter />` آسترو:
+- [ناوبری صفحه را رهگیری می‌کند](#client-side-navigation-process) و کنترل قابل توجهی روی این فرایند به شما می‌دهد.
+- بعضی قابلیت‌های View Transition/Navigation API را گسترش و بهبود می‌دهد.
+- به شما امکان می‌دهد [استراتژی‌های جایگزین را پیکربندی کنید](#fallback-control) وقتی [پشتیبانی بومی مرورگر وجود ندارد](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API#browser_compatibility).
+
+با این حال، با تکامل APIهای مرورگر و استانداردهای وب، استفاده از `<ClientRouter />` آسترو برای این قابلیت اضافی [به‌طور فزاینده‌ای غیرضروری خواهد شد](https://astro.build/blog/future-of-astro-zero-js-view-transitions/). توصیه می‌کنیم با وضعیت فعلی APIهای مرورگر همراه بمانید تا بتوانید [تصمیم بگیرید آیا هنوز به مسیریابی سمت کلاینت آسترو نیاز دارید](https://events-3bg.pages.dev/jotter/astro-view-transitions/) برای قابلیت‌های خاصی که استفاده می‌کنید.
+
+## فعال کردن گذارهای نما (حالت SPA) (Enabling view transitions (SPA mode))
+
+کامپوننت `<ClientRouter />` را import کنید و به `<head>` مشترک یا کامپوننت لایهٔ اشتراک‌گذاشته اضافه کنید. Astro انیمیشن‌های صفحهٔ پیش‌فرض را بر اساس شباهت‌های بین صفحهٔ قدیم و جدید می‌سازد، و همچنین رفتار جایگزین برای مرورگرهای پشتیبانی‌نشده فراهم می‌کند.
+
+مثال زیر افزودن انیمیشن‌های ناوبری صفحهٔ پیش‌فرض Astro را در کل سایت نشان می‌دهد، از جمله گزینهٔ کنترل جایگزین پیش‌فرض برای مرورگرهای بدون پشتیبانی، با import و افزودن این کامپوننت به کامپوننت Astro یعنی `<CommonHead />`:
+
+```astro title="src/components/CommonHead.astro" ins={2,16}
+---
+import { ClientRouter } from "astro:transitions";
+
+type Props = { title: string; description: string };
+
+const { title, description } = Astro.props;
+---
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<meta name="generator" content={Astro.generator} />
+
+<!-- Primary Meta Tags -->
+<title>{title}</title>
+<meta name="title" content={title} />
+<meta name="description" content={description} />
+
+<ClientRouter />
+```
+
+هیچ پیکربندی دیگری برای فعال کردن ناوبری سمت کلاینت پیش‌فرض Astro لازم نیست!
+
+از [دایرکتیوهای گذار](#transition-directives) استفاده کنید یا [ناوبری سمت کلاینت پیش‌فرض را بازنویسی کنید](#preventing-client-side-navigation) روی عناصر منفرد برای کنترل دقیق‌تر.
+
+## دایرکتیوهای گذار (Transition Directives)
+
+Astro به‌صورت خودکار به عناصر متناظر یافت‌شده در صفحهٔ قدیم و صفحهٔ جدید یک `view-transition-name` اشتراک‌گذاشته و یکتا اختصاص می‌دهد. این جفت عناصر منطبق هم از نوع عنصر و هم مکان آن در DOM استنباط می‌شود.
+
+از دایرکتیوهای اختیاری `transition:*` روی عناصر صفحه در کامپوننت‌های `.astro` برای کنترل دقیق‌تر روی رفتار گذار صفحه در طول ناوبری استفاده کنید.
+
+- `transition:name`: به شما امکان می‌دهد تطبیق عنصر پیش‌فرض Astro برای انیمیشن محتوای قدیم/جدید را بازنویسی کنید و [نام گذار مشخص کنید](#naming-a-transition) تا جفتی از عناصر DOM را مرتبط کنید.
+- `transition:animate`: به شما امکان می‌دهد انیمیشن پیش‌فرض Astro را هنگام جایگزینی عنصر قدیم با جدید با مشخص کردن نوع انیمیشن بازنویسی کنید. از [دایرکتیوهای انیمیشن داخلی](#built-in-animation-directives) آسترو استفاده کنید یا [انیمیشن‌های گذار سفارشی بسازید](#customizing-animations).
+- `transition:persist`: به شما امکان می‌دهد جایگزینی پیش‌فرض عناصر قدیم با جدید را بازنویسی کنید و به‌جای آن [کامپوننت‌ها و عناصر HTML را حفظ کنید](#maintaining-state) وقتی به صفحهٔ دیگر می‌روید.
+
+### نام‌گذاری گذار (Naming a transition)
+
+در بعضی موارد، ممکن است بخواهید یا نیاز داشته باشید عناصر گذار نمای متناظر را خودتان شناسایی کنید. می‌توانید نامی برای جفت عناصر با دایرکتیو `transition:name` مشخص کنید.
+
+```astro title="src/pages/old-page.astro"
+<aside transition:name="hero">
+```
+
+```astro title="src/pages/new-page.astro"
+<aside transition:name="hero">
+```
+
+توجه کنید که مقدار `transition:name` داده‌شده فقط می‌تواند یک‌بار روی هر صفحه استفاده شود. این را به‌صورت دستی تنظیم کنید وقتی Astro نمی‌تواند نام مناسبی خودش استنباط کند، یا برای کنترل دقیق‌تر روی تطبیق عناصر.
+
+### حفظ وضعیت (Maintaining State)
+
+<p><Since v="2.10.0" /></p>
+
+می‌توانید کامپوننت‌ها و عناصر HTML را (به‌جای جایگزینی‌شان) در ناوبری‌های صفحه با دایرکتیو `transition:persist` حفظ کنید.
+
+مثلاً `<video>` زیر هنگام رفتن به صفحهٔ دیگری که همان عنصر ویدیو را دارد به پخش ادامه می‌دهد. این برای ناوبری هم جلو و هم عقب کار می‌کند.
+
+```astro title="src/components/Video.astro" "transition:persist"
+<video controls muted autoplay transition:persist>
+  <source
+    src="https://ia804502.us.archive.org/33/items/GoldenGa1939_3/GoldenGa1939_3_512kb.mp4"
+    type="video/mp4"
+  />
+</video>
+```
+
+همچنین می‌توانید دایرکتیو را روی [جزیرهٔ Astro](/fa/concepts/islands/) (کامپوننت فریم‌ورک UI با [دایرکتیو `client:`](/fa/reference/directives-reference/#client-directives)) قرار دهید. اگر آن کامپوننت روی صفحهٔ بعدی وجود داشته باشد، جزیره از صفحهٔ قدیم **با وضعیت فعلی‌اش** به نمایش ادامه می‌دهد، به‌جای جایگزینی با جزیره از صفحهٔ جدید.
+
+در مثال زیر، وضعیت داخلی شمارش کامپوننت هنگام رفتن جلو و عقب در صفحاتی که کامپوننت `<Counter />` را با ویژگی `transition:persist` دارند بازنشانی نمی‌شود.
+
+```astro title="components/Header.astro" "transition:persist"
+<Counter client:load transition:persist initialCount={5} />
+```
+
+:::note[محدودیت‌های شناخته‌شده]
+همهٔ وضعیت نمی‌تواند این‌طور حفظ شود. راه‌اندازی مجدد انیمیشن‌های CSS و بارگذاری مجدد iframeها نمی‌تواند در طول گذارهای نما حتی هنگام استفاده از `transition:persist` اجتناب شود.
+:::
+
+همچنین می‌توانید [عناصر متناظر را به‌صورت دستی شناسایی کنید](#naming-a-transition) اگر جزیره/عنصر در کامپوننت متفاوتی بین دو صفحه باشد.
+
+```astro title="src/pages/old-page.astro" "video" 'transition:name="media-player"'
+<video
+  controls
+  muted
+  autoplay
+  transition:name="media-player"
+  transition:persist
+/>
+```
+
+```astro title="src/pages/new-page.astro" "MyVideo" 'transition:name="media-player"'
+<MyVideo
+  controls
+  muted
+  autoplay
+  transition:name="media-player"
+  transition:persist
+/>
+```
+
+به‌عنوان میانبر راحت، `transition:persist` می‌تواند به‌جای آن نام گذار را به‌عنوان مقدار بگیرد.
+
+```astro title="src/pages/index.astro" 'transition:persist="media-player"'
+<video controls muted autoplay transition:persist="media-player">
+```
+
+#### `transition:persist-props`
+
+<p><Since v="4.5.0" /></p>
+
+این به شما امکان می‌دهد کنترل کنید آیا props جزیره باید هنگام ناوبری حفظ شوند یا نه.
+
+به‌صورت پیش‌فرض، وقتی `transition:persist` را به جزیره اضافه می‌کنید، وضعیت هنگام ناوبری حفظ می‌شود، اما کامپوننت با props جدید دوباره رندر می‌شود. این مثلاً وقتی مفید است که کامپوننت props خاص صفحه مثل `title` صفحهٔ فعلی را دریافت می‌کند.
+
+می‌توانید این رفتار را با تنظیم `transition:persist-props` علاوه بر `transition:persist` بازنویسی کنید. افزودن این دایرکتیو props موجود جزیره را نگه می‌دارد (با مقادیر جدید دوباره رندر نمی‌کند) علاوه بر حفظ وضعیت موجودش.
+
+### دایرکتیوهای انیمیشن داخلی (Built-in Animation Directives)
+
+Astro با چند انیمیشن داخلی برای بازنویسی گذار پیش‌فرض `fade` همراه است. دایرکتیو `transition:animate` را به عناصر منفرد اضافه کنید تا رفتار گذارهای خاص را سفارشی کنید.
+
+- `fade` (پیش‌فرض): انیمیشن crossfade نظرمند. محتوای قدیم محو می‌شود و محتوای جدید ظاهر می‌شود.
+- `initial`: از انیمیشن crossfade نظرمند Astro انصراف دهید و از استایل‌دهی پیش‌فرض مرورگر استفاده کنید.
+- `slide`: انیمیشنی که محتوای قدیم به چپ می‌لغزد و محتوای جدید از راست می‌لغزد. در ناوبری عقب، انیمیشن‌ها برعکس هستند.
+- `none`: انیمیشن‌های پیش‌فرض مرورگر را غیرفعال کنید. روی عنصر `<html>` صفحه استفاده کنید تا fade پیش‌فرض برای هر عنصر روی صفحه غیرفعال شود.
+
+دایرکتیوها را برای کنترل کامل روی انیمیشن صفحه ترکیب کنید. پیش‌فرض صفحه را روی عنصر `<html>` تنظیم کنید، و روی هر عنصر منفرد طبق تمایل بازنویسی کنید.
+
+مثال زیر انیمیشن slide برای محتوای بدنه تولید می‌کند در حالی که انیمیشن fade پیش‌فرض مرورگر را برای بقیهٔ صفحه غیرفعال می‌کند:
+
+```astro
+---
+import CommonHead from "../components/CommonHead.astro";
+---
+
+<html transition:name="root" transition:animate="none">
+  <head>
+    <CommonHead />
+  </head>
+  <body>
+    <header>
+      ...
+    </header>
+    <!-- پیش‌فرض صفحه را روی یک عنصر منفرد بازنویسی کنید -->
+    <main transition:animate="slide">
+      ...
+    </main>
+  </body>
+</html>
+```
+
+### سفارشی کردن انیمیشن‌ها (Customizing Animations)
+
+می‌توانید همهٔ جنبه‌های گذار را با هر ویژگی انیمیشن CSS سفارشی کنید.
+
+برای سفارشی کردن انیمیشن داخلی، ابتدا انیمیشن را از `astro:transitions` import کنید، سپس گزینه‌های سفارشی‌سازی را بدهید.
+
+مثال زیر مدت انیمیشن داخلی `fade` را سفارشی می‌کند:
+
+```astro
+---
+import { fade } from "astro:transitions";
+---
+<header transition:animate={fade({ duration: "0.4s" })}>
+```
+
+همچنین می‌توانید انیمیشن‌های خودتان را برای استفاده با `transition:animate` تعریف کنید با تعریف رفتار جلو و عقب، و همچنین صفحات جدید و قدیم، طبق انواع زیر:
+
+```ts
+export interface TransitionAnimation {
+  name: string; // نام keyframe
+  delay?: number | string;
+  duration?: number | string;
+  easing?: string;
+	fillMode?: string;
+	direction?: string;
+}
+
+export interface TransitionAnimationPair {
+	old: TransitionAnimation | TransitionAnimation[];
+	new: TransitionAnimation | TransitionAnimation[];
+}
+
+export interface TransitionDirectionalAnimations {
+	forwards: TransitionAnimationPair;
+	backwards: TransitionAnimationPair;
+}
+```
+
+مثال زیر همهٔ ویژگی‌های لازم برای تعریف انیمیشن سفارشی `bump` داخل تگ `<style is:global>` در فایل لایهٔ ریشه را نشان می‌دهد:
+
+```astro title="src/layouts/Layout.astro"
+---
+import { ClientRouter } from "astro:transitions";
+---
+<html lang="en">
+  <head>
+    <ClientRouter />
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>
+
+<style is:global>
+  @keyframes bump {
+    0% {
+      opacity: 0;
+      transform: scale(1) translateX(200px);
+    }
+    50% {
+      opacity: 0.5;
+      transform: scale(1.1);
+    }
+    100% {
+      opacity: 1;
+      transform: scale(1) translateX(0);
+    }
+  }
+</style>
+```
+
+رفتار انیمیشن باید در frontmatter هر کامپوننتی که از انیمیشن استفاده می‌کند تعریف شود:
+
+```astro title="src/pages/index.astro"
+---
+const anim = {
+  old: {
+    name: "bump",
+    duration: "0.5s",
+    easing: "ease-in",
+    direction: "reverse",
+  },
+  new: {
+    name: "bump",
+    duration: "0.5s",
+    easing: "ease-in-out",
+  },
+};
+
+const customTransition = {
+  forwards: anim,
+  backwards: anim,
+};
+---
+<header transition:animate={customTransition}> ... </header>
+```
+
+انعطاف زیادی هنگام تعریف انیمیشن‌های سفارشی دارید. برای رسیدن به نتیجهٔ مطلوب، ممکن است بخواهید ترکیب‌های غیرمعمول مثل استفاده از اشیای مختلف برای جلو و عقب، یا فراهم کردن انیمیشن‌های keyframe جداگانه برای قدیم و جدید را در نظر بگیرید.
+
+## کنترل روتر (Router control)
+
+روتر `<ClientRouter />` ناوبری را با گوش دادن به این‌ها مدیریت می‌کند:
+
+- کلیک‌ها روی عناصر `<a>`.
+- رویدادهای ناوبری عقب و جلو.
+
+گزینه‌های زیر به شما امکان می‌دهند بیشتر کنترل کنید چه زمانی ناوبری داخل روتر رخ می‌دهد:
+
+- `data-astro-reload`: ویژگی تگ `<a>` برای [اجبار ناوبری تمام‌صفحه](#preventing-client-side-navigation)
+- `data-astro-history="auto | push | replace"`: ویژگی تگ `<a>` برای [کنترل تاریخچهٔ مرورگر](#replace-entries-in-the-browser-history)
+- `navigate(href, options)`: متدی در دسترس هر اسکریپت کلاینت یا کامپوننت کلاینت برای [راه‌اندازی ناوبری](#trigger-navigation)
+
+### جلوگیری از ناوبری سمت کلاینت (Preventing client-side navigation)
+
+مواردی هست که نمی‌توانید از طریق مسیریابی سمت کلاینت ناوبری کنید چون هر دو صفحهٔ درگیر باید از روتر `<ClientRouter />` استفاده کنند تا از بارگذاری مجدد تمام‌صفحه جلوگیری شود. همچنین ممکن است نخواهید مسیریابی سمت کلاینت روی هر تغییر ناوبری باشد و ناوبری صفحهٔ سنتی را در مسیرهای منتخب ترجیح دهید.
+
+می‌توانید از مسیریابی سمت کلاینت به‌ازای هر لینک با افزودن ویژگی `data-astro-reload` به هر تگ `<a>` یا `<form>` انصراف دهید. این ویژگی هر کامپوننت `<ClientRouter />` موجود را بازنویسی می‌کند و به‌جای آن تازه‌سازی مرورگر را در طول ناوبری راه‌اندازی می‌کند.
+
+مثال زیر جلوگیری از مسیریابی سمت کلاینت را هنگام رفتن به مقاله فقط از صفحهٔ اصلی نشان می‌دهد. این همچنان به شما امکان می‌دهد انیمیشن روی عناصر اشتراک‌گذاشته مثل تصویر hero داشته باشید وقتی به همان صفحه از صفحهٔ فهرست مقالات می‌روید:
+
+```astro title="src/pages/index.astro"
+<a href="/articles/emperor-penguins" data-astro-reload>
+```
+
+```astro title="src/pages/articles.astro"
+<a href="/articles/emperor-penguins">
+```
+
+لینک‌های با ویژگی `data-astro-reload` توسط روتر نادیده گرفته می‌شوند و ناوبری تمام‌صفحه رخ می‌دهد.
+
+### راه‌اندازی ناوبری (Trigger navigation)
+
+همچنین می‌توانید ناوبری سمت کلاینت را از طریق رویدادهایی که معمولاً توسط روتر `<ClientRouter />` گوش داده نمی‌شوند با [`navigate()`](/fa/reference/modules/astro-transitions/#navigate) راه‌اندازی کنید. این تابع از ماژول `astro:transitions/client` می‌تواند در اسکریپت‌ها، و در کامپوننت‌های فریم‌ورک که با [دایرکتیو کلاینت](/fa/reference/directives-reference/#client-directives) هیدراته شده‌اند استفاده شود.
+
+مثال زیر کامپوننت Astro را نشان می‌دهد که بازدیدکننده را به صفحهٔ دیگری که از منو انتخاب می‌کند می‌برد:
+
+```astro title="src/components/Form.astro"
+<script>
+  import { navigate } from "astro:transitions/client";
+
+  const select = document.querySelector("select");
+  // به‌صورت خودکار به گزینهٔ انتخاب‌شده برو.
+  if (select) {
+    select.onchange = (event) => {
+      if (event.target instanceof HTMLSelectElement) {
+        let href = event.target.value;
+        navigate(href);
+      }
+    };
+  }
+</script>
+<select>
+  <option value="/play">Play</option>
+  <option value="/blog">Blog</option>
+  <option value="/about">About</option>
+  <option value="/contact">Contact</option>
+</select>
+```
+
+```astro title="src/pages/index.astro"
+---
+import Form from "../components/Form.astro";
+import { ClientRouter } from "astro:transitions";
+---
+<html>
+	<head>
+		<ClientRouter />
+	</head>
+	<body>
+		<Form />
+	</body>
+</html>
+```
+
+مثال زیر همان را با `navigate()` در کامپوننت React یعنی `<Form />` پیاده‌سازی می‌کند:
+
+```js title="src/components/Form.jsx"
+import { navigate } from "astro:transitions/client";
+
+export default function Form() {
+  return (
+    <select onChange={(e) => navigate(e.target.value)}>
+      <option value="/play">Play</option>
+      <option value="/blog">Blog</option>
+      <option value="/about">About</option>
+      <option value="/contact">Contact</option>
+    </select>
+  );
+}
+```
+
+سپس کامپوننت `<Form />` می‌تواند روی صفحهٔ Astro که از روتر `<ClientRouter />` استفاده می‌کند، با دایرکتیو کلاینت رندر شود:
+
+```astro title="src/pages/index.astro"
+---
+import Form from "../components/Form.jsx";
+import { ClientRouter } from "astro:transitions";
+---
+<html>
+	<head>
+		<ClientRouter />
+	</head>
+	<body>
+		<Form client:load />
+	</body>
+</html>
+```
+
+برای ناوبری عقب و جلو از طریق تاریخچهٔ مرورگر، می‌توانید `navigate()` را با توابع داخلی `history.back()`، `history.forward()` و `history.go()` مرورگر ترکیب کنید. اگر `navigate()` در طول رندر سمت سرور کامپوننت فراخوانی شود، اثری ندارد.
+
+<ReadMore>مرجع `astro:transitions` را برای اطلاعات بیشتر دربارهٔ [گزینه‌های `navigate()`](/fa/reference/modules/astro-transitions/#navigate) ببینید.</ReadMore>
+
+### جایگزینی ورودی‌ها در تاریخچهٔ مرورگر (Replace entries in the browser history)
+
+معمولاً، هر بار که ناوبری می‌کنید، ورودی جدیدی در تاریخچهٔ مرورگر نوشته می‌شود. این امکان ناوبری بین صفحات با دکمه‌های `back` و `forward` مرورگر را می‌دهد.
+
+روتر `<ClientRouter />` به شما امکان می‌دهد ورودی‌های تاریخچه را با افزودن ویژگی `data-astro-history` به هر تگ `<a>` منفرد بازنویسی کنید.
+
+ویژگی `data-astro-history` می‌تواند روی همان سه مقدار [گزینهٔ `history` تابع `navigate()`](/fa/reference/modules/astro-transitions/#history-option) تنظیم شود:
+
+- `"push"`: روتر از `history.pushState` برای ساخت ورودی جدید در تاریخچهٔ مرورگر استفاده می‌کند.
+- `"replace"`: روتر از `history.replaceState` برای به‌روزرسانی URL بدون افزودن ورودی جدید به ناوبری استفاده می‌کند.
+- `"auto"` (پیش‌فرض): روتر سعی می‌کند `history.pushState` کند، اما اگر URL چیزی نباشد که بتوان به آن گذار کرد، URL فعلی بدون تغییری در تاریخچهٔ مرورگر می‌ماند.
+
+مثال زیر به صفحهٔ `/main` می‌رود اما ورودی جدیدی به تاریخچهٔ مرور اضافه نمی‌کند. به‌جای آن، ورودی فعلی در تاریخچه (`/confirmation`) را دوباره استفاده و بازنویسی می‌کند.
+
+```astro title="src/pages/confirmation.astro"
+<a href="/main" data-astro-history="replace">
+```
+
+این اثر را دارد که اگر از صفحهٔ `/main` برگردید، مرورگر صفحهٔ `/confirmation` را نمایش نمی‌دهد، بلکه صفحهٔ قبل از آن را.
+
+### گذارها با فرم‌ها (Transitions with forms)
+
+<p><Since v="4.0.0" /></p>
+
+روتر `<ClientRouter />` گذارهای درون‌صفحه را از عناصر `<form>` راه‌اندازی می‌کند، با پشتیبانی از درخواست‌های `GET` و `POST`.
+
+به‌صورت پیش‌فرض، Astro دادهٔ فرم را به‌صورت `multipart/form-data` ارسال می‌کند وقتی `method` روی `POST` تنظیم شده. اگر می‌خواهید با رفتار پیش‌فرض مرورگرهای وب مطابقت کنید، از ویژگی `enctype` برای ارسال دادهٔ کدگذاری‌شده به‌صورت `application/x-www-form-urlencoded` استفاده کنید:
+
+```astro title="src/components/Form.astro"
+<form
+  action="/contact"
+  method="POST"
+  enctype="application/x-www-form-urlencoded"
+>
+```
+
+می‌توانید از گذارهای روتر روی هر فرم منفرد با ویژگی `data-astro-reload` انصراف دهید:
+
+```astro title="src/components/Form.astro"
+<form action="/contact" data-astro-reload>
+```
+
+### ناوبری با ورودی کاربر (Navigating with user input)
+
+API مربوط به `navigate()` پاکسازی روی URLهای داده‌شده به آن انجام نمی‌دهد. اگر از ورودی کاربر برای تعیین URL ناوبری استفاده می‌کنید، باید ورودی را قبل از دادن به `navigate()` اعتبارسنجی کنید.
+
+مثلاً پارامتر کوئری `?redirect` می‌تواند برای ناوبری به خارج از سایت (`?redirect=http://example.com`) یا اجرای کد دلخواه (`?redirect=javascript:alert('Evil code')`) استفاده شود اگر مقدار قبل از استفاده پاکسازی نشود.
+
+یک راه برای پیاده‌سازی ایمن این اطمینان از این است که فقط مجموعه‌ای از مسیرهای شناخته‌شده بتوانند هدایت شوند:
+
+```astro title="src/pages/index.astro"
+<script>
+  import { navigate } from 'astro:transitions/client';
+
+  const params = new URLSearchParams(window.location.search);
+  const redirect = params.get('redirect');
+  const allowedPaths = ['/home', '/about', '/contact'];
+
+  if (redirect && allowedPaths.includes(redirect)) {
+    navigate(redirect);
+  }
+</script>
+```
+
+نوع دقیق پاکسازی مورد نیاز به سایت و آنچه می‌خواهید اجازه دهید بستگی دارد.
+
+<ReadMore>فعال کردن قابلیت [سیاست امنیت محتوا](/fa/reference/configuration-reference/#securitycsp) آسترو را برای کمک به محافظت در برابر خطرات cross-site scripting (XSS) اگر از ورودی کاربر با API مربوط به `navigate()` استفاده می‌کنید در نظر بگیرید.</ReadMore>
+
+## کنترل جایگزین (Fallback control)
+
+روتر `<ClientRouter />` بهترین کار را در مرورگرهایی که از View Transitions پشتیبانی می‌کنند (یعنی مرورگرهای Chromium) می‌کند، اما همچنین پشتیبانی جایگزین پیش‌فرض برای سایر مرورگرها شامل می‌شود. حتی اگر مرورگر از View Transitions API پشتیبانی نکند، روتر کلاینت آسترو همچنان می‌تواند ناوبری درون‌مرورگر را با یکی از گزینه‌های جایگزین فراهم کند.
+
+بسته به پشتیبانی مرورگر، ممکن است لازم باشد صریحاً دایرکتیوهای گذار `name` یا `animate` را روی عناصری که می‌خواهید انیمیشن دهید برای تجربهٔ قابل مقایسه در همهٔ مرورگرها تنظیم کنید:
+
+```astro title="src/pages/about.astro"
+---
+import Layout from "../layouts/LayoutUsingClientRouter.astro";
+---
+<title transition:animate="fade">About my site</title>
+```
+
+می‌توانید پشتیبانی جایگزین پیش‌فرض Astro را با افزودن ویژگی `fallback` روی کامپوننت `<ClientRouter />` و تنظیم آن روی `swap` یا `none` بازنویسی کنید:
+
+- `animate` (پیش‌فرض، توصیه‌شده): Astro گذارهای نما را با ویژگی‌های سفارشی قبل از به‌روزرسانی محتوای صفحه شبیه‌سازی می‌کند.
+- `swap`: Astro سعی نمی‌کند صفحه را انیمیشن دهد. به‌جای آن، صفحهٔ قدیم فوراً با صفحهٔ جدید جایگزین می‌شود.
+- `none`: Astro هیچ گذار صفحهٔ انیمیشنی انجام نمی‌دهد. به‌جای آن، ناوبری تمام‌صفحه در مرورگرهای بدون پشتیبانی می‌گیرید.
+
+```astro
+---
+import { ClientRouter } from "astro:transitions";
+---
+<title>My site</title>
+
+<ClientRouter fallback="swap" />
+```
+
+:::note[محدودیت‌های شناخته‌شده]
+انیمیشن مرورگر `initial` توسط Astro شبیه‌سازی نمی‌شود. پس هر عنصری که از این انیمیشن استفاده کند در حال حاضر انیمیشن نمی‌شود.
+:::
+
+## فرایند ناوبری سمت کلاینت (Client-side navigation process)
+
+وقتی از روتر `<ClientRouter />` استفاده می‌کنید، مراحل زیر برای تولید ناوبری سمت کلاینت آسترو رخ می‌دهد:
+
+<Steps>
+1. بازدیدکنندهٔ سایت ناوبری را با هر یک از این اقدامات راه‌اندازی می‌کند:
+    - کلیک روی تگ `<a>` که به‌صورت داخلی به صفحهٔ دیگری روی سایت لینک می‌دهد.
+    - کلیک روی دکمهٔ عقب.
+    - کلیک روی دکمهٔ جلو.
+2. روتر شروع به واکشی صفحهٔ بعدی می‌کند.
+3. روتر ویژگی `data-astro-transition` را به عنصر HTML با مقدار `"forward"` یا `"back"` طبق مناسب اضافه می‌کند.
+4. روتر `document.startViewTransition` را فراخوانی می‌کند. این [فرایند گذار نما](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API/Using#the_view_transition_process) خود مرورگر را راه‌اندازی می‌کند. مهم این است که مرورگر از وضعیت فعلی صفحه اسکرین‌شات می‌گیرد.
+5. داخل callback مربوط به `startViewTransition`، روتر یک __swap__ انجام می‌دهد، که شامل توالی رویدادهای زیر است:
+
+    - محتوای `<head>` عوض می‌شود، با نگه داشتن بعضی عناصر:
+      - گره‌های DOM شیوه‌نامه اگر روی صفحهٔ جدید وجود داشته باشند باقی می‌مانند، تا از FOUC جلوگیری شود.
+      - اسکریپت‌ها اگر روی صفحهٔ جدید وجود داشته باشند باقی می‌مانند.
+      - هر عنصر head دیگر با `transition:persist` اگر عنصر متناظری در صفحهٔ جدید باشد باقی می‌ماند.
+      
+    - `<body>` کاملاً با بدنهٔ صفحهٔ جدید جایگزین می‌شود.
+    
+    - عناصر علامت‌گذاری‌شده با `transition:persist` اگر روی صفحهٔ جدید وجود داشته باشند به DOM جدید منتقل می‌شوند.
+    
+    - موقعیت اسکرول در صورت لزوم بازیابی می‌شود.
+    
+    - رویداد `astro:after-swap` روی `document` راه‌اندازی می‌شود. این پایان فرایند __swap__ است.
+    
+6. روتر منتظر می‌ماند تا هر شیوه‌نامهٔ جدید قبل از حل گذار بارگذاری شود.
+7. روتر هر اسکریپت جدید اضافه‌شده به صفحه را اجرا می‌کند.
+8. رویداد `astro:page-load` شلیک می‌شود. این پایان فرایند ناوبری است.
+</Steps>
+
+## رفتار اسکریپت با گذارهای نما (Script behavior with view transitions)
+
+وقتی گذارهای نما را به پروژهٔ Astro موجود اضافه می‌کنید، بعضی اسکریپت‌ها ممکن است دیگر پس از ناوبری صفحه مثل تازه‌سازی تمام‌صفحهٔ مرورگر دوباره اجرا نشوند. از اطلاعات زیر استفاده کنید تا اطمینان حاصل شود اسکریپت‌ها طبق انتظار اجرا می‌شوند.
+
+### ترتیب اسکریپت (Script order)
+
+وقتی بین صفحات با کامپوننت `<ClientRouter />` ناوبری می‌کنید، اسکریپت‌ها به ترتیب متوالی اجرا می‌شوند تا با رفتار مرورگر مطابقت کنند.
+
+### اجرای مجدد اسکریپت (Script re-execution)
+
+[اسکریپت‌های ماژول باندل‌شده](/fa/guides/client-side-scripts/#script-processing)، که اسکریپت‌های پیش‌فرض در Astro هستند، فقط یک‌بار اجرا می‌شوند. پس از اجرای اولیه نادیده گرفته می‌شوند، حتی اگر اسکریپت روی صفحهٔ جدید پس از گذار وجود داشته باشد.
+
+برخلاف اسکریپت‌های ماژول باندل‌شده، [اسکریپت‌های درون‌خطی](/fa/guides/client-side-scripts/#unprocessed-scripts) پتانسیل اجرای مجدد در طول بازدید کاربر از سایت را دارند اگر روی صفحه‌ای وجود داشته باشند که چند بار بازدید می‌شود. اسکریپت‌های درون‌خطی همچنین ممکن است وقتی بازدیدکننده به صفحه‌ای بدون اسکریپت می‌رود، و سپس به صفحه‌ای با اسکریپت برمی‌گردد دوباره اجرا شوند.
+
+با گذارهای نما، بعضی اسکریپت‌ها ممکن است دیگر پس از ناوبری صفحه مثل تازه‌سازی تمام‌صفحهٔ مرورگر دوباره اجرا نشوند. چند [رویداد در طول مسیریابی سمت کلاینت که می‌توانید گوش دهید](#lifecycle-events) وجود دارد، و رویدادها را وقتی رخ می‌دهند شلیک کنید. می‌توانید اسکریپت موجود را در شنوندهٔ رویداد بپیچید تا اطمینان حاصل شود در زمان مناسب در چرخهٔ ناوبری اجرا می‌شود.
+
+مثال زیر اسکریپت منوی «همبرگر» موبایل را در شنوندهٔ رویداد برای `astro:page-load` می‌پیچد که در پایان ناوبری صفحه اجرا می‌شود تا منو پس از رفتن به صفحهٔ جدید به کلیک پاسخ دهد:
+
+```js title="src/scripts/menu.js" ins={1,5}
+document.addEventListener("astro:page-load", () => {
+  document.querySelector(".hamburger").addEventListener("click", () => {
+    document.querySelector(".nav-links").classList.toggle("expanded");
+  });
+});
+```
+
+مثال زیر تابعی را نشان می‌دهد که در پاسخ به رویداد `astro:after-swap` اجرا می‌شود، که فوراً پس از جایگزینی صفحهٔ جدید با صفحهٔ قدیم و قبل از نقاشی عناصر DOM روی صفحه رخ می‌دهد. این از فلاش تم حالت روشن پس از ناوبری صفحه جلوگیری می‌کند با بررسی و، در صورت لزوم، تنظیم تم حالت تاریک قبل از رندر صفحهٔ جدید:
+
+```astro title="src/components/ThemeToggle.astro"
+<script is:inline>
+  function applyTheme() {
+    localStorage.theme === "dark"
+      ? document.documentElement.classList.add("dark")
+      : document.documentElement.classList.remove("dark");
+  }
+
+  document.addEventListener("astro:after-swap", applyTheme);
+  applyTheme(); 
+</script>
+```
+
+#### `data-astro-rerun`
+
+<p><Since v="4.5.0" /></p>
+
+برای اجبار اسکریپت‌های درون‌خطی به اجرای مجدد پس از هر گذار، ویژگی `data-astro-rerun` را اضافه کنید. افزودن هر ویژگی به اسکریپت همچنین به‌طور ضمنی `is:inline` را اضافه می‌کند، پس این فقط برای اسکریپت‌هایی در دسترس است که باندل و پردازش نمی‌شوند توسط Astro.
+
+```astro
+<script is:inline data-astro-rerun>...</script>
+```
+
+برای اطمینان از اینکه اسکریپت هر بار که صفحه در طول ناوبری سمت کلاینت بارگذاری می‌شود اجرا شود، باید توسط [رویداد چرخهٔ حیات](#lifecycle-events) اجرا شود. مثلاً شنوندگان رویداد برای `DOMContentLoaded` می‌توانند با رویداد چرخهٔ حیات [`astro:page-load`](/fa/guides/view-transitions/#astropage-load) جایگزین شوند.
+
+اگر کدی دارید که وضعیت سراسری را در اسکریپت درون‌خطی تنظیم می‌کند، این وضعیت باید در نظر بگیرد که اسکریپت ممکن است بیش از یک‌بار اجرا شود. وضعیت سراسری را در تگ `<script>` بررسی کنید، و کد را در صورت امکان به‌صورت شرطی اجرا کنید. این کار می‌کند چون `window` حفظ می‌شود.
+
+```astro
+<script is:inline>
+  if (!window.SomeGlobal) {
+    window.SomeGlobal = {};
+  }
+</script>
+```
+
+## رویدادهای چرخهٔ حیات (Lifecycle events)
+
+روتر `<ClientRouter />` چند رویداد روی `document` در طول ناوبری شلیک می‌کند. این رویدادها قلاب‌هایی به چرخهٔ حیات ناوبری فراهم می‌کنند، که به شما امکان می‌دهد کارهایی مثل نمایش نشانگرهایی که صفحهٔ جدید در حال بارگذاری است، بازنویسی رفتار پیش‌فرض، و بازیابی وضعیت وقتی ناوبری کامل می‌شود انجام دهید.
+
+فرایند ناوبری شامل فاز **آماده‌سازی** است، وقتی محتوای جدید بارگذاری می‌شود؛ فاز **جابه‌جایی DOM**، جایی که محتوای صفحهٔ قدیم با محتوای صفحهٔ جدید جایگزین می‌شود؛ و فاز **تکمیل** جایی که اسکریپت‌ها اجرا می‌شوند، بارگذاری به‌عنوان کامل گزارش می‌شود و کار پاکسازی انجام می‌شود.
+
+رویدادهای چرخهٔ حیات View Transition API آسترو به‌ترتیب این‌ها هستند:
+
+- [`astro:before-preparation`](#astrobefore-preparation)
+- [`astro:after-preparation`](#astroafter-preparation)
+- [`astro:before-swap`](#astrobefore-swap)
+- [`astro:after-swap`](#astroafter-swap)
+- [`astro:page-load`](#astropage-load)
+
+:::tip
+رویدادهای `before-` به شما امکان می‌دهند روی اقداماتی که در شرف وقوع هستند تأثیر بگذارید و تغییر دهید، و رویدادهای `after-` اعلان‌هایی هستند که فاز کامل شده است.
+:::
+
+در حالی که بعضی اقدامات می‌توانند در طول هر رویدادی راه‌اندازی شوند، بعضی کارها فقط می‌توانند در طول رویداد خاصی برای بهترین نتایج انجام شوند، مثل نمایش اسپینر بارگذاری قبل از آماده‌سازی یا بازنویسی جفت‌های انیمیشن قبل از جابه‌جایی محتوا.
+
+### `astro:before-preparation`
+
+<p><Since v="3.6.0" /></p>
+
+رویدادی که در ابتدای فاز آماده‌سازی شلیک می‌شود، پس از شروع ناوبری (مثلاً پس از کلیک کاربر روی لینک)، اما قبل از بارگذاری محتوا.
+
+این رویداد استفاده می‌شود:
+
+- برای انجام کاری قبل از شروع بارگذاری، مثل نمایش اسپینر بارگذاری.
+- برای تغییر بارگذاری، مثل بارگذاری محتوایی که در قالب تعریف کرده‌اید به‌جای URL خارجی.
+- برای تغییر `direction` ناوبری (که معمولاً `forward` یا `backward` است) برای انیمیشن سفارشی.
+
+این نمونه‌ای از استفاده از رویداد `astro:before-preparation` برای بارگذاری اسپینر قبل از بارگذاری محتوا و توقف فوری آن پس از بارگذاری است. توجه کنید که استفاده از [callback مربوط به `loader`](/fa/reference/modules/astro-transitions/#loader) این‌طور اجرای ناهمگام کد را امکان‌پذیر می‌کند.
+
+```astro
+<script is:inline>
+  document.addEventListener("astro:before-preparation", (event) => {
+    const originalLoader = event.loader;
+    event.loader = async function () {
+      const { startSpinner } = await import("./spinner.js");
+      const stop = startSpinner();
+      await originalLoader();
+      stop();
+    };
+  });
+</script>
+```
+
+### `astro:after-preparation`
+
+<p><Since v="3.6.0" /></p>
+
+رویدادی که در پایان فاز آماده‌سازی شلیک می‌شود، پس از بارگذاری محتوای صفحهٔ جدید و تجزیه به سند. این رویداد قبل از فاز گذارهای نما رخ می‌دهد.
+
+این مثال از رویداد `astro:before-preparation` برای شروع نشانگر بارگذاری و رویداد `astro:after-preparation` برای توقف آن استفاده می‌کند:
+
+```astro
+<script is:inline>
+  document.addEventListener("astro:before-preparation", () => {
+    document.querySelector("#loading").classList.add("show");
+  });
+  document.addEventListener("astro:after-preparation", () => {
+    document.querySelector("#loading").classList.remove("show");
+  });
+</script>
+```
+
+این نسخهٔ ساده‌تری از بارگذاری اسپینر نسبت به مثال بالا است: اگر همهٔ کد شنونده بتواند به‌صورت همگام اجرا شود، نیازی به قلاب شدن به callback مربوط به `loader` نیست.
+
+### `astro:before-swap`
+
+<p><Since v="3.6.0" /></p>
+
+رویدادی که قبل از جایگزینی سند جدید (که در فاز آماده‌سازی پر می‌شود) با سند فعلی شلیک می‌شود. این رویداد داخل گذار نما رخ می‌دهد، جایی که کاربر هنوز تصویر صفحهٔ قدیم را می‌بیند.
+
+این رویداد می‌تواند برای ایجاد تغییرات قبل از وقوع جابه‌جایی استفاده شود. ویژگی `newDocument` روی رویداد سند ورودی را نشان می‌دهد. این نمونه‌ای از اطمینان از انتقال ترجیح حالت روشن یا تاریک مرورگر در `localStorage` به صفحهٔ جدید است:
+
+```astro
+<script>
+  document.addEventListener("astro:before-swap", (event) => {
+    event.newDocument.documentElement.dataset.theme =
+      localStorage.getItem("darkMode") ? "dark" : "light";
+  });
+</script>
+```
+
+رویداد `astro:before-swap` همچنین می‌تواند برای تغییر *پیاده‌سازی* جابه‌جایی استفاده شود. پیاده‌سازی جابه‌جایی پیش‌فرض محتوای head را diff می‌کند، عناصر __ماندگار__ را از سند قدیم به `newDocument` منتقل می‌کند، و سپس کل `body` را با بدنهٔ سند جدید جایگزین می‌کند.
+
+در این نقطه از چرخهٔ حیات، می‌توانید انتخاب کنید پیاده‌سازی جابه‌جایی خودتان را تعریف کنید، مثلاً برای diff کل محتوای سند موجود (که بعضی روترهای دیگر انجام می‌دهند):
+
+```astro
+<script is:inline>
+  document.addEventListener("astro:before-swap", (event) => {
+    event.swap = () => {
+      diff(document, event.newDocument);
+    };
+  });
+</script>
+```
+
+#### ساخت تابع جابه‌جایی سفارشی (Building a custom swap function)
+
+<p><Since v="4.15.0" /></p>
+
+[شیء `swapFunctions`](/fa/reference/modules/astro-transitions/#swapfunctions) از ماژول `astro:transitions/client` پنج تابع کمکی فراهم می‌کند که کارهای خاص مرتبط با جابه‌جایی را مدیریت می‌کنند، از جمله مدیریت ویژگی‌های سند، عناصر صفحه، و اجرای اسکریپت. این توابع می‌توانند مستقیماً برای تعریف پیاده‌سازی جابه‌جایی سفارشی استفاده شوند.
+
+مثال زیر نحوهٔ استفاده از این توابع برای بازسازی پیاده‌سازی جابه‌جایی داخلی Astro را نشان می‌دهد:
+
+```astro
+<script>
+  import { swapFunctions } from "astro:transitions/client";
+  
+  // `window.document` را با `doc` جایگزین می‌کند
+  function mySwap(doc: Document) {
+    swapFunctions.deselectScripts(doc);
+    swapFunctions.swapRootAttributes(doc);
+    swapFunctions.swapHeadElements(doc);
+    const restoreFocusFunction = swapFunctions.saveFocus();
+    swapFunctions.swapBodyElement(doc.body, document.body);
+    restoreFocusFunction();
+  }
+  
+  document.addEventListener("astro:before-swap", (event) => {
+    event.swap = () => mySwap(event.newDocument);
+  });
+</script>
+```
+
+پیاده‌سازی‌های جابه‌جایی سفارشی می‌توانند از این قالب شروع کنند و مراحل منفرد را با منطق سفارشی در صورت نیاز اضافه یا جایگزین کنند.
+
+### `astro:after-swap`
+
+رویدادی که فوراً پس از جایگزینی صفحهٔ جدید با صفحهٔ قدیم شلیک می‌شود. می‌توانید به این رویداد روی `document` گوش دهید و اقداماتی را راه‌اندازی کنید که قبل از رندر عناصر DOM صفحهٔ جدید و اجرای اسکریپت‌ها رخ می‌دهند.
+
+این رویداد، وقتی روی **صفحهٔ خروجی** گوش داده شود، برای انتقال و بازیابی هر وضعیتی روی DOM که نیاز به انتقال به صفحهٔ جدید دارد مفید است.
+
+این آخرین نقطه در چرخهٔ حیات است که هنوز ایمن است، مثلاً، افزودن نام کلاس حالت تاریک (`<html class="dark-mode">`)، هرچند ممکن است بخواهید این کار را در رویداد زودتری انجام دهید.
+
+رویداد `astro:after-swap` فوراً پس از به‌روزرسانی تاریخچهٔ مرورگر و تنظیم موقعیت اسکرول رخ می‌دهد.
+بنابراین، یک استفاده از هدف قرار دادن این رویداد بازنویسی بازیابی اسکرول پیش‌فرض برای ناوبری تاریخچه است. مثال زیر موقعیت اسکرول افقی و عمودی را به گوشهٔ بالا چپ صفحه برای هر ناوبری بازنشانی می‌کند.
+
+```astro
+<script>
+  document.addEventListener("astro:after-swap", () =>
+    window.scrollTo({ left: 0, top: 0, behavior: "instant" }),
+  );
+</script>
+```
+
+### `astro:page-load`
+
+رویدادی که در پایان ناوبری صفحه شلیک می‌شود، پس از اینکه صفحهٔ جدید برای کاربر قابل مشاهده است و استایل‌ها و اسکریپت‌های مسدودکننده بارگذاری شده‌اند. می‌توانید به این رویداد روی `document` گوش دهید.
+
+کامپوننت `<ClientRouter />` این رویداد را هم روی ناوبری اولیهٔ صفحه برای صفحهٔ پیش‌رندرشده و هم روی هر ناوبری بعدی، چه جلو و چه عقب، شلیک می‌کند.
+
+می‌توانید از این رویداد برای اجرای کد در هر ناوبری صفحه استفاده کنید، مثلاً برای راه‌اندازی شنوندگان رویداد که در غیر این صورت در طول ناوبری از دست می‌روند.
+
+```astro
+<script>
+  import { setupStuff } from "../utils.ts";
+
+  document.addEventListener("astro:page-load", () => {
+    // این در بارگذاری اول صفحه و پس از هر ناوبری اجرا می‌شود.
+    setupStuff(); // مثلاً شنوندگان رویداد اضافه کنید
+  });
+</script>
+```
+
+## دسترس‌پذیری (Accessibility)
+
+فعال کردن مسیریابی سمت کلاینت و انیمیشن گذارهای صفحه هر دو چالش‌های دسترس‌پذیری دارند، و Astro هدف دارد سایت‌هایی که به View Transitions opt-in می‌کنند تا حد ممکن به‌صورت پیش‌فرض دسترس‌پذیر باشند.
+
+### اعلان مسیر (Route announcement)
+
+<p><Since v="3.2.0" /></p>
+
+کامپوننت `<ClientRouter />` اعلان‌کنندهٔ مسیر برای ناوبری صفحه در طول مسیریابی سمت کلاینت شامل می‌شود. هیچ پیکربندی یا اقدامی برای فعال کردن این لازم نیست.
+
+فناوری‌های کمکی به بازدیدکنندگان اطلاع می‌دهند که صفحه تغییر کرده با اعلان عنوان صفحهٔ جدید پس از ناوبری. وقتی از مسیریابی سمت سرور با تازه‌سازی تمام‌صفحهٔ سنتی مرورگر استفاده می‌شود، این به‌صورت پیش‌فرض پس از بارگذاری صفحهٔ جدید رخ می‌دهد. در مسیریابی سمت کلاینت، کامپوننت `<ClientRouter />` این اقدام را انجام می‌دهد.
+
+برای افزودن اعلان مسیر به مسیریابی سمت کلاینت، کامپوننت عنصری به صفحهٔ جدید با ویژگی `aria-live` تنظیم‌شده روی `assertive` اضافه می‌کند. این به AT (فناوری کمکی) می‌گوید فوراً اعلان کند. کامپوننت همچنین موارد زیر را، به‌ترتیب اولویت، برای تعیین متن اعلان بررسی می‌کند:
+
+- `<title>`، اگر وجود داشته باشد.
+- اولین `<h1>` که پیدا می‌کند.
+- `pathname` صفحه.
+
+اکیداً توصیه می‌کنیم همیشه `<title>` را در هر صفحه برای دسترس‌پذیری بگنجانید.
+
+### `prefers-reduced-motion`
+
+کامپوننت `<ClientRouter />` آسترو شامل کوئری رسانهٔ CSS است که *همهٔ* انیمیشن‌های گذار نما، از جمله انیمیشن جایگزین، را هر وقت تنظیم [`prefers-reduced-motion`](https://developer.mozilla.org/en-US/docs/Web/CSS/@media/prefers-reduced-motion) تشخیص داده شود غیرفعال می‌کند. به‌جای آن، مرورگر فقط عناصر DOM را بدون انیمیشن جابه‌جا می‌کند.
